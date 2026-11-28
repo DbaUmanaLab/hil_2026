@@ -7124,6 +7124,224 @@
       ]
     },
     {
+      "id": "samb",
+      "league": "SERIE B",
+      "name": "PATTINATORI SAMBENEDETTESI",
+      "shortName": "SAMB",
+      "abbr": "PSB",
+      "note": "Nomi e statistiche dal roster ufficiale (3 partite, 18 giocatori e 3 portieri). Numeri di maglia e ruoli NON presenti nel roster: assegnati provvisoriamente, da sostituire con quelli veri (97, 21 e 23 dalle maglie). Linee in ordine di punti; portiere titolare quello con più presenze. Staff tecnico: Fulvio Gramegna, Adriano Vallorani e Romolo Bugari (gli ultimi due anche giocatori).",
+      "jerseyClubId": "samb",
+      "homeArena": "samb",
+      "logo": "samb.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/samb_1.png",
+        "assets/jerseys/samb_2.png"
+      ],
+      "ratings": {
+        "off": 61,
+        "def": 57,
+        "goa": 60
+      },
+      "colors": {
+        "primary": "#d22630",
+        "secondary": "#1b2a5c",
+        "staffJacket": "#1b2a5c",
+        "coachJacket": "#d22630"
+      },
+      "rosterScreen": {
+        "photo": "samb.jpg",
+        "focus": "50% 30%"
+      },
+      "coach": {
+        "first": "Fulvio",
+        "last": "Gramegna",
+        "role": "Allenatore",
+        "note": "Staff tecnico della Samb"
+      },
+      "goalie": {
+        "num": "1",
+        "name": "SIRICO",
+        "first": "Chiara"
+      },
+      "backupGoalies": [
+        {
+          "num": "30",
+          "name": "ALIPRANDI",
+          "first": "Emiliano"
+        },
+        {
+          "num": "33",
+          "name": "HAMAIED",
+          "first": "Mohamed Amin"
+        }
+      ],
+      "reserves": [
+        {
+          "num": "2",
+          "name": "BUGARI",
+          "first": "Romolo"
+        },
+        {
+          "num": "16",
+          "name": "CIARROCCHI",
+          "first": "Marvin"
+        },
+        {
+          "num": "18",
+          "name": "FRATALOCCHI",
+          "first": "Michele"
+        },
+        {
+          "num": "24",
+          "name": "FUNARI",
+          "first": "Andrea"
+        },
+        {
+          "num": "26",
+          "name": "GUIDOTTI",
+          "first": "Riccardo"
+        },
+        {
+          "num": "3",
+          "name": "RUGGIERI",
+          "first": "Daniele"
+        }
+      ],
+      "kits": {
+        "black": {
+          "label": "Divisa Nero-Rossa",
+          "primary": "#18181a",
+          "pants": "#141416",
+          "helmet": "#141416",
+          "glove": "#d22630"
+        },
+        "white": {
+          "label": "Divisa Bianca",
+          "primary": "#f4f4f2",
+          "pants": "#1b2a5c",
+          "helmet": "#141416",
+          "glove": "#1b2a5c"
+        }
+      },
+      "lines": [
+        [
+          {
+            "role": "C",
+            "num": "97",
+            "name": "TIBURTINI",
+            "first": "Luca",
+            "g": 2,
+            "a": 5,
+            "pts": 7
+          },
+          {
+            "role": "LW",
+            "num": "21",
+            "name": "MUCCHETTI",
+            "first": "Ivo Perseo",
+            "g": 4,
+            "a": 0,
+            "pts": 4
+          },
+          {
+            "role": "RW",
+            "num": "23",
+            "name": "CARMINUCCI",
+            "first": "Riccardo",
+            "g": 2,
+            "a": 1,
+            "pts": 3
+          },
+          {
+            "role": "D",
+            "num": "4",
+            "name": "SPARVIERI",
+            "first": "Christian",
+            "g": 2,
+            "a": 0,
+            "pts": 2
+          }
+        ],
+        [
+          {
+            "role": "C",
+            "num": "10",
+            "name": "LUPI",
+            "first": "Manuel",
+            "g": 1,
+            "a": 1,
+            "pts": 2
+          },
+          {
+            "role": "LW",
+            "num": "19",
+            "name": "FORLINI",
+            "first": "Piergiorgio",
+            "g": 1,
+            "a": 1,
+            "pts": 2
+          },
+          {
+            "role": "RW",
+            "num": "11",
+            "name": "NOGA",
+            "first": "Lukasz Andrzej",
+            "g": 1,
+            "a": 0,
+            "pts": 1
+          },
+          {
+            "role": "D",
+            "num": "5",
+            "name": "STANCIU",
+            "first": "Luca",
+            "g": 0,
+            "a": 1,
+            "pts": 1
+          }
+        ],
+        [
+          {
+            "role": "C",
+            "num": "17",
+            "name": "LUZI",
+            "first": "Alessio",
+            "g": 1,
+            "a": 0,
+            "pts": 1
+          },
+          {
+            "role": "LW",
+            "num": "8",
+            "name": "VALLORANI",
+            "first": "Adriano",
+            "g": 0,
+            "a": 0,
+            "pts": 0
+          },
+          {
+            "role": "RW",
+            "num": "7",
+            "name": "DE LUCA",
+            "first": "Simone",
+            "g": 0,
+            "a": 0,
+            "pts": 0
+          },
+          {
+            "role": "D",
+            "num": "6",
+            "name": "BERARDI",
+            "first": "Fabiola",
+            "g": 0,
+            "a": 0,
+            "pts": 0
+          }
+        ]
+      ]
+    },
+    {
       "id": "padova",
       "league": "SERIE A VINTAGE",
       "name": "GHOSTS PADOVA",
