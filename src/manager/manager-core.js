@@ -1165,6 +1165,17 @@
             euro: s.euro || null, euroWinner: euroDrawn(c) ? c.euro.champion : null,
             income: inc, expense: exp, balance: Math.round(c.balance), fans: Math.round(c.fans)
         });
+        // statistiche di gioco (src/analytics/Telemetry.js): riepilogo della stagione appena chiusa
+        if (G.HILTelemetry) {
+            const last = c.seasons[c.seasons.length - 1];
+            G.HILTelemetry.event('manager_season_end', {
+                team: c.user, season_year: last.season, division: last.divName, position: last.pos || 0, moved: last.moved || '',
+                playoff: last.playoff, cup: last.cupWinner === c.user ? 'Vinta' : last.cup, euro: last.euro || '',
+                league_champion: last.champion === c.user, trophies: c.trophies.length, balance: last.balance, fans: last.fans,
+                seasons_played: c.seasons.length
+            });
+            G.HILTelemetry.setUserProperty('manager_seasons', c.seasons.length);
+        }
         // sponsor in scadenza: rinnovo proposto se la reputazione lo consente
         const expired = c.sponsors.active.filter(a => a.until <= c.seasonYear);
         c.sponsors.active = c.sponsors.active.filter(a => a.until > c.seasonYear);

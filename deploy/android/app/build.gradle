@@ -2,6 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
+// Firebase (src/analytics/Telemetry.js → Telemetry.java): attivo solo con deploy/android/app/google-services.json
+// (Firebase console › Impostazioni progetto › App Android it.hil2026.game). Senza il file l'APK si costruisce come
+// prima e le statistiche restano spente.
+def hasFirebase = file('google-services.json').exists()
+if (hasFirebase) {
+    apply plugin: 'com.google.gms.google-services'
+    apply plugin: 'com.google.firebase.crashlytics'
+}
+
 // Radice del gioco web (index.html, src/, assets/): due livelli sopra deploy/android
 def webRoot = rootProject.file('../..')
 def webOut = layout.buildDirectory.dir('generated/hilweb')          // diventa la cartella assets/ dell'APK
@@ -67,6 +76,10 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
+    // Firebase: sempre nel progetto (Telemetry.java le usa), inattive finché manca google-services.json
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-analytics'
+    implementation 'com.google.firebase:firebase-crashlytics'
 }
 
 // ---------------------------------------------------------------------------

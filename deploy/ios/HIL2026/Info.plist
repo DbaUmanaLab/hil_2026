@@ -27,6 +27,15 @@
 	<!-- niente crittografia propria: si evita la domanda sull'export a ogni caricamento su App Store Connect -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- statistiche di gioco e Crashlytics (Firebase): spente finché il giocatore non acconsente (Telemetry.swift) -->
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

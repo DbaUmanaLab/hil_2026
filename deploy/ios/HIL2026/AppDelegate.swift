@@ -1,4 +1,5 @@
 import AVFoundation
+import FirebaseCore
 import UIKit
 
 /// Avvio dell'app: sessione audio e configurazione della scena (la finestra la crea SceneDelegate).
@@ -11,6 +12,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // finché il gioco non suona (musica, cori, telecronaca passano dalla WKWebView).
         try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
+        // statistiche di gioco e Crashlytics: solo se il progetto Firebase è configurato (GoogleService-Info.plist);
+        // la raccolta parte spenta (Info.plist) e la accende il consenso del giocatore (Telemetry.swift)
+        if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil { FirebaseApp.configure() }
         return true
     }
 

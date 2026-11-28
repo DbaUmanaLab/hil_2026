@@ -209,6 +209,7 @@
         career.name = autoName(team);
         tab = 'office';
         save(true);
+        if (window.HILTelemetry) window.HILTelemetry.event('manager_career_start', { team, team_league: (CLUB_ROSTERS[team] || {}).league || '', season_year: y });
         showScreen('hub');
         toast(_t('Carriera salvata come "{0}"', career.name));
     }

@@ -188,5 +188,10 @@ I18N.add('en', {
     // crediti
     'Crediti': 'Credits',
     'Lo sapevi che?': 'Did you know?',
-    'Caricamento': 'Loading'
+    'Caricamento': 'Loading',
+    // Opzioni › Privacy (statistiche anonime, src/analytics/Telemetry.js)
+    "Privacy": "Privacy",
+    "Statistiche di gioco anonime (modalità, squadre, risultati, tempo di gioco) e rapporti sugli errori, inviati a Firebase (Google) per migliorare il gioco. Nessun dato personale.": "Anonymous gameplay statistics (modes, teams, results, play time) and error reports, sent to Firebase (Google) to improve the game. No personal data.",
+    "Statistiche anonime": "Anonymous statistics",
+    "Partite giocate, squadre, competizioni, impostazioni ed errori": "Matches played, teams, competitions, settings and errors"
 });

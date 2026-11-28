@@ -22,6 +22,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         config.mediaTypesRequiringUserActionForPlayback = []      // musica e cori partono senza un tocco dedicato
         config.websiteDataStore = .default()                       // localStorage persistente (impostazioni, salvataggi)
         config.userContentController.addUserScript(teamsDataScript())
+        // statistiche di gioco e Crashlytics (window.webkit.messageHandlers.hilTelemetry, src/analytics/Telemetry.js)
+        if Telemetry.available { config.userContentController.add(Telemetry.shared, name: "hilTelemetry") }
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false

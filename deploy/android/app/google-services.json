@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "855377278167",
+    "project_id": "hil-2026",
+    "storage_bucket": "hil-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:855377278167:android:efc65a2d678b4ebe82ec92",
+        "android_client_info": {
+          "package_name": "it.hil2026.game"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBbb5WrG8aSujQHz-VwFX8m7g-qiaAbJzU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

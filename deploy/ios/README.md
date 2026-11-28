@@ -106,3 +106,20 @@ un'app con i dati cellulari. Se gli asset crescono molto, valuta gli On-Demand R
 ## Apple TV
 
 tvOS non ha WebKit né WKWebView: questa app non può girare su Apple TV.
+
+## Statistiche di gioco e Crashlytics (Firebase)
+
+Il gioco registra, solo col consenso del giocatore, statistiche anonime (Firebase Analytics) e crash/errori
+(Firebase Crashlytics): vedi `src/analytics/Telemetry.js`. Per attivarle nell'app:
+
+1. [Firebase console](https://console.firebase.google.com/) › progetto › *Aggiungi app* › iOS, bundle ID
+   `it.hil2026.game`.
+2. Scarica `GoogleService-Info.plist` e mettilo in `deploy/ios/HIL2026/GoogleService-Info.plist`.
+3. Rigenera il progetto (`npm run ios:project`): XcodeGen aggiunge il pacchetto `firebase-ios-sdk`
+   (FirebaseAnalytics e FirebaseCrashlytics) e lo script che carica i simboli per Crashlytics.
+
+Senza `GoogleService-Info.plist` l'app non configura Firebase e non invia nulla. La raccolta parte spenta
+(`Info.plist`) e la accende il giocatore: alla prima apertura o in *Opzioni › Privacy*. Il ponte con la pagina è
+`Telemetry.swift` (`window.webkit.messageHandlers.hilTelemetry`). `PrivacyInfo.xcprivacy` dichiara i dati raccolti
+(interazioni col gioco e diagnostica, non collegati all'identità, niente tracciamento): tienilo allineato alla
+scheda *Privacy dell'app* su App Store Connect.

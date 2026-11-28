@@ -118,6 +118,9 @@ public class MainActivity extends Activity {
         // Android TV: la pagina mostra gli aiuti per telecomando (OK, Indietro) invece dei tasti della tastiera
         tv = detectTv();
         webView.addJavascriptInterface(new AppInfo(), "HILApp");
+        // statistiche di gioco e Crashlytics (solo con Firebase configurato): window.HILTelemetryNative
+        Telemetry telemetry = new Telemetry(this);
+        if (telemetry.available()) webView.addJavascriptInterface(telemetry, "HILTelemetryNative");
 
         // build di debug: WebView ispezionabile da chrome://inspect sul PC
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);

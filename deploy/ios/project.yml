@@ -7,6 +7,12 @@ options:
   deploymentTarget:
     iOS: "15.0"          # WebGL 2 (richiesto da three.js) c'è da iOS 15
   createIntermediateGroups: true
+# Firebase (statistiche di gioco e Crashlytics, src/analytics/Telemetry.js → HIL2026/Telemetry.swift): attivo solo
+# se c'è HIL2026/GoogleService-Info.plist (Firebase console › Impostazioni progetto › App iOS it.hil2026.game)
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 11.6.0
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -20,6 +26,11 @@ targets:
     scheme: {}
     sources:
       - path: HIL2026
+    dependencies:
+      - package: Firebase
+        product: FirebaseAnalytics
+      - package: Firebase
+        product: FirebaseCrashlytics
     settings:
       base:
         PRODUCT_NAME: HIL2026
@@ -38,4 +49,15 @@ targets:
       # copia index.html, src/ e assets/ dentro l'app (cartella web/) a ogni build, con le librerie offline
       - name: Copia il gioco web
         script: /usr/bin/python3 "${PROJECT_DIR}/scripts/sync-web.py"
+        basedOnDependencyAnalysis: false
+    postBuildScripts:
+      # simboli per Crashlytics (pile leggibili dei crash nativi): solo con Firebase configurato
+      - name: Crashlytics dSYM
+        script: |
+          if [ -f "${PROJECT_DIR}/HIL2026/GoogleService-Info.plist" ]; then
+            "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run" || true
+          fi
+        inputFiles:
+          - ${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}
+          - $(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)
         basedOnDependencyAnalysis: false

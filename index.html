@@ -14,6 +14,9 @@
     <script src="src/i18n/en/manager.js"></script>
     <script src="src/i18n/en/misc.js"></script>
     <script>I18N.start();</script>
+    <!-- statistiche di gioco e rapporti sugli errori (Firebase Analytics + Crashlytics), solo col consenso -->
+    <script src="src/analytics/firebase-config.js"></script>
+    <script src="src/analytics/Telemetry.js"></script>
     <link rel="icon" type="image/png" href="assets/logos/game%20badge.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2601,6 +2604,10 @@
                         <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 11l6-3.5v9l-6-3.5"/></svg></span>
                         <span>Telecamera</span><span id="pz-val-cam" class="pz-val">Broadcast</span>
                     </button>
+                    <button type="button" class="pz-item" data-pz="privacy">
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg></span>
+                        <span>Privacy</span><span id="pz-val-privacy" class="pz-val">No</span>
+                    </button>
                     <button type="button" class="pz-item is-match-only" data-pz="stats">
                         <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4"/></svg></span>
                         <span>Statistiche</span>
@@ -2698,6 +2705,17 @@
                             </div>
                         </div>
                     </div>
+                    </div>
+                </div>
+
+                <div class="pz-page hidden" data-page="privacy">
+                    <h3>Privacy</h3>
+                    <p class="pz-sub">Statistiche di gioco anonime (modalità, squadre, risultati, tempo di gioco) e rapporti sugli errori, inviati a Firebase (Google) per migliorare il gioco. Nessun dato personale.</p>
+                    <div class="pz-audio">
+                        <div class="pz-aud">
+                            <span>Statistiche anonime<small>Partite giocate, squadre, competizioni, impostazioni ed errori</small></span>
+                            <button type="button" id="pz-privacy-sw" class="pz-switch" aria-label="Statistiche anonime"></button>
+                        </div>
                     </div>
                 </div>
 
@@ -3438,6 +3456,83 @@
             return null;
         }
         function isCompetitionMatch() { return !!competitionHost(); }
+
+        // --- STATISTICHE DI GIOCO (src/analytics/Telemetry.js) ---
+        // match_start all'ingaggio iniziale, match_end alle statistiche finali, match_abandon se si esce prima
+        let telemetryMatch = null;          // { t0, info, ended }
+        function telemetryMode() {
+            if (window.Manager && window.Manager.isMatchActive()) return 'manager';
+            if (window.Competition && window.Competition.isMatchActive()) return 'competition';
+            return typeof matchOrigin !== 'undefined' ? matchOrigin : 'friendly';
+        }
+        function telemetryMatchInfo() {
+            const userHome = matchConfig.userTeam !== 'guest';
+            const host = competitionHost();
+            let ctx = null;
+            try { ctx = host && host.matchContext ? host.matchContext() : null; } catch (e) {}
+            const lg = id => (CLUB_ROSTERS[id] || {}).league || '';
+            return {
+                mode: telemetryMode(),
+                home: matchConfig.homeClub, guest: matchConfig.guestClub,
+                user_side: userHome ? 'home' : 'guest',
+                user_club: userHome ? matchConfig.homeClub : matchConfig.guestClub,
+                opp_club: userHome ? matchConfig.guestClub : matchConfig.homeClub,
+                user_league: lg(userHome ? matchConfig.homeClub : matchConfig.guestClub),
+                opp_league: lg(userHome ? matchConfig.guestClub : matchConfig.homeClub),
+                arena: matchConfig.arena, time_of_day: matchConfig.timeOfDay, difficulty: matchConfig.difficulty,
+                home_kit: matchConfig.homeKit, guest_kit: matchConfig.guestKit,
+                competition: ctx ? (ctx.leagueName || ctx.league || '') : '',
+                comp_kind: ctx ? (ctx.kind || '') : '',
+                comp_round: ctx ? String(ctx.roundId || ctx.stage || ctx.round || '') : '',
+                gfx: gfxQuality.current,
+                camera: typeof cameraMode !== 'undefined' ? cameraMode : ''
+            };
+        }
+        function telemetryMatchStart() {
+            const T = window.HILTelemetry;
+            if (!T) return;
+            const info = telemetryMatchInfo();
+            telemetryMatch = { t0: Date.now(), info, ended: false };
+            T.setContext('mode', info.mode);
+            T.setContext('match', info.home + ' vs ' + info.guest);
+            T.setContext('arena', info.arena);
+            T.setContext('gfx', info.gfx);
+            T.event('match_start', info);
+        }
+        function telemetryScore() {
+            const userHome = !telemetryMatch || telemetryMatch.info.user_side === 'home';
+            return { us: userHome ? scoreHome : scoreGuest, them: userHome ? scoreGuest : scoreHome, userHome };
+        }
+        function telemetryMatchEnd() {
+            const T = window.HILTelemetry;
+            if (!T || !telemetryMatch || telemetryMatch.ended) return;
+            telemetryMatch.ended = true;
+            const i = telemetryMatch.info, sc = telemetryScore();
+            const type = currentMatchResultType();
+            let result = sc.us > sc.them ? 'win' : sc.us < sc.them ? 'loss' : 'draw';
+            if (type === 'SO' && matchShootout) result = (matchShootout.winner === 'home') === sc.userHome ? 'win' : 'loss';
+            const st = matchStats || {};
+            let played = 0;
+            try { played = (parseInt(localStorage.getItem('hil_matches_played'), 10) || 0) + 1; localStorage.setItem('hil_matches_played', String(played)); } catch (e) {}
+            T.event('match_end', {
+                mode: i.mode, user_club: i.user_club, opp_club: i.opp_club, user_league: i.user_league, arena: i.arena,
+                difficulty: i.difficulty, competition: i.competition, comp_round: i.comp_round,
+                result, result_type: type, score_user: sc.us, score_opp: sc.them,
+                shots_user: sc.userHome ? st.homeShots : st.guestShots, shots_opp: sc.userHome ? st.guestShots : st.homeShots,
+                saves_user: sc.userHome ? st.homeSaves : st.guestSaves, penalties: (st.penalties || []).length,
+                periods: currentPeriod, duration_s: Math.round((Date.now() - telemetryMatch.t0) / 1000), matches_played: played
+            });
+            T.setUserProperty('matches_played', played);
+            T.setUserProperty('favorite_club', i.user_club);
+        }
+        function telemetryMatchAbandon() {
+            const T = window.HILTelemetry;
+            if (!T || !telemetryMatch || telemetryMatch.ended) return;
+            telemetryMatch.ended = true;
+            const i = telemetryMatch.info, sc = telemetryScore();
+            T.event('match_abandon', { mode: i.mode, user_club: i.user_club, opp_club: i.opp_club, competition: i.competition,
+                period: currentPeriod, score_user: sc.us, score_opp: sc.them, elapsed_s: Math.round((Date.now() - telemetryMatch.t0) / 1000) });
+        }
 
         // --- AFFLUENZA DEL PUBBLICO ---
         // Riempimento del palazzetto (0-1) secondo l'importanza della partita:
@@ -15941,6 +16036,8 @@
         }
 
         function openMatchStatsModal(isFinal) {
+            if (isFinal) { try { telemetryMatchEnd(); } catch (e) { console.warn('[telemetry]', e); } }
+            else if (window.HILTelemetry) window.HILTelemetry.log('fine periodo ' + currentPeriod + ' • ' + scoreHome + '-' + scoreGuest);
             if (window.gameAudio) window.gameAudio.playStinger(isFinal ? 'victory' : 'period');
             const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
             const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
@@ -16090,6 +16187,7 @@
         }
 
         function launchMatchFromCurrentConfig() {
+            try { telemetryMatchStart(); } catch (e) { console.warn('[telemetry]', e); }
             if (window.Ceremony) { window.Ceremony.reset(); window.Ceremony.clearMvp(); }
             scoreHome = 0;
             scoreGuest = 0;
@@ -16317,6 +16415,7 @@
             if (window.gameAudio) window.gameAudio.setCrowdIntensity(0.42, 1.0);
         }
         function quitToMainMenu() {
+            try { telemetryMatchAbandon(); } catch (e) { console.warn('[telemetry]', e); }
             if (window.HIL_WARMUP) window.HIL_WARMUP.stop();
             keyRebindAction = null;
             gamePaused = false;
@@ -16359,6 +16458,7 @@
             else if (page === 'audio') renderPauseAudio();
             else if (page === 'graphics') renderPauseGraphics();
             else if (page === 'lang') renderPauseLang();
+            else if (page === 'privacy') renderPausePrivacy();
             else if (page === 'camera') renderPauseCameras();
             else if (page === 'stats') renderPauseStats();
             const first = content.querySelector(`.pz-page[data-page="${page}"] button`);
@@ -16614,9 +16714,20 @@
                     <small>${l.note}</small>
                 </button>`).join('');
         }
+        // Opzioni › Privacy: consenso alle statistiche anonime (src/analytics/Telemetry.js)
+        function renderPausePrivacy() {
+            const on = !!(window.HILTelemetry && window.HILTelemetry.consent.state() === 'on');
+            const sw = document.getElementById('pz-privacy-sw');
+            if (sw) { sw.classList.toggle('is-on', on); sw.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+            const v = document.getElementById('pz-val-privacy');
+            if (v) v.textContent = _t(on ? 'Sì' : 'No');
+        }
+        document.addEventListener('hil:telemetry-consent', () => renderPausePrivacy());
+        setTimeout(renderPausePrivacy, 0);
         function setUiLanguage(l) {
             if (l === I18N.lang) return;
             I18N.setLang(l);
+            if (window.HILTelemetry) { window.HILTelemetry.event('setting_change', { setting: 'language', value: l }); window.HILTelemetry.setUserProperty('app_language', l); }
             // la telecronaca segue la lingua dei menu (resta modificabile a parte, in Audio e telecronaca)
             if (window.Commentary && window.Commentary.setLang) window.Commentary.setLang(l);
             updateLangLabel();
@@ -16648,6 +16759,7 @@
             if (sub) sub.textContent = _t('In uso: {0}. Il cambio ricostruisce il palazzetto e può richiedere qualche istante.', _t((getActiveQualityPreset() || {}).label || ''));
         }
         function setGraphicsMode(mode) {
+            if (window.HILTelemetry && gfxQuality.mode !== mode) window.HILTelemetry.event('setting_change', { setting: 'graphics', value: mode });
             gfxQuality.mode = mode;
             try { localStorage.setItem('hil_gfx_mode', mode); } catch (e) {}
             const target = mode === 'auto' ? (gfxQuality.detected || detectDeviceHardwareProfile()) : mode;
@@ -16884,6 +16996,11 @@
             // telecronaca
             const cmt = () => window.Commentary;
             document.getElementById('pz-cmt-sw').addEventListener('click', () => { if (cmt()) cmt().setEnabled(!cmt().settings.enabled); renderCommentarySettings(); });
+            document.getElementById('pz-privacy-sw').addEventListener('click', () => {
+                if (!window.HILTelemetry) return;
+                window.HILTelemetry.consent.set(window.HILTelemetry.consent.state() !== 'on');
+                renderPausePrivacy();
+            });
             document.getElementById('pz-cmt-cap-sw').addEventListener('click', () => { if (cmt()) cmt().setCaptions(!cmt().settings.captions); renderCommentarySettings(); });
             const cmtVol = document.getElementById('pz-cmt-vol');
             cmtVol.addEventListener('input', () => {
@@ -16918,7 +17035,7 @@
             updateLangLabel();
             document.getElementById('pz-cams').addEventListener('click', e => {
                 const b = e.target.closest('[data-cam]');
-                if (b) setCameraMode(b.dataset.cam);
+                if (b) { if (window.HILTelemetry && b.dataset.cam !== cameraMode) window.HILTelemetry.event('setting_change', { setting: 'camera', value: b.dataset.cam }); setCameraMode(b.dataset.cam); }
             });
             document.getElementById('pz-quit-confirm').addEventListener('click', quitToMainMenu);
 
@@ -16983,6 +17100,7 @@
             document.querySelectorAll('[data-splash-action]').forEach(item => {
                 item.addEventListener('click', () => {
                     const action = item.dataset.splashAction;
+                    if (window.HILTelemetry) { window.HILTelemetry.event('mode_select', { mode: action }); window.HILTelemetry.screen('mode_' + action); }
                     const hideSplash = () => titleSplashScreen.classList.add('hidden');
                     const proceed = () => {
                         hideSplash();

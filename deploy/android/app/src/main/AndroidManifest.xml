@@ -29,6 +29,13 @@
         android:appCategory="game"
         android:theme="@style/Theme.HIL">
 
+        <!-- statistiche di gioco e rapporti sugli errori (Firebase): spenti finché il giocatore non acconsente
+             (src/analytics/Telemetry.js → Telemetry.setEnabled) -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

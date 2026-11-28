@@ -66,5 +66,13 @@ I18N.add('en', {
     // opzioni: pagina Lingua
     'Lingua': 'Language',
     'Lingua dei menu e dei testi del gioco. Cambiandola cambia anche quella della telecronaca, che si può poi scegliere a parte in Audio e telecronaca.':
-        'Language of the menus and in-game text. Changing it also changes the commentary language, which can then be set separately in Audio & commentary.'
+        'Language of the menus and in-game text. Changing it also changes the commentary language, which can then be set separately in Audio & commentary.',
+    // consenso alle statistiche anonime (src/analytics/Telemetry.js)
+    "Aiutaci a migliorare HIL 2026": "Help us improve HIL 2026",
+    "Vuoi inviare statistiche di gioco anonime (modalità, squadre, risultati, tempo di gioco) e i rapporti sugli errori? Ci aiutano a capire cosa piace e a correggere i problemi.": "Would you like to send anonymous gameplay statistics (modes, teams, results, play time) and error reports? They help us understand what players enjoy and fix problems.",
+    "Nessun dato personale. Puoi cambiare idea quando vuoi in Opzioni › Privacy.": "No personal data. You can change your mind at any time in Options › Privacy.",
+    "No, grazie": "No, thanks",
+    "Sì, partecipo": "Yes, count me in",
+    "Sì": "Yes",
+    "No": "No"
 });

@@ -135,6 +135,9 @@
     ];
     let compIdx = 0;
     const isCup = () => state && state.comp === 'coppa_italia';
+    // statistiche di gioco (src/analytics/Telemetry.js): niente eventi per gli stati di Hockey Manager (embedded)
+    const tele = (name, params) => { if (window.HILTelemetry && !embedded) window.HILTelemetry.event(name, params); };
+    const teleComp = () => ({ comp: state.comp, team: state.user, team_league: (club(state.user) || {}).league || '', season: state.season });
     // Coppa Italia a cinque fasi (src/competition/cup.js); i salvataggi vecchi hanno il tabellone a 8 squadre
     const isCup2 = () => isCup() && state.cup && state.cup.v === 2;
     const C = () => window.CUP;
@@ -622,6 +625,7 @@
             state = s.data;
             hubTab = state.comp === 'wse' ? (state.phase === 'groups' ? 'groups' : 'ko') : state.comp === 'coppa_italia' ? 'bracket' : (state.phase === 'regular' ? 'table' : 'bracket');
             if (isCup2()) cupTab = C().currentPhase(state.cup);
+            tele('competition_resume', Object.assign(teleComp(), { phase: state.phase, progress: progressLabel(state) }));
             showScreen('hub');
         });
         el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -714,6 +718,7 @@
         };
         hubTab = 'table';
         saveCurrent(true);
+        tele('competition_start', Object.assign(teleComp(), { teams: teams.length }));
         showScreen('hub');
         toast(_t('Nuova stagione • salvata come "{0}"', state.name));
     }
@@ -737,6 +742,7 @@
         hubTab = 'bracket';
         cupTab = C().currentPhase(cup);
         saveCurrent(true);
+        tele('competition_start', Object.assign(teleComp(), { teams: cup.teams.length, entry_phase: C().entryPhase(cup, user) + 1 }));
         showScreen('hub');
         toast(_t('Sorteggio fatto • salvata come "{0}"', state.name));
     }
@@ -757,6 +763,7 @@
         });
         hubTab = 'groups';
         saveCurrent(true);
+        tele('competition_start', Object.assign(teleComp(), { teams: state.teams.length, venue: state.venue }));
         showScreen('hub');
         toast(_t('Sorteggio fatto • {0} squadre • si gioca a {1}', state.teams.length, W().venueTitle(state)));
     }
@@ -1247,7 +1254,16 @@
         o.querySelector('[data-x="menu"]').onclick = () => { o.remove(); exitToMenu(); };
         if (window.gameAudio && window.gameAudio.playStinger) window.gameAudio.playStinger('victory');
     }
+    // fine della competizione: una volta sola per stagione (la premiazione si può riaprire dall'hub)
+    function teleCompEnd() {
+        if (state.teleEnded) return;
+        state.teleEnded = true;
+        const extra = isWse() ? { place: W().placeOf(state, state.user) } : isCup2() ? { exit_phase: C().exitPhase(state.cup, state.user) + 1 } : {};
+        tele('competition_end', Object.assign(teleComp(), { champion: state.champion, runner_up: state.runnerUp || '', user_won: state.champion === state.user }, extra));
+        saveCurrent(true);
+    }
     function showChampion() {
+        teleCompEnd();
         if (isWse()) { showWseChampion(); return; }
         const o = document.createElement('div');
         o.className = 'cp-overlay';

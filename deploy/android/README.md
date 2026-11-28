@@ -101,3 +101,19 @@ Per installare su un telefono collegato via USB: `.\gradlew.bat installDebug`.
 Gli asset del gioco pesano circa 125 MB, quindi l'APK sarà di quella taglia: va bene per
 l'installazione diretta. Per Google Play (limite di 200 MB per l'AAB base) usa
 `bundleRelease` e, se gli asset crescono, valuta Play Asset Delivery.
+
+## Statistiche di gioco e Crashlytics (Firebase)
+
+Il gioco registra, solo col consenso del giocatore, statistiche anonime (Firebase Analytics) e crash/errori
+(Firebase Crashlytics): vedi `src/analytics/Telemetry.js`. Per attivarle nell'APK:
+
+1. [Firebase console](https://console.firebase.google.com/) › crea (o apri) il progetto › *Aggiungi app* › Android,
+   nome del pacchetto `it.hil2026.game`.
+2. Scarica `google-services.json` e mettilo in `deploy/android/app/google-services.json`.
+3. Nella console attiva **Analytics** e **Crashlytics**, poi `npm run apk`.
+
+Senza `google-services.json` l'APK si costruisce come prima e non invia nulla. La raccolta parte spenta
+(`AndroidManifest.xml`) e la accende il giocatore: alla prima apertura (richiesta dopo l'avviso iniziale) o in
+*Opzioni › Privacy*. Il ponte con la pagina è `Telemetry.java` (`window.HILTelemetryNative`).
+Per vedere gli eventi in tempo reale: Firebase console › Analytics › *DebugView*, dopo
+`adb shell setprop debug.firebase.analytics.app it.hil2026.game`.
