@@ -224,18 +224,25 @@
         return pick('[data-focus]') || pick('.splash-tile.active') || pick('.is-primary, .is-go') || list[0];
     }
     let ringEl = null;
+    // anello di selezione: position: relative (per lo z-index) solo a chi non è già posizionato, altrimenti un
+    // pulsante assoluto (es. la X di chiusura in un angolo) perderebbe la sua posizione e scivolerebbe nel flusso
+    function ringOn(el) {
+        el.classList.add('uk-focus');
+        el.classList.toggle('uk-focus-static', getComputedStyle(el).position === 'static');
+    }
+    function ringOff(el) { el.classList.remove('uk-focus', 'uk-focus-static'); }
     function setFocus(el) {
         if (!el) return;
         const pg = el.closest('.uk-paged');
         if (pg && pg._ukPager) pg._ukPager.showItem(el);
         try { el.focus({ preventScroll: true, focusVisible: true }); } catch (e) { el.focus(); }
-        if (ringEl && ringEl !== el) ringEl.classList.remove('uk-focus');
-        el.classList.add('uk-focus');
+        if (ringEl && ringEl !== el) ringOff(ringEl);
+        ringOn(el);
         ringEl = el;
     }
     // l'anello compare solo quando si usa la tastiera
     let kbMode = false;
-    document.addEventListener('pointerdown', () => { kbMode = false; if (ringEl) { ringEl.classList.remove('uk-focus'); ringEl = null; } }, true);
+    document.addEventListener('pointerdown', () => { kbMode = false; if (ringEl) { ringOff(ringEl); ringEl = null; } }, true);
     window.addEventListener('keydown', () => { kbMode = true; }, true);
 
     const DIRS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
@@ -323,10 +330,10 @@
     window.addEventListener('keydown', onKey, true);
     // un clic con il mouse sposta anche il riferimento della tastiera
     document.addEventListener('focusin', e => {
-        if (ringEl && e.target !== ringEl) { ringEl.classList.remove('uk-focus'); ringEl = null; }
-        if (kbMode && e.target instanceof Element && e.target !== document.body) { e.target.classList.add('uk-focus'); ringEl = e.target; }
+        if (ringEl && e.target !== ringEl) { ringOff(ringEl); ringEl = null; }
+        if (kbMode && e.target instanceof Element && e.target !== document.body) { ringOn(e.target); ringEl = e.target; }
     });
-    document.addEventListener('focusout', e => { if (e.target === ringEl) { ringEl.classList.remove('uk-focus'); ringEl = null; } });
+    document.addEventListener('focusout', e => { if (e.target === ringEl) { ringOff(ringEl); ringEl = null; } });
 
     window.UIKit = { scanPagers, fitAll, refreshPagers: () => pagers.forEach(p => p.refresh(true)), focus: setFocus };
     requestAnimationFrame(tick);

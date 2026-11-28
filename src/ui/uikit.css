@@ -18,8 +18,10 @@
     outline: 3px solid #f6b511 !important;
     outline-offset: 3px !important;
     box-shadow: 0 0 0 6px rgba(246,181,17,.25), 0 0 24px rgba(246,181,17,.35) !important;
-    position: relative; z-index: 2;
+    z-index: 2;
 }
+/* position: relative solo per gli elementi non posizionati (uikit.js): chi è absolute/fixed resta dov'è */
+.uk-focus.uk-focus-static { position: relative; }
 input[type="range"].uk-focus { outline-offset: 6px !important; }
 @media (prefers-reduced-motion: no-preference) {
     .uk-focus { transition: outline-color .15s, box-shadow .15s; }
