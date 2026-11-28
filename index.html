@@ -3233,10 +3233,21 @@
                 capacity: 'Tribunetta con Seggiolini Neri',
                 surface: 'Cemento Lucidato',
                 roof: 'Capriate in Legno Lamellare'
+            },
+            bari: {
+                id: 'bari',
+                name: 'PALESTRA BELLAVISTA',
+                shortTitle: 'Palestra Bellavista Bari',
+                location: 'Bari (BA) • Puglia, Italia',
+                clubBadge: 'Casa: Ortosan Hockey Bari',
+                desc: 'Capannone con le pareti in pannelli color crema sopra la fascia rosso mattone con le porte blu, le volte laterali in policarbonato nervato sugli archi d\'acciaio e il soffitto piano bianco al centro. Due grossi condotti dell\'aria corrono lungo la sala, sotto ci sono i fari; in fondo il grande striscione blu "1... 2... 3... VIA!" e in alto la fila di finestre. Teloni di plastica bianca drappeggiati sopra le balaustre, pavimento a piastrelle chiare con le righe viola, balaustre bianche con qualche pannello di compensato e una tribunetta bassa a gradoni.',
+                capacity: 'Tribunetta a Gradoni',
+                surface: 'Piastrelle Chiare',
+                roof: 'Volte in Policarbonato'
             }
         };
 
-        const ARENA_IDS = ['cittadella', 'vicenza', 'milano', 'cus_verona', 'forli', 'asiago', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione'];
+        const ARENA_IDS = ['cittadella', 'vicenza', 'milano', 'cus_verona', 'forli', 'asiago', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari'];
         // Palazzetti presenti nel menu ma non selezionabili (al momento nessuno)
         const DISABLED_ARENAS = new Set();
         const SELECTABLE_ARENA_IDS = ARENA_IDS.filter(id => !DISABLED_ARENAS.has(id));
@@ -4704,7 +4715,7 @@
         };
         const ARENA_SURFACE = {
             cittadella: 'tiles', vicenza: 'tiles', milano: 'tiles', asiago: 'tiles', novi: 'tiles', ferrara: 'tiles',
-            padova: 'tiles', edera_trieste: 'tiles', rethel: 'tiles', valladolid: 'tiles', monleale: 'tiles', tres_cantos: 'tiles', arona: 'tiles', espanya: 'tiles', sagunto: 'tiles', metropolitano: 'tiles', castellon: 'tiles', aranda: 'tiles', anglet: 'tiles', angers: 'tiles', grenoble: 'tiles', caen: 'tiles', epernay: 'tiles', vierzon: 'tiles', metz: 'tiles', valence: 'tiles',
+            padova: 'tiles', edera_trieste: 'tiles', rethel: 'tiles', valladolid: 'tiles', monleale: 'tiles', tres_cantos: 'tiles', arona: 'tiles', espanya: 'tiles', sagunto: 'tiles', metropolitano: 'tiles', castellon: 'tiles', aranda: 'tiles', anglet: 'tiles', angers: 'tiles', grenoble: 'tiles', caen: 'tiles', epernay: 'tiles', vierzon: 'tiles', metz: 'tiles', valence: 'tiles', bari: 'tiles',
             cus_verona: 'polished', treviso: 'polished', time42: 'polished', riccione: 'polished',
             empoli: 'resin', molina: 'resin', piacenza: 'resin', villeneuve: 'resin', forli: 'resin', fox_legnaro: 'resin', rubi: 'resin', palermo: 'resin',
             kraken_camaiore: 'parquet', roma: 'parquet',
@@ -6219,8 +6230,12 @@
             const n = arenaScoreboards.north;
             if (!n) return;
             n.rotation.y = 0;
-            if (arenaScoreboards.south) arenaScoreboards.south.visible = !['forli', 'asiago', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione'].includes(matchConfig.arena);
-            if (matchConfig.arena === 'riccione') {
+            if (arenaScoreboards.south) arenaScoreboards.south.visible = !['forli', 'asiago', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari'].includes(matchConfig.arena);
+            if (matchConfig.arena === 'bari') {
+                // tabellone sulla testata nord, accanto allo striscione VIA!
+                n.position.set(-15.5, 5.2, -40.2);
+                n.scale.setScalar(0.4);
+            } else if (matchConfig.arena === 'riccione') {
                 // tabellone sulla testata nord, accanto alla bandiera dei Corsari
                 n.position.set(-10.5, 5.6, -40.2);
                 n.scale.setScalar(0.4);
@@ -6600,7 +6615,7 @@
                 roughness: 0.55
             });
             const benchBackMat = isAsiago ? new THREE.MeshStandardMaterial({ map: pbr.woodDiffuse, bumpMap: preset.usePhysicalMat ? pbr.woodBump : null, bumpScale: 0.015, color: 0xc8955a, roughness: 0.6 }) : new THREE.MeshStandardMaterial({
-                color: arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x14284d : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c))),
+                color: arenaId === 'bari' ? 0x8a2a24 : arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x14284d : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c))),
                 roughness: 0.8
             });
 
@@ -6736,6 +6751,7 @@
             valence: 'src/arenas/valence.js',
             palermo: 'src/arenas/palermo.js',
             riccione: 'src/arenas/riccione.js',
+            bari: 'src/arenas/bari.js',
             roma: 'src/arenas/roma.js',
             treviso: 'src/arenas/treviso.js',
             novi: 'src/arenas/novi.js',
@@ -7239,7 +7255,9 @@
             // DLF "I Ciclopi" di Palermo: ALL'APERTO, resina chiara rosata, balaustre bianche col piede giallo, niente vetro
             palermo: { dir: 'assets/textures/palermo/', normal: 'assets/textures/palermo/rink_normal.jpg', floorTint: 0xe8dadc, floorTintLow: 0xdccecf, noGlass: true, outdoor: true },
             // Pattinodromo di Riccione: cemento lucidato, balaustre trasparenti (telaio in alluminio e corrimano crema nel modulo)
-            riccione: { dir: 'assets/textures/riccione/', normal: 'assets/textures/riccione/rink_normal.jpg', floorTint: 0xe8dfd0, floorTintLow: 0xdcd3c4, noGlass: true, glassBoards: true }
+            riccione: { dir: 'assets/textures/riccione/', normal: 'assets/textures/riccione/rink_normal.jpg', floorTint: 0xe8dfd0, floorTintLow: 0xdcd3c4, noGlass: true, glassBoards: true },
+            // Palestra Bellavista di Bari: piastrelle chiare consumate con le righe viola, balaustre bianche, niente vetro
+            bari: { dir: 'assets/textures/bari/', normal: 'assets/textures/bari/rink_normal.jpg', floorTint: 0xe4e0d6, floorTintLow: 0xd8d4ca, noGlass: true }
         };
 
         // Balaustre: ogni striscia rappresenta 18,5 m di pannelli pubblicitari
@@ -7576,7 +7594,7 @@
                             { jacket: 0xf8fafc, shirt: 0xdc2626, isJersey: true }
                         ]))));
 
-            if (arenaId === 'milano' || arenaId === 'forli' || arenaId === 'asiago' || arenaId === 'fox_legnaro' || arenaId === 'edera_trieste' || arenaId === 'kraken_camaiore' || arenaId === 'villeneuve' || arenaId === 'rethel' || arenaId === 'valladolid' || arenaId === 'roma' || arenaId === 'treviso' || arenaId === 'novi' || arenaId === 'empoli' || arenaId === 'time42' || arenaId === 'molina' || arenaId === 'ferrara' || arenaId === 'piacenza' || arenaId === 'kemarin' || arenaId === 'torre_pellice' || arenaId === 'parma' || arenaId === 'padova' || arenaId === 'monleale' || arenaId === 'tres_cantos' || arenaId === 'arona' || arenaId === 'espanya' || arenaId === 'sagunto' || arenaId === 'metropolitano' || arenaId === 'castellon' || arenaId === 'aranda' || arenaId === 'rubi' || arenaId === 'anglet' || arenaId === 'angers' || arenaId === 'grenoble' || arenaId === 'caen' || arenaId === 'epernay' || arenaId === 'vierzon' || arenaId === 'metz' || arenaId === 'valence' || arenaId === 'palermo' || arenaId === 'riccione') return;   // pubblico costruito dall'architettura del palazzetto
+            if (arenaId === 'milano' || arenaId === 'forli' || arenaId === 'asiago' || arenaId === 'fox_legnaro' || arenaId === 'edera_trieste' || arenaId === 'kraken_camaiore' || arenaId === 'villeneuve' || arenaId === 'rethel' || arenaId === 'valladolid' || arenaId === 'roma' || arenaId === 'treviso' || arenaId === 'novi' || arenaId === 'empoli' || arenaId === 'time42' || arenaId === 'molina' || arenaId === 'ferrara' || arenaId === 'piacenza' || arenaId === 'kemarin' || arenaId === 'torre_pellice' || arenaId === 'parma' || arenaId === 'padova' || arenaId === 'monleale' || arenaId === 'tres_cantos' || arenaId === 'arona' || arenaId === 'espanya' || arenaId === 'sagunto' || arenaId === 'metropolitano' || arenaId === 'castellon' || arenaId === 'aranda' || arenaId === 'rubi' || arenaId === 'anglet' || arenaId === 'angers' || arenaId === 'grenoble' || arenaId === 'caen' || arenaId === 'epernay' || arenaId === 'vierzon' || arenaId === 'metz' || arenaId === 'valence' || arenaId === 'palermo' || arenaId === 'riccione' || arenaId === 'bari') return;   // pubblico costruito dall'architettura del palazzetto
 
             // Spalti laterali dietro il tavolo cronometristi (con spazio sull'angolo destro per la casetta bar a Cittadella)
             for (let row = 0; row < 4; row++) {
@@ -17735,6 +17753,7 @@
     <!-- Modalità Competizione (Serie A / Coppa Italia): usa i globali dello script principale -->
     <script src="src/competition/competition.js"></script>
     <script src="src/competition/wse.js"></script>
+    <script src="src/competition/cup.js"></script>
     <!-- Fine periodo e festa di fine partita in pista -->
     <script src="src/game/Ceremony.js"></script>
     <!-- Hockey Manager: sponsor, logica della carriera e interfaccia -->

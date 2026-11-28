@@ -796,8 +796,19 @@
         };
     }
     const halfRounds = c => Math.ceil(c.league.rounds.length / 2);
+    // Coppa Italia a cinque fasi (src/competition/cup.js): ottobre, novembre, dicembre, gennaio e marzo
+    const cupV2 = c => !!(c.cup && c.cup.cup && c.cup.cup.v === 2);
+    function cupEvent(c) {
+        if (!cupV2(c) || c.cup.phase !== 'cup') return null;
+        const d = window.CUP.turnDate(c.cup.cup);
+        return d ? { kind: 'cup', comp: 'cup', date: dMax(ymd(d.y, d.m, d.d), c.date), label: engine().turnLabel(c.cup) } : null;
+    }
     function nextEvent(c) {
         if (c.over) return null;
+        const ev = stageEvent(c), cu = ['first_half', 'winter', 'second_half', 'playoff'].includes(c.stage) ? cupEvent(c) : null;
+        return cu && (!ev || cu.date <= ev.date) ? cu : ev;
+    }
+    function stageEvent(c) {
         const D = dates(c.seasonYear);
         const at = d => dMax(d, c.date);
         switch (c.stage) {
@@ -808,9 +819,9 @@
             case 'first_half':
                 return c.league.roundIdx < halfRounds(c)
                     ? { kind: 'league', comp: 'league', date: at(D.first(c.league.roundIdx, halfRounds(c))), label: engine().turnLabel(c.league) }
-                    : { kind: 'winter_open', date: at(D.winterOpen), label: 'Sosta invernale • sorteggio della Coppa Italia' };
+                    : { kind: 'winter_open', date: at(D.winterOpen), label: 'Sosta invernale • si apre il mercato di gennaio' };
             case 'winter':
-                return c.cup && c.cup.phase === 'cup'
+                return c.cup && c.cup.phase === 'cup' && !cupV2(c)                 // carriere salvate con la vecchia coppa di gennaio
                     ? { kind: 'cup', comp: 'cup', date: at(D.cup[c.cup.cup.round]), label: engine().turnLabel(c.cup) }
                     : { kind: 'winter_close', date: at(D.winterClose), label: 'Chiusura del mercato di gennaio' };
             case 'second_half':
@@ -871,9 +882,9 @@
         // la gara dell'utente: incasso, tifosi, bonus sponsor
         if (uf && uf.result) {
             const home = uf.home === c.user, opp = home ? uf.away : uf.home;
-            const big = ev.kind === 'playoff' && before.poRound === E.poRounds(s).length - 1 || (ev.kind === 'cup' && s.cup.rounds.length === E.CUP_ROUNDS.length && uf === s.cup.rounds[E.CUP_ROUNDS.length - 1][0]) || (ev.kind === 'euro' && uf.t === 'F');
+            const big = ev.kind === 'playoff' && before.poRound === E.poRounds(s).length - 1 || (ev.kind === 'cup' && (E.isCup2(s) ? window.CUP.isFinal(s.cup, uf) : s.cup.rounds.length === E.CUP_ROUNDS.length && uf === s.cup.rounds[E.CUP_ROUNDS.length - 1][0])) || (ev.kind === 'euro' && uf.t === 'F');
             // European League: campo neutro, niente incasso al botteghino per nessuno
-            const people = home && ev.kind !== 'euro' ? homeGate(c, uf, ev, big) : 0;
+            const people = home && ev.kind !== 'euro' && (!uf.venue || uf.venue === c.user) ? homeGate(c, uf, ev, big) : 0;
             const sc = resultScore(uf, c.user), exp = expectedScore(c, c.user, opp, home);
             const won = sc >= 0.5;
             const imp = ev.kind === 'playoff' || ev.kind === 'euro' ? 1.4 : ev.kind === 'cup' ? 1.3 : 1;
@@ -979,6 +990,7 @@
     }
     function trackCup(c, s) {
         const E = engine();
+        if (E.isCup2(s)) { trackCup2(c, s); return; }
         const cup = s.cup;
         const lastIdx = s.phase === 'done' ? cup.rounds.length - 1 : cup.round - 1;
         const g = cup.rounds[lastIdx].find(x => x.home === c.user || x.away === c.user);
@@ -998,6 +1010,40 @@
         } else if (!won) {
             c.season.cup = E.CUP_ROUNDS[lastIdx].label;
             msg(c, 'gare', 'Fuori dalla Coppa Italia', ['Eliminati ai {0}.', { lc: [E.CUP_ROUNDS[lastIdx].label] }]);
+        }
+    }
+
+    function trackCup2(c, s) {
+        const CU = window.CUP, cup = s.cup;
+        if (cup.done) { s.champion = cup.champion; s.runnerUp = cup.runnerUp; s.phase = 'done'; }
+        const x = CU.exitPhase(cup, c.user);
+        const finalPlayed = cup.done && (cup.champion === c.user || cup.runnerUp === c.user);
+        if (finalPlayed && !c.season.cupFinal) {
+            c.season.cupFinal = true;
+            const won = cup.champion === c.user;
+            money(c, 'premi', CFG.PRIZES.cupFinal, 'Finale di Coppa Italia disputata');
+            if (won) {
+                money(c, 'premi', CFG.PRIZES.cupWin, 'Coppa Italia vinta');
+                c.trophies.push({ season: c.seasonYear, comp: 'coppa_italia' });
+                c.sponsors.active.forEach(a => money(c, 'bonus', a.trophyBonus, ['Bonus trofeo • {0}', sponsorById(a.sid) ? sponsorById(a.sid).name : '']));
+                addFans(c, 9, 'La Coppa Italia è nostra!');
+            } else addFans(c, 3, null);
+            c.season.cup = won ? 'Vinta' : 'Finale';
+            msg(c, 'finanze', 'Premio Coppa Italia', won ? ['Finale disputata: {0} + {1} per la vittoria.', { e: CFG.PRIZES.cupFinal }, { e: CFG.PRIZES.cupWin }] : ['Finale disputata: {0}.', { e: CFG.PRIZES.cupFinal }]);
+            return;
+        }
+        if (x >= 0 && !finalPlayed && !c.season.cupOut) {
+            c.season.cupOut = true;
+            const label = x === 4 ? 'Final Four' : CU.PHASES[x].label;
+            c.season.cup = label;
+            msg(c, 'gare', 'Fuori dalla Coppa Italia', ['Eliminati: {0}.', { lc: [label] }]);
+            return;
+        }
+        // passaggio di fase
+        const key = 'cupPh' + cup.phase;
+        if (x < 0 && !cup.done && CU.entryPhase(cup, c.user) < cup.phase && !c.season[key]) {
+            c.season[key] = true;
+            msg(c, 'gare', 'Coppa Italia: passaggio del turno', ['{0} è qualificata alla {1}.', clubName(c.user), { lc: [CU.PHASES[cup.phase].label] }]);
         }
     }
 
@@ -1144,6 +1190,28 @@
     }
 
     // campionato della propria divisione e quello dell'altra (senza l'utente)
+    // Serie A nell'ordine della stagione appena conclusa, per la Coppa Italia: semifinaliste dello scudetto
+    // (campione, finalista, semifinaliste), eliminate ai quarti, poi le altre in classifica; le neopromosse in
+    // fondo. Prima stagione: dal rating (con un po' di caso).
+    function cupSeedsA(c) {
+        const E = engine(), A = c.div.A.slice();
+        const old = [c.league, c.other].find(l => l && l.league === 'SERIE A' && l.playoffs);
+        if (!old) return window.CUP.ratingRankA(A);
+        const order = [];
+        const push = id => { if (id && !order.includes(id)) order.push(id); };
+        const po = old.playoffs, rounds = po.series || [];
+        if (old.champion) push(old.champion);
+        for (let r = rounds.length - 1; r >= 0; r--) (rounds[r] || []).forEach(ser => { const w = E.seriesWinner(old, ser); push(w); push(w === ser.hi ? ser.lo : ser.hi); });
+        E.standings(old).forEach(row => push(row.id));
+        return order.filter(id => A.includes(id)).concat(A.filter(id => !order.includes(id)));
+    }
+    function cupDrawMessage(c) {
+        const CU = window.CUP, cup = c.cup.cup, e = CU.entryPhase(cup, c.user);
+        const where = e === 3 ? 'da semifinalista dello scudetto entra in gioco nella quarta fase, a fine gennaio.'
+            : e === 2 ? 'entra in gioco nella terza fase, a dicembre: gironi da 3 in sede unica.'
+            : 'parte dalla prima fase, a ottobre: gironi preliminari in sede unica.';
+        msg(c, 'gare', 'Sorteggio della Coppa Italia', ['Coppa Italia in cinque fasi, da ottobre alla Final Four di marzo. {0}: {1}', clubName(c.user), [where]]);
+    }
     function startLeagues(c) {
         const E = engine(), ud = userDiv(c), od = ud === 'A' ? 'B' : 'A';
         const season = seasonLabelOf(c.seasonYear);
@@ -1177,18 +1245,21 @@
             case 'market':
                 c.summerWeek++;
                 break;
-            case 'season_start':
+            case 'season_start': {
                 closeWindow(c);
+                const prevA = cupSeedsA(c);
                 startLeagues(c);
-                c.cup = null;
+                c.cup = engine().newCup(c.user, seasonLabelOf(c.seasonYear), { A: prevA, B: c.div.B.slice() });
                 c.season = {};
                 c.form = [];
                 c.stage = 'first_half';
                 msg(c, 'gare', ['Al via la {0} {1}', CFG.DIV[userDiv(c)].name, seasonLabelOf(c.seasonYear)], [userDiv(c) === 'A'
-                    ? "Girone all'italiana con andata e ritorno ({0} giornate), poi i play-off scudetto per le prime {1}. L'ultima retrocede in Serie B. A gennaio la Coppa Italia."
+                    ? "Girone all'italiana con andata e ritorno ({0} giornate), poi i play-off scudetto per le prime {1}. L'ultima retrocede in Serie B. Da ottobre a marzo la Coppa Italia."
                     : "Girone all'italiana con andata e ritorno ({0} giornate), poi i play-off promozione per le prime {1}: chi li vince sale in Serie A.",
                     c.league.rounds.length, engine().playoffTeams(c.league)]);
+                cupDrawMessage(c);
                 break;
+            }
             case 'league':
             case 'playoff':
                 applyTurn(c, ev, userResult);
@@ -1198,11 +1269,7 @@
                 break;
             case 'winter_open':
                 c.stage = 'winter';
-                c.cup = engine().newCup(c.user, seasonLabelOf(c.seasonYear));
                 openWindow(c, 'winter');
-                msg(c, 'gare', 'Sorteggio della Coppa Italia', c.cup.teams.includes(c.user)
-                    ? ['Tabellone a gare secche con le migliori {0} squadre. Ai quarti: {1}.', c.cup.teams.length, (() => { const f = c.cup.cup.rounds[0].find(x => x.home === c.user || x.away === c.user); return f ? `${clubName(f.home)} - ${clubName(f.away)}` : '—'; })()]
-                    : ["La Coppa Italia è riservata alle squadre di Serie A: quest'anno {0} la guarda da fuori.", clubName(c.user)]);
                 break;
             case 'cup':
             case 'euro':

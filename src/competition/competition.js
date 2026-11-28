@@ -30,10 +30,11 @@
 //  - Play-out salvezza (con almeno 10 squadre, così non tocca chi va ai play-off): 9ª e 10ª al meglio
 //    delle 3; chi perde retrocede in Nationale 1.
 //
-// COPPA ITALIA
-//  - 8 squadre: quella dell'utente più le 7 migliori per rating; sorteggio libero.
-//  - Tabellone a gare secche: quarti, semifinali e finale 1°-2° posto (stesse regole senza
-//    pareggio: supplementare a golden goal e rigori). Gioca in casa la prima sorteggiata.
+// COPPA ITALIA (regolamento e motore in src/competition/cup.js)
+//  - Cinque fasi da ottobre a marzo con le squadre di Serie A e Serie B: gironi preliminari della B,
+//    gare secche (14 → 7), gironi da 3 con le squadre di A eliminate ai quarti e la vincitrice dei play-out,
+//    sfide con le 4 semifinaliste dello scudetto e Final Four in sede unica.
+//  - I salvataggi della vecchia coppa a 8 squadre (cup senza "v") si giocano ancora col tabellone di prima.
 //
 //  - L'utente gioca (o simula) le partite della sua squadra; tutte le altre le simula la CPU.
 //  - Salvataggi in localStorage con nome assegnato automaticamente; autosalvataggio a ogni turno.
@@ -108,8 +109,8 @@
         },
         {
             id: 'coppa_italia', name: 'Coppa Italia', short: 'Coppa Italia', logo: 'assets/logos/coppa_italia.png', active: true,
-            desc: 'Tabellone a eliminazione diretta in gara secca: quarti, semifinali e finale 1°-2° posto.',
-            facts: () => [[String(CUP_TEAMS), 'Squadre'], ['3', 'Turni'], ['Secca', 'Gara']]
+            desc: "Cinque fasi da ottobre a marzo. Le squadre di Serie B partono dai gironi preliminari, poi gare secche; a dicembre entrano le squadre di A eliminate ai quarti dei play-off e la vincitrice dei play-out (gironi da 3), a gennaio le semifinaliste dello scudetto. Si chiude con la Final Four in sede unica.",
+            facts: () => [[String(window.CUP ? window.CUP.eligibleTeams().length : CUP_TEAMS), 'Squadre'], ['5', 'Fasi'], ['Final Four', 'Finale']]
         },
         {
             // torneo europeo per club (World Skate Europe): sede estratta a caso, gironi e finali in quattro giorni
@@ -134,6 +135,10 @@
     ];
     let compIdx = 0;
     const isCup = () => state && state.comp === 'coppa_italia';
+    // Coppa Italia a cinque fasi (src/competition/cup.js); i salvataggi vecchi hanno il tabellone a 8 squadre
+    const isCup2 = () => isCup() && state.cup && state.cup.v === 2;
+    const C = () => window.CUP;
+    let cupTab = 0;                                       // fase mostrata nell'hub della coppa
     const isWse = () => state && state.comp === 'wse';
     const W = () => window.WSE;
     const compOf = id => COMPS.find(c => c.id === id) || COMPS[0];
@@ -377,6 +382,7 @@
     // ------------------------------------------------------------------ avanzamento
     function userFixture() {
         if (isWse()) return W().userFixture(state);
+        if (isCup2()) return state.phase === 'cup' ? C().userFixture(state.cup, state.user) : null;
         if (isCup()) {
             if (state.phase !== 'cup') return null;
             return state.cup.rounds[state.cup.round].find(f => !f.result && (f.home === state.user || f.away === state.user)) || null;
@@ -397,6 +403,12 @@
             W().completeTurn(state);
             // la vincitrice difende il titolo nella prossima edizione giocata in modalità torneo
             if (state.phase === 'done' && !embedded) { try { localStorage.setItem('hil_wse_holder', state.champion); } catch (e) {} }
+        } else if (isCup2()) {
+            if (state.phase === 'cup') {
+                C().completeTurn(state.cup);
+                state.lastTurn = { kind: 'cup2', turn: state.cup.lastTurn };
+                if (state.cup.done) { state.champion = state.cup.champion; state.runnerUp = state.cup.runnerUp; state.phase = 'done'; }
+            }
         } else if (isCup()) {
             if (state.phase === 'cup') completeCupTurn();
         } else if (state.phase === 'regular') {
@@ -434,6 +446,7 @@
     function writeSaves(list) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
     function progressLabel(s) {
         if (s.comp === 'wse') return W().progressLabel(s);
+        if (s.comp === 'coppa_italia' && s.cup && s.cup.v === 2) return window.CUP.progressLabel(s.cup);
         if (s.comp === 'coppa_italia') {
             if (s.phase === 'cup') return `Coppa Italia • ${_t(cupRoundLabel(s.cup.round))}`;
             return _t('Coppa conclusa • Vincitrice: {0}', clubName(s.champion));
@@ -608,6 +621,7 @@
             if (!s) return;
             state = s.data;
             hubTab = state.comp === 'wse' ? (state.phase === 'groups' ? 'groups' : 'ko') : state.comp === 'coppa_italia' ? 'bracket' : (state.phase === 'regular' ? 'table' : 'bracket');
+            if (isCup2()) cupTab = C().currentPhase(state.cup);
             showScreen('hub');
         });
         el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -623,8 +637,8 @@
         const n = Math.max(1, Math.min(5, Math.round((avg - 60) / 5)));
         return '★'.repeat(n) + `<i>${'★'.repeat(5 - n)}</i>`;
     }
-    // squadre selezionabili: quelle del girone, oppure di Serie A per la coppa
-    function compTeams(comp) { return comp.id === 'wse' ? W().eligibleTeams() : comp.league ? leagueTeams(comp.league) : serieATeams(); }
+    // squadre selezionabili: quelle del girone, oppure di Serie A e Serie B per la coppa
+    function compTeams(comp) { return comp.id === 'wse' ? W().eligibleTeams() : comp.league ? leagueTeams(comp.league) : comp.id === 'coppa_italia' && window.CUP ? C().eligibleTeams() : serieATeams(); }
     function renderTeams() {
         const el = root.querySelector('[data-screen="teams"]');
         const teams = compTeams(COMPS[compIdx]);
@@ -632,7 +646,7 @@
         const r = ratingOf(selectedTeam);
         const comp = COMPS[compIdx];
         const cpuNote = comp.id === 'coppa_italia'
-            ? _t('In coppa con le {0} squadre col rating più alto • sorteggio libero', CUP_TEAMS - 1)
+            ? _t('Serie A e Serie B • cinque fasi da ottobre a marzo')
             : comp.id === 'wse' ? _t('Con le qualificate di Italia, Francia e Spagna • sede estratta a caso')
             : _t('Le altre {0} squadre sono guidate dalla CPU', teams.length - 1);
         el.innerHTML = `
@@ -661,7 +675,7 @@
                 <button class="cp-btn" data-act="back">◀ Competizioni</button>
                 <span class="cp-hint">Frecce per scegliere • Invio per iniziare</span>
                 <span class="cp-spacer"></span>
-                <button class="cp-btn is-primary" data-act="start">${comp.id === 'coppa_italia' ? 'Sorteggio del tabellone ▶' : comp.id === 'wse' ? 'Sorteggio dei gironi ▶' : 'Inizia la stagione ▶'}</button>
+                <button class="cp-btn is-primary" data-act="start">${comp.id === 'coppa_italia' ? 'Sorteggio della prima fase ▶' : comp.id === 'wse' ? 'Sorteggio dei gironi ▶' : 'Inizia la stagione ▶'}</button>
             </div>`;
         el.querySelector('[data-act="back"]').onclick = () => showScreen('select');
         el.querySelector('[data-act="start"]').onclick = () => startSeason(selectedTeam);
@@ -703,8 +717,10 @@
         showScreen('hub');
         toast(_t('Nuova stagione • salvata come "{0}"', state.name));
     }
+    // anno d'inizio della stagione (2026 per la 2026/27)
+    const seasonYear = label => parseInt(String(label || seasonLabel()).slice(0, 4), 10);
     function startCup(user) {
-        const cup = createCup(user);
+        const cup = C().create({ user, year: seasonYear() });
         state = {
             id: 'c' + Date.now().toString(36),
             name: autoName(user, 'coppa_italia'),
@@ -719,6 +735,7 @@
             lastTurn: null
         };
         hubTab = 'bracket';
+        cupTab = C().currentPhase(cup);
         saveCurrent(true);
         showScreen('hub');
         toast(_t('Sorteggio fatto • salvata come "{0}"', state.name));
@@ -883,6 +900,7 @@
     let resTab = 'last';   // riquadro risultati: 'last' = ultimo turno giocato, 'next' = giornata in corso
     function renderHub() {
         if (isWse()) { renderWseHub(); return; }
+        if (isCup2()) { renderCup2Hub(); return; }
         if (isCup()) { renderCupHub(); return; }
         const el = root.querySelector('[data-screen="hub"]');
         const phaseTxt = state.phase === 'regular' ? 'Regular season' : (state.phase === 'playoff' ? L(state).po : 'Stagione conclusa');
@@ -975,6 +993,80 @@
                 <button class="cp-btn is-primary" data-act="play" data-focus>Gioca ▶</button>
                 <button class="cp-btn" data-act="sim">Simula partita</button>
             </div>`;
+    }
+    // --- 3c. hub della Coppa Italia a cinque fasi: una linguetta per fase
+    function cup2NextHtml() {
+        const cup = state.cup;
+        if (state.phase === 'done') {
+            return `<div class="cp-rest"><b>Coppa assegnata</b>${_t('Vince {0}', esc(clubName(state.champion)))}</div>
+                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="champion">Premiazione ▶</button></div>`;
+        }
+        const meta = C().stageTitle(cup);
+        const f = userFixture();
+        if (!f) {
+            const why = C().idleReason(cup, state.user);
+            return `<div class="cp-next-meta"><span>${esc(meta)}</span><span>${esc(clubName(state.user))}</span></div>
+                <div class="cp-rest"><b>${esc(_t(...why))}</b>Le partite di questo turno sono giocate dalla CPU</div>
+                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="sim-turn" data-focus>Simula il turno ▶</button></div>`;
+        }
+        const side = (id, lbl) => `<div class="side${id === state.user ? ' is-user' : ''}"><img src="${logo(id)}" alt=""><span>${esc(club(id).shortName || clubName(id))}</span><small>${lbl}</small></div>`;
+        const venue = f.venue || f.home;
+        return `<div class="cp-next-meta"><span>${esc(C().gameLabel(cup, f))}</span><span>${f.venue ? esc(_t('Sede unica')) : 'Gara secca'}</span></div>
+            <div class="cp-versus">${side(f.home, 'CASA')}<span class="cp-vs">VS</span>${side(f.away, 'OSPITE')}</div>
+            <div class="cp-next-arena">${esc(arenaTitle(venue))} • ${esc(kickoffText(fixtureKickoff(f)))}</div>
+            <div class="cp-next-actions">
+                <button class="cp-btn is-primary" data-act="play" data-focus>Gioca ▶</button>
+                <button class="cp-btn" data-act="sim">Simula partita</button>
+            </div>`;
+    }
+    function renderCup2Hub() {
+        const el = root.querySelector('[data-screen="hub"]');
+        const cup = state.cup;
+        const lr = C().lastResults(cup);
+        const up = C().upcoming(cup, state.user);
+        if (!up) resTab = 'last';
+        const ph = C().PHASES;
+        const phaseTxt = state.phase === 'done' ? 'Coppa conclusa' : C().stageTitle(cup);
+        el.innerHTML = `
+            <div class="cp-head">
+                <img class="cp-head-logo" src="${compOf('coppa_italia').logo}" alt="">
+                <div class="cp-head-titles"><span class="cp-kicker">${esc(phaseTxt)}</span><span class="cp-title">Coppa Italia ${esc(state.season)}</span></div>
+                <div class="cp-head-right">
+                    <span class="cp-pill"><img src="${logo(state.user)}" alt="">${esc(clubName(state.user))}</span>
+                    <span class="cp-pill">${esc(_t(ph[C().currentPhase(cup)].label))} • ${esc(C().phaseDates(cup, C().currentPhase(cup)))}</span>
+                </div>
+            </div>
+            <div class="cp-hub">
+                <div class="cp-panel" data-label="${esc(_t(ph[cupTab].label))}" style="display:flex;flex-direction:column;min-height:0">
+                    <div class="cp-panel-title">
+                        <div class="cp-tabs">${ph.map((x, i) => `<button class="cp-tab${cupTab === i ? ' is-active' : ''}" data-cup="${i}">${esc(_t(x.label))}</button>`).join('')}</div>
+                        <span>${esc(_t('{0} squadre', cup.teams.length))}</span>
+                    </div>
+                    ${C().phaseHtml(cup, cupTab, state.user)}
+                </div>
+                <div class="cp-col">
+                    <div class="cp-panel" data-label="Prossima partita"><div class="cp-panel-title"><span>Prossima partita</span></div><div class="cp-next">${cup2NextHtml()}</div></div>
+                    <div class="cp-panel" data-label="Risultati" style="display:flex;flex-direction:column;min-height:0;flex:1">
+                        <div class="cp-panel-title">${up ? `<div class="cp-tabs"><button class="cp-tab${resTab === 'last' ? ' is-active' : ''}" data-res="last">${esc(lr.tab || lr.title)}</button><button class="cp-tab${resTab === 'next' ? ' is-active' : ''}" data-res="next">${esc(up.title)}</button></div><span>${resTab === 'next' ? 'Da giocare' : 'Risultati'}</span>` : `<span>${esc(lr.title)}</span>`}</div>
+                        <div class="cp-results" data-pager="y">${up && resTab === 'next' ? up.body : lr.body}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="cp-foot">
+                <button class="cp-btn" data-act="exit">◀ Esci</button>
+                <span class="cp-hint">${_t('Salvataggio automatico dopo ogni turno • "{0}"', esc(state.name))}</span>
+                <span class="cp-spacer"></span>
+                <button class="cp-btn" data-act="save">Salva</button>
+            </div>`;
+        el.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { resTab = b.dataset.res; renderHub(); setupHubSwitcher(); const t = el.querySelector(`[data-res="${resTab}"]`); if (t) t.focus({ preventScroll: true }); });
+        el.querySelectorAll('[data-cup]').forEach(b => b.onclick = () => { cupTab = +b.dataset.cup; renderHub(); setupHubSwitcher(); const t = el.querySelector(`[data-cup="${cupTab}"]`); if (t) t.focus({ preventScroll: true }); });
+        el.querySelector('[data-act="exit"]').onclick = exitToMenu;
+        el.querySelector('[data-act="save"]').onclick = () => saveCurrent(false);
+        const on = (act, fn) => { const b = el.querySelector(`[data-act="${act}"]`); if (b) b.onclick = fn; };
+        on('play', playUserMatch);
+        on('sim', () => { const f = userFixture(); if (f && !f.result) C().simulate(f); finishTurn(); });
+        on('sim-turn', finishTurn);
+        on('champion', showChampion);
     }
     function renderCupHub() {
         const el = root.querySelector('[data-screen="hub"]');
@@ -1094,7 +1186,8 @@
     function finishTurn() {
         const wasGroups = isWse() && state.phase === 'groups';
         const wseAlive = isWse() && !!userFixture();
-        const wasCupAlive = isCup() && !!userFixture();
+        const wasCupAlive = isCup() && !isCup2() && !!userFixture();
+        const cup2Before = isCup2() ? { phase: state.cup.phase, exit: C().exitPhase(state.cup, state.user) } : null;
         const wasRegular = state.phase === 'regular';
         completeTurn();
         if (wasRegular && state.phase === 'playoff') {
@@ -1118,6 +1211,13 @@
         } else if (wseAlive && state.phase !== 'done' && !userFixture()) {
             const place = W().finalPlace(state, state.user);
             if (place) toast(_t('{0} chiude la European League al {1} posto', clubName(state.user), I18N.ord(place)));
+        }
+        if (cup2Before) {
+            const cup = state.cup;
+            if (cup.phase !== cup2Before.phase || state.phase === 'done') cupTab = C().currentPhase(cup);
+            const ex = C().exitPhase(cup, state.user);
+            if (ex >= 0 && cup2Before.exit < 0 && state.phase !== 'done') toast(_t('{0} eliminata dalla coppa', clubName(state.user)));
+            else if (ex < 0 && cup.phase !== cup2Before.phase && state.phase !== 'done' && C().entryPhase(cup, state.user) <= cup2Before.phase) toast(_t('Passaggio del turno • {0} in {1}', clubName(state.user), _t(C().PHASES[cup.phase].label).toLowerCase()));
         }
         if (wasCupAlive && state.phase !== 'done') {
             const won = state.cup.rounds[state.cup.round - 1].some(g => winnerOf(g) === state.user);
@@ -1154,12 +1254,12 @@
         const isUser = state.champion === state.user;
         const cup = isCup();
         const msg = cup
-            ? (isUser ? 'La Coppa Italia è vostra! Gara secca dopo gara secca, fino in fondo.'
+            ? (isUser ? (isCup2() ? 'La Coppa Italia è vostra! Da ottobre a marzo, fino alla Final Four.' : 'La Coppa Italia è vostra! Gara secca dopo gara secca, fino in fondo.')
                 : (state.runnerUp === state.user ? _t('{0} chiude al 2° posto: finale persa, ma che cammino!', esc(clubName(state.user))) : _t("{0} esce dalla coppa. Ci si riprova l'anno prossimo!", esc(clubName(state.user)))))
             : (isUser ? (({ RFEP: 'Campioni di Spagna! Una stagione da ricordare.', 'LIGUE ELITE': 'Campioni di Francia! Una stagione da ricordare.' })[leagueOf(state)] || 'Scudetto! Una stagione da ricordare.')
                 : (playoutLoser() === state.user ? _t('{0} perde il play-out e retrocede. Si riparte dalla {1}!', esc(clubName(state.user)), esc(playoutCfg().down)) : _t("{0} chiude la stagione. Ci si riprova l'anno prossimo!", esc(clubName(state.user)))));
         o.innerHTML = `<div class="cp-panel cp-dialog">
-            <span class="cp-kicker">${cup ? _t('Coppa Italia {0} • Finale 1°-2° posto', esc(state.season)) : `${L(state).name} ${esc(state.season)} • ${esc(_t(L(state).final))}`}</span>
+            <span class="cp-kicker">${cup ? (isCup2() ? _t('Coppa Italia {0} • Final Four', esc(state.season)) : _t('Coppa Italia {0} • Finale 1°-2° posto', esc(state.season))) : `${L(state).name} ${esc(state.season)} • ${esc(_t(L(state).final))}`}</span>
             <img class="cp-champ-crest" src="${logo(state.champion)}" alt="">
             <h2>${esc(clubName(state.champion))}<br>${cup ? 'Vince la Coppa Italia' : esc(L(state).title)}</h2>
             ${cup ? `<p>${_t('2° posto: {0}', esc(clubName(state.runnerUp)))}</p>` : ''}
@@ -1189,11 +1289,12 @@
         matchConfig.guestClub = f.away;
         matchConfig.homeKit = homeKit;
         matchConfig.guestKit = awayKit;
-        matchConfig.arena = isWse() ? state.venue : arenaOf(f.home);      // European League: sede unica estratta a caso
+        matchConfig.arena = isWse() ? state.venue : arenaOf(f.venue || f.home);      // European League e gironi/Final Four di coppa: sede unica
         matchConfig.userTeam = f.home === state.user ? 'home' : 'guest';   // non tocca la preferenza salvata
         const ko = fixtureKickoff(f);
         matchConfig.timeOfDay = ko.daytime ? 'day' : 'night';      // partita pomeridiana o serale
         const label = isWse() ? `${W().SHORT} • ${W().gameLabel(state, f)}`
+            : isCup2() ? `Coppa Italia • ${C().gameLabel(state.cup, f)}`
             : isCup() ? `Coppa Italia • ${_t(cupRoundLabel(state.cup.round))}`
             : (state.phase === 'regular' ? `${L(state).name} • ${_t('Giornata {0}', state.roundIdx + 1)}` : `${L(state).name} • ${_t(poRounds()[state.playoffs.round].label)}`);
         const start = () => {
@@ -1281,6 +1382,7 @@
     // le gare che si giocano nel turno corrente (riferimenti: dopo completeTurn hanno il risultato)
     function turnFixtures() {
         if (isWse()) return W().turnFixtures(state);
+        if (isCup2()) return state.phase === 'cup' ? C().turnFixtures(state.cup) : [];
         if (isCup()) return state.phase === 'cup' ? state.cup.rounds[state.cup.round].slice() : [];
         if (state.phase === 'regular') { const r = state.rounds[state.roundIdx]; return r ? r.fixtures.slice() : []; }
         if (state.phase === 'playoff') {
@@ -1341,6 +1443,7 @@
     }
     function fixtureKickoff(f) {
         if (isWse()) return W().kickoff(state, f);
+        if (isCup2()) return C().kickoff(state.cup, f);
         const day = !isCup() && state.phase === 'playoff' && L(state).lowSeedFirst && f.n ? (f.n === 3 ? 0 : 6) : null;
         return kickoff([state.comp, state.season, f.home, f.away, f.n || '', isCup() ? state.cup.round : state.roundIdx].join('|'), fixtureMonth(), day);
     }
@@ -1350,6 +1453,7 @@
     // risultati di una squadra in ordine di gioco ('W'/'L'), ultime n
     function formOf(id, n = 5) {
         if (isWse()) return W().formOf(state, id, n);
+        if (isCup2()) return C().formOf(state.cup, id, n);
         const games = [];
         if (isCup()) state.cup.rounds.forEach(r => r.forEach(f => games.push(f)));
         else {
@@ -1361,6 +1465,7 @@
     }
     function matchContext(home, away) {
         if (isWse()) return W().matchContext(state, home, away);
+        if (isCup2()) return C().matchContext(state.cup, home, away);
         const ctx = { league: leagueOf(state), leagueName: L(state).name, user: state.user, teams: {} };
         if (isCup()) {
             ctx.kind = 'cup';
@@ -1394,6 +1499,7 @@
     // NB: resta in italiano (Hockey Manager la salva nei messaggi della carriera): tradurre dove la si mostra
     function turnLabel() {
         if (isWse()) return W().turnLabel(state);
+        if (isCup2()) return C().turnLabel(state.cup);
         if (isCup()) return state.phase === 'cup' ? `Coppa Italia • ${cupRoundLabel(state.cup.round)}` : 'Coppa Italia';
         if (state.phase === 'regular') return `${L(state).name} • Giornata ${state.roundIdx + 1} di ${state.rounds.length}`;
         if (state.phase === 'playoff') return `${L(state).name} • ${poRounds()[state.playoffs.round].label}`;
@@ -1410,10 +1516,13 @@
             teams = teams || leagueTeams(league);
             return { comp: L({ league }).comp, league, season, user, teams, rounds: buildSchedule(teams), roundIdx: 0, phase: 'regular', playoffs: null, champion: null, lastTurn: null };
         },
-        newCup(user, season) {
-            const cup = createCup(user);
+        // Coppa Italia a cinque fasi: opts.A = Serie A nell'ordine della stagione precedente, opts.B = Serie B
+        newCup(user, season, opts) {
+            opts = opts || {};
+            const cup = window.CUP.create({ user, year: seasonYear(season), A: opts.A, B: opts.B });
             return { comp: 'coppa_italia', season, user, teams: cup.teams, cup, phase: 'cup', champion: null, runnerUp: null, lastTurn: null };
         },
+        isCup2: s => !!(s && s.cup && s.cup.v === 2),
         simulateMatch, winnerOf,
         userFixture: s => onState(s, userFixture)(),
         turnFixtures: s => onState(s, turnFixtures)(),
@@ -1431,9 +1540,9 @@
         // HTML già stilizzato da competition.css
         tableHtml: s => onState(s, tableHtml)(),
         bracketHtml: s => onState(s, bracketHtml)(),
-        cupBracketHtml: s => onState(s, cupBracketHtml)(),
+        cupBracketHtml: (s, phase) => (s.cup && s.cup.v === 2 ? window.CUP.phaseHtml(s.cup, phase == null ? window.CUP.currentPhase(s.cup) : phase, s.user) : onState(s, cupBracketHtml)()),
         resultRow: (s, f) => onState(s, resultRow)(f),
-        lastResults: s => onState(s, () => isCup()
+        lastResults: s => onState(s, () => isCup2() ? C().lastResults(state.cup) : isCup()
             ? (state.lastTurn ? { title: _t('Risultati • {0}', _t(cupRoundLabel(state.lastTurn.round))), body: state.cup.rounds[state.lastTurn.round].map(resultRow).join('') } : { title: _t('Risultati'), body: '<div class="cp-empty">Nessuna partita giocata</div>' })
             : lastResultsHtml())(),
         ensureCss() {

@@ -6924,6 +6924,206 @@
       ]
     },
     {
+      "id": "bari",
+      "league": "SERIE B",
+      "name": "ORTOSAN HOCKEY BARI",
+      "shortName": "BARI",
+      "abbr": "BAR",
+      "note": "Nomi e statistiche dal roster ufficiale (4 partite, 17 giocatori e 2 portieri). Numeri di maglia e ruoli NON presenti nel roster: assegnati provvisoriamente, da sostituire con quelli veri (Mancini 14 e Fraccalvieri 27 dalle foto). Linee in ordine di punti. Società: A.S.D. Rollin' Skate Bari. Staff tecnico: Nicola De Stefano.",
+      "jerseyClubId": "bari",
+      "homeArena": "bari",
+      "logo": "bari.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/bari.png"
+      ],
+      "ratings": {
+        "off": 59,
+        "def": 56,
+        "goa": 57
+      },
+      "colors": {
+        "primary": "#d6242c",
+        "secondary": "#141416",
+        "staffJacket": "#141416",
+        "coachJacket": "#d6242c"
+      },
+      "rosterScreen": {
+        "photo": "bari.jpg",
+        "focus": "50% 35%"
+      },
+      "coach": {
+        "first": "Nicola",
+        "last": "De Stefano",
+        "role": "Allenatore",
+        "note": "Staff tecnico dell'Hockey Bari"
+      },
+      "goalie": {
+        "num": "1",
+        "name": "CHIARULLI",
+        "first": "Alessandro"
+      },
+      "backupGoalies": [
+        {
+          "num": "30",
+          "name": "TODARO",
+          "first": "Antonio"
+        }
+      ],
+      "reserves": [
+        {
+          "num": "22",
+          "name": "CHIARULLI",
+          "first": "Luca"
+        },
+        {
+          "num": "15",
+          "name": "CRESSATI",
+          "first": "Luca"
+        },
+        {
+          "num": "6",
+          "name": "DE RUVO",
+          "first": "Francesco"
+        },
+        {
+          "num": "27",
+          "name": "FRACCALVIERI",
+          "first": "Francesco"
+        },
+        {
+          "num": "3",
+          "name": "SIMONETTI",
+          "first": "Elio"
+        }
+      ],
+      "kits": {
+        "white": {
+          "label": "Divisa Bianco-Rossa",
+          "primary": "#f4f4f2",
+          "pants": "#efefef",
+          "helmet": "#f2f2f2",
+          "glove": "#141416"
+        }
+      },
+      "lines": [
+        [
+          {
+            "role": "C",
+            "num": "10",
+            "name": "VITERBO",
+            "first": "Donato Francesco",
+            "g": 3,
+            "a": 2,
+            "pts": 5
+          },
+          {
+            "role": "LW",
+            "num": "19",
+            "name": "PETRUZZELLI",
+            "first": "Vittorio Paolo",
+            "g": 4,
+            "a": 0,
+            "pts": 4
+          },
+          {
+            "role": "RW",
+            "num": "14",
+            "name": "MANCINI",
+            "first": "Gabriele",
+            "g": 2,
+            "a": 1,
+            "pts": 3
+          },
+          {
+            "role": "D",
+            "num": "4",
+            "name": "NIGLIA",
+            "first": "Francesco",
+            "g": 1,
+            "a": 2,
+            "pts": 3
+          }
+        ],
+        [
+          {
+            "role": "C",
+            "num": "21",
+            "name": "CATACCHIO",
+            "first": "Gaetano",
+            "g": 1,
+            "a": 1,
+            "pts": 2
+          },
+          {
+            "role": "LW",
+            "num": "7",
+            "name": "SISTO",
+            "first": "Giuseppe",
+            "g": 1,
+            "a": 0,
+            "pts": 1
+          },
+          {
+            "role": "RW",
+            "num": "11",
+            "name": "TODARO",
+            "first": "Francesco Andrea",
+            "g": 1,
+            "a": 0,
+            "pts": 1
+          },
+          {
+            "role": "D",
+            "num": "5",
+            "name": "TORIELLO",
+            "first": "Matteo",
+            "g": 0,
+            "a": 0,
+            "pts": 0
+          }
+        ],
+        [
+          {
+            "role": "C",
+            "num": "23",
+            "name": "CAILLEAU",
+            "first": "Pierre",
+            "g": 0,
+            "a": 0,
+            "pts": 0
+          },
+          {
+            "role": "LW",
+            "num": "17",
+            "name": "GENOVA",
+            "first": "Mauro",
+            "g": 0,
+            "a": 0,
+            "pts": 0
+          },
+          {
+            "role": "RW",
+            "num": "8",
+            "name": "BRAMANTE",
+            "first": "Graziano",
+            "g": 0,
+            "a": 0,
+            "pts": 0
+          },
+          {
+            "role": "D",
+            "num": "13",
+            "name": "SCHINO",
+            "first": "Marialaura",
+            "g": 0,
+            "a": 0,
+            "pts": 0
+          }
+        ]
+      ]
+    },
+    {
       "id": "padova",
       "league": "SERIE A VINTAGE",
       "name": "GHOSTS PADOVA",

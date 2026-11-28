@@ -587,7 +587,7 @@
             playoff: ' • La tua squadra non gioca in questo turno',
             euro_draw: ' • Qualificate, sede e sorteggio dei gironi del torneo europeo',
             euro: ' • La tua squadra ha già finito il torneo',
-            cup: career && career.cup && !career.cup.teams.includes(career.user) ? ' • La Coppa Italia è riservata alla Serie A' : ' • La tua squadra non è più in coppa'
+            cup: career && career.cup && career.cup.cup && career.cup.cup.v === 2 && career.cup.phase === 'cup' && window.CUP.exitPhase(career.cup.cup, career.user) < 0 ? ' • La tua squadra non gioca in questo turno' : ' • La tua squadra non è più in coppa'
         }[ev.kind];
         return h ? ' • ' + _t(h.slice(3)) : '';
     }
@@ -891,7 +891,9 @@
                 : (ui.compView === 'table' ? En.tableHtml(lg) : En.bracketHtml(lg));
             const lr = lg ? En.lastResults(lg) : null;
             const ud = MC().userDiv(c), od = ud === 'A' ? 'B' : 'A';
-            const cupBody = c.cup ? En.cupBracketHtml(c.cup) : '<div class="cp-empty" style="margin:auto">La Coppa Italia si gioca a gennaio, durante la sosta del campionato</div>';
+            const cup2 = !!(c.cup && c.cup.cup && c.cup.cup.v === 2);
+            if (cup2 && (ui.cupPhase == null || ui.cupSeason !== c.seasonYear)) { ui.cupPhase = window.CUP.currentPhase(c.cup.cup); ui.cupSeason = c.seasonYear; }
+            const cupBody = c.cup ? En.cupBracketHtml(c.cup, cup2 ? ui.cupPhase : null) : '<div class="cp-empty" style="margin:auto">Il sorteggio della Coppa Italia si fa a inizio stagione</div>';
             const Wm = window.WSE;
             if (ui.comp === 'euro' && !c.euro) ui.comp = 'league';
             if (!['groups', 'ko', 'entries'].includes(ui.euroView)) ui.euroView = c.euro && c.euro.phase !== 'groups' ? 'ko' : 'groups';
@@ -906,6 +908,7 @@
                         ${c.other ? `<button class="cp-tab${ui.comp === 'other' ? ' is-active' : ''}" data-comp="other">${MC().CFG.DIV[od].name}</button>` : ''}
                         <button class="cp-tab${ui.comp === 'cup' ? ' is-active' : ''}" data-comp="cup">Coppa Italia</button>
                         ${c.euro ? `<button class="cp-tab${isEuro ? ' is-active' : ''}" data-comp="euro">European League</button>` : ''}
+                        ${ui.comp === 'cup' && cup2 ? window.CUP.PHASES.map((x, i) => `<button class="cp-tab${ui.cupPhase === i ? ' is-active' : ''}" data-cupph="${i}">${esc(_t(x.label))}</button>`).join('') : ''}
                         ${ui.comp !== 'cup' && !isEuro && lg ? `<button class="cp-tab${ui.compView === 'table' ? ' is-active' : ''}" data-view="table">Classifica</button><button class="cp-tab${ui.compView === 'bracket' ? ' is-active' : ''}" data-view="bracket">Play-off</button>` : ''}
                         ${isEuro ? `<button class="cp-tab${ui.euroView === 'groups' ? ' is-active' : ''}" data-euro="groups">Gironi</button><button class="cp-tab${ui.euroView === 'ko' ? ' is-active' : ''}" data-euro="ko">Fase finale</button><button class="cp-tab${ui.euroView === 'entries' ? ' is-active' : ''}" data-euro="entries">Partecipanti</button>` : ''}
                     </div><span>${isEuro ? '' : ui.comp !== 'cup' ? (lg ? esc(En.progressLabel(lg)) : '') : (c.cup ? esc(En.progressLabel(c.cup)) : '')}</span></div>
@@ -923,6 +926,7 @@
             el.querySelectorAll('[data-comp]').forEach(b => b.onclick = () => { ui.comp = b.dataset.comp; renderHub(); });
             el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { ui.compView = b.dataset.view; renderHub(); });
             el.querySelectorAll('[data-euro]').forEach(b => b.onclick = () => { ui.euroView = b.dataset.euro; renderHub(); });
+            el.querySelectorAll('[data-cupph]').forEach(b => b.onclick = () => { ui.cupPhase = +b.dataset.cupph; renderHub(); });
         }
     };
 

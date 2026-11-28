@@ -47,6 +47,7 @@ I18N.add('en', {
     "Valence (Drôme) • Alvernia-Rodano-Alpi, Francia": "Valence (Drôme) • Auvergne-Rhône-Alpes, France",
     "Palermo (PA) • Sicilia, Italia": "Palermo (PA) • Sicily, Italy",
     "Riccione (RN) • Emilia-Romagna, Italia": "Riccione (RN) • Emilia-Romagna, Italy",
+    "Bari (BA) • Puglia, Italia": "Bari (BA) • Apulia, Italy",
     // palazzetti: squadre di casa
     "Casa: Cittadella HP • Pike • Asiago": "Home: Cittadella HP • Pike • Asiago",
     "Casa: Diavoli Vicenza": "Home: Diavoli Vicenza",
@@ -91,6 +92,7 @@ I18N.add('en', {
     "Casa: Aiglons de Valence": "Home: Aiglons de Valence",
     "Casa: Phoenix Hockey Palermo": "Home: Phoenix Hockey Palermo",
     "Casa: Corsari Riccione": "Home: Corsari Riccione",
+    "Casa: Ortosan Hockey Bari": "Home: Ortosan Hockey Bari",
     // palazzetti: capienza
     "850 Spettatori": "850 Spectators",
     "1.100 Spettatori": "1,100 Spectators",
@@ -109,6 +111,7 @@ I18N.add('en', {
     "Tribuna con Sedute Rosse": "Stand with Red Seats",
     "Pubblico in Piedi": "Standing Crowd",
     "Tribunetta con Seggiolini Neri": "Small Stand with Black Seats",
+    "Tribunetta a Gradoni": "Small Stepped Stand",
     "Tribuna con Seggiolini": "Stand with Seats",
     "Tribuna a Due File": "Two-Row Stand",
     "Tribuna con Seggiolini Blu": "Stand with Blue Seats",
@@ -138,6 +141,7 @@ I18N.add('en', {
     "Resina Terracotta": "Terracotta Resin",
     "Cemento Lisciato": "Smoothed Concrete",
     "Resina Rosata": "Pinkish Resin",
+    "Piastrelle Chiare": "Light Tiles",
     "Piastrelle Modulari": "Modular Tiles",
     "Cemento Multisport": "Multi-Sport Concrete",
     "Piastrelle Azzurre Multisport": "Multi-Sport Light Blue Tiles",
@@ -170,6 +174,7 @@ I18N.add('en', {
     "Capriate in Acciaio e Lamiera con Lucernari": "Steel Trusses and Metal Roof with Skylights",
     "All'Aperto": "Open Air",
     "Capriate in Legno Lamellare": "Glulam Timber Trusses",
+    "Volte in Policarbonato": "Polycarbonate Vaults",
     "Capriate in Legno Lamellare": "Laminated Wood Trusses",
     "Volta a Botte in Legno Lamellare": "Laminated Wood Barrel Vault",
     "Reticolare Spaziale in Acciaio": "Steel Space Frame",
@@ -274,6 +279,7 @@ I18N.add('en', {
         "A bright, modern gym: a white drop ceiling with round spotlights, broken up by two long lanterns with exposed white trusses, side windows and skylights, plus big round floodlights. On one side, glass doors on the ground floor behind white netting, the railed balcony above with basketball hoops and fan banners, and behind it the tiered stand packed with fans; on the other side and on the end walls, vertical slats of light wood. A light blue rink with a dark red center line and orange-red creases, and white boards with a yellow base.",
     "Pista all'aperto in resina chiara rosata con le righe rosse e blu, balaustre basse bianche col piede giallo, in parte con i pannelli di rete grigia, e la recinzione alta in rete verde dietro le porte. Dietro le panchine il padiglione vetrato del bar con gli infissi bianchi e il bordo di coppi, la pensilina verde scuro e il muro con la siepe; tutto attorno i condomini alti coi balconi, i ficus, i pini e le torri faro. Il pubblico guarda in piedi lungo la ringhiera.": "Open-air rink in pale pinkish resin with red and blue lines, low white boards with a yellow kickplate, partly fitted with grey mesh panels, and a tall green mesh fence behind the goals. Behind the benches the glazed clubhouse bar with white frames and a terracotta-tile edge, the dark green canopy and the wall with the hedge; all around, tall apartment blocks with balconies, ficus trees, pines and floodlight towers. Fans watch standing along the railing.",
     "Pattinodromo coperto con il tetto a capanna sulle capriate in legno lamellare chiaro e il tavolato di perline, le lampade a campana appese e un lucernario sul colmo. Pareti bianche col bordo blu della gronda e le finestre a nastro in alto, con le tende beige sul lato delle panchine. Pavimento in cemento lucidato con le righe sottili rosse e blu, balaustre trasparenti col telaio in alluminio e il corrimano color crema, reti bianche dietro le porte. Sul lato opposto la tribunetta rialzata coi seggiolini neri; in fondo la bandiera dei Corsari.": "Indoor skating rink with a gabled roof on light glulam trusses and tongue-and-groove boarding, hanging bell lamps and a ridge skylight. White walls with the blue gutter trim and high ribbon windows, with beige curtains on the bench side. Polished concrete floor with thin red and blue lines, see-through boards with aluminium frames and a cream top rail, white nets behind the goals. Opposite the benches, a small raised stand with black seats; at the end, the Corsari pirate flag.",
+    "Capannone con le pareti in pannelli color crema sopra la fascia rosso mattone con le porte blu, le volte laterali in policarbonato nervato sugli archi d'acciaio e il soffitto piano bianco al centro. Due grossi condotti dell'aria corrono lungo la sala, sotto ci sono i fari; in fondo il grande striscione blu \"1... 2... 3... VIA!\" e in alto la fila di finestre. Teloni di plastica bianca drappeggiati sopra le balaustre, pavimento a piastrelle chiare con le righe viola, balaustre bianche con qualche pannello di compensato e una tribunetta bassa a gradoni.": "A shed-style hall with cream panel walls above a brick-red band with blue doors, side vaults in ribbed polycarbonate on steel arches and a flat white ceiling in the middle. Two large air ducts run the length of the hall with floodlights beneath; at the end, the big blue \"1... 2... 3... VIA!\" banner and a row of high windows. White plastic sheets draped over the boards, a light tiled floor with purple lines, white boards with a few plywood panels and a small stepped stand.",
     // "Lo sapevi che?" (src/data/funFacts.js)
     "Il primo scudetto fu... con la pallina da tennis": "The first Italian title was won... with a tennis ball",
     "Il primo campionato italiano ufficiale di hockey in-line si disputò nel 1996 e fu vinto dal Tenniski Vecchia Viareggio (o All Star Milano a seconda della federazione organizzatrice dell'epoca, in un periodo di transizione tra FIHP e FISG). La vera curiosità pionieristica di quegli anni è che, prima della standardizzazione del disco (puck) in plastica dura, in molti tornei e allenamenti si giocava ancora con palline da tennis o dischi sperimentali che rimbalzavano ovunque.":
@@ -391,6 +397,7 @@ I18N.add('en', {
     "Allenatore degli Aiglons": "Coach of the Aiglons",
     "Allenatore della Phoenix": "Phoenix coach",
     "Staff tecnico dei Corsari": "Corsari coaching staff",
+    "Staff tecnico dell'Hockey Bari": "Hockey Bari coaching staff",
     "Staff tecnico con Filippo Carturan": "Coaching staff with Filippo Carturan",
     "Guida la squadra e difende la porta": "Leads the team and guards the net",
     "Staff tecnico con Edoardo Bortoluzzi": "Coaching staff with Edoardo Bortoluzzi",

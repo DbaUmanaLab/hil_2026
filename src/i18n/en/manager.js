@@ -510,5 +510,16 @@ I18N.add('en', {
     'European League: {0} posto': 'European League: {0} place',
     '{0} chiude la WSE European League al {1} posto.': '{0} finishes the WSE European League in {1} place.',
     'WSE European League assegnata': 'WSE European League decided',
-    "{0} è campione d'Europa: battuta in finale {1}.": '{0} are the champions of Europe, beating {1} in the final.'
+    "{0} è campione d'Europa: battuta in finale {1}.": '{0} are the champions of Europe, beating {1} in the final.',
+    // Coppa Italia a cinque fasi nella carriera
+    "Sosta invernale • si apre il mercato di gennaio": "Winter break • the January transfer window opens",
+    "Girone all'italiana con andata e ritorno ({0} giornate), poi i play-off scudetto per le prime {1}. L'ultima retrocede in Serie B. Da ottobre a marzo la Coppa Italia.": "A double round-robin ({0} rounds), then the championship playoffs for the top {1}. The last team is relegated to Serie B. The Coppa Italia runs from October to March.",
+    "Coppa Italia in cinque fasi, da ottobre alla Final Four di marzo. {0}: {1}": "A five-phase Coppa Italia, from October to the Final Four in March. {0}: {1}",
+    "da semifinalista dello scudetto entra in gioco nella quarta fase, a fine gennaio.": "as a championship semifinalist, they join in the fourth phase, at the end of January.",
+    "entra in gioco nella terza fase, a dicembre: gironi da 3 in sede unica.": "they join in the third phase, in December: groups of 3 at a single venue.",
+    "parte dalla prima fase, a ottobre: gironi preliminari in sede unica.": "they start in the first phase, in October: preliminary groups at a single venue.",
+    "Eliminati: {0}.": "Knocked out: {0}.",
+    "Coppa Italia: passaggio del turno": "Coppa Italia: through to the next round",
+    "{0} è qualificata alla {1}.": "{0} are through to the {1}.",
+    "Il sorteggio della Coppa Italia si fa a inizio stagione": "The Coppa Italia draw is made at the start of the season"
 });
