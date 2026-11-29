@@ -13406,7 +13406,8 @@
                     return {
                         tag: "L'ARBITRO", title: ref.fullName || _t('Arbitro'), sub: _t('Segnala il gol al tavolo dei cronometristi'), duration: 3.3,
                         // di fronte alla balaustra (quasi perpendicolare): arbitro e tavolo affiancati, nessuno copre l'altro
-                        from: [V(boardX + s * 7.6, 2.7, T.z - 1.6), mid], to: [V(boardX + s * 6.4, 2.4, T.z + 0.2), mid],
+                        // vicina e alta sulla balaustra (come l'intermezzo del tavolo): si vede oltre le balaustre
+                        from: [V(boardX + s * 4.6, 3.5, T.z - 2.4), mid], to: [V(boardX + s * 3.9, 3.2, T.z - 0.7), mid],
                         onStart: () => {
                             ref.mesh.position.copy(P);
                             ref.rotationY = face;
@@ -13594,8 +13595,10 @@
                             const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.011, 0.03, 8), new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.6 }));
                             spout.position.y = 0.155;
                             bottle.add(body, cap, spout);
-                            bottle.position.set(0.02, 0.06, -0.24);
-                            bottle.rotation.set(-1.15, 0, 0.12);
+                            // fondo in alto e in avanti, beccuccio sulle labbra: il centro della borraccia sta sopra e davanti
+                            // alla bocca, lungo la direzione del beccuccio
+                            bottle.position.set(0.01, 0.13, -0.25);
+                            bottle.rotation.set(2.05, 0, -0.1);
                             gk.headGroup.add(bottle);
                         },
                         update: (t) => {
@@ -13604,8 +13607,8 @@
                             const sip = Math.min(1, t / 0.6);
                             gk.rightArmPivot.rotation.set(0.6 + sip * 1.35, 0.25, -0.35 * sip);
                             gk.rightElbowPivot.rotation.set(0.2 + sip * 1.55, 0, 0);
-                            gk.headGroup.rotation.x = -0.32 * sip + Math.sin(t * 2.4) * 0.03;
-                            if (bottle) bottle.rotation.x = -1.15 - 0.35 * sip;
+                            gk.headGroup.rotation.x = 0.3 * sip + Math.sin(t * 2.4) * 0.03;   // testa all'indietro mentre beve
+                            if (bottle) bottle.rotation.x = 2.05 + 0.25 * sip;   // il fondo sale mentre beve
                         },
                         onEnd: () => {
                             if (mask && saved) { mask.position.copy(saved.pos); mask.rotation.copy(saved.rot); }
@@ -13754,9 +13757,9 @@
         }
         function finishCutaway() {
             if (cutaway) {
-                const cur = cutaway.shots[cutaway.idx];
-                endCutShot(cur);
-                if (cur && (cur.scorer || cur.resetPlayers)) positionPlayersForFaceoff();
+                const moved = cutaway.shots.some(sh => !sh.ended && (sh.scorer || sh.resetPlayers));
+                cutaway.shots.forEach(endCutShot);
+                if (moved) positionPlayersForFaceoff();
             }
             if (cutaway) cutaway.shots.forEach(sh => { if (sh.ref) setSkaterHockeyReadyPose(sh.ref, 0, 0); if (sh.goalie) setSkaterHockeyReadyPose(sh.goalie, 0, 0); });
             cutaway = null;
@@ -15604,14 +15607,36 @@
                 camera.position.lerp(idealPos, 0.09);
                 camera.lookAt(focus.x * 0.35, 0, focus.z - 1.2 * sgn);
             } else {
-                // Broadcast: alta e dietro l'azione, guarda la pista nel senso della lunghezza
-                const back = isPortrait ? 15.5 : 10.5;
-                const ahead = isPortrait ? 1.5 : 3.4;
-                const idealPos = new THREE.Vector3(focus.x * 0.55, 11.6, Math.max(-38, Math.min(38, focus.z + back * sgn)));
-                camera.position.lerp(idealPos, 0.1);
-                camera.lookAt(focus.x * 0.8, 0, focus.z - ahead * sgn);
+                // Broadcast: alta e dietro l'azione, guarda la pista nel senso della lunghezza.
+                // - anticipo: segue dove va il disco (velocità), non solo dove è, così non arriva tardi;
+                // - in difesa (disco verso la propria porta) si alza un po' e guarda verso la porta, che entra
+                //   nell'inquadratura per tempo invece di restare sotto la telecamera;
+                // - posizione e punto guardato smorzati in modo indipendente dai fotogrammi: niente tremolio
+                //   quando il disco cambia direzione di scatto o cambia il giocatore controllato.
+                const now = performance.now();
+                const gap = broadcastCam ? (now - broadcastCam.t) / 1000 : Infinity;
+                const dtc = Math.min(0.1, Number.isFinite(gap) ? gap : 0.016);
+                const lead = new THREE.Vector3(puckPhysics.velocity.x, 0, puckPhysics.velocity.z).multiplyScalar(0.3);
+                if (lead.length() > 4.5) lead.setLength(4.5);
+                const f = focus.clone().add(lead);
+                const own = Math.max(0, Math.min(1, (f.z * sgn - 5) / 21));   // 0 a centro pista, 1 vicino alla propria porta
+                const back = (isPortrait ? 15.5 : 10.5) - own * 2.2;
+                const ahead = (isPortrait ? 1.5 : 3.4) - own * 7.5;            // negativo: guarda verso la propria porta
+                const idealPos = new THREE.Vector3(f.x * 0.55, 11.6 + own * 2.4, Math.max(-38, Math.min(38, f.z + back * sgn)));
+                const idealLook = new THREE.Vector3(f.x * 0.8, 0, f.z - ahead * sgn);
+                if (!broadcastCam || gap > 0.25) {
+                    // dopo un intermezzo, una pausa o un cambio di telecamera: subito al posto giusto
+                    broadcastCam = { look: idealLook.clone(), t: now };
+                    camera.position.copy(idealPos);
+                } else {
+                    camera.position.lerp(idealPos, 1 - Math.exp(-dtc * 4.2));
+                    broadcastCam.look.lerp(idealLook, 1 - Math.exp(-dtc * 5.5));
+                    broadcastCam.t = now;
+                }
+                camera.lookAt(broadcastCam.look);
             }
         }
+        let broadcastCam = null;      // stato smorzato della telecamera broadcast (punto guardato e ora)
 
         // --- ANIMAZIONE PUBBLICO SUGLI SPALTI, CURVA E CRONOMETRISTI ---
         function updateCrowd(dt) {
