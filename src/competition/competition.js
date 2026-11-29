@@ -1306,6 +1306,7 @@
         matchConfig.homeKit = homeKit;
         matchConfig.guestKit = awayKit;
         matchConfig.arena = isWse() ? state.venue : arenaOf(f.venue || f.home);      // European League e gironi/Final Four di coppa: sede unica
+        matchConfig.continental = isWse();      // coppa europea: arbitri e divisa World Skate anche fra squadre della stessa nazione
         matchConfig.userTeam = f.home === state.user ? 'home' : 'guest';   // non tocca la preferenza salvata
         const ko = fixtureKickoff(f);
         matchConfig.timeOfDay = ko.daytime ? 'day' : 'night';      // partita pomeridiana o serale

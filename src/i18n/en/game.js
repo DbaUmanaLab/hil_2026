@@ -147,6 +147,7 @@ I18N.add('en', {
     'Panchina di casa': 'Home bench',
     'Panchina ospite': 'Away bench',
     'Arbitro FISR': 'FISR referee',
+    'Arbitro {0}': '{0} referee',
     ' • con {0}': ' • with {0}',
     'Portiere • {0}': 'Goalie • {0}',
     'Tavolo cronometristi': 'Timekeepers\' table',

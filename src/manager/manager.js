@@ -393,6 +393,7 @@
         matchConfig.homeKit = homeKit;
         matchConfig.guestKit = awayKit;
         matchConfig.arena = ev.kind === 'euro' && career.euro ? career.euro.venue : (HOME_CLUB_ARENAS[f.home] || f.home);
+        matchConfig.continental = ev.kind === 'euro';      // coppa europea: arbitri e divisa World Skate anche fra squadre della stessa nazione
         matchConfig.userTeam = f.home === career.user ? 'home' : 'guest';
         const ko = kickoffOf(ev, f);
         matchConfig.timeOfDay = ko.daytime ? 'day' : 'night';      // partita pomeridiana o serale

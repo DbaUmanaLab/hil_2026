@@ -3424,6 +3424,9 @@
         // presentazione della partita (amichevole, partita rapida, rivincita): loghi, roster e palazzetto;
         // dal pulsante in basso la scelta del livello, poi si scende in pista
         function openMatchIntro(kind, onBack) {
+            // amichevoli e partite rapide: gara nazionale se le squadre sono della stessa nazione (la rivincita
+            // tiene il tipo della partita appena giocata, anche di coppa europea)
+            if (kind !== 'rematch') matchConfig.continental = false;
             preloadArenaModule(matchConfig.arena);
             window.MatchIntro.open({
                 kind,
@@ -8883,13 +8886,23 @@
             return playerJerseyCache[key];
         }
 
-        // Divisa degli arbitri: 'italia' (FISR) solo per le gare fra due squadre italiane, 'international'
+        // Divisa degli arbitri: nelle competizioni nazionali (due squadre della stessa nazione, fuori dalle coppe
+        // europee) quella della federazione: 'italia' (FISR), 'spain' (RFEP), 'france' (FFRS); 'international'
         // (World Skate) per tutte le altre. Busto e maniche si ricavano dal PNG come le maglie dei giocatori.
-        const REFEREE_KIT_SRC = { italia: 'assets/jerseys/referee_italia.png', international: 'assets/jerseys/referee_international.png' };
-        function isItalianMatch() {
-            return typeof matchConfig !== 'undefined' && clubCountry(matchConfig.homeClub) === 'IT' && clubCountry(matchConfig.guestClub) === 'IT';
+        const REFEREE_KIT_SRC = {
+            italia: 'assets/jerseys/referee_italia.png', spain: 'assets/jerseys/referee_spain.png',
+            france: 'assets/jerseys/referee_france.png', international: 'assets/jerseys/referee_international.png'
+        };
+        const REFEREE_KIT_BY_FED = { IT: 'italia', ES: 'spain', FR: 'france' };
+        // federazione della gara nazionale ('IT' | 'ES' | 'FR' ...), null per le gare internazionali.
+        // matchConfig.continental: partita di coppa europea (anche fra due squadre della stessa nazione)
+        function matchNationalFed() {
+            if (typeof matchConfig === 'undefined' || matchConfig.continental) return null;
+            const h = clubCountry(matchConfig.homeClub), g = clubCountry(matchConfig.guestClub);
+            return h === g ? h : null;
         }
-        function refereeKit() { return isItalianMatch() ? 'italia' : 'international'; }
+        function isItalianMatch() { return matchNationalFed() === 'IT'; }
+        function refereeKit() { return REFEREE_KIT_BY_FED[matchNationalFed()] || 'international'; }
         function getRefereeMaterials(kit = refereeKit()) {
             const key = '__ref_' + kit;
             if (playerJerseyCache[key]) return playerJerseyCache[key];
@@ -8907,8 +8920,9 @@
             canvas.getContext('2d').drawImage(big, 0, 0, canvas.width, canvas.height);
             const jTex = new THREE.CanvasTexture(canvas);
             jTex.anisotropy = getActiveQualityPreset().anisotropy;
-            // maniche disegnate come le divise vere: righe verticali lungo il braccio, fascia colorata sopra il gomito
-            // (arancio FISR, verde World Skate) e polsino nero. In alto la spalla (v = 1), in basso il polsino.
+            // maniche disegnate come le divise vere: righe verticali lungo il braccio e polsino nero; fascia colorata
+            // sopra il gomito (arancio FISR, verde World Skate), spalla nera e fascia rossa alta (FFRS), banda rossa
+            // lungo il braccio (RFEP). In alto la spalla (v = 1), in basso il polsino; u = 0 e 0.5 sono i fianchi.
             const sc = document.createElement('canvas');
             sc.width = 256; sc.height = 512;
             const sctx = sc.getContext('2d');
@@ -8916,10 +8930,20 @@
             sctx.fillStyle = '#0e0e10';
             const per = 256 / 11;
             for (let i = 0; i < 11; i++) sctx.fillRect(i * per, 0, per / 2, 512);
-            sctx.fillStyle = kit === 'italia' ? '#e4511e' : '#8dc63f';
-            sctx.fillRect(0, 150, 256, 54);
+            if (kit === 'france') {
+                sctx.fillStyle = '#0e0e10'; sctx.fillRect(0, 0, 256, 62);
+                sctx.fillStyle = '#e1251b'; sctx.fillRect(0, 62, 256, 118);
+                sctx.fillStyle = '#0e0e10'; sctx.fillRect(0, 180, 256, 4);
+            } else if (kit === 'spain') {
+                sctx.fillStyle = '#e1251b';
+                [0, 128, 256].forEach(cx => sctx.fillRect(cx - 18, 0, 36, 482));
+            } else {
+                sctx.fillStyle = kit === 'italia' ? '#e4511e' : '#8dc63f';
+                sctx.fillRect(0, 150, 256, 54);
+                sctx.fillStyle = '#0e0e10';
+                sctx.fillRect(0, 148, 256, 3); sctx.fillRect(0, 203, 256, 3);
+            }
             sctx.fillStyle = '#0e0e10';
-            sctx.fillRect(0, 148, 256, 3); sctx.fillRect(0, 203, 256, 3);
             sctx.fillRect(0, 482, 256, 30);
             const sTex = new THREE.CanvasTexture(sc);
             analyzeJerseyImage(REFEREE_KIT_SRC[kit]).then(info => {
@@ -9444,37 +9468,62 @@
             function buildArm(sideX) {
                 const armPivot = new THREE.Group();
                 armPivot.position.set(sideX, 0.58, 0);
-                // spalla: calotta schiacciata che si appoggia sul busto (niente "palloni" sulle spalle)
-                const shoulder = new THREE.Mesh(shoulderCapGeometry(aW), sleeveMat);
-                shoulder.scale.set(0.97, 0.76, 1.04);
-                shoulder.position.set(-Math.sign(sideX) * 0.022, -0.012, 0);
-                armPivot.add(shoulder);
-                const upper = new THREE.Mesh(buildEllipticLathe([
-                    [-0.28, 0.1 * aW, 0.106 * aW], [-0.16, 0.104 * aW, 0.11 * aW], [-0.04, 0.108 * aW, 0.116 * aW], [0.03, 0.106 * aW, 0.118 * aW]
-                ], LSEG, 0.5, 1, 6), sleeveMat);
-                armPivot.add(upper);
-                const elbowPivot = new THREE.Group();
-                elbowPivot.position.set(0, -0.26, 0);
-                armPivot.add(elbowPivot);
-                const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.1 * aW, 14, 12), sleeveMat);
-                elbow.scale.set(1, 1, 1.08);
-                elbowPivot.add(elbow);
-                // avambraccio largo sopra la gomitiera, che si allarga un poco sul polsino del guanto
-                const fore = new THREE.Mesh(buildEllipticLathe([
-                    [-0.235, 0.098 * aW, 0.102 * aW], [-0.2, 0.094 * aW, 0.098 * aW], [-0.12, 0.093 * aW, 0.097 * aW], [0.0, 0.098 * aW, 0.104 * aW], [0.03, 0.1 * aW, 0.106 * aW]
-                ], LSEG, 0.0, 0.5, 6), sleeveMat);
-                elbowPivot.add(fore);
-                const cuffRim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.007, 5, LSEG), sleeveMat);
-                cuffRim.scale.set(0.098 * aW, 0.102 * aW, 1);
-                cuffRim.rotation.x = Math.PI / 2;
-                cuffRim.position.y = -0.235;
-                elbowPivot.add(cuffRim);
+                let elbowPivot;
+                if (isRef) {
+                    // arbitri: niente gomitiere né maniche imbottite. Braccio snello con lo stesso profilo anatomico del
+                    // pubblico (deltoide, bicipite, gomito, avambraccio, polso: People.js armGeometry), in scala con il
+                    // busto dei giocatori e diviso al gomito per le animazioni; la mano è proporzionata al polso.
+                    const k = 1.25, dz = 0.92;
+                    const lathe = (pts, v0, v1) => buildEllipticLathe(pts.map(([y, r]) => [y, r * k, r * k * dz]), LSEG, v0, v1, 8);
+                    const cap = new THREE.Mesh(shoulderCapGeometry(0.78), sleeveMat);
+                    cap.scale.set(0.97, 0.8, 1.0);
+                    cap.position.set(-Math.sign(sideX) * 0.03, -0.01, 0);
+                    const upper = new THREE.Mesh(lathe([
+                        [-0.272, 0.048], [-0.26, 0.049], [-0.208, 0.053], [-0.127, 0.06], [-0.046, 0.067], [0.0, 0.066], [0.029, 0.052], [0.046, 0.03]
+                    ], 0.5, 1), sleeveMat);
+                    armPivot.add(cap, upper);
+                    elbowPivot = new THREE.Group();
+                    elbowPivot.position.set(0, -0.26, 0);
+                    armPivot.add(elbowPivot);
+                    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.049 * k, 12, 10), sleeveMat);
+                    elbow.scale.set(1, 1, dz);
+                    const fore = new THREE.Mesh(lathe([
+                        [-0.245, 0.041], [-0.215, 0.043], [-0.129, 0.05], [-0.055, 0.055], [0.0, 0.05], [0.02, 0.048]
+                    ], 0.0, 0.5), sleeveMat);
+                    elbowPivot.add(elbow, fore);
+                } else {
+                    // spalla: calotta schiacciata che si appoggia sul busto (niente "palloni" sulle spalle)
+                    const shoulder = new THREE.Mesh(shoulderCapGeometry(aW), sleeveMat);
+                    shoulder.scale.set(0.97, 0.76, 1.04);
+                    shoulder.position.set(-Math.sign(sideX) * 0.022, -0.012, 0);
+                    armPivot.add(shoulder);
+                    const upper = new THREE.Mesh(buildEllipticLathe([
+                        [-0.28, 0.1 * aW, 0.106 * aW], [-0.16, 0.104 * aW, 0.11 * aW], [-0.04, 0.108 * aW, 0.116 * aW], [0.03, 0.106 * aW, 0.118 * aW]
+                    ], LSEG, 0.5, 1, 6), sleeveMat);
+                    armPivot.add(upper);
+                    elbowPivot = new THREE.Group();
+                    elbowPivot.position.set(0, -0.26, 0);
+                    armPivot.add(elbowPivot);
+                    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.1 * aW, 14, 12), sleeveMat);
+                    elbow.scale.set(1, 1, 1.08);
+                    elbowPivot.add(elbow);
+                    // avambraccio largo sopra la gomitiera, che si allarga un poco sul polsino del guanto
+                    const fore = new THREE.Mesh(buildEllipticLathe([
+                        [-0.235, 0.098 * aW, 0.102 * aW], [-0.2, 0.094 * aW, 0.098 * aW], [-0.12, 0.093 * aW, 0.097 * aW], [0.0, 0.098 * aW, 0.104 * aW], [0.03, 0.1 * aW, 0.106 * aW]
+                    ], LSEG, 0.0, 0.5, 6), sleeveMat);
+                    elbowPivot.add(fore);
+                    const cuffRim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.007, 5, LSEG), sleeveMat);
+                    cuffRim.scale.set(0.098 * aW, 0.102 * aW, 1);
+                    cuffRim.rotation.x = Math.PI / 2;
+                    cuffRim.position.y = -0.235;
+                    elbowPivot.add(cuffRim);
+                }
 
                 let handAnchor;
                 if (isRef) {
                     handAnchor = window.HIL_PEOPLE.makeHand(skinMat, sideX, 'relaxed', '-z');
-                    handAnchor.scale.setScalar(0.92);
-                    handAnchor.position.set(0, -0.28, -0.005);
+                    handAnchor.scale.setScalar(1.15);
+                    handAnchor.position.set(0, -0.282, -0.003);
                     elbowPivot.add(handAnchor);
                 } else {
                     const gCuff = new THREE.Mesh(buildEllipticLathe([[-0.27, 0.07, 0.074], [-0.22, 0.078, 0.082], [-0.17, 0.082, 0.086]], 14, 0, 1, 0), gloveMat);
@@ -10307,36 +10356,88 @@
             benchStaff.push(guestEquip);
         }
 
+        // Animazioni dello staff in panchina durante l'intro della partita: ognuno passa a caso da una all'altra
+        // (le braccia sono di un pezzo: rotation.x avanti/su, rotation.z verso l'esterno). Restituiscono la posa
+        // (braccia, busto, testa); il coach tiene la cartellina nella sinistra, l'attrezzista bastone e nastro.
+        const STAFF_INTRO_ANIMS = {
+            // applauso: braccia avanti, le mani si incontrano davanti al petto
+            clap: (t) => { const c = Math.abs(Math.sin(t * 9)); return { rx: 1.05, rz: -0.3 - c * 0.26, lx: 1.05, lz: 0.3 + c * 0.26, body: 0, head: 0, bob: c * 0.01 }; },
+            // indicazioni: il braccio destro indica la pista e la percorre lentamente, la testa lo segue
+            point: (t, rest) => { const w = Math.sin(t * 0.9); return { rx: 1.45 + Math.sin(t * 2.3) * 0.08, rz: w * 0.25, lx: rest.lx, lz: 0, body: w * 0.35, head: w * 0.2 }; },
+            // saluto al pubblico: braccio destro alzato che oscilla, sguardo verso le tribune
+            wave: (t, rest) => ({ rx: 2.75, rz: 0.35 + Math.sin(t * 7) * 0.3, lx: rest.lx, lz: 0, body: -0.5, head: -0.35 }),
+            // incitamento: pugno alzato a scatti verso la squadra in pista
+            pump: (t, rest) => { const k = Math.max(0, Math.sin(t * 5.5)); return { rx: 1.9 + k * 0.9, rz: 0.1, lx: rest.lx, lz: 0, body: 0.15, head: 0, bob: k * 0.025 }; },
+            // in attesa: braccia lungo i fianchi, guarda in giro, sposta il peso
+            look: (t, rest) => { const w = Math.sin(t * 0.7); return { rx: rest.rx * 0.4, rz: 0.06, lx: rest.lx, lz: -0.06, body: w * 0.25, head: Math.sin(t * 1.3) * 0.5, sway: Math.sin(t * 1.1) * 0.03 }; },
+            // attrezzista: batte il bastone sulla balaustra (l'applauso dell'hockey)
+            stickTap: (t, rest) => { const k = Math.abs(Math.sin(t * 6)); return { rx: 0.9 - k * 0.45, rz: 0.05, lx: rest.lx, lz: 0, body: 0, head: 0.1, bob: k * 0.008 }; },
+            // attrezzista: avvolge il nastro attorno a un bastone tenuto davanti
+            tape: (t) => ({ rx: 0.95, rz: -0.18, lx: 0.95 + Math.sin(t * 6) * 0.18, lz: 0.2 + Math.cos(t * 6) * 0.12, body: 0, head: 0.25 }),
+            // attrezzista: alza il bastone verso il pubblico
+            raiseStick: (t, rest) => ({ rx: 2.6 + Math.sin(t * 3) * 0.12, rz: 0.15, lx: rest.lx, lz: 0, body: -0.4, head: -0.3 })
+        };
+        const STAFF_INTRO_SETS = {
+            coach: ['clap', 'point', 'wave', 'pump', 'look'],
+            equipment: ['stickTap', 'tape', 'raiseStick', 'clap', 'look']
+        };
+        // posa di riposo (con gli attrezzi in mano) e partita: seguono il gioco solo con il busto e lo sguardo
+        const STAFF_REST = { coach: { rx: 0.15, lx: 0.75 }, equipment: { rx: 0.65, lx: 0.55 } };
+
         function updateBenchStaff(dt) {
             if (!benchStaff.length) return;
             const t = clock.getElapsed();
+            const kSmooth = 1 - Math.exp(-(dt || 0.016) * 9);    // avvicinamento morbido alla posa voluta
+            const inIntro = gameState === 'intro';
             benchStaff.forEach(st => {
                 if (st.isProp) return;
+                const rest = STAFF_REST[st.staffRole] || STAFF_REST.coach;
+                const baseY = Math.PI / 2;
+                // sguardo verso il disco (avanti = -Z locale), limitato a quanto si gira una persona in panchina
+                let follow = 0;
+                if (puck) {
+                    const dx = puck.position.x - st.mesh.position.x, dz = puck.position.z - st.mesh.position.z;
+                    let a = Math.atan2(-dx, -dz) - baseY;
+                    a = Math.atan2(Math.sin(a), Math.cos(a));
+                    follow = Math.max(-1.1, Math.min(1.1, a));
+                }
+                let pose, mode;
                 const isCelebrating = ((gameState === 'goal_celebration' || gameState === 'postgame') && st.team === replayGoalSide);
+                const spotIt = playerSpotlight && playerSpotlight.list[playerSpotlight.idx];
                 if (isCelebrating) {
                     const wave = Math.sin(t * 12 + st.phase) * 0.25;
-                    st.mesh.position.y = 0.12 + Math.abs(Math.sin(t * 10 + st.phase)) * 0.14;
-                    st.rightArmPivot.rotation.x = 2.55 - wave;
-                    st.leftArmPivot.rotation.x = 2.35 + wave;
-                    st.bodyPivot.rotation.z = wave * 0.15;
-                } else {
-                    st.mesh.position.y = 0.12;
-                    st.bodyPivot.rotation.z = 0;
-                    const spotIt = playerSpotlight && playerSpotlight.list[playerSpotlight.idx];
-                    if (spotIt && spotIt.isCoach && spotIt.staff === st) {
-                        st.mesh.rotation.y = Math.PI / 2;
-                        st.rightArmPivot.rotation.x = 2.5 - Math.sin(t * 6) * 0.25;
-                        st.leftArmPivot.rotation.x = 0.4;
-                    } else if (st.staffRole === 'coach') {
-                        st.rightArmPivot.rotation.x = 0.85 - Math.sin(t * 3.2 + st.phase) * 0.35;
-                        st.leftArmPivot.rotation.x = 0.75;
-                        const lookZ = Math.max(-0.45, Math.min(0.45, (puck.position.z - st.mesh.position.z) * 0.02));
-                        st.mesh.rotation.y = Math.PI / 2 + lookZ;
-                    } else {
-                        st.rightArmPivot.rotation.x = 0.65 - Math.sin(t * 5.5) * 0.14;
-                        st.leftArmPivot.rotation.x = 0.58 + Math.sin(t * 5.5) * 0.14;
+                    mode = 'celebrate';
+                    pose = { rx: 2.55 - wave, rz: 0, lx: 2.35 + wave, lz: 0, body: 0, head: 0, sway: wave * 0.15, jump: Math.abs(Math.sin(t * 10 + st.phase)) * 0.14 };
+                } else if (spotIt && spotIt.isCoach && spotIt.staff === st) {
+                    mode = 'spotlight';
+                    pose = { rx: 2.5 - Math.sin(t * 6) * 0.25, rz: 0, lx: 0.4, lz: 0, body: 0, head: 0 };
+                } else if (inIntro) {
+                    const set = STAFF_INTRO_SETS[st.staffRole] || STAFF_INTRO_SETS.coach;
+                    if (!st.introAnim || t >= st.introUntil) {
+                        // nuova animazione, diversa dalla precedente; durata 3.5-6.5 s
+                        const opts = set.filter(n => n !== st.introAnim);
+                        st.introAnim = st.introAnim ? opts[Math.floor(Math.random() * opts.length)] : set[Math.floor(Math.random() * set.length)];
+                        st.introUntil = t + 3.5 + Math.random() * 3;
                     }
+                    mode = st.introAnim;
+                    pose = STAFF_INTRO_ANIMS[st.introAnim](t + st.phase, rest);
+                } else {
+                    st.introAnim = null;
+                    mode = 'follow';
+                    pose = { rx: rest.rx, rz: 0, lx: rest.lx, lz: 0, body: follow * 0.65, head: follow * 0.35 };
                 }
+                // raccordo morbido per 0.6 s dopo ogni cambio di posa; in partita lo sguardo segue il disco con calma
+                if (st.poseMode !== mode) { st.poseMode = mode; st.poseSince = t; }
+                const k = (mode === 'follow' || t - st.poseSince < 0.6) ? kSmooth : 1;
+                const lerp = (a, b) => a + (b - a) * k;
+                st.rightArmPivot.rotation.x = lerp(st.rightArmPivot.rotation.x, pose.rx);
+                st.rightArmPivot.rotation.z = lerp(st.rightArmPivot.rotation.z, pose.rz || 0);
+                st.leftArmPivot.rotation.x = lerp(st.leftArmPivot.rotation.x, pose.lx);
+                st.leftArmPivot.rotation.z = lerp(st.leftArmPivot.rotation.z, pose.lz || 0);
+                st.bodyPivot.rotation.z = lerp(st.bodyPivot.rotation.z, pose.sway || 0);
+                st.mesh.rotation.y = lerp(st.mesh.rotation.y, baseY + (pose.body || 0));
+                if (st.headGroup) st.headGroup.rotation.y = lerp(st.headGroup.rotation.y, pose.head || 0);
+                st.mesh.position.y = 0.12 + (pose.jump || 0) + (pose.bob || 0);
             });
         }
 
@@ -10873,33 +10974,90 @@
         // Allenatori delle squadre (stagione 2026/27): presentati prima degli arbitri all'inizio della partita
         const CLUB_COACHES = TEAM_DATA.coaches;
 
-        const OFFICIAL_REFEREES = [
-            'Marco Rigoni', 'Simone Lega', 'Andrea Davoli', 'Davide Marri', 'Matteo Gallo',
-            'Fabio Lottaroli', 'Pierpaolo Spada', 'Emanuele Mancina', 'Mauro Scanacapra', 'Luca Zoppelletto'
-        ];
-        // Arbitri internazionali World Skate: solo per le gare che non sono fra due squadre italiane
+        // Arbitri delle competizioni nazionali, per federazione: a ogni partita fra due squadre della stessa
+        // nazione ne vengono designati due a caso. Italia: arbitri FISR storici del gioco più gli internazionali
+        // italiani della lista World Skate 2026.
+        const NATIONAL_REFEREES = {
+            IT: [
+                'Marco Rigoni', 'Simone Lega', 'Andrea Davoli', 'Davide Marri', 'Matteo Gallo',
+                'Fabio Lottaroli', 'Pierpaolo Spada', 'Emanuele Mancina', 'Mauro Scanacapra', 'Luca Zoppelletto',
+                'Andrea Fonzari', 'Paolo Fiabane', 'Alberto Grandini', 'Luca Marri', 'Michele Slaviero',
+                'Federico Stella', 'Erika Lalli', 'Alex Gallo'
+            ],
+            ES: ['Alba Calero', 'Andreu Roman', 'David Canas Perra', 'Eduardo Ramon Montoro', 'Isabel Rodriguez Sancosned', 'Alejandro Herrero de Pablos'],
+            FR: ['Yohann Labreux', 'Elise Besson', 'Léo Deleiris', 'Laurent Faure', 'Geraldine Fischesser', 'Laetitia Cole', 'Pierrick Ginet', 'Vincent Khalfi']
+        };
+        // federazione che designa gli arbitri nazionali (sigla sulla scheda dell'arbitro)
+        const REFEREE_FED_LABEL = { IT: 'F.I.S.R.', ES: 'R.F.E.P.', FR: 'F.F.R.S.' };
+        // Arbitri internazionali World Skate (lista 2026, Inline Hockey Commission): per le gare internazionali
         const INTERNATIONAL_REFEREES = [
-            ['Mauro García Sala', 'AR'], ['Mariano Fornari', 'AR'], ['Andrew Crowther', 'AU'], ['Robert Love-Dekazos', 'AU'],
-            ['Manuela Lehnhart', 'AT'], ['Andreas Siegl', 'AT'], ['Yandong Yuan', 'CN'], ['Zhihong Wang', 'CN'],
-            ['Yuqin Hu', 'CN'], ['Jia Qi Liu', 'CN'], ['Fei Mo', 'CN'], ['Xiaoliang Wang', 'CN'],
-            ['Chin-Chen Tsao', 'TW'], ['Sheng-Ping Lin', 'TW'], ['Laura Camila Rivas Granados', 'CO'],
-            ['Sung Hyun Tark', 'KR'], ['Hyun Joo Kim', 'KR'], ['Eun Zoo Jung', 'KR'], ['Tomáš Veselý', 'CZ'],
-            ['Yohann Labreux', 'FR'], ['Elise Besson', 'FR'], ['Léo Deleiris', 'FR'], ['Laurent Faure', 'FR'],
-            ['Geraldine Fischesser', 'FR'], ['Laetitia Cole', 'FR'], ['Pierrick Ginet', 'FR'], ['Vincent Khalfi', 'FR'],
+            ['Mauro García Sala', 'AR'], ['Mariano Fornari', 'AR'],
+            ['Andrew Crowther', 'AU'], ['Robert Love-Dekazos', 'AU'],
+            ['Manuela Lehnhart', 'AT'], ['Andreas Siegl', 'AT'],
+            ['Xavier Jacobs', 'BE'], ['Seppe Magiels', 'BE'],
+            ['Yandong Yuan', 'CN'], ['Zhihong Wang', 'CN'], ['Yuqin Hu', 'CN'], ['Jia Qi Liu', 'CN'], ['Chunhua Liu', 'CN'],
+            ['Fei Mo', 'CN'], ['Xiaoliang Wang', 'CN'], ['Lin Wu', 'CN'], ['Jingwei Xu', 'CN'], ['Xiaoke Zhu', 'CN'],
+            ['Yuenan Zhang', 'CN'], ['Lei Feng', 'CN'], ['Hongzhang Zhu', 'CN'], ['Aichen Zhang', 'CN'], ['Qian Wang', 'CN'],
+            ['Xiaomei Wang', 'CN'], ['Zhi Ji', 'CN'],
+            ['Chin-Chen Tsao', 'TW'], ['Sheng-Ping Lin', 'TW'],
+            ['Sung Hyun Tark', 'KR'], ['Hyun Joo Kim', 'KR'], ['Eun Zoo Jung', 'KR'], ['Jae Yeon Han', 'KR'], ['Choul Bae Kim', 'KR'],
+            ['Laura Camila Rivas Granados', 'CO'],
+            ['Tomáš Veselý', 'CZ'],
+            ...NATIONAL_REFEREES.FR.map(n => [n, 'FR']),
             ['Christian Wolff', 'DE'], ['Nils Pfeffer', 'DE', 'Referee in Chief World Skate'], ['Tina Kirschner', 'DE'],
             ['Jason Coles', 'GB'], ['Timothy David Francis', 'GB'], ['Carl Grayson', 'GB'],
-            ['Ramin Atighechi', 'IR'], ['Maliheh Khorrambagheri', 'IR'], ['Mojgan Malekan', 'IR'],
-            ['Alfredo Peña Mejia', 'MX'], ['Alba Calero', 'ES'], ['Andreu Roman', 'ES'], ['Isabel Rodriguez Sancosmed', 'ES'],
-            ['Manuel Ott', 'CH']
+            ['Andrea Fonzari', 'IT'], ['Paolo Fiabane', 'IT'], ['Alberto Grandini', 'IT'], ['Simone Lega', 'IT'], ['Luca Marri', 'IT'],
+            ['Michele Slaviero', 'IT'], ['Federico Stella', 'IT'], ['Erika Lalli', 'IT'], ['Alex Gallo', 'IT'],
+            ['Ramin Atighechi', 'IR'], ['Maliheh Khorrambagheri', 'IR'], ['Mojgan Malekan', 'IR'], ['Safoora Taghinezhad', 'IR'],
+            ['L. Dobberstein', 'NA'],
+            ['Alfredo Peña Mejia', 'MX'],
+            ...NATIONAL_REFEREES.ES.map(n => [n, 'ES']),
+            ['Casper Helge', 'SE'], ['Hampus Söder', 'SE'], ['Johan Friberg', 'SE'],
+            ['Manuel Ott', 'CH'],
+            ['Joel Louer', 'US'], ['Tyler Telesio Carreon', 'US']
         ].map(([name, nat, role]) => ({ name, nat, role: role || '' }));
 
-        // Designazione: gara fra squadre italiane -> arbitri FISR; altrimenti due arbitri internazionali,
-        // preferibilmente di nazioni diverse da quelle delle due squadre (terzietà) e diverse fra loro
+        // Arbitri donne: volto femminile (il modello nasce con uno maschile, il nome si sa solo alla designazione)
+        const FEMALE_REFEREES = new Set([
+            'Erika Lalli', 'Alba Calero', 'Isabel Rodriguez Sancosned', 'Elise Besson', 'Geraldine Fischesser',
+            'Laetitia Cole', 'Manuela Lehnhart', 'Laura Camila Rivas Granados', 'Tina Kirschner',
+            'Maliheh Khorrambagheri', 'Mojgan Malekan', 'Safoora Taghinezhad'
+        ]);
+        const ASIAN_REFEREE_NATS = ['CN', 'TW', 'KR'];
+        // volto dell'arbitro designato: sesso dal nome, tratti asiatici per Cina, Taipei e Corea; la variante
+        // dipende dal nome (lo stesso arbitro ha sempre la stessa faccia)
+        function applyRefereeFace(ref, pick) {
+            const H = window.HIL_HEADS;
+            if (!ref.headMesh || !H || !window.HIL_PEOPLE) return;
+            let u = 2166136261;
+            for (let i = 0; i < pick.name.length; i++) { u ^= pick.name.charCodeAt(i); u = Math.imul(u, 16777619); }
+            u = (u >>> 0) / 4294967296;
+            const female = FEMALE_REFEREES.has(pick.name);
+            const sex = female ? 'f' : 'm';
+            let variant;
+            if (ASIAN_REFEREE_NATS.includes(pick.nat)) {
+                const list = [];
+                for (let i = 0; i < H.count; i++) {
+                    const v = H.variantInfo(i);
+                    if (v.sex === sex && v.eth === 'asian' && v.age !== 'old') list.push(i);
+                }
+                if (list.length) variant = list[Math.floor(u * list.length)];
+            }
+            if (variant == null) variant = H.pick(sex, 'adult', u);
+            const facial = female ? 'none' : (u * 7) % 1 < 0.3 ? 'stubble' : 'none';
+            window.HIL_PEOPLE.applyHead(ref.headMesh, { variant, facial });
+            ref.refFemale = female;
+        }
+
+        // Designazione: competizione nazionale di una federazione con la sua lista -> due arbitri di quella nazione;
+        // altrimenti due arbitri internazionali, preferibilmente di nazioni diverse da quelle delle due squadre
+        // (terzietà) e diverse fra loro
         function assignMatchReferees() {
-            const italian = isItalianMatch();
+            const fed = matchNationalFed();
+            const national = !!(fed && NATIONAL_REFEREES[fed]);
             let pool;
-            if (italian) {
-                pool = OFFICIAL_REFEREES.map(name => ({ name, nat: 'IT', role: '' }));
+            if (national) {
+                pool = NATIONAL_REFEREES[fed].map(name => ({ name, nat: fed, role: '' }));
             } else {
                 const teamNats = [clubCountry(matchConfig.homeClub), clubCountry(matchConfig.guestClub)];
                 const neutral = INTERNATIONAL_REFEREES.filter(r => !teamNats.includes(r.nat));
@@ -10907,7 +11065,7 @@
             }
             const used = [];
             referees.forEach(ref => {
-                let cands = pool.filter(r => !used.includes(r.nat));
+                let cands = national ? pool : pool.filter(r => !used.includes(r.nat));
                 if (!cands.length) cands = pool;
                 const pick = cands[Math.floor(Math.random() * cands.length)];
                 pool.splice(pool.indexOf(pick), 1);
@@ -10915,7 +11073,9 @@
                 ref.fullName = pick.name;
                 ref.refNat = pick.nat;
                 ref.refRole = pick.role;
-                ref.refInternational = !italian;
+                ref.refInternational = !national;
+                ref.refFed = national ? (REFEREE_FED_LABEL[fed] || fed) : 'World Skate';
+                applyRefereeFace(ref, pick);
                 // divisa della gara: sostituisce i materiali di busto e maniche se cambia tipo di gara
                 const want = refereeKit();
                 if (ref.refKit && ref.refKit !== want) {
@@ -12148,7 +12308,7 @@
             document.getElementById('spot-name').innerHTML = (first ? `<small class="spot-first">${rosterEsc(first)}</small>` : '') + rosterEsc(last.toUpperCase());
             document.getElementById('spot-team').innerHTML = ref.refInternational
                 ? `${refereeFlagHTML(ref, '1.05em')}${window.HIL_FLAGS ? rosterEsc(HIL_FLAGS.name(ref.refNat)) + ' • ' : ''}World Skate • <b>${ref.refRole ? rosterEsc(ref.refRole) : 'Arbitro internazionale'}</b>`
-                : 'F.I.S.R. • <b>Arbitro</b>';
+                : `${rosterEsc(ref.refFed || 'F.I.S.R.')} • <b>Arbitro</b>`;
             card.classList.remove('hidden', 'is-in');
             void card.offsetWidth;
             card.classList.add('is-in');
@@ -12961,7 +13121,7 @@
                     if (!ref) return null;
                     const c = V(-2.3, 1.25, 0);
                     const other = referees.find(r => r !== ref);
-                    return { title: ref.fullName || 'Arbitro', sub: (ref.refInternational ? _t('Arbitro internazionale') + (window.HIL_FLAGS && ref.refNat ? ' • ' + HIL_FLAGS.name(ref.refNat) : '') : _t('Arbitro FISR')) + (other && other.fullName ? _t(' • con {0}', other.fullName) : ''), orbit: { c, r: 2.1, a0: 0.75, a1: 1.45, y: 1.55 }, ref };
+                    return { title: ref.fullName || 'Arbitro', sub: (ref.refInternational ? _t('Arbitro internazionale') + (window.HIL_FLAGS && ref.refNat ? ' • ' + HIL_FLAGS.name(ref.refNat) : '') : _t('Arbitro {0}', ref.refFed || 'FISR')) + (other && other.fullName ? _t(' • con {0}', other.fullName) : ''), orbit: { c, r: 2.1, a0: 0.75, a1: 1.45, y: 1.55 }, ref };
                 }
                 case 'goalie': {
                     const team = Math.random() < 0.5 ? 'home' : 'guest';

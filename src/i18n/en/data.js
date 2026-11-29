@@ -380,6 +380,7 @@ I18N.add('en', {
     "Taipei Cinese": "Chinese Taipei",
     "Corea del Sud": "South Korea",
     "Lussemburgo": "Luxembourg",
+    "Namibia": "Namibia",
     // leghe (src/data/teams.json)
     "Lega UISP • Italia": "Lega UISP • Italy",
     "Ligue Élite • Francia": "Ligue Élite • France",

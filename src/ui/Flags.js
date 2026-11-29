@@ -48,6 +48,11 @@
         SI: { name: 'Slovenia', svg: () => horiz(['#ffffff', '#0000ff', '#ff0000']) },
         HR: { name: 'Croazia', svg: () => horiz(['#ff0000', '#ffffff', '#171796']) },
         HU: { name: 'Ungheria', svg: () => horiz(['#ce2939', '#ffffff', '#477050']) },
+        // Namibia: triangolo blu col sole in alto a sinistra, banda rossa diagonale bordata di bianco, verde in basso
+        NA: { name: 'Namibia', svg: () => rect(0, 0, W, H, '#009543') + `<polygon points="0,0 ${W},0 0,${H}" fill="#003580"/>`
+            + `<polygon points="0,${H} 0,15 ${W - 7},0 ${W},0 ${W},5 7,${H}" fill="#ffffff"/>`
+            + `<polygon points="0,${H} 0,17 ${W - 4.5},0 ${W},0 ${W},3 4.5,${H}" fill="#d21034"/>`
+            + '<circle cx="6" cy="5.5" r="2.4" fill="#ffce00"/>' },
         ZA: { name: 'Sudafrica', svg: () => rect(0, 0, W, H / 2, '#e03c31') + rect(0, H / 2, W, H / 2, '#001489')
             + `<polygon points="0,0 ${W * 0.2},0 ${W * 0.53},${H * 0.375} ${W},${H * 0.375} ${W},${H * 0.625} ${W * 0.53},${H * 0.625} ${W * 0.2},${H} 0,${H}" fill="#ffffff"/>`
             + `<polygon points="0,${H * 0.075} ${W * 0.14},${H * 0.075} ${W * 0.49},${H * 0.45} ${W},${H * 0.45} ${W},${H * 0.55} ${W * 0.49},${H * 0.55} ${W * 0.14},${H * 0.925} 0,${H * 0.925}" fill="#007749"/>`
