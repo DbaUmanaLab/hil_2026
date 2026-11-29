@@ -5156,9 +5156,23 @@
         // texture caricate dopo sono arrivate. Le altre grafiche usano la mappa generica qui sotto.
         let arenaRealEnvRT = null;
         let arenaReflectionTimers = [];
+        // schermate che coprono tutta la scena 3D: intro del logo e scelta di squadre e maglie (passi 1 e 2)
+        function menuCoversScene() {
+            return !!window.logoIntroOpen || (gameState === 'menu' && (currentPreMatchStep === 1 || currentPreMatchStep === 2) && !startScreen.classList.contains('hidden'));
+        }
+        // La ripresa a 360° blocca il thread principale per un attimo (6 viste del palazzetto più il filtraggio):
+        // se la scena non si vede (intro del logo, menu) si rimanda al primo fotogramma disegnato, così
+        // l'animazione iniziale e i menu restano fluidi.
+        let arenaReflectionPending = false;
+        // anche la schermata del titolo: il palazzetto dietro si intravede appena, la ripresa può aspettare l'ingresso
+        // nei menu o in partita (altrimenti il titolo si fermerebbe un attimo appena finita l'intro)
+        function reflectionsCanWait() {
+            return menuCoversScene() || (typeof titleSplashScreen !== 'undefined' && titleSplashScreen && !titleSplashScreen.classList.contains('hidden'));
+        }
         function captureArenaReflections() {
             const preset = getActiveQualityPreset();
             if (preset.id !== 'high' || !preset.useEnvMap || !renderer || !scene || !window.HIL_POSTFX) return;
+            if (reflectionsCanWait()) { arenaReflectionPending = true; return; }
             window.HIL_POSTFX.prepareTransparent(scene);
             const hide = [];
             skaters.forEach(s => hide.push(s.mesh));
@@ -15190,7 +15204,9 @@
             if (window.logoIntroOpen) return;
             // scelta delle squadre e delle maglie (passi 1 e 2): la schermata è opaca e copre tutto, quindi il
             // palazzetto non si aggiorna né si disegna (i menu restano fluidi; l'anteprima della maglia ha il suo renderer)
-            if (gameState === 'menu' && (currentPreMatchStep === 1 || currentPreMatchStep === 2) && !startScreen.classList.contains('hidden')) return;
+            if (menuCoversScene()) return;
+            // riflessi del palazzetto rimandati finché la scena era coperta: ora che si disegna, si riprendono
+            if (arenaReflectionPending && !reflectionsCanWait()) { arenaReflectionPending = false; scheduleArenaReflections(); }
             if (puck && gameState !== 'playing' && !gamePaused) updateBroadcastOverlays();
 
             if (gamePaused) {
