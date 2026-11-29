@@ -33,6 +33,7 @@
     <script src="src/graphics/three-compat.js"></script>
     <script src="src/graphics/DepthOfField.js"></script>
     <script src="src/graphics/PostFX.js"></script>
+    <script src="src/graphics/Scoreboard.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>
     <style>
@@ -6567,6 +6568,17 @@
                 n.position.set(0, 6.2, -rinkLength / 2 - 0.55);
                 n.scale.setScalar(1);
             }
+            // nuovo tabellone: più piccolo del vecchio pannello da 9,6 m (al massimo l'80% della sua larghezza
+            // nello stesso posto e mai più largo della misura vera del modello)
+            const style = window.HIL_SCOREBOARD ? window.HIL_SCOREBOARD.styleFor(matchConfig.arena) : null;
+            if (!style) return;
+            buildScoreboardScreens(style);
+            const fit = g => {
+                const oldW = 9.6 * g.scale.x;
+                g.scale.setScalar(Math.min(style.size[0], oldW * 0.8) / style.size[0]);
+            };
+            fit(n);
+            if (arenaScoreboards.south) { arenaScoreboards.south.scale.setScalar(1); fit(arenaScoreboards.south); }
         }
 
         // --- COSTRUZIONE ARENA SELEZIONATA ---
@@ -7943,27 +7955,12 @@
             buildSingleGoal(-goalOffsetZ, 1);
             buildSingleGoal(goalOffsetZ, -1);
 
-            const sbCanvas = document.createElement('canvas');
-            sbCanvas.width = 512;
-            sbCanvas.height = 256;
-            scoreboardCtx = sbCanvas.getContext('2d');
-            scoreboardTex = new THREE.CanvasTexture(sbCanvas);
-
-            const sbMat = new THREE.MeshBasicMaterial({ map: scoreboardTex });
-            const sbFrameMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.4 });
-
             const sbNorthGroup = new THREE.Group();
-            const sbNorthScreen = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 4.5), sbMat);
-            sbNorthScreen.position.set(0, 0, 0.24);
-            sbNorthGroup.add(new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.8, 0.45), sbFrameMat), sbNorthScreen);
             sbNorthGroup.position.set(0, 6.2, -rinkLength / 2 - 0.55);
             scene.add(sbNorthGroup);
             arenaScoreboards.north = sbNorthGroup;
 
             const sbSouthGroup = new THREE.Group();
-            const sbSouthScreen = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 4.5), sbMat);
-            sbSouthScreen.position.set(0, 0, 0.24);
-            sbSouthGroup.add(new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.8, 0.45), sbFrameMat), sbSouthScreen);
             sbSouthGroup.rotation.y = Math.PI;
             sbSouthGroup.position.set(0, 6.2, rinkLength / 2 + 0.55);
             scene.add(sbSouthGroup);
@@ -7971,87 +7968,69 @@
             applyScoreboardLayout();
         }
 
-        const pngLogoCache = {};
-        // Club senza logo disegnato a mano: sul tabellone si usa il PNG
-        const PNG_LOGO_CLUBS = TEAM_DATA.pngLogoClubs;
-        function drawClubPngLogo(ctx, clubId, cx, cy, size) {
-            let img = pngLogoCache[clubId];
-            if (!img) {
-                img = pngLogoCache[clubId] = new Image();
-                img.onload = () => updateScoreboardVisuals();
-                img.src = logoSrcOf(clubId);
-            }
-            if (img.complete && img.naturalWidth) ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+        // Tabelloni segnapunti: stile dell'impianto (src/graphics/Scoreboard.js). Canvas, schermo e cassa
+        // si rifanno solo quando l'impianto ne usa uno diverso; i due tabelloni (nord e sud) condividono la
+        // stessa texture. Lo schermo è a LED: non riceve luci né tone mapping (colori pieni anche al buio).
+        let scoreboardStyle = null;
+        function buildScoreboardScreens(style) {
+            if (scoreboardStyle === style) return;
+            scoreboardStyle = style;
+            const [cw, ch] = style.canvas, [w, h] = style.size;
+            const canvas = document.createElement('canvas');
+            canvas.width = cw; canvas.height = ch;
+            scoreboardCtx = canvas.getContext('2d');
+            if (scoreboardTex) scoreboardTex.dispose();
+            scoreboardTex = new THREE.CanvasTexture(canvas);
+            scoreboardTex.anisotropy = 8;
+            const screenMat = new THREE.MeshBasicMaterial({ map: scoreboardTex, toneMapped: false });
+            const caseMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.45, metalness: 0.3 });
+            // moduli separati (righe del canvas, style.panels): ognuno con la sua cassa e la sua parte di texture
+            const panels = style.panels || [[0, ch]];
+            [arenaScoreboards.north, arenaScoreboards.south].forEach(g => {
+                if (!g) return;
+                g.children.slice().forEach(c => { g.remove(c); if (c.geometry) c.geometry.dispose(); });
+                panels.forEach(([y0, y1]) => {
+                    const ph = (y1 - y0) / ch * h, py = h / 2 - (y0 + y1) / 2 / ch * h;
+                    const box = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, ph + 0.06, 0.16), caseMat);
+                    box.position.y = py;
+                    const geo = new THREE.PlaneGeometry(w, ph);
+                    const uv = geo.attributes.uv;
+                    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (uv.getY(i) > 0.5 ? y0 : y1) / ch);
+                    const screen = new THREE.Mesh(geo, screenMat);
+                    screen.position.set(0, py, 0.085);
+                    g.add(box, screen);
+                });
+            });
+            updateScoreboardVisuals();
         }
 
+        function penaltyBoardRows(team) {
+            return penalties.filter(p => p.team === team && p.remaining > 0).slice(0, 2).map(p => {
+                const r = Math.ceil(p.remaining);
+                return { num: p.skater ? p.skater.jerseyNum : '', time: Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') };
+            });
+        }
         function updateScoreboardVisuals() {
             const mins = Math.floor(gameTime / 60).toString().padStart(2, '0');
             const secs = (gameTime % 60).toString().padStart(2, '0');
             const timeStr = `${mins}:${secs}`;
             if (hudTimerEl) hudTimerEl.textContent = timeStr;
 
-            if (!scoreboardCtx || !scoreboardTex) return;
-            const ctx = scoreboardCtx;
-            const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
-            const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
+            if (!scoreboardCtx || !scoreboardTex || !scoreboardStyle) return;
+            // falli del periodo in corso (per l'hockey: le penalità) e possesso del disco
+            const pens = (matchStats && matchStats.penalties) || [];
+            const fouls = team => pens.filter(p => p.team === team && p.period === currentPeriod).length;
             const arenaInfo = ARENA_CATALOG[matchConfig.arena];
-
-            ctx.fillStyle = '#09090b';
-            ctx.fillRect(0, 0, 512, 256);
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 6;
-            ctx.strokeRect(4, 4, 504, 248);
-
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(172, 16, 168, 56);
-            ctx.fillStyle = '#22c55e';
-            ctx.font = 'bold 42px "Courier New", monospace';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(timeStr, 256, 46);
-
-            ctx.fillStyle = '#eab308';
-            ctx.font = 'bold 11px Arial, sans-serif';
-            ctx.fillText(`ALGE-TIMING • ${arenaInfo.shortTitle.toUpperCase()}`, 256, 86);
-
-            if (PNG_LOGO_CLUBS.has(homeClub.id)) drawClubPngLogo(ctx, homeClub.id, 44, 152, 52);
-            else if (homeClub.id === 'cittadella' || homeClub.id === 'cittadella_pike') drawWingedCLogo(ctx, 44, 152, 0.56);
-            else if (homeClub.id === 'milano') drawRhinoLogo(ctx, 44, 152, 0.72);
-            else if (homeClub.id === 'asiago') drawViperLogo(ctx, 44, 152, 0.52);
-            else drawDevilLogo(ctx, 44, 152, 0.56);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '900 22px Arial, sans-serif';
-            ctx.fillText('HOME', 124, 130);
-
-            if (PNG_LOGO_CLUBS.has(guestClub.id)) drawClubPngLogo(ctx, guestClub.id, 468, 152, 52);
-            else if (guestClub.id === 'cittadella' || guestClub.id === 'cittadella_pike') drawWingedCLogo(ctx, 468, 152, 0.56);
-            else if (guestClub.id === 'milano') drawRhinoLogo(ctx, 468, 152, 0.72);
-            else if (guestClub.id === 'asiago') drawViperLogo(ctx, 468, 152, 0.52);
-            else drawDevilLogo(ctx, 468, 152, 0.56);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '900 22px Arial, sans-serif';
-            ctx.fillText('GUEST', 388, 130);
-
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = 'bold 10px Arial, sans-serif';
-            ctx.fillText(homeClub.name, 124, 150);
-            ctx.fillText(guestClub.name, 388, 150);
-
-            ctx.fillStyle = '#ef4444';
-            ctx.font = 'bold 74px "Courier New", monospace';
-            ctx.fillText(scoreHome.toString().padStart(2, '0'), 118, 202);
-            ctx.fillText(scoreGuest.toString().padStart(2, '0'), 394, 202);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 14px Arial, sans-serif';
-            ctx.fillText('PERIOD', 256, 155);
-            ctx.fillStyle = '#eab308';
-            ctx.font = 'bold 44px "Courier New", monospace';
-            ctx.fillText(currentPeriod > TOTAL_PERIODS ? 'OT' : String(currentPeriod), 256, 198);
-
+            scoreboardStyle.draw(scoreboardCtx, {
+                home: scoreHome, guest: scoreGuest, time: timeStr,
+                period: Math.min(9, currentPeriod),
+                foulsHome: Math.min(9, fouls('home')), foulsGuest: Math.min(9, fouls('guest')),
+                // penalità in corso: numero di maglia e tempo che resta (i primi due di ogni squadra)
+                penHome: penaltyBoardRows('home'), penGuest: penaltyBoardRows('guest'),
+                possession: currentPuckCarrier && gameState === 'playing' ? currentPuckCarrier.team : null,
+                homeName: CLUB_ROSTERS[matchConfig.homeClub].name, guestName: CLUB_ROSTERS[matchConfig.guestClub].name,
+                brand: 'ALGE-TIMING' + (arenaInfo && arenaInfo.shortTitle ? ' • ' + arenaInfo.shortTitle.toUpperCase() : '')
+            });
             scoreboardTex.needsUpdate = true;
             const periodBadgeEl = document.getElementById('hudPeriodBadge');
             if (periodBadgeEl) periodBadgeEl.textContent = currentPeriod > TOTAL_PERIODS ? 'OT' : _t('{0}° P', currentPeriod);
