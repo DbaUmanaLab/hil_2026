@@ -3814,6 +3814,11 @@
             c.near = Math.max(0.5, -z1 - 2); c.far = -z0 + 2;
             c.updateProjectionMatrix();
         }
+        // esposizione della telecamera: con il colore lineare (grafica alta, src/graphics/three-compat.js)
+        // le stesse luci rendono un'immagine un po' più scura nei toni medi, compensata qui
+        function sceneExposure(v) {
+            return v * (window.HIL_LINEAR && window.HIL_LINEAR_TUNE ? window.HIL_LINEAR_TUNE.exposure : 1);
+        }
         function applyTimeOfDay() {
             if (!mainDirLight || !sceneAmbientLight || !nightLighting) return;
             const preset = getActiveQualityPreset();
@@ -3848,7 +3853,7 @@
                     mainDirLight.shadow.radius = 1.6;
                     fitSunShadowCamera(D.bounds);
                 }
-                if (renderer) renderer.toneMappingExposure = D.exposure || 0.74;
+                if (renderer) renderer.toneMappingExposure = sceneExposure(D.exposure || 0.74);
                 if (currentArenaOutdoor) applyOutdoorSky(false);
                 else {
                     if (scene.background && scene.background.isColor) scene.background.setHex(0xcfe1f4);
@@ -3875,7 +3880,7 @@
                 const c = mainDirLight.shadow.camera;
                 Object.assign(c, N.cam);
                 c.updateProjectionMatrix();
-                if (renderer) renderer.toneMappingExposure = 0.7;
+                if (renderer) renderer.toneMappingExposure = sceneExposure(0.7);
                 if (currentArenaOutdoor) applyOutdoorSky(true);
                 else if (dayLightingOn) {
                     if (scene.background && scene.background.isColor) scene.background.setHex(0x090f1d);
@@ -6304,12 +6309,12 @@
             }
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatio));
-            renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // vedi src/graphics/three-compat.js
+            renderer.outputColorSpace = window.HIL_OUTPUT_COLORSPACE || THREE.LinearSRGBColorSpace;   // vedi src/graphics/three-compat.js
             renderer.shadowMap.enabled = preset.shadows;
             renderer.shadowMap.type = THREE.PCFShadowMap;   // morbidezza data da shadow.radius
             renderer.toneMapping = preset.id === 'low' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
             // Esposizione più bassa: con ACES + luci sommate a 1.08 (e anche a 0.82) l'immagine risultava bruciata e slavata
-            renderer.toneMappingExposure = 0.7;
+            renderer.toneMappingExposure = sceneExposure(0.7);
 
             if (preset.useEnvMap) {
                 buildArenaEnvironmentMap();
@@ -11425,7 +11430,7 @@
                         alpha: true
                     });
                     L.renderer.setClearColor(0x000000, 0);
-                    L.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+                    L.renderer.outputColorSpace = window.HIL_OUTPUT_COLORSPACE || THREE.LinearSRGBColorSpace;
                 } catch (e) {
                     L.renderer = null;
                 }
@@ -15667,7 +15672,7 @@
                 kitPreview3D.camera.lookAt(0, 1.02, 0);
 
                 kitPreview3D.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: preset.antialias, alpha: true });
-                kitPreview3D.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+                kitPreview3D.renderer.outputColorSpace = window.HIL_OUTPUT_COLORSPACE || THREE.LinearSRGBColorSpace;
                 kitPreview3D.renderer.setSize(w, h);
                 kitPreview3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatio));
                 const amb = new THREE.AmbientLight(0xffffff, 0.95 * LEGACY_LIGHT_SCALE);
