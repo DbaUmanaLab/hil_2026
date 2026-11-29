@@ -7,11 +7,11 @@
 //
 // Due modalità, scelte all'avvio (window.HIL_LINEAR):
 //
-// A) classica (grafica media e bassa, e primo avvio prima del test della grafica):
+// A) classica (grafica bassa, media e alta):
 //  1. gestione del colore disattivata (colori e texture usati così come sono) e ogni
 //     WebGLRenderer usa outputColorSpace = THREE.LinearSRGBColorSpace (vedi index.html);
 //
-// B) colore lineare (grafica alta): l'illuminazione si calcola in spazio lineare come nei motori
+// B) colore lineare (grafica Ultra): l'illuminazione si calcola in spazio lineare come nei motori
 //    fisici e solo alla fine si torna in sRGB. Ombre, sfumature, riflessi e luci colorate si
 //    sommano correttamente (con la modalità classica le zone in mezz'ombra restano piatte e i
 //    riflessi spenti). Serve che:
@@ -38,18 +38,14 @@
 //    con cui sono stati disegnati i fari di ogni palazzetto.
 (function () {
     // ---------------------------------------------------------------- scelta della modalità
-    // grafica alta scelta nelle opzioni, oppure automatica con il test che ha scelto l'alta.
+    // solo con la grafica Ultra scelta nelle opzioni (il test della grafica non la sceglie mai).
     // Per le prove: localStorage 'hil_linear' = '1' / '0' forza la modalità.
     function wantLinear() {
         try {
             const force = localStorage.getItem('hil_linear');
             if (force === '1') return true;
             if (force === '0') return false;
-            const mode = localStorage.getItem('hil_gfx_mode');
-            if (mode === 'high') return true;
-            if (mode && mode !== 'auto') return false;
-            const b = JSON.parse(localStorage.getItem('hil_gfx_bench') || 'null');
-            return !!(b && b.level === 'high');
+            return localStorage.getItem('hil_gfx_mode') === 'ultra';
         } catch (e) {
             return false;
         }

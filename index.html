@@ -34,6 +34,7 @@
     <script src="src/graphics/DepthOfField.js"></script>
     <script src="src/graphics/PostFX.js"></script>
     <script src="src/graphics/Scoreboard.js"></script>
+    <script src="src/graphics/PhotoMode.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>
     <style>
@@ -699,19 +700,63 @@
         .rx-tag .rx-word { display: flex; align-items: center; gap: 10px; background: #d11f2a; padding: 0 18px; font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; font-size: 22px; letter-spacing: .06em; }
         .rx-tag .rx-word b { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: asPulse 1s infinite; }
         .rx-tag .rx-sub { display: flex; align-items: center; background: var(--bx-panel); padding: 0 16px; font-size: 13px; letter-spacing: .16em; color: #cbd5e1; text-transform: uppercase; }
-        .rx-bar { pointer-events: auto; margin: 0 auto; width: 100%; max-width: 980px; background: rgba(10,14,26,.78); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 12px 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 16px 40px rgba(0,0,0,.45); animation: bxUp .4s both; }
-        .rx-time { font-variant-numeric: tabular-nums; font-size: 13px; letter-spacing: .06em; color: #cbd5e1; width: 48px; }
-        #replay-slider { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--bx-gold) var(--rx-p, 0%), rgba(255,255,255,.18) var(--rx-p, 0%)); outline: none; cursor: pointer; }
-        #replay-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--bx-gold); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
-        #replay-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid var(--bx-gold); }
-        .rx-btn { display: inline-grid; place-items: center; min-width: 38px; height: 38px; padding: 0 12px; border-radius: 999px; font-weight: 600; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #e2e8f0; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); transition: background .15s, color .15s; white-space: nowrap; }
-        .rx-btn:hover { background: rgba(255,255,255,.16); }
-        .rx-btn.is-main { background: #fff; color: var(--bx-ink); min-width: 92px; }
-        .rx-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
-        .rx-seg button { height: 30px; padding: 0 11px; border-radius: 999px; font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #cbd5e1; transition: background .15s, color .15s; white-space: nowrap; }
+        /* Replay a misura di dito: bersagli di almeno 48 px, play/pausa da 60, cursore grande; su schermi
+           stretti le righe vanno a capo e velocità/camere scorrono in orizzontale */
+        .rx-bar { pointer-events: auto; margin: 0 auto; width: 100%; max-width: 1040px; background: rgba(10,14,26,.82); border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 12px 14px 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 16px 40px rgba(0,0,0,.45); animation: bxUp .4s both; display: flex; flex-direction: column; gap: 10px; }
+        .rx-track { display: flex; align-items: center; gap: 12px; }
+        .rx-time { font-variant-numeric: tabular-nums; font-size: 14px; letter-spacing: .06em; color: #cbd5e1; width: 52px; flex: none; }
+        #replay-slider { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 44px; background: transparent; outline: none; cursor: pointer; touch-action: none; }
+        #replay-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--bx-gold) var(--rx-p, 0%), rgba(255,255,255,.2) var(--rx-p, 0%)); }
+        #replay-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #fff; border: 4px solid var(--bx-gold); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+        #replay-slider::-moz-range-track { height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); }
+        #replay-slider::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--bx-gold); }
+        #replay-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid var(--bx-gold); }
+        .rx-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+        .rx-transport, .rx-actions { display: flex; align-items: center; gap: 8px; }
+        .rx-btn { display: inline-grid; grid-auto-flow: column; gap: 8px; place-items: center; min-width: 48px; height: 48px; padding: 0 12px; border-radius: 999px; font-weight: 700; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #e2e8f0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); transition: background .15s, color .15s, transform .1s; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        .rx-btn svg { width: 22px; height: 22px; }
+        .rx-btn:hover { background: rgba(255,255,255,.18); }
+        .rx-btn:active { transform: scale(.94); }
+        .rx-btn.is-main { width: 60px; height: 60px; min-width: 60px; padding: 0; background: #fff; color: var(--bx-ink); }
+        .rx-btn.is-main svg { width: 28px; height: 28px; }
+        .rx-btn.rx-photo { background: rgba(246,181,17,.16); border-color: rgba(246,181,17,.55); color: #fde68a; }
+        .rx-seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+        .rx-seg::-webkit-scrollbar { display: none; }
+        .rx-seg button { flex: none; height: 44px; min-width: 56px; padding: 0 16px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #cbd5e1; transition: background .15s, color .15s; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
         .rx-seg button.is-active { background: var(--bx-gold); color: var(--bx-ink); }
-        .rx-exit { height: 38px; padding: 0 18px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--bx-ink); background: var(--bx-gold); transition: transform .15s; white-space: nowrap; }
+        .rx-cams { align-self: center; }
+        .rx-exit { height: 48px; padding: 0 20px; border-radius: 999px; font-weight: 800; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--bx-ink); background: var(--bx-gold); transition: transform .15s; white-space: nowrap; touch-action: manipulation; }
         .rx-exit:hover { transform: scale(1.04); }
+        .rx-icon { pointer-events: auto; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 999px; color: #e2e8f0; background: rgba(10,14,26,.7); border: 1px solid rgba(255,255,255,.16); touch-action: manipulation; }
+        .rx-icon svg, .rx-show svg { width: 24px; height: 24px; }
+        .rx-show { display: none; position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); top: max(12px, env(safe-area-inset-top, 0px)); width: 48px; height: 48px; place-items: center; border-radius: 999px; color: #fff; background: rgba(10,14,26,.35); border: 1px solid rgba(255,255,255,.22); pointer-events: auto; opacity: .55; }
+        .rx.is-clean .rx-tag, .rx.is-clean .rx-bar, .rx.is-clean #replay-clean-btn { display: none; }
+        .rx.is-clean .rx-show { display: grid; }
+        @media (max-width: 640px) {
+            .rx-bar { padding: 10px; border-radius: 16px; gap: 8px; }
+            .rx-main { justify-content: center; }
+            .rx-transport { width: 100%; justify-content: center; }
+            .rx-speed { order: 2; }
+            .rx-actions { order: 3; }
+            .rx-cams { align-self: stretch; }
+            .rx-tag { transform: scale(.85); transform-origin: top left; }
+        }
+        /* telefoni in orizzontale (schermi bassi): una sola riga di comandi sotto il cursore, così il campo resta visibile */
+        @media (max-height: 520px) {
+            .rx-bar { padding: 6px 10px 8px; gap: 4px; border-radius: 14px; max-width: none; }
+            #replay-slider { height: 32px; }
+            .rx-main { flex-wrap: nowrap; gap: 6px; justify-content: space-between; }
+            .rx-transport { width: auto; gap: 4px; }
+            .rx-btn { height: 44px; min-width: 44px; padding: 0 10px; }
+            .rx-btn.is-main { width: 50px; height: 50px; min-width: 50px; }
+            .rx-btn.rx-photo span { display: none; }
+            .rx-seg button { height: 38px; min-width: 46px; padding: 0 11px; font-size: 12px; }
+            .rx-speed, .rx-actions { order: 0; flex: none; }
+            .rx-exit { height: 44px; padding: 0 14px; font-size: 13px; }
+            .rx-cams { align-self: stretch; justify-content: center; }
+            #replay-ui .rx-sub { display: none; }
+            .rx-tag { transform: scale(.75); transform-origin: top left; }
+        }
 
         /* menu di pausa e avvisi */
         #hud-menu { border-top: 3px solid var(--bx-gold) !important; border-radius: 4px 4px 14px 14px !important; }
@@ -1606,6 +1651,12 @@
         #pause-menu.is-settings .pz-vignette, #pause-menu.is-settings .pz-bars, #pause-menu.is-settings #pz-fade,
         #pause-menu.is-settings .pz-shot, #pause-menu.is-settings .pz-score, #pause-menu.is-settings .is-match-only { display: none !important; }
         #pause-menu:not(.is-settings) .is-settings-only { display: none !important; }
+        #pz-nav .pz-item.is-disabled { opacity: .4; pointer-events: none; }
+        /* pausa in partita: le impostazioni stanno in un secondo elenco (voce Impostazioni), così il menu non esce
+           dallo schermo; dalle Opzioni del menu principale (is-settings) si vedono subito */
+        #pause-menu:not(.is-settings):not(.show-settings) .is-setting { display: none !important; }
+        #pause-menu.show-settings .is-match-only { display: none !important; }
+        #pause-menu:not(.show-settings) .is-settings-back, #pause-menu.is-settings .is-settings-back { display: none !important; }
     </style>
 </head>
 <body>
@@ -2531,31 +2582,54 @@
                 <div class="rx-word"><b></b>REPLAY</div>
                 <div id="replay-sub" class="rx-sub">Rete • Trascina per ruotare in Orbita 360°</div>
             </div>
+            <!-- immagine pulita per gli screenshot: nasconde tutti i comandi, un tocco li fa ricomparire -->
+            <button id="replay-clean-btn" type="button" class="rx-icon" aria-label="Nascondi i comandi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.3-2.4 3.6M6.4 6.4C4.3 7.8 2.7 9.9 2 12c1 2.5 5 7 10 7 1.7 0 3.2-.5 4.6-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+            </button>
         </div>
+        <button id="replay-show-btn" type="button" class="rx-show" aria-label="Mostra i comandi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
         <div class="rx-bar" style="margin-bottom:env(safe-area-inset-bottom,0px);">
-            <div class="flex items-center gap-3 mb-3">
+            <div class="rx-track">
                 <span id="replay-time-label" class="rx-time text-right">0.0s</span>
-                <input id="replay-slider" type="range" min="0" max="100" value="0" class="flex-1">
+                <input id="replay-slider" type="range" min="0" max="100" value="0" aria-label="Posizione nel replay">
                 <span id="replay-total-label" class="rx-time">5.0s</span>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
-                    <button id="replay-prev-btn" class="rx-btn" aria-label="Indietro di un secondo">⏪</button>
-                    <button id="replay-playpause-btn" class="rx-btn is-main">⏸ Pausa</button>
-                    <button id="replay-next-btn" class="rx-btn" aria-label="Avanti di un secondo">⏩</button>
-                    <div class="rx-seg ml-1">
-                        <button data-speed="0.25" class="replay-speed-btn">0.25x</button>
-                        <button data-speed="0.5" class="replay-speed-btn is-active">0.5x</button>
-                        <button data-speed="1" class="replay-speed-btn">1x</button>
-                    </div>
+            <div class="rx-main">
+                <div class="rx-transport">
+                    <button id="replay-prev-btn" type="button" class="rx-btn" aria-label="Indietro di un secondo">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg>
+                    </button>
+                    <button id="replay-frame-prev-btn" type="button" class="rx-btn" aria-label="Fotogramma precedente">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg>
+                    </button>
+                    <button id="replay-playpause-btn" type="button" class="rx-btn is-main" aria-label="Pausa"></button>
+                    <button id="replay-frame-next-btn" type="button" class="rx-btn" aria-label="Fotogramma successivo">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg>
+                    </button>
+                    <button id="replay-next-btn" type="button" class="rx-btn" aria-label="Avanti di un secondo">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg>
+                    </button>
                 </div>
-                <div class="rx-seg flex-wrap">
-                    <button data-rcam="tv" class="replay-cam-btn is-active">Regia TV</button>
-                    <button data-rcam="goalcam" class="replay-cam-btn">Goal Cam</button>
-                    <button data-rcam="puck" class="replay-cam-btn">Segui Disco</button>
-                    <button data-rcam="orbit" class="replay-cam-btn">Orbita 360°</button>
+                <div class="rx-seg rx-speed" role="group" aria-label="Velocità">
+                    <button type="button" data-speed="0.25" class="replay-speed-btn">0.25x</button>
+                    <button type="button" data-speed="0.5" class="replay-speed-btn is-active">0.5x</button>
+                    <button type="button" data-speed="1" class="replay-speed-btn">1x</button>
                 </div>
-                <button id="replay-exit-btn" class="rx-exit">Ingaggio ▶</button>
+                <div class="rx-actions">
+                    <button id="replay-photo-btn" type="button" class="rx-btn rx-photo" aria-label="Foto">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                        <span>Foto</span>
+                    </button>
+                    <button id="replay-exit-btn" type="button" class="rx-exit">Ingaggio ▶</button>
+                </div>
+            </div>
+            <div class="rx-seg rx-cams" role="group" aria-label="Telecamera del replay">
+                <button type="button" data-rcam="tv" class="replay-cam-btn is-active">Regia TV</button>
+                <button type="button" data-rcam="goalcam" class="replay-cam-btn">Goal Cam</button>
+                <button type="button" data-rcam="puck" class="replay-cam-btn">Segui Disco</button>
+                <button type="button" data-rcam="orbit" class="replay-cam-btn">Orbita 360°</button>
             </div>
         </div>
     </div>
@@ -2582,37 +2656,49 @@
                         <span class="pz-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg></span>
                         <span>Riprendi</span><kbd id="pz-resume-key">Esc</kbd>
                     </button>
+                    <button type="button" class="pz-item is-match-only" data-pz="replay">
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+                        <span id="pz-replay-label">Replay</span>
+                    </button>
                     <button type="button" class="pz-item is-match-only" data-pz="lines">
                         <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>
                         <span>Cambio linea</span><span id="pz-val-lines" class="pz-val">L1</span>
                     </button>
-                    <button type="button" class="pz-item" data-pz="controls">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M7 14h10"/></svg></span>
-                        <span>Comandi</span>
-                    </button>
-                    <button type="button" class="pz-item" data-pz="audio">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span>
-                        <span>Audio e telecronaca</span>
-                    </button>
-                    <button type="button" class="pz-item" data-pz="lang">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9s1.2-6.4 3.8-9z"/></svg></span>
-                        <span>Lingua</span><span id="pz-val-lang" class="pz-val" translate="no">Italiano</span>
-                    </button>
-                    <button type="button" class="pz-item" data-pz="graphics">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
-                        <span>Grafica</span><span id="pz-val-gfx" class="pz-val">Auto</span>
-                    </button>
-                    <button type="button" class="pz-item" data-pz="camera">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 11l6-3.5v9l-6-3.5"/></svg></span>
-                        <span>Telecamera</span><span id="pz-val-cam" class="pz-val">Broadcast</span>
-                    </button>
-                    <button type="button" class="pz-item" data-pz="privacy">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg></span>
-                        <span>Privacy</span><span id="pz-val-privacy" class="pz-val">No</span>
-                    </button>
                     <button type="button" class="pz-item is-match-only" data-pz="stats">
                         <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4"/></svg></span>
                         <span>Statistiche</span>
+                    </button>
+                    <button type="button" class="pz-item is-match-only is-settings-open" data-pz="settings">
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+                        <span>Impostazioni</span>
+                    </button>
+                    <button type="button" class="pz-item is-settings-back" data-pz="settings-back" data-keyback>
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>
+                        <span>Indietro</span><kbd>Esc</kbd>
+                    </button>
+                    <button type="button" class="pz-item is-setting" data-pz="controls">
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M7 14h10"/></svg></span>
+                        <span>Comandi</span>
+                    </button>
+                    <button type="button" class="pz-item is-setting" data-pz="audio">
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span>
+                        <span>Audio e telecronaca</span>
+                    </button>
+                    <button type="button" class="pz-item is-setting" data-pz="lang">
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9s1.2-6.4 3.8-9z"/></svg></span>
+                        <span>Lingua</span><span id="pz-val-lang" class="pz-val" translate="no">Italiano</span>
+                    </button>
+                    <button type="button" class="pz-item is-setting" data-pz="graphics">
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+                        <span>Grafica</span><span id="pz-val-gfx" class="pz-val">Auto</span>
+                    </button>
+                    <button type="button" class="pz-item is-setting" data-pz="camera">
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 11l6-3.5v9l-6-3.5"/></svg></span>
+                        <span>Telecamera</span><span id="pz-val-cam" class="pz-val">Broadcast</span>
+                    </button>
+                    <button type="button" class="pz-item is-setting" data-pz="privacy">
+                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg></span>
+                        <span>Privacy</span><span id="pz-val-privacy" class="pz-val">No</span>
                     </button>
                     <button type="button" class="pz-item is-settings-only" data-pz="exit-settings" data-keyback>
                         <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span>
@@ -3904,7 +3990,7 @@
             dayLightingOn = day;
             if (arenaDaylight && arenaDaylight.apply) arenaDaylight.apply(day ? 'day' : 'night', { shadows: !!preset.shadows, quality: preset.id });
             if (arenaNightHook) arenaNightHook(!day, { quality: preset.id });
-            if (preset.id === 'high') scheduleArenaReflections();     // riflessi con le luci nuove
+            if (preset.ultra) scheduleArenaReflections();     // riflessi con le luci nuove
         }
 
         // ---------------------------------------------------------------------
@@ -4307,6 +4393,12 @@
                 limbSegs: [16, 6]
             }
         };
+        // Ultra: la grafica alta con la luce stile raytracing (src/graphics/PostFX.js e three-compat.js): riflessi
+        // del palazzetto vero, occlusione ambientale, bagliore e colore lineare. Stesso id 'high', così ogni
+        // dettaglio pensato per l'alta resta uguale; il flag ultra accende gli effetti. Si sceglie solo dalle
+        // opzioni (il test della grafica arriva al massimo all'alta e in Auto non si passa mai a Ultra); il
+        // colore lineare si decide all'avvio, quindi entrare o uscire da Ultra richiede un riavvio.
+        QUALITY_PRESETS.ultra = Object.assign({}, QUALITY_PRESETS.high, { label: 'Ultra', ultra: true });
 
         const gfxQuality = {
             mode: 'auto',
@@ -4430,11 +4522,11 @@
             }
             if (preset.useEnvMap) {
                 buildArenaEnvironmentMap();
-                const real = preset.id === 'high' && arenaRealEnvRT;
+                const real = preset.ultra && arenaRealEnvRT;
                 if (real) scene.environment = arenaRealEnvRT.texture;
                 else if (arenaEnvMap) scene.environment = arenaEnvMap;
                 scene.environmentIntensity = real && window.HIL_POSTFX ? window.HIL_POSTFX.CFG.envIntensity : 1;
-                if (preset.id === 'high') scheduleArenaReflections();
+                if (preset.ultra) scheduleArenaReflections();
             } else {
                 scene.environment = null;
             }
@@ -4534,7 +4626,7 @@
         // livello, dal più alto, e si tiene il primo che regge. Il risultato resta in localStorage, così la
         // grafica giusta è pronta da subito e non cambia più a metà partita (monitorRuntimeFPS resta come ripiego).
         const GFX_BENCH_KEY = 'hil_gfx_bench';
-        const GFX_BENCH_VERSION = 4;          // v4: grafica alta con post-processing (AO e bagliore): il test si rifà
+        const GFX_BENCH_VERSION = 3;          // v3: soglie più basse (i risultati precedenti si rifanno)
         // FPS medi minimi nel menu per tenere un livello: margine sopra la soglia usata in partita
         // (GFX_RUNTIME_MIN_FPS), che ha più carico (fisica, IA, particelle). 'low' è il ripiego e non va superato.
         // Se il browser/schermo ha un tetto più basso (30 FPS in risparmio energetico) la soglia scende all'85% del tetto.
@@ -4764,7 +4856,9 @@
         let faceoffWindow = 0.85;
 
         // Sistema Replay Goal
-        const MAX_REPLAY_FRAMES = 330;
+        // memoria del replay: 15 s (replay dalla pausa, per gli screenshot); il replay del gol usa gli ultimi 5,5 s
+        const MAX_REPLAY_FRAMES = 900;
+        const GOAL_REPLAY_FRAMES = 330;
         let replayBuffer = [];
         let replayFrames = [];
         let replayIndex = 0;
@@ -5171,7 +5265,7 @@
         }
         function captureArenaReflections() {
             const preset = getActiveQualityPreset();
-            if (preset.id !== 'high' || !preset.useEnvMap || !renderer || !scene || !window.HIL_POSTFX) return;
+            if (!preset.ultra || !preset.useEnvMap || !renderer || !scene || !window.HIL_POSTFX) return;
             if (reflectionsCanWait()) { arenaReflectionPending = true; return; }
             window.HIL_POSTFX.prepareTransparent(scene);
             const hide = [];
@@ -7986,6 +8080,7 @@
         // si rifanno solo quando l'impianto ne usa uno diverso; i due tabelloni (nord e sud) condividono la
         // stessa texture. Lo schermo è a LED: non riceve luci né tone mapping (colori pieni anche al buio).
         let scoreboardStyle = null;
+        let scoreboardOverride = null;      // inquadratura del tabellone dopo il gol: il punteggio di prima, poi quello nuovo
         function buildScoreboardScreens(style) {
             if (scoreboardStyle === style) return;
             scoreboardStyle = style;
@@ -8036,7 +8131,8 @@
             const fouls = team => pens.filter(p => p.team === team && p.period === currentPeriod).length;
             const arenaInfo = ARENA_CATALOG[matchConfig.arena];
             scoreboardStyle.draw(scoreboardCtx, {
-                home: scoreHome, guest: scoreGuest, time: timeStr,
+                home: scoreboardOverride ? scoreboardOverride.home : scoreHome,
+                guest: scoreboardOverride ? scoreboardOverride.guest : scoreGuest, time: timeStr,
                 period: Math.min(9, currentPeriod),
                 foulsHome: Math.min(9, fouls('home')), foulsGuest: Math.min(9, fouls('guest')),
                 // penalità in corso: numero di maglia e tempo che resta (i primi due di ogni squadra)
@@ -10337,6 +10433,7 @@
                 clipboard.rotation.x = 0.35;
                 leftArmPivot.rotation.x = 0.75;
                 leftArmPivot.add(clipboard);
+                root.userData.clipboard = clipboard;
             } else {
                 const spareStick = new THREE.Mesh(new THREE.BoxGeometry(0.032, 1.48, 0.042), getStickBrandMaterial('vortex'));
                 spareStick.position.set(0, -0.35, -0.12);
@@ -10434,6 +10531,7 @@
             coach: ['clap', 'point', 'wave', 'pump', 'look'],
             equipment: ['stickTap', 'tape', 'raiseStick', 'clap', 'look']
         };
+        let benchCelebrateTeam = null;      // inquadratura della panchina che esulta dopo il gol
         // posa di riposo (con gli attrezzi in mano) e partita: seguono il gioco solo con il busto e lo sguardo
         const STAFF_REST = { coach: { rx: 0.15, lx: 0.75 }, equipment: { rx: 0.65, lx: 0.55 } };
 
@@ -10455,9 +10553,14 @@
                     follow = Math.max(-1.1, Math.min(1.1, a));
                 }
                 let pose, mode;
-                const isCelebrating = ((gameState === 'goal_celebration' || gameState === 'postgame') && st.team === replayGoalSide);
+                const isCelebrating = ((gameState === 'goal_celebration' || gameState === 'postgame') && st.team === replayGoalSide)
+                    || (benchCelebrateTeam && benchCelebrateTeam === st.team);
                 const spotIt = playerSpotlight && playerSpotlight.list[playerSpotlight.idx];
-                if (isCelebrating) {
+                if (st.override) {
+                    // inquadrature dopo il gol: l'allenatore applaude, tende il pugno al marcatore...
+                    mode = 'override:' + st.override.id;
+                    pose = st.override.pose(t, rest);
+                } else if (isCelebrating) {
                     const wave = Math.sin(t * 12 + st.phase) * 0.25;
                     mode = 'celebrate';
                     pose = { rx: 2.55 - wave, rz: 0, lx: 2.35 + wave, lz: 0, body: 0, head: 0, sway: wave * 0.15, jump: Math.abs(Math.sin(t * 10 + st.phase)) * 0.14 };
@@ -13103,11 +13206,23 @@
         let cutRecent = [];
         let cutShortNext = false;
         let pendingScorerShot = null;   // marcatore dell'ultimo gol: inquadrato prima dell'ingaggio successivo
+        let crowdCheerTeam = null;      // se impostato, esultano solo i tifosi di questa squadra (inquadrature dopo il gol)
+        // Inquadrature dopo il gol (e il suo replay), prima dell'ingaggio: due a caso fra queste, senza ripetere
+        // quelle delle ultime reti. Ognuna è un piccolo pezzo di regia con i suoi movimenti (buildGoalShot).
+        const GOAL_SHOT_TYPES = ['scorer', 'goal_bench', 'goal_fans', 'goal_ref', 'goal_scoreboard', 'goal_fistbump', 'goal_under_fans', 'goal_coach', 'goal_goalie'];
+        let goalShotRecent = [];
 
         function startFaceoff() {
             faceoffSpot = { x: 0, z: 0 };
             if (pendingScorerShot) {
-                startCutaway(2, 'scorer');
+                const goal = pendingScorerShot;
+                pendingScorerShot = null;
+                let pool = GOAL_SHOT_TYPES.filter(t => !goalShotRecent.includes(t));
+                if (pool.length < 2) { goalShotRecent = []; pool = GOAL_SHOT_TYPES.slice(); }
+                const pick = () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+                const types = [pick(), pick()];
+                goalShotRecent = goalShotRecent.concat(types).slice(-5);
+                startCutaway(2, null, { goal, types });
             } else {
                 startCutaway(cutShortNext ? 1 : 2);
             }
@@ -13116,7 +13231,8 @@
 
         const smooth01 = t => t * t * (3 - 2 * t);
 
-        function buildCutShot(type) {
+        function buildCutShot(type, goalCtx = null) {
+            if (type.startsWith('goal_')) return buildGoalShot(type, goalCtx);
             const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
             const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
             const arena = ARENA_CATALOG[matchConfig.arena];
@@ -13126,8 +13242,7 @@
             const zc = (Math.random() - 0.5) * 24;
             switch (type) {
                 case 'scorer': {
-                    const ps = pendingScorerShot;
-                    pendingScorerShot = null;
+                    const ps = goalCtx;
                     const sk = ps && ps.skater;
                     if (!sk || !skaters.includes(sk)) return null;
                     const club = CLUB_ROSTERS[sk.clubId] || CLUB_ROSTERS[ps.team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
@@ -13202,7 +13317,311 @@
             return null;
         }
 
-        function startCutaway(count, firstType = null) {
+        // --- INQUADRATURE DOPO IL GOL ---
+        // g: { skater, team, num, name } del gol appena segnato. Ogni inquadratura ha la telecamera (from/to o cam),
+        // update(tempo, avanzamento 0..1) per i movimenti e onEnd per rimettere tutto a posto.
+        function benchMatesOf(team) {
+            return skaters.filter(s => s.team === team && !s.isGoalie && !s.onIce && !s.penaltyBox && !s.waitInBox && !s.expelled);
+        }
+        // panchina di una squadra lungo la balaustra: z da z0 a z1 (vedi getBenchSeatPosition)
+        function benchSpan(team) { return team === 'home' ? [4.3, 4.3 + 7 * 1.42] : [-14.7, -14.7 + 7 * 1.42]; }
+        // tifoso della squadra sugli spalti di un lato (x < 0, opposto alle panchine), per centrare l'inquadratura
+        function fanOfTeam(team) {
+            const list = crowdMembers.filter(f => !f.isTimekeeper && f.mesh.userData.fanOf === team);
+            if (!list.length) return null;
+            const p = new THREE.Vector3();
+            const side = list.filter(f => f.mesh.getWorldPosition(p).x < -rinkWidth / 2 && Math.abs(p.z) < 24);
+            const pool = side.length ? side : list;
+            return pool[Math.floor(Math.random() * pool.length)].mesh.getWorldPosition(new THREE.Vector3());
+        }
+        function staffOf(team, role) { return benchStaff.find(st => !st.isProp && st.team === team && st.staffRole === role); }
+
+        function buildGoalShot(type, g) {
+            if (!g) return null;
+            const V = (x, y, z) => new THREE.Vector3(x, y, z);
+            const team = g.team, other = team === 'home' ? 'guest' : 'home';
+            const club = CLUB_ROSTERS[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
+            const clubName = club ? club.name : '';
+            const sk = g.skater && skaters.includes(g.skater) ? g.skater : null;
+            const scoreTxt = _t('Rete del {0}-{1}', scoreHome, scoreGuest);
+            const [bz0, bz1] = benchSpan(team);
+            const bzc = (bz0 + bz1) / 2;
+            switch (type) {
+                // la panchina in piedi che esulta, staff compreso
+                case 'goal_bench': {
+                    const mates = benchMatesOf(team);
+                    if (!mates.length) return null;
+                    return {
+                        tag: 'LA PANCHINA', title: clubName, sub: scoreTxt, duration: 3.2,
+                        from: [V(14.6, 2.1, bzc - 6.5), V(19.9, 1.3, bzc - 1.5)], to: [V(15.2, 1.8, bzc + 3.2), V(19.9, 1.3, bzc + 1.2)],
+                        onStart: () => { benchCelebrateTeam = team; crowdCheerTeam = team; crowdCheerTimer = 3.4; },
+                        update: (t) => {
+                            const now = clock.getElapsed();
+                            mates.forEach((s, i) => {
+                                setSkaterHockeyReadyPose(s, 0, 0);
+                                const w = Math.sin(now * 10 + i * 1.7);
+                                s.mesh.position.y = Math.max(0, w) * 0.1;
+                                s.leftArmPivot.rotation.set(2.5 + w * 0.2, -0.15, 0.25);
+                                s.rightArmPivot.rotation.set(2.5 - w * 0.2, 0.15, -0.25);
+                                s.leftElbowPivot.rotation.set(0.2, 0, 0);
+                                s.rightElbowPivot.rotation.set(0.2, 0, 0);
+                                updateSkaterStickPose(s);
+                            });
+                        },
+                        onEnd: () => { benchCelebrateTeam = null; crowdCheerTeam = null; mates.forEach(s => { s.mesh.position.y = 0; }); placeBenchSkatersImmediate(); }
+                    };
+                }
+                // i tifosi della squadra che ha segnato (gli altri restano seduti)
+                case 'goal_fans': {
+                    const fp = fanOfTeam(team);
+                    if (!fp) return null;
+                    const dx = fp.x < 0 ? 1 : -1;                  // la telecamera sta dalla parte della pista
+                    return {
+                        tag: 'I TIFOSI', title: clubName, sub: scoreTxt, duration: 3.2,
+                        from: [V(fp.x + dx * 7.5, fp.y + 0.6, fp.z - 3.2), V(fp.x, fp.y + 1.1, fp.z - 0.6)],
+                        to: [V(fp.x + dx * 6.4, fp.y + 0.9, fp.z + 2.8), V(fp.x, fp.y + 1.2, fp.z + 0.6)],
+                        onStart: () => { crowdCheerTeam = team; crowdCheerTimer = 3.6; },
+                        onEnd: () => { crowdCheerTeam = null; }
+                    };
+                }
+                // l'arbitro va al tavolo dei cronometristi e segnala il gol: arbitro e tavolo nella stessa inquadratura
+                case 'goal_ref': {
+                    const ref = referees.find(r => r.side === -1) || referees[0];
+                    if (!ref) return null;
+                    // il tavolo: dove siedono i cronometristi (cambia da palazzetto a palazzetto)
+                    const tks = crowdMembers.filter(f => f.isTimekeeper);
+                    const table = V(0, 0, 0), wp = V(0, 0, 0);
+                    if (tks.length) {
+                        tks.forEach(f => table.add(f.mesh.getWorldPosition(wp)));
+                        table.divideScalar(tks.length);
+                    } else {
+                        table.set(-19.3 * (matchConfig.arena === 'forli' ? -1 : 1), 0, 0);
+                    }
+                    const s = table.x < 0 ? 1 : -1;                     // verso la pista
+                    const boardX = s > 0 ? -rinkWidth / 2 : rinkWidth / 2;
+                    const P = V(boardX + s * 1.0, 0, table.z + 2.3);    // in pista, di lato al tavolo
+                    const T = V(table.x, 1.2, table.z);
+                    const face = Math.atan2(-(T.x - P.x), -(T.z - P.z));
+                    const mid = V((T.x + P.x) / 2, 1.25, (T.z + P.z) / 2);
+                    return {
+                        tag: "L'ARBITRO", title: ref.fullName || _t('Arbitro'), sub: _t('Segnala il gol al tavolo dei cronometristi'), duration: 3.3,
+                        // di fronte alla balaustra (quasi perpendicolare): arbitro e tavolo affiancati, nessuno copre l'altro
+                        from: [V(boardX + s * 7.6, 2.7, T.z - 1.6), mid], to: [V(boardX + s * 6.4, 2.4, T.z + 0.2), mid],
+                        onStart: () => {
+                            ref.mesh.position.copy(P);
+                            ref.rotationY = face;
+                            ref.mesh.rotation.set(0, face, 0);
+                            crowdMembers.forEach(f => { if (f.isTimekeeper) f.waving = false; });
+                        },
+                        update: (t) => {
+                            setSkaterHockeyReadyPose(ref, 0, 0);
+                            // prima il braccio teso verso la porta (il gol), poi l'indicazione al tavolo
+                            if (t < 1.2) {
+                                ref.rightArmPivot.rotation.set(2.6 - Math.sin(t * 9) * 0.1, 0, -0.2);
+                                ref.rightElbowPivot.rotation.set(0.1, 0, 0);
+                            } else {
+                                ref.rightArmPivot.rotation.set(1.45, 0, 0.05);
+                                ref.rightElbowPivot.rotation.set(0.05 + Math.max(0, Math.sin((t - 1.2) * 5)) * 0.25, 0, 0);
+                                ref.leftArmPivot.rotation.set(0.9, 0, 0.2);
+                                ref.leftElbowPivot.rotation.set(1.1, 0, 0);
+                            }
+                        },
+                        onEnd: () => {
+                            setSkaterHockeyReadyPose(ref, 0, 0);
+                            const rp = refFaceoffPos(ref.side);
+                            ref.mesh.position.set(rp[0], 0, rp[1]);
+                            ref.rotationY = Math.atan2(ref.mesh.position.x, ref.mesh.position.z);
+                            ref.mesh.rotation.set(0, ref.rotationY, 0);
+                        },
+                        ref: null
+                    };
+                }
+                // il tabellone: il punteggio di prima, poi scatta quello nuovo
+                case 'goal_scoreboard': {
+                    const sbg = arenaScoreboards.north;
+                    if (!sbg) return null;
+                    sbg.updateMatrixWorld(true);
+                    const sbp = sbg.getWorldPosition(new THREE.Vector3());
+                    const ry = sbg.rotation.y;
+                    const fd = V(Math.sin(ry), 0, Math.cos(ry)), sd = V(fd.z, 0, -fd.x);
+                    const w = (scoreboardStyle ? scoreboardStyle.size[0] : 3) * sbg.scale.x;
+                    const at = (f, l, h) => sbp.clone().addScaledVector(fd, f * w).addScaledVector(sd, l * w).add(V(0, h * w, 0));
+                    let flipped = false;
+                    return {
+                        tag: 'IL TABELLONE', title: `${club ? (club.shortName || club.name) : ''} ${team === 'home' ? scoreHome : scoreGuest}`, sub: scoreTxt, duration: 3.0,
+                        from: [at(1.75, -0.4, -0.25), sbp], to: [at(1.3, 0.25, -0.12), sbp],
+                        onStart: () => {
+                            scoreboardOverride = { home: scoreHome - (team === 'home' ? 1 : 0), guest: scoreGuest - (team === 'guest' ? 1 : 0) };
+                            updateScoreboardVisuals();
+                        },
+                        update: (t) => {
+                            if (!flipped && t > 1.1) {
+                                flipped = true;
+                                scoreboardOverride = null;
+                                updateScoreboardVisuals();
+                                crowdCheerTeam = team; crowdCheerTimer = 2.2;
+                                if (window.gameAudio && window.gameAudio.playCrowdOoh) window.gameAudio.playCrowdOoh(0.6);
+                            }
+                        },
+                        onEnd: () => { scoreboardOverride = null; crowdCheerTeam = null; updateScoreboardVisuals(); }
+                    };
+                }
+                // il marcatore passa lungo la panchina e batte il pugno a tutti, allenatore compreso
+                case 'goal_fistbump': {
+                    if (!sk) return null;
+                    const mates = benchMatesOf(team);
+                    const coach = staffOf(team, 'coach');
+                    const z0 = bz0 - 1.6, z1 = bz1 + 1.2, X = rinkWidth / 2 - 0.85;
+                    const dur = 4.6;
+                    const posAt = k => V(X, 0, z0 + (z1 - z0) * k);
+                    return {
+                        tag: 'IL MARCATORE', title: `#${g.num} ${g.name}`, sub: _t('Pugno a tutta la panchina'), duration: dur, scorerSkater: sk, resetPlayers: true,
+                        cam: k => {
+                            const p = posAt(k);
+                            return [V(p.x - 5.8, 2.1, p.z - 3.4), V(p.x + 1.2, 1.2, p.z + 0.8)];
+                        },
+                        onStart: () => { crowdCheerTeam = team; crowdCheerTimer = 4.6; },
+                        update: (t, k) => {
+                            const p = posAt(k);
+                            sk.velocity.set(0, 0, 0);
+                            sk.mesh.position.copy(p);
+                            sk.rotationY = Math.PI;                       // verso +z, la panchina alla sua sinistra
+                            sk.mesh.rotation.set(0, Math.PI, 0);
+                            setSkaterHockeyReadyPose(sk, Math.sin(t * 7) * 0.25, 0);
+                            // braccio sinistro teso verso la panchina, pugno avanti a ogni compagno
+                            const tap = Math.max(0, Math.sin(t * 8.5));
+                            sk.leftArmPivot.rotation.set(0.35 + tap * 0.25, 0, -1.25);
+                            sk.leftElbowPivot.rotation.set(0.15, 0, 0);
+                            updateSkaterStickPose(sk);
+                            // i compagni allungano il pugno quando passa
+                            mates.forEach(m => {
+                                const d = Math.abs(m.mesh.position.z - p.z);
+                                setSkaterBenchPose(m, false);
+                                if (d < 1.6) {
+                                    const reach = 1 - d / 1.6;
+                                    m.hipGroup.position.y = 0.62 + reach * 0.2;
+                                    m.rightArmPivot.rotation.set(0.35 + reach * 1.25, 0, -0.1);
+                                    m.rightElbowPivot.rotation.set(0.65 * (1 - reach), 0, 0);
+                                    updateSkaterStickPose(m);
+                                }
+                            });
+                            if (coach) {
+                                const d = Math.abs(coach.mesh.position.z - p.z);
+                                coach.override = d < 1.8 ? { id: 'fist', pose: () => ({ rx: 1.45, rz: 0, lx: 0.75, lz: 0, body: 0, head: 0 }) } : null;
+                            }
+                        },
+                        onEnd: () => { if (coach) coach.override = null; crowdCheerTeam = null; placeBenchSkatersImmediate(); }
+                    };
+                }
+                // il marcatore va a esultare sotto i suoi tifosi
+                case 'goal_under_fans': {
+                    if (!sk) return null;
+                    const fp = fanOfTeam(team);
+                    const zc = fp ? Math.max(-20, Math.min(20, fp.z)) : (Math.random() - 0.5) * 20;
+                    const P = V(-rinkWidth / 2 + 1.1, 0, zc);
+                    return {
+                        tag: 'IL MARCATORE', title: `#${g.num} ${g.name}`, sub: _t('Sotto la curva dei suoi tifosi'), duration: 3.4, scorerSkater: sk, resetPlayers: true,
+                        from: [V(P.x + 7.5, 2.2, zc + 4.2), V(P.x - 2.5, 2.2, zc)], to: [V(P.x + 5.2, 1.7, zc + 2.4), V(P.x - 2.0, 2.0, zc)],
+                        onStart: () => {
+                            sk.velocity.set(0, 0, 0);
+                            sk.mesh.position.copy(P);
+                            sk.rotationY = Math.PI / 2;                   // di faccia agli spalti (-x)
+                            sk.mesh.rotation.set(0, Math.PI / 2, 0);
+                            crowdCheerTeam = team; crowdCheerTimer = 3.8;
+                        },
+                        update: () => {
+                            applyGoalCelebrationPose(sk, clock.getElapsed(), false);
+                            updateSkaterStickPose(sk);
+                        },
+                        onEnd: () => { sk.mesh.position.y = 0; setSkaterHockeyReadyPose(sk, 0, 0); crowdCheerTeam = null; }
+                    };
+                }
+                // l'allenatore applaude il suo giocatore, da vicino
+                case 'goal_coach': {
+                    const coach = staffOf(team, 'coach');
+                    if (!coach) return null;
+                    const cp = coach.mesh.position;
+                    const head = V(cp.x, 1.6, cp.z);
+                    const cdata = CLUB_COACHES[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
+                    const coachName = cdata ? `${cdata.first || ''} ${cdata.last || ''}`.trim() : '';
+                    return {
+                        tag: "L'ALLENATORE", title: coachName || _t('Allenatore'), sub: _t('Applaude #{0} {1}', g.num, g.name), duration: 3.0,
+                        from: [V(cp.x - 2.6, 1.75, cp.z - 1.5), head], to: [V(cp.x - 2.0, 1.7, cp.z + 0.4), head],
+                        onStart: () => {
+                            coach.override = { id: 'clap', pose: (t, rest) => STAFF_INTRO_ANIMS.clap(t, rest) };
+                            const cb = coach.mesh.userData.clipboard;
+                            if (cb) cb.visible = false;
+                        },
+                        update: () => { benchMatesOf(team).forEach(m => setSkaterBenchPose(m, true)); },
+                        onEnd: () => {
+                            coach.override = null;
+                            const cb = coach.mesh.userData.clipboard;
+                            if (cb) cb.visible = true;
+                            placeBenchSkatersImmediate();
+                        }
+                    };
+                }
+                // il portiere battuto, da vicino: maschera alzata sopra la testa, beve dalla borraccia
+                case 'goal_goalie': {
+                    const gk = skaters.find(s => s.team === other && s.isGoalie);
+                    if (!gk) return null;
+                    const mask = gk.headGroup.children.find(c => c.userData && c.userData.maskDesign);
+                    let saved = null, bottle = null;
+                    const headPos = () => gk.headGroup.getWorldPosition(new THREE.Vector3());
+                    const fwd = () => V(-Math.sin(gk.rotationY), 0, -Math.cos(gk.rotationY));
+                    return {
+                        tag: 'IL PORTIERE', title: `#${gk.jerseyNum} ${skaterFullName(gk)}`, sub: _t('Un sorso d\'acqua dopo la rete'), duration: 3.4,
+                        cam: k => {
+                            gk.mesh.updateMatrixWorld(true);
+                            const h = headPos().add(V(0, 0.12, 0)), f = fwd(), side = V(f.z, 0, -f.x);
+                            const e = smooth01(k);
+                            return [h.clone().addScaledVector(f, 1.75 - e * 0.35).addScaledVector(side, 0.55 - e * 0.25).add(V(0, 0.05, 0)), h];
+                        },
+                        onStart: () => {
+                            setSkaterHockeyReadyPose(gk, 0, 0);
+                            if (mask) {
+                                saved = { pos: mask.position.clone(), rot: mask.rotation.clone() };
+                                // maschera spinta in su e indietro, appoggiata sopra la testa
+                                mask.position.set(saved.pos.x, saved.pos.y + 0.15, saved.pos.z + 0.13);
+                                mask.rotation.set(saved.rot.x + 0.95, saved.rot.y, saved.rot.z);
+                            }
+                            if (gk.stickGroup) gk.stickGroup.visible = false;
+                            // borraccia davanti alla bocca, inclinata (la mano destra la regge)
+                            bottle = new THREE.Group();
+                            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xe8eef7, roughness: 0.35, transparent: true, opacity: 0.92 }));
+                            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.04, 12), new THREE.MeshStandardMaterial({ color: 0x1f4fbf, roughness: 0.5 }));
+                            cap.position.y = 0.12;
+                            const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.011, 0.03, 8), new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.6 }));
+                            spout.position.y = 0.155;
+                            bottle.add(body, cap, spout);
+                            bottle.position.set(0.02, 0.06, -0.24);
+                            bottle.rotation.set(-1.15, 0, 0.12);
+                            gk.headGroup.add(bottle);
+                        },
+                        update: (t) => {
+                            setSkaterHockeyReadyPose(gk, 0, 0);
+                            // braccio destro alzato verso la bocca; testa un po' all'indietro mentre beve
+                            const sip = Math.min(1, t / 0.6);
+                            gk.rightArmPivot.rotation.set(0.6 + sip * 1.35, 0.25, -0.35 * sip);
+                            gk.rightElbowPivot.rotation.set(0.2 + sip * 1.55, 0, 0);
+                            gk.headGroup.rotation.x = -0.32 * sip + Math.sin(t * 2.4) * 0.03;
+                            if (bottle) bottle.rotation.x = -1.15 - 0.35 * sip;
+                        },
+                        onEnd: () => {
+                            if (mask && saved) { mask.position.copy(saved.pos); mask.rotation.copy(saved.rot); }
+                            if (bottle) { gk.headGroup.remove(bottle); bottle.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+                            if (gk.stickGroup) gk.stickGroup.visible = true;
+                            gk.headGroup.rotation.x = 0;
+                            setSkaterHockeyReadyPose(gk, 0, 0);
+                        },
+                        goalieSkater: gk
+                    };
+                }
+            }
+            return null;
+        }
+
+        function startCutaway(count, firstType = null, goalPlan = null) {
             positionPlayersForFaceoff();
             // arbitri già sui punti dell'ingaggio
             referees.forEach(ref => {
@@ -13225,6 +13644,12 @@
                 const sh = buildCutShot(firstType);
                 if (sh) { sh.type = firstType; shots.push(sh); }
             }
+            // dopo un gol: le inquadrature di festa scelte (se una non è possibile, ad esempio manca il portiere,
+            // si passa alle normali di regia)
+            if (goalPlan) goalPlan.types.forEach(t => {
+                const sh = buildCutShot(t, goalPlan.goal);
+                if (sh) { sh.type = t; shots.push(sh); }
+            });
             while (shots.length < count && pool.length) {
                 const t = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
                 const sh = buildCutShot(t);
@@ -13247,10 +13672,11 @@
             const sh = c.shots[c.idx];
             // dopo l'inquadratura del marcatore tutti tornano ai punti dell'ingaggio
             const prev = c.shots[c.idx - 1];
-            if (prev && prev.scorer) positionPlayersForFaceoff();
+            endCutShot(prev);
+            if (prev && (prev.scorer || prev.resetPlayers)) positionPlayersForFaceoff();
             if (sh.onStart) sh.onStart();
             document.getElementById('cut-tag').innerHTML = '<b></b>' + (sh.tag || "PRIMA DELL'INGAGGIO");
-            const shotSk = sh.goalie || sh.scorer;
+            const shotSk = sh.goalie || sh.scorer || sh.scorerSkater || sh.goalieSkater;
             if (shotSk) document.getElementById('cut-title').innerHTML = skaterTitleHTML(shotSk);
             else document.getElementById('cut-title').textContent = sh.title;
             document.getElementById('cut-sub').textContent = sh.sub;
@@ -13263,6 +13689,13 @@
 
         function applyCutCamera(sh, k) {
             const e = smooth01(Math.min(1, k));
+            if (sh.cam) {
+                const [pos, look] = sh.cam(Math.min(1, k));
+                camera.position.copy(pos);
+                camera.lookAt(look);
+                if (CUT_FOCUS_TYPES.includes(sh.type)) focusCameraOn(look.x, look.y, look.z);
+                return;
+            }
             if (sh.orbit) {
                 const o = sh.orbit, a = o.a0 + (o.a1 - o.a0) * e;
                 camera.position.set(o.c.x + Math.cos(a) * o.r, o.y, o.c.z + Math.sin(a) * o.r);
@@ -13276,7 +13709,7 @@
             if (CUT_FOCUS_TYPES.includes(sh.type)) focusCameraOn(look.x, look.y, look.z);
         }
         // stacchi ravvicinati su persone (fuoco sul soggetto, sfondo sfocato)
-        const CUT_FOCUS_TYPES = ['scorer', 'goalie', 'referee', 'bench_home', 'bench_guest'];
+        const CUT_FOCUS_TYPES = ['scorer', 'goalie', 'referee', 'bench_home', 'bench_guest', 'goal_bench', 'goal_fistbump', 'goal_under_fans', 'goal_coach', 'goal_goalie', 'goal_ref'];
 
         function updateCutaway(dt) {
             const c = cutaway;
@@ -13285,6 +13718,7 @@
             const sh = c.shots[c.idx];
             if (!sh) return;
             const shotDur = sh.duration || CUT_SHOT_DURATION;
+            if (sh.update) sh.update(c.t, Math.min(1, c.t / shotDur), dt);
             applyCutCamera(sh, c.t / shotDur);
             const t = clock.getElapsed();
             if (sh.scorer) {
@@ -13312,7 +13746,18 @@
             }
         }
 
+        // fine di un'inquadratura (anche saltata): ognuna rimette a posto quello che ha mosso, una volta sola
+        function endCutShot(sh) {
+            if (!sh || sh.ended) return;
+            sh.ended = true;
+            if (sh.onEnd) sh.onEnd();
+        }
         function finishCutaway() {
+            if (cutaway) {
+                const cur = cutaway.shots[cutaway.idx];
+                endCutShot(cur);
+                if (cur && (cur.scorer || cur.resetPlayers)) positionPlayersForFaceoff();
+            }
             if (cutaway) cutaway.shots.forEach(sh => { if (sh.ref) setSkaterHockeyReadyPose(sh.ref, 0, 0); if (sh.goalie) setSkaterHockeyReadyPose(sh.goalie, 0, 0); });
             cutaway = null;
             document.getElementById('cut-overlay').classList.add('hidden');
@@ -13404,7 +13849,11 @@
 
         // --- SISTEMA REPLAY GOAL INTERATTIVO ---
         function recordReplayFrame() {
-            const snapshot = {
+            replayBuffer.push(makeReplaySnapshot());
+            if (replayBuffer.length > MAX_REPLAY_FRAMES) replayBuffer.shift();
+        }
+        function makeReplaySnapshot() {
+            return {
                 puck: { x: puck.position.x, y: puck.position.y, z: puck.position.z },
                 skaters: skaters.map(s => ({
                     x: s.mesh.position.x,
@@ -13439,13 +13888,66 @@
                     stickQuat: s.stickGroup ? s.stickGroup.quaternion.clone() : null
                 }))
             };
-            replayBuffer.push(snapshot);
-            if (replayBuffer.length > MAX_REPLAY_FRAMES) replayBuffer.shift();
         }
 
-        function startReplay(scoringTeam) {
+        // Replay dalla pausa (per rivedere l'azione e fare foto): gli ultimi 15 s; all'uscita la partita torna
+        // esattamente com'era (posizioni, pose, camera) e si riapre la pausa
+        let replayFromPause = null;
+        function canStartPauseReplay() {
+            return gamePaused && PAUSABLE_STATES.has(gameState) && replayBuffer.length > 30;
+        }
+        function startPauseReplay() {
+            if (!canStartPauseReplay()) return;
+            replayFromPause = {
+                state: gameState, live: makeReplaySnapshot(),
+                camPos: camera.position.clone(), camQuat: camera.quaternion.clone()
+            };
+            closePausePage();
+            document.getElementById('pause-menu').classList.add('hidden');
+            gamePaused = false;
+            pauseCine = null;
+            // camera del replay verso la porta più vicina al disco
+            startReplay(puck.position.z < 0 ? 'home' : 'guest', { fromPause: true });
+        }
+        function syncReplayPlayBtn() {
+            if (!replayPlayPauseBtn) return;
+            replayPlayPauseBtn.innerHTML = replayPlaying
+                ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>'
+                : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+            replayPlayPauseBtn.setAttribute('aria-label', replayPlaying ? _t('Pausa') : _t('Riproduci'));
+        }
+        // Foto dal replay: su PC raytracing vero (src/graphics/PhotoMode.js, three-gpu-pathtracer); nelle app e
+        // sui dispositivi mobili il fotogramma come si vede. I comandi del replay tornano alla chiusura.
+        // raytracing solo su PC e con la grafica Ultra: serve il colore lineare (src/graphics/three-compat.js), con la
+        // gestione del colore classica la luce fisica del path tracer viene sbiadita e piena di puntini
+        function photoPathTracingAvailable() {
+            if (gfxQuality.deviceLabel !== 'Desktop' || window.HILApp) return false;
+            if (!getActiveQualityPreset().ultra || !window.HIL_LINEAR) return false;
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hilPhoto) return false;
+            try {
+                const gl = renderer.getContext();
+                return typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext && !!gl.getExtension('EXT_color_buffer_float');
+            } catch (e) { return false; }
+        }
+        function openPhotoMode() {
+            if (!window.HIL_PHOTO || window.HIL_PHOTO.isOpen() || gameState !== 'replay' || !getActiveQualityPreset().ultra) return;
+            replayUi.classList.add('hidden');
+            const pathTracing = photoPathTracingAvailable();
+            window.HIL_PHOTO.open({
+                renderer, scene, camera,
+                pathTracing,
+                renderFrame: () => renderMainFrame(0),
+                onClose: () => { if (gameState === 'replay') replayUi.classList.remove('hidden'); }
+            });
+        }
+        function setReplayClean(on) {
+            replayUi.classList.toggle('is-clean', !!on);
+        }
+
+        function startReplay(scoringTeam, opts = {}) {
             replayGoalSide = scoringTeam;
-            replayFrames = replayBuffer.slice();
+            replayFrames = opts.fromPause ? replayBuffer.slice() : replayBuffer.slice(-GOAL_REPLAY_FRAMES);
+            if (!opts.fromPause) replayFromPause = null;
             if (!replayFrames.length) {
                 exitReplay();
                 return;
@@ -13464,7 +13966,11 @@
             replaySlider.max = Math.max(0, replayFrames.length - 1);
             replaySlider.value = 0;
             replayTotalLabel.textContent = (replayFrames.length / 60).toFixed(1) + 's';
-            replayPlayPauseBtn.textContent = '⏸ Pausa';
+            syncReplayPlayBtn();
+            setReplayClean(false);
+            replayExitBtn.textContent = replayFromPause ? _t('Torna alla pausa') : _t('Ingaggio ▶');
+            // la modalità foto c'è solo con la grafica Ultra
+            document.getElementById('replay-photo-btn').classList.toggle('hidden', !getActiveQualityPreset().ultra);
             const rxRestart = document.querySelector('#replay-ui .rx-tag');
             restartAnim(rxRestart);
 
@@ -13477,7 +13983,12 @@
         function applyReplayFrame(index) {
             if (!replayFrames.length) return;
             const i = Math.max(0, Math.min(replayFrames.length - 1, Math.floor(index)));
-            const frame = replayFrames[i];
+            applyReplaySnapshot(replayFrames[i]);
+            replaySlider.value = i;
+            replaySlider.style.setProperty('--rx-p', (replaySlider.max > 0 ? i / replaySlider.max * 100 : 0).toFixed(1) + '%');
+            replayTimeLabel.textContent = (i / 60).toFixed(1) + 's';
+        }
+        function applyReplaySnapshot(frame) {
 
             puck.position.set(frame.puck.x, frame.puck.y, frame.puck.z);
             frame.skaters.forEach((st, idx) => {
@@ -13505,10 +14016,6 @@
                     s.stickGroup.quaternion.copy(st.stickQuat);
                 }
             });
-
-            replaySlider.value = i;
-            replaySlider.style.setProperty('--rx-p', (replaySlider.max > 0 ? i / replaySlider.max * 100 : 0).toFixed(1) + '%');
-            replayTimeLabel.textContent = (i / 60).toFixed(1) + 's';
         }
 
         function updateReplay(dt) {
@@ -13552,21 +14059,24 @@
         function updateReplayButtonsUI() {
             document.querySelectorAll('.replay-speed-btn').forEach(btn => btn.classList.toggle('is-active', parseFloat(btn.dataset.speed) === replaySpeed));
             document.querySelectorAll('.replay-cam-btn').forEach(btn => btn.classList.toggle('is-active', btn.dataset.rcam === replayCameraAngle));
-            if (false) document.querySelectorAll('.replay-speed-btn').forEach(btn => {
-                const sp = parseFloat(btn.dataset.speed);
-                btn.className = (sp === replaySpeed)
-                    ? 'replay-speed-btn text-[11px] font-bold px-2 py-1.5 rounded-lg bg-red-600 text-white'
-                    : 'replay-speed-btn text-[11px] font-bold px-2 py-1.5 rounded-lg text-slate-300';
-            });
-            document.querySelectorAll('.replay-cam-btn').forEach(btn => {
-                btn.className = (btn.dataset.rcam === replayCameraAngle)
-                    ? 'replay-cam-btn text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950'
-                    : 'replay-cam-btn text-[11px] font-bold px-2.5 py-1.5 rounded-lg text-slate-300';
-            });
         }
 
         function exitReplay() {
+            if (window.HIL_PHOTO && window.HIL_PHOTO.isOpen()) window.HIL_PHOTO.close();
             replayUi.classList.add('hidden');
+            setReplayClean(false);
+            if (replayFromPause) {
+                // replay dalla pausa: la partita torna com'era e si riapre la pausa
+                const r = replayFromPause;
+                replayFromPause = null;
+                applyReplaySnapshot(r.live);
+                camera.position.copy(r.camPos);
+                camera.quaternion.copy(r.camQuat);
+                gameState = r.state;
+                uiLayer.classList.remove('hidden');
+                openPauseMenu();
+                return;
+            }
             actionControlsBar.classList.remove('hidden');
             goalCooldown = false;
             if (overtimeGoldenGoal) {            // golden goal: la partita è finita
@@ -15115,7 +15625,7 @@
 
             if (crowdCheerTimer > 0) {
                 crowdCheerTimer = Math.max(0, crowdCheerTimer - dt);
-                const intensity = Math.min(1, crowdCheerTimer * 1.4);
+                const cheerAll = Math.min(1, crowdCheerTimer * 1.4);
 
                 crowdMembers.forEach(fan => {
                     if (fan.isTimekeeper && fan.waving) {
@@ -15136,6 +15646,9 @@
                     }
                     const wave = Math.sin(time * 11.5 + fan.phase);
                     const wave2 = Math.cos(time * 9.5 + fan.phase * 1.3);
+                    // inquadrature dopo il gol: esultano solo i tifosi della squadra che ha segnato
+                    const fanOf = crowdCheerTeam && fan.mesh.userData.fanOf;
+                    const intensity = fanOf && fanOf !== crowdCheerTeam ? 0 : cheerAll;
 
                     fan.mesh.position.y = fan.baseY + (0.18 + Math.max(0, wave) * 0.16) * intensity;
                     fan.bodyPivot.rotation.z = -0.12 * intensity;
@@ -15204,6 +15717,8 @@
             if (window.logoIntroOpen) return;
             // scelta delle squadre e delle maglie (passi 1 e 2): la schermata è opaca e copre tutto, quindi il
             // palazzetto non si aggiorna né si disegna (i menu restano fluidi; l'anteprima della maglia ha il suo renderer)
+            // modalità foto del replay: disegna lei (raytracing su PC, fotogramma normale altrove)
+            if (window.HIL_PHOTO && window.HIL_PHOTO.isOpen()) { window.HIL_PHOTO.update(dt); return; }
             if (menuCoversScene()) return;
             // riflessi del palazzetto rimandati finché la scena era coperta: ora che si disegna, si riprendono
             if (arenaReflectionPending && !reflectionsCanWait()) { arenaReflectionPending = false; scheduleArenaReflections(); }
@@ -15329,10 +15844,11 @@
             updatePuckHalo();
             const fp = cameraFocusPoint && cameraFocusPoint.active ? cameraFocusPoint : null;
             if (cameraFocusPoint) cameraFocusPoint.active = false;
-            const hi = getActiveQualityPreset().id === 'high';
-            // grafica alta: occlusione ambientale, bagliore e profondità di campo in un'unica pipeline
-            // (src/graphics/PostFX.js); se non è disponibile resta la sola profondità di campo
-            if (hi && window.HIL_POSTFX && window.HIL_POSTFX.render(renderer, scene, camera, fp, dt)) return;
+            const preset = getActiveQualityPreset();
+            const hi = preset.id === 'high';
+            // grafica Ultra: occlusione ambientale, bagliore e profondità di campo in un'unica pipeline
+            // (src/graphics/PostFX.js); in Alta (o se non è disponibile) resta la sola profondità di campo
+            if (preset.ultra && window.HIL_POSTFX && window.HIL_POSTFX.render(renderer, scene, camera, fp, dt)) return;
             if (!(hi && window.HIL_DOF && window.HIL_DOF.render(renderer, scene, camera, fp, dt))) renderer.render(scene, camera);
         }
 
@@ -16605,11 +17121,17 @@
             uiLayer.classList.add('hidden');
             const el = document.getElementById('pause-menu');
             el.classList.remove('is-settings');
+            el.classList.remove('show-settings');
             el.classList.remove('hidden');
             restartAnim(el);
             renderPauseHeader();
             document.getElementById('pz-val-lines').textContent = 'L' + (getActiveLine(getUserTeam()) + 1);
             document.getElementById('pz-val-cam').textContent = cameraModeLabel(cameraMode);
+            // replay dalla pausa: disponibile quando c'è almeno mezzo secondo di gioco registrato
+            const rp = document.querySelector('#pz-nav [data-pz="replay"]');
+            if (rp) rp.classList.toggle('is-disabled', !canStartPauseReplay());
+            const rpl = document.getElementById('pz-replay-label');
+            if (rpl) rpl.textContent = getActiveQualityPreset().ultra ? _t('Replay e foto') : _t('Replay');
             updateGraphicsQualityUI();
             document.getElementById('pz-resume-key').textContent = 'Esc';
             closePausePage();
@@ -16664,6 +17186,8 @@
         // --- PAGINE ---
         function openPausePage(page) {
             if (page === 'resume') { resumeGame(); return; }
+            if (page === 'replay') { startPauseReplay(); return; }      // rivedere gli ultimi 15 s e fare foto
+            if (page === 'settings' || page === 'settings-back') { showPauseSettings(page === 'settings'); return; }
             if (page === 'exit-settings') { closeSettingsScreen(); return; }
             pausePage = page;
             keyRebindAction = null;
@@ -16684,6 +17208,18 @@
             else if (page === 'stats') renderPauseStats();
             const first = content.querySelector(`.pz-page[data-page="${page}"] button`);
             if (first && page !== 'quit') try { first.focus({ preventScroll: true }); } catch (e) {}
+        }
+        // pausa in partita: elenco principale o elenco delle impostazioni
+        function showPauseSettings(on) {
+            closePausePage();
+            const el = document.getElementById('pause-menu');
+            el.classList.toggle('show-settings', !!on);
+            restartAnim(document.getElementById('pz-nav'));
+            const items = visiblePauseItems();
+            // tornando indietro il fuoco resta su Impostazioni
+            const target = on ? 0 : Math.max(0, items.findIndex(b => b.dataset.pz === 'settings'));
+            setPauseFocus(target);
+            if (items[target]) try { items[target].focus({ preventScroll: true }); } catch (e) {}
         }
         function closePausePage() {
             pausePage = null;
@@ -16786,8 +17322,12 @@
         }
         window.openCreditsScreen = openCreditsScreen;
 
+        // voci del menu di pausa visibili nello stato attuale (partita, impostazioni, opzioni)
+        function visiblePauseItems() {
+            return Array.from(document.querySelectorAll('#pz-nav .pz-item')).filter(b => b.offsetParent !== null);
+        }
         function setPauseFocus(idx) {
-            const items = Array.from(document.querySelectorAll('#pz-nav .pz-item'));
+            const items = visiblePauseItems();
             if (!items.length) return;
             pauseFocusIdx = (idx + items.length) % items.length;
             items.forEach((b, i) => b.classList.toggle('is-focus', i === pauseFocusIdx));
@@ -16961,6 +17501,7 @@
                 if (gamePaused) { renderPauseHeader(); updateLineHUD(); updatePenaltyHud(); }
             } catch (e) { console.warn('[i18n]', e); }
         });
+        let gfxRestartPending = false;      // cambio da/verso Ultra fatto in partita: colore al prossimo avvio
         function renderPauseGraphics() {
             const detected = gfxQuality.detected || gfxQuality.current;
             const detLabel = _t((QUALITY_PRESETS[detected] || {}).label || detected);
@@ -16968,21 +17509,35 @@
                 { id: 'auto', label: 'Auto', bars: 0, desc: _t('Calibrata sulle prestazioni del dispositivo al primo avvio ({0}: {1}). Si abbassa da sola se il gioco rallenta.', gfxQuality.deviceLabel, detLabel) },
                 { id: 'low', label: (QUALITY_PRESETS.low || {}).label || 'Bassa', bars: 1, desc: 'Massima fluidità: niente ombre, meno luci e pubblico ridotto.' },
                 { id: 'medium', label: (QUALITY_PRESETS.medium || {}).label || 'Media', bars: 2, desc: 'Equilibrio tra dettaglio e prestazioni.' },
-                { id: 'high', label: (QUALITY_PRESETS.high || {}).label || 'Alta', bars: 3, desc: 'Ombre morbide, riflessi e tutti i dettagli del palazzetto.' }
+                { id: 'high', label: (QUALITY_PRESETS.high || {}).label || 'Alta', bars: 3, desc: 'Ombre morbide, riflessi e tutti i dettagli del palazzetto.' },
+                { id: 'ultra', label: 'Ultra', bars: 3, desc: 'Luce stile raytracing: riflessi del palazzetto vero, ombre di contatto, bagliore delle luci e colori fedeli. Richiede una scheda video potente; il cambio riavvia il gioco.' }
             ];
             document.getElementById('pz-gfx').innerHTML = opts.map(o => `
                 <button type="button" class="pz-card${gfxQuality.mode === o.id ? ' is-active' : ''}" data-gfx="${o.id}">
                     <b>${o.label}</b>
                     <span class="pz-meter">${[1, 2, 3].map(n => `<i class="${o.bars === 0 ? (n <= ({ low: 1, medium: 2, high: 3 }[detected] || 2) ? 'on' : '') : (n <= o.bars ? 'on' : '')}"></i>`).join('')}</span>
-                    <small>${o.desc}</small>
+                    <small>${_t(o.desc)}</small>
                 </button>`).join('');
             const sub = document.getElementById('pz-gfx-sub');
-            if (sub) sub.textContent = _t('In uso: {0}. Il cambio ricostruisce il palazzetto e può richiedere qualche istante.', _t((getActiveQualityPreset() || {}).label || ''));
+            if (sub) sub.textContent = gfxRestartPending
+                ? _t('In uso: {0}. I colori della grafica scelta si applicano al prossimo avvio del gioco.', _t((getActiveQualityPreset() || {}).label || ''))
+                : _t('In uso: {0}. Il cambio ricostruisce il palazzetto e può richiedere qualche istante.', _t((getActiveQualityPreset() || {}).label || ''));
         }
         function setGraphicsMode(mode) {
             if (window.HILTelemetry && gfxQuality.mode !== mode) window.HILTelemetry.event('setting_change', { setting: 'graphics', value: mode });
             gfxQuality.mode = mode;
             try { localStorage.setItem('hil_gfx_mode', mode); } catch (e) {}
+            // entrare o uscire da Ultra cambia la gestione del colore, decisa all'avvio (src/graphics/three-compat.js):
+            // dal menu principale il gioco si riavvia subito; in partita si applica il resto e il colore al prossimo avvio
+            if ((mode === 'ultra') !== !!window.HIL_LINEAR) {
+                if (gameState === 'menu') {
+                    const sub = document.getElementById('pz-gfx-sub');
+                    if (sub) sub.textContent = _t('Riavvio del gioco per applicare la grafica…');
+                    setTimeout(() => { try { location.reload(); } catch (e) {} }, 700);
+                    return;
+                }
+                gfxRestartPending = true;
+            }
             const target = mode === 'auto' ? (gfxQuality.detected || detectDeviceHardwareProfile()) : mode;
             gfxQuality.lowFpsStreak = 0;
             applyGraphicsQuality(target, true);
@@ -17146,8 +17701,10 @@
                 e.preventDefault();
                 if (pausePage) {
                     closePausePage();
-                    const items = Array.from(document.querySelectorAll('#pz-nav .pz-item'));
+                    const items = visiblePauseItems();
                     if (items[pauseFocusIdx]) try { items[pauseFocusIdx].focus({ preventScroll: true }); } catch (err) {}
+                } else if (document.getElementById('pause-menu').classList.contains('show-settings')) {
+                    showPauseSettings(false);
                 } else {
                     resumeGame();
                 }
@@ -17159,13 +17716,13 @@
             if (up || down) {
                 e.preventDefault();
                 setPauseFocus(pauseFocusIdx + (down ? 1 : -1));
-                const items = Array.from(document.querySelectorAll('#pz-nav .pz-item'));
+                const items = visiblePauseItems();
                 if (items[pauseFocusIdx]) try { items[pauseFocusIdx].focus({ preventScroll: true }); } catch (err) {}
                 return;
             }
             if (e.key === 'Enter' || code === 'Space') {
                 e.preventDefault();
-                const items = Array.from(document.querySelectorAll('#pz-nav .pz-item'));
+                const items = visiblePauseItems();
                 const b = items[pauseFocusIdx];
                 if (b) b.click();
             }
@@ -17174,7 +17731,7 @@
         function setupPauseMenu() {
             const pm = document.getElementById('pause-menu');
             document.querySelectorAll('#pz-nav .pz-item').forEach((b, i) => {
-                b.addEventListener('click', () => { setPauseFocus(i); openPausePage(b.dataset.pz); });
+                b.addEventListener('click', () => { setPauseFocus(Math.max(0, visiblePauseItems().indexOf(b))); openPausePage(b.dataset.pz); });
                 b.addEventListener('mouseenter', () => setPauseFocus(i));
             });
             pm.querySelectorAll('[data-pz-close]').forEach(b => b.addEventListener('click', closePausePage));
@@ -17278,15 +17835,10 @@
             const gfxBtn = document.getElementById('gfx-quality-btn');
             if (gfxBtn) {
                 gfxBtn.addEventListener('click', () => {
+                    // Ultra si sceglie solo dalle opzioni: il giro rapido passa da Auto a Bassa, Media, Alta
                     const order = ['auto', 'low', 'medium', 'high'];
                     const nextMode = order[(order.indexOf(gfxQuality.mode) + 1) % order.length];
-                    gfxQuality.mode = nextMode;
-                    if (nextMode === 'auto') {
-                        const detected = detectDeviceHardwareProfile();
-                        applyGraphicsQuality(detected, true);
-                    } else {
-                        applyGraphicsQuality(nextMode, true);
-                    }
+                    setGraphicsMode(nextMode);
                 });
             }
 
@@ -17614,15 +18166,15 @@
                     if (e.code === 'Space') {
                         e.preventDefault();
                         replayPlaying = !replayPlaying;
-                        replayPlayPauseBtn.textContent = replayPlaying ? '⏸ Pausa' : '▶ Play';
+                        syncReplayPlayBtn();
                     } else if (e.key === 'ArrowLeft') {
                         replayPlaying = false;
-                        replayPlayPauseBtn.textContent = '▶ Play';
+                        syncReplayPlayBtn();
                         replayIndex = Math.max(0, replayIndex - 15);
                         applyReplayFrame(replayIndex);
                     } else if (e.key === 'ArrowRight') {
                         replayPlaying = false;
-                        replayPlayPauseBtn.textContent = '▶ Play';
+                        syncReplayPlayBtn();
                         replayIndex = Math.min(replayFrames.length - 1, replayIndex + 15);
                         applyReplayFrame(replayIndex);
                     } else if (e.key.toLowerCase() === 'v') {
@@ -17721,23 +18273,38 @@
 
             replayPlayPauseBtn.addEventListener('click', () => {
                 replayPlaying = !replayPlaying;
-                replayPlayPauseBtn.textContent = replayPlaying ? '⏸ Pausa' : '▶ Play';
+                syncReplayPlayBtn();
             });
             replayPrevBtn.addEventListener('click', () => {
                 replayPlaying = false;
-                replayPlayPauseBtn.textContent = '▶ Play';
+                syncReplayPlayBtn();
                 replayIndex = Math.max(0, replayIndex - 45);
                 applyReplayFrame(replayIndex);
             });
             replayNextBtn.addEventListener('click', () => {
                 replayPlaying = false;
-                replayPlayPauseBtn.textContent = '▶ Play';
+                syncReplayPlayBtn();
                 replayIndex = Math.min(replayFrames.length - 1, replayIndex + 45);
                 applyReplayFrame(replayIndex);
             });
+            const replayStep = n => {
+                replayPlaying = false;
+                syncReplayPlayBtn();
+                replayIndex = Math.max(0, Math.min(replayFrames.length - 1, Math.round(replayIndex) + n));
+                applyReplayFrame(replayIndex);
+            };
+            document.getElementById('replay-frame-prev-btn').addEventListener('click', () => replayStep(-1));
+            document.getElementById('replay-frame-next-btn').addEventListener('click', () => replayStep(1));
+            document.getElementById('replay-clean-btn').addEventListener('click', () => setReplayClean(true));
+            document.getElementById('replay-show-btn').addEventListener('click', () => setReplayClean(false));
+            document.getElementById('replay-photo-btn').addEventListener('click', () => {
+                replayPlaying = false;
+                syncReplayPlayBtn();
+                openPhotoMode();
+            });
             replaySlider.addEventListener('input', (e) => {
                 replayPlaying = false;
-                replayPlayPauseBtn.textContent = '▶ Play';
+                syncReplayPlayBtn();
                 replayIndex = parseFloat(e.target.value);
                 applyReplayFrame(replayIndex);
             });
@@ -17745,7 +18312,7 @@
                 btn.addEventListener('click', () => {
                     replaySpeed = parseFloat(btn.dataset.speed);
                     replayPlaying = true;
-                    replayPlayPauseBtn.textContent = '⏸ Pausa';
+                    syncReplayPlayBtn();
                     updateReplayButtonsUI();
                 });
             });
