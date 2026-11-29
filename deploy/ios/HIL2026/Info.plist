@@ -58,9 +58,6 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
-	<!-- foto della modalità replay: solo aggiunta al rullino (deploy/ios/HIL2026/PhotoSaver.swift) -->
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>HIL 2026 salva nel rullino le foto che scatti nella modalità replay.</string>
 	<!-- su iPad a tutto schermo (niente Split View): il gioco vuole tutta la superficie -->
 	<key>UIRequiresFullScreen</key>
 	<true/>

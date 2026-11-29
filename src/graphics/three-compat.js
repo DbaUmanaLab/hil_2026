@@ -40,12 +40,24 @@
     // ---------------------------------------------------------------- scelta della modalità
     // solo con la grafica Ultra scelta nelle opzioni (il test della grafica non la sceglie mai).
     // Per le prove: localStorage 'hil_linear' = '1' / '0' forza la modalità.
+    // Ultra solo su PC: niente telefoni, tablet, TV né app (Android HILApp, iOS WKWebView con i suoi gestori)
+    const isPC = (() => {
+        try {
+            const ua = navigator.userAgent || '';
+            if (/android|iphone|ipad|ipod|mobile|tablet|silk|kindle|smart-?tv|crkey|tizen|webos|aft[a-z]/i.test(ua)) return false;
+            if (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return false;          // iPad che si dichiara Mac
+            if (window.HILApp || (window.webkit && window.webkit.messageHandlers)) return false;
+            return true;
+        } catch (e) { return false; }
+    })();
+    window.HIL_IS_PC = isPC;
+
     function wantLinear() {
         try {
             const force = localStorage.getItem('hil_linear');
             if (force === '1') return true;
             if (force === '0') return false;
-            return localStorage.getItem('hil_gfx_mode') === 'ultra';
+            return isPC && localStorage.getItem('hil_gfx_mode') === 'ultra';
         } catch (e) {
             return false;
         }

@@ -34,7 +34,6 @@
     <script src="src/graphics/DepthOfField.js"></script>
     <script src="src/graphics/PostFX.js"></script>
     <script src="src/graphics/Scoreboard.js"></script>
-    <script src="src/graphics/PhotoMode.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>
     <style>
@@ -719,7 +718,6 @@
         .rx-btn:active { transform: scale(.94); }
         .rx-btn.is-main { width: 60px; height: 60px; min-width: 60px; padding: 0; background: #fff; color: var(--bx-ink); }
         .rx-btn.is-main svg { width: 28px; height: 28px; }
-        .rx-btn.rx-photo { background: rgba(246,181,17,.16); border-color: rgba(246,181,17,.55); color: #fde68a; }
         .rx-seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
         .rx-seg::-webkit-scrollbar { display: none; }
         .rx-seg button { flex: none; height: 44px; min-width: 56px; padding: 0 16px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #cbd5e1; transition: background .15s, color .15s; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -749,7 +747,6 @@
             .rx-transport { width: auto; gap: 4px; }
             .rx-btn { height: 44px; min-width: 44px; padding: 0 10px; }
             .rx-btn.is-main { width: 50px; height: 50px; min-width: 50px; }
-            .rx-btn.rx-photo span { display: none; }
             .rx-seg button { height: 38px; min-width: 46px; padding: 0 11px; font-size: 12px; }
             .rx-speed, .rx-actions { order: 0; flex: none; }
             .rx-exit { height: 44px; padding: 0 14px; font-size: 13px; }
@@ -1684,7 +1681,7 @@
             const el = document.getElementById('logo-intro-screen');
             if (!el) return;
             window.logoIntroOpen = true;
-            const DURATION = 6000, FADE_AT = 4800;
+            const DURATION = 6000, FADE_AT = 4800, HANDOFF_AT = 5450;   // 5,45 s: inizia a sfumare il bianco (logointro.css)
             let started = false, finished = false, audio = null, endT = null, fadeT = null;
             let musicOn = true, vol = 0.8;
             try {
@@ -1703,13 +1700,22 @@
                     if (k >= 1) { clearInterval(fadeT); a.pause(); a.removeAttribute('src'); }
                 }, 40);
             };
+            // passaggio alla schermata successiva: appena il fondo bianco inizia a sfumare (non a dissolvenza finita),
+            // così parte mentre compare e non dopo; l'intro resta visibile per la sua dissolvenza ma non blocca più
+            let handedOff = false;
+            const handOff = () => {
+                if (handedOff) return;
+                handedOff = true;
+                window.logoIntroOpen = false;
+                el.style.pointerEvents = 'none';
+                window.removeEventListener('keydown', onInput, true);
+                window.dispatchEvent(new Event('hil:logo-intro-done'));
+            };
             const finish = () => {
                 if (finished) return;
                 finished = true;
-                window.logoIntroOpen = false;
+                handOff();
                 el.classList.add('hidden');
-                window.removeEventListener('keydown', onInput, true);
-                window.dispatchEvent(new Event('hil:logo-intro-done'));
             };
             const run = () => {
                 if (started) return;
@@ -1718,6 +1724,7 @@
                 void el.offsetWidth;
                 el.classList.add('is-play');
                 setTimeout(() => fadeAudio(1200), FADE_AT);
+                setTimeout(handOff, HANDOFF_AT);
                 endT = setTimeout(finish, DURATION);
             };
             const skip = () => {
@@ -1725,6 +1732,7 @@
                 clearTimeout(endT);
                 el.classList.add('is-skip');
                 fadeAudio(350);
+                handOff();
                 setTimeout(finish, 360);
             };
             function onInput(e) {
@@ -2580,7 +2588,7 @@
             <div class="rx-tag">
                 <div class="rx-logo"><img id="replay-logo" alt="" draggable="false"></div>
                 <div class="rx-word"><b></b>REPLAY</div>
-                <div id="replay-sub" class="rx-sub">Rete • Trascina per ruotare in Orbita 360°</div>
+                <div id="replay-sub" class="rx-sub">Rete • Trascina per ruotare attorno all'azione</div>
             </div>
             <!-- immagine pulita per gli screenshot: nasconde tutti i comandi, un tocco li fa ricomparire -->
             <button id="replay-clean-btn" type="button" class="rx-icon" aria-label="Nascondi i comandi">
@@ -2618,18 +2626,12 @@
                     <button type="button" data-speed="1" class="replay-speed-btn">1x</button>
                 </div>
                 <div class="rx-actions">
-                    <button id="replay-photo-btn" type="button" class="rx-btn rx-photo" aria-label="Foto">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-                        <span>Foto</span>
-                    </button>
                     <button id="replay-exit-btn" type="button" class="rx-exit">Ingaggio ▶</button>
                 </div>
             </div>
             <div class="rx-seg rx-cams" role="group" aria-label="Telecamera del replay">
                 <button type="button" data-rcam="tv" class="replay-cam-btn is-active">Regia TV</button>
                 <button type="button" data-rcam="goalcam" class="replay-cam-btn">Goal Cam</button>
-                <button type="button" data-rcam="puck" class="replay-cam-btn">Segui Disco</button>
-                <button type="button" data-rcam="orbit" class="replay-cam-btn">Orbita 360°</button>
             </div>
         </div>
     </div>
@@ -3829,7 +3831,7 @@
                 // cono di luce appena visibile nell'aria della sera, dal proiettore verso la pista
                 const dir = aim.clone().sub(pos), len = dir.length();
                 const ck = cfg.cone || {};
-                const cone = new THREE.Mesh(new THREE.ConeGeometry(len * 0.32 * (ck.radius || 1), len, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2d4, transparent: true, opacity: (preset.volumetricBeams ? 0.035 : 0.025) * (ck.opacity || 1), blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(len * 0.32 * (ck.radius || 1), len, 20, 1, true), makeLightConeMaterial(0xfff2d4, (preset.volumetricBeams ? 0.09 : 0.065) * (ck.opacity || 1) * (window.HIL_LINEAR ? 0.45 : 1), true));
                 cone.position.copy(pos).addScaledVector(dir, 0.5);
                 cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize());
                 cone.renderOrder = 4;
@@ -4868,9 +4870,9 @@
         let replayGoalSide = 'home';
         let lastScoringSkater = null;
         let goalCelebrationTimer = 0;
-        let replayOrbitYaw = 0.65;
-        let replayOrbitPitch = 0.42;
-        let replayOrbitDist = 12;
+        // trascinando nel replay la telecamera gira attorno all'azione (stessa distanza: resta su disco e giocatore)
+        let replayDragYaw = 0;
+        let replayDragLift = 0;
         let isDraggingOrbit = false;
         let lastPointerX = 0, lastPointerY = 0;
 
@@ -6371,7 +6373,9 @@
         function init() {
             let initialQuality = detectDeviceHardwareProfile();
             try {
-                const savedGfx = localStorage.getItem('hil_gfx_mode');
+                let savedGfx = localStorage.getItem('hil_gfx_mode');
+                // Ultra solo su PC (src/graphics/three-compat.js, HIL_IS_PC): altrove si torna all'alta
+                if (savedGfx === 'ultra' && !window.HIL_IS_PC) savedGfx = 'high';
                 if (savedGfx && QUALITY_PRESETS[savedGfx]) {
                     gfxQuality.mode = savedGfx;
                     gfxQuality.current = savedGfx;
@@ -8305,13 +8309,7 @@
             if (preset.volumetricBeams) {
                 [-22, 0, 22].forEach(zPos => {
                     const beamGeo = new THREE.ConeGeometry(8.5, 16, 16, 1, true);
-                    const beamMat = new THREE.MeshBasicMaterial({
-                        color: 0xfef9c3,
-                        transparent: true,
-                        opacity: 0.05,
-                        side: THREE.DoubleSide,
-                        depthWrite: false
-                    });
+                    const beamMat = makeLightConeMaterial(0xfef9c3, 0.11, false);
                     const beam = new THREE.Mesh(beamGeo, beamMat);
                     beam.position.set(0, 8.2, zPos);
                     scene.add(beam);
@@ -8389,6 +8387,34 @@
             }
         }
 
+        // Cono di luce di un faro nell'aria: sfuma in lunghezza (pieno vicino al faro, nullo verso il pavimento) e sui
+        // bordi (si vede di più dove lo sguardo attraversa più aria), invece di una superficie dai bordi netti.
+        // additive: si somma alla scena (fari all'aperto); altrimenti velo normale (fari dei palazzetti).
+        function makeLightConeMaterial(color, opacity, additive) {
+            return new THREE.ShaderMaterial({
+                uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity } },
+                vertexShader: [
+                    'varying vec2 vUv; varying vec3 vN; varying vec3 vV;',
+                    'void main() {',
+                    '    vUv = uv;',
+                    '    vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+                    '    vN = normalize(normalMatrix * normal);',
+                    '    vV = normalize(-mv.xyz);',
+                    '    gl_Position = projectionMatrix * mv;',
+                    '}'].join('\n'),
+                fragmentShader: [
+                    'uniform vec3 uColor; uniform float uOpacity;',
+                    'varying vec2 vUv; varying vec3 vN; varying vec3 vV;',
+                    'void main() {',
+                    '    float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.8);',
+                    '    float along = pow(clamp(vUv.y, 0.0, 1.0), 1.6) * smoothstep(1.0, 0.92, vUv.y);',
+                    '    gl_FragColor = vec4(uColor, uOpacity * edge * along);',
+                    '    #include <colorspace_fragment>',
+                    '}'].join('\n'),
+                transparent: true, depthWrite: false, side: THREE.DoubleSide,
+                blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
+            });
+        }
         function updateDynamicArenaLights(dt) {
             const t = clock.getElapsed();
             if (arenaCeilingHide) arenaCeilingHide.group.visible = camera.position.y < arenaCeilingHide.y;
@@ -9383,10 +9409,12 @@
             const tW = isGoalie ? 1.16 : 1.0, tD = isGoalie ? 1.28 : 1.0;
             // taglio delle maglie da hockey: larga e dritta sopra le protezioni, orlo basso e un po' svasato sopra
             // i pantaloni, spalle ampie e morbide che scendono nelle maniche
+            // arbitri: la maglia entra nei pantaloni (parte da dentro la vita, più stretta, senza orlo largo)
+            const torsoBottom = isRef
+                ? [[-0.12, 0.205 * tW, 0.152 * tD, 0.0], [-0.05, 0.228 * tW, 0.168 * tD, 0.0]]
+                : [[-0.28, 0.278 * tW, 0.206 * tD, 0.004], [-0.2, 0.27 * tW, 0.2 * tD, 0.002], [-0.06, 0.256 * tW, 0.188 * tD, 0.0]];
             const torso = new THREE.Mesh(buildEllipticLathe([
-                [-0.28, 0.278 * tW, 0.206 * tD, 0.004],
-                [-0.2, 0.27 * tW, 0.2 * tD, 0.002],
-                [-0.06, 0.256 * tW, 0.188 * tD, 0.0],
+                ...torsoBottom,
                 [0.1, 0.246 * tW, 0.178 * tD, -0.005],
                 [0.28, 0.264 * tW, 0.186 * tD, -0.012],
                 [0.44, 0.292 * tW, 0.192 * tD, -0.012],
@@ -9401,7 +9429,15 @@
             hemRim.scale.set(0.278 * tW, 0.206 * tD, 1);
             hemRim.rotation.x = Math.PI / 2;
             hemRim.position.set(0, -0.28, 0.004);
-            bodyPivot.add(hemRim);
+            if (!isRef) bodyPivot.add(hemRim);
+            if (isRef) {
+                // cintura nera dove la maglia entra nei pantaloni
+                const refBelt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 6, SEG), new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.5 }));
+                refBelt.scale.set(0.214 * tW, 0.16 * tD, 1);
+                refBelt.rotation.x = Math.PI / 2;
+                refBelt.position.set(0, -0.085, 0);
+                bodyPivot.add(refBelt);
+            }
             // scollo a V con il bordo nel colore d'accento della divisa
             const collar = new THREE.Mesh(jerseyCollarGeometry(lowQ), isRef ? refMats.collar : getKitCollarMaterial(clubId, kitId));
             bodyPivot.add(collar);
@@ -13893,7 +13929,7 @@
             };
         }
 
-        // Replay dalla pausa (per rivedere l'azione e fare foto): gli ultimi 15 s; all'uscita la partita torna
+        // Replay dalla pausa (per rivedere l'azione): gli ultimi 15 s; all'uscita la partita torna
         // esattamente com'era (posizioni, pose, camera) e si riapre la pausa
         let replayFromPause = null;
         function canStartPauseReplay() {
@@ -13919,30 +13955,6 @@
                 : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
             replayPlayPauseBtn.setAttribute('aria-label', replayPlaying ? _t('Pausa') : _t('Riproduci'));
         }
-        // Foto dal replay: su PC raytracing vero (src/graphics/PhotoMode.js, three-gpu-pathtracer); nelle app e
-        // sui dispositivi mobili il fotogramma come si vede. I comandi del replay tornano alla chiusura.
-        // raytracing solo su PC e con la grafica Ultra: serve il colore lineare (src/graphics/three-compat.js), con la
-        // gestione del colore classica la luce fisica del path tracer viene sbiadita e piena di puntini
-        function photoPathTracingAvailable() {
-            if (gfxQuality.deviceLabel !== 'Desktop' || window.HILApp) return false;
-            if (!getActiveQualityPreset().ultra || !window.HIL_LINEAR) return false;
-            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hilPhoto) return false;
-            try {
-                const gl = renderer.getContext();
-                return typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext && !!gl.getExtension('EXT_color_buffer_float');
-            } catch (e) { return false; }
-        }
-        function openPhotoMode() {
-            if (!window.HIL_PHOTO || window.HIL_PHOTO.isOpen() || gameState !== 'replay' || !getActiveQualityPreset().ultra) return;
-            replayUi.classList.add('hidden');
-            const pathTracing = photoPathTracingAvailable();
-            window.HIL_PHOTO.open({
-                renderer, scene, camera,
-                pathTracing,
-                renderFrame: () => renderMainFrame(0),
-                onClose: () => { if (gameState === 'replay') replayUi.classList.remove('hidden'); }
-            });
-        }
         function setReplayClean(on) {
             replayUi.classList.toggle('is-clean', !!on);
         }
@@ -13961,9 +13973,8 @@
             replayPlaying = true;
             replaySpeed = 0.5;
             replayCameraAngle = 'tv';
-            replayOrbitYaw = 0.65;
-            replayOrbitPitch = 0.42;
-            replayOrbitDist = 12;
+            replayDragYaw = 0;
+            replayDragLift = 0;
 
             replaySlider.min = 0;
             replaySlider.max = Math.max(0, replayFrames.length - 1);
@@ -13972,8 +13983,6 @@
             syncReplayPlayBtn();
             setReplayClean(false);
             replayExitBtn.textContent = replayFromPause ? _t('Torna alla pausa') : _t('Ingaggio ▶');
-            // la modalità foto c'è solo con la grafica Ultra
-            document.getElementById('replay-photo-btn').classList.toggle('hidden', !getActiveQualityPreset().ultra);
             const rxRestart = document.querySelector('#replay-ui .rx-tag');
             restartAnim(rxRestart);
 
@@ -14035,28 +14044,27 @@
         function updateReplayCamera() {
             const targetGoalZ = (replayGoalSide === 'home') ? -goalOffsetZ : goalOffsetZ;
             const goalDir = (replayGoalSide === 'home') ? 1 : -1;
-
-            if (replayCameraAngle === 'tv') {
-                const desiredPos = new THREE.Vector3(puck.position.x * 0.45 + 11.5, 5.2, puck.position.z + goalDir * 8.5);
-                camera.position.lerp(desiredPos, 0.14);
-                camera.lookAt(puck.position.x * 0.7, 1.1, (puck.position.z + targetGoalZ) * 0.5);
-            } else if (replayCameraAngle === 'goalcam') {
-                const desiredPos = new THREE.Vector3(2.6, 1.65, targetGoalZ - goalDir * 2.1);
-                camera.position.lerp(desiredPos, 0.2);
-                camera.lookAt(puck.position.x, Math.max(0.6, puck.position.y), puck.position.z);
-            } else if (replayCameraAngle === 'puck') {
-                const desiredPos = new THREE.Vector3(puck.position.x * 0.85, 2.4, puck.position.z + goalDir * 5.2);
-                camera.position.lerp(desiredPos, 0.18);
-                camera.lookAt(puck.position.x, 0.8, targetGoalZ);
-            } else if (replayCameraAngle === 'orbit') {
-                const focusX = puck.position.x * 0.5;
-                const focusZ = puck.position.z * 0.4 + targetGoalZ * 0.6;
-                const camX = focusX + Math.sin(replayOrbitYaw) * Math.cos(replayOrbitPitch) * replayOrbitDist;
-                const camY = Math.max(1.2, Math.sin(replayOrbitPitch) * replayOrbitDist + 1.2);
-                const camZ = focusZ + Math.cos(replayOrbitYaw) * Math.cos(replayOrbitPitch) * replayOrbitDist;
-                camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.2);
-                camera.lookAt(focusX, 1.1, focusZ);
+            let desiredPos, look, k;
+            if (replayCameraAngle === 'goalcam') {
+                desiredPos = new THREE.Vector3(2.6, 1.65, targetGoalZ - goalDir * 2.1);
+                look = new THREE.Vector3(puck.position.x, Math.max(0.6, puck.position.y), puck.position.z);
+                k = 0.2;
+            } else {
+                // Regia TV
+                desiredPos = new THREE.Vector3(puck.position.x * 0.45 + 11.5, 5.2, puck.position.z + goalDir * 8.5);
+                look = new THREE.Vector3(puck.position.x * 0.7, 1.1, (puck.position.z + targetGoalZ) * 0.5);
+                k = 0.14;
             }
+            // trascinando: la telecamera gira attorno al punto guardato alla stessa distanza (non si allarga)
+            if (replayDragYaw || replayDragLift) {
+                const off = desiredPos.clone().sub(look);
+                const dist = off.length();
+                off.applyAxisAngle(new THREE.Vector3(0, 1, 0), replayDragYaw);
+                off.y = Math.max(0.6 - look.y, off.y + replayDragLift);
+                desiredPos = look.clone().add(off.setLength(dist));
+            }
+            camera.position.lerp(desiredPos, k);
+            camera.lookAt(look);
         }
 
         function updateReplayButtonsUI() {
@@ -14065,7 +14073,6 @@
         }
 
         function exitReplay() {
-            if (window.HIL_PHOTO && window.HIL_PHOTO.isOpen()) window.HIL_PHOTO.close();
             replayUi.classList.add('hidden');
             setReplayClean(false);
             if (replayFromPause) {
@@ -15609,8 +15616,6 @@
             } else {
                 // Broadcast: alta e dietro l'azione, guarda la pista nel senso della lunghezza.
                 // - anticipo: segue dove va il disco (velocità), non solo dove è, così non arriva tardi;
-                // - in difesa (disco verso la propria porta) si alza un po' e guarda verso la porta, che entra
-                //   nell'inquadratura per tempo invece di restare sotto la telecamera;
                 // - posizione e punto guardato smorzati in modo indipendente dai fotogrammi: niente tremolio
                 //   quando il disco cambia direzione di scatto o cambia il giocatore controllato.
                 const now = performance.now();
@@ -15619,10 +15624,10 @@
                 const lead = new THREE.Vector3(puckPhysics.velocity.x, 0, puckPhysics.velocity.z).multiplyScalar(0.3);
                 if (lead.length() > 4.5) lead.setLength(4.5);
                 const f = focus.clone().add(lead);
-                const own = Math.max(0, Math.min(1, (f.z * sgn - 5) / 21));   // 0 a centro pista, 1 vicino alla propria porta
-                const back = (isPortrait ? 15.5 : 10.5) - own * 2.2;
-                const ahead = (isPortrait ? 1.5 : 3.4) - own * 7.5;            // negativo: guarda verso la propria porta
-                const idealPos = new THREE.Vector3(f.x * 0.55, 11.6 + own * 2.4, Math.max(-38, Math.min(38, f.z + back * sgn)));
+                // stessa inquadratura su tutta la pista (anche davanti alla propria porta: niente vista dall'alto)
+                const back = isPortrait ? 15.5 : 10.5;
+                const ahead = isPortrait ? 1.5 : 3.4;
+                const idealPos = new THREE.Vector3(f.x * 0.55, 11.6, Math.max(-38, Math.min(38, f.z + back * sgn)));
                 const idealLook = new THREE.Vector3(f.x * 0.8, 0, f.z - ahead * sgn);
                 if (!broadcastCam || gap > 0.25) {
                     // dopo un intermezzo, una pausa o un cambio di telecamera: subito al posto giusto
@@ -15742,8 +15747,6 @@
             if (window.logoIntroOpen) return;
             // scelta delle squadre e delle maglie (passi 1 e 2): la schermata è opaca e copre tutto, quindi il
             // palazzetto non si aggiorna né si disegna (i menu restano fluidi; l'anteprima della maglia ha il suo renderer)
-            // modalità foto del replay: disegna lei (raytracing su PC, fotogramma normale altrove)
-            if (window.HIL_PHOTO && window.HIL_PHOTO.isOpen()) { window.HIL_PHOTO.update(dt); return; }
             if (menuCoversScene()) return;
             // riflessi del palazzetto rimandati finché la scena era coperta: ora che si disegna, si riprendono
             if (arenaReflectionPending && !reflectionsCanWait()) { arenaReflectionPending = false; scheduleArenaReflections(); }
@@ -17155,8 +17158,6 @@
             // replay dalla pausa: disponibile quando c'è almeno mezzo secondo di gioco registrato
             const rp = document.querySelector('#pz-nav [data-pz="replay"]');
             if (rp) rp.classList.toggle('is-disabled', !canStartPauseReplay());
-            const rpl = document.getElementById('pz-replay-label');
-            if (rpl) rpl.textContent = getActiveQualityPreset().ultra ? _t('Replay e foto') : _t('Replay');
             updateGraphicsQualityUI();
             document.getElementById('pz-resume-key').textContent = 'Esc';
             closePausePage();
@@ -17211,7 +17212,7 @@
         // --- PAGINE ---
         function openPausePage(page) {
             if (page === 'resume') { resumeGame(); return; }
-            if (page === 'replay') { startPauseReplay(); return; }      // rivedere gli ultimi 15 s e fare foto
+            if (page === 'replay') { startPauseReplay(); return; }      // rivedere gli ultimi 15 s
             if (page === 'settings' || page === 'settings-back') { showPauseSettings(page === 'settings'); return; }
             if (page === 'exit-settings') { closeSettingsScreen(); return; }
             pausePage = page;
@@ -17535,9 +17536,9 @@
                 { id: 'low', label: (QUALITY_PRESETS.low || {}).label || 'Bassa', bars: 1, desc: 'Massima fluidità: niente ombre, meno luci e pubblico ridotto.' },
                 { id: 'medium', label: (QUALITY_PRESETS.medium || {}).label || 'Media', bars: 2, desc: 'Equilibrio tra dettaglio e prestazioni.' },
                 { id: 'high', label: (QUALITY_PRESETS.high || {}).label || 'Alta', bars: 3, desc: 'Ombre morbide, riflessi e tutti i dettagli del palazzetto.' },
-                { id: 'ultra', label: 'Ultra', bars: 3, desc: 'Luce stile raytracing: riflessi del palazzetto vero, ombre di contatto, bagliore delle luci e colori fedeli. Richiede una scheda video potente; il cambio riavvia il gioco.' }
+                window.HIL_IS_PC && { id: 'ultra', label: 'Ultra', bars: 3, desc: 'Luce stile raytracing: riflessi del palazzetto vero, ombre di contatto, bagliore delle luci e colori fedeli. Richiede una scheda video potente; il cambio riavvia il gioco.' }
             ];
-            document.getElementById('pz-gfx').innerHTML = opts.map(o => `
+            document.getElementById('pz-gfx').innerHTML = opts.filter(Boolean).map(o => `
                 <button type="button" class="pz-card${gfxQuality.mode === o.id ? ' is-active' : ''}" data-gfx="${o.id}">
                     <b>${o.label}</b>
                     <span class="pz-meter">${[1, 2, 3].map(n => `<i class="${o.bars === 0 ? (n <= ({ low: 1, medium: 2, high: 3 }[detected] || 2) ? 'on' : '') : (n <= o.bars ? 'on' : '')}"></i>`).join('')}</span>
@@ -17549,6 +17550,7 @@
                 : _t('In uso: {0}. Il cambio ricostruisce il palazzetto e può richiedere qualche istante.', _t((getActiveQualityPreset() || {}).label || ''));
         }
         function setGraphicsMode(mode) {
+            if (mode === 'ultra' && !window.HIL_IS_PC) mode = 'high';
             if (window.HILTelemetry && gfxQuality.mode !== mode) window.HILTelemetry.event('setting_change', { setting: 'graphics', value: mode });
             gfxQuality.mode = mode;
             try { localStorage.setItem('hil_gfx_mode', mode); } catch (e) {}
@@ -18203,7 +18205,7 @@
                         replayIndex = Math.min(replayFrames.length - 1, replayIndex + 15);
                         applyReplayFrame(replayIndex);
                     } else if (e.key.toLowerCase() === 'v') {
-                        const angles = ['tv', 'goalcam', 'puck', 'orbit'];
+                        const angles = ['tv', 'goalcam'];
                         replayCameraAngle = angles[(angles.indexOf(replayCameraAngle) + 1) % angles.length];
                         updateReplayButtonsUI();
                     } else if (e.key === 'Enter' || e.key === 'Escape') {
@@ -18322,11 +18324,6 @@
             document.getElementById('replay-frame-next-btn').addEventListener('click', () => replayStep(1));
             document.getElementById('replay-clean-btn').addEventListener('click', () => setReplayClean(true));
             document.getElementById('replay-show-btn').addEventListener('click', () => setReplayClean(false));
-            document.getElementById('replay-photo-btn').addEventListener('click', () => {
-                replayPlaying = false;
-                syncReplayPlayBtn();
-                openPhotoMode();
-            });
             replaySlider.addEventListener('input', (e) => {
                 replayPlaying = false;
                 syncReplayPlayBtn();
@@ -18355,10 +18352,6 @@
                     isDraggingOrbit = true;
                     lastPointerX = e.clientX;
                     lastPointerY = e.clientY;
-                    if (replayCameraAngle !== 'orbit') {
-                        replayCameraAngle = 'orbit';
-                        updateReplayButtonsUI();
-                    }
                 } else if (gameState === 'menu' && currentPreMatchStep === 3) {
                     arenaPreviewState.dragging = true;
                     arenaPreviewState.lastX = e.clientX;
@@ -18371,8 +18364,8 @@
                     const dy = e.clientY - lastPointerY;
                     lastPointerX = e.clientX;
                     lastPointerY = e.clientY;
-                    replayOrbitYaw -= dx * 0.008;
-                    replayOrbitPitch = Math.max(0.12, Math.min(1.25, replayOrbitPitch + dy * 0.006));
+                    replayDragYaw = Math.max(-1.4, Math.min(1.4, replayDragYaw - dx * 0.006));
+                    replayDragLift = Math.max(-1.5, Math.min(3, replayDragLift + dy * 0.012));
                 } else if (arenaPreviewState.dragging && gameState === 'menu' && currentPreMatchStep === 3) {
                     const dx = e.clientX - arenaPreviewState.lastX;
                     const dy = e.clientY - arenaPreviewState.lastY;
@@ -18393,10 +18386,6 @@
                     isDraggingOrbit = true;
                     lastPointerX = e.touches[0].clientX;
                     lastPointerY = e.touches[0].clientY;
-                    if (replayCameraAngle !== 'orbit') {
-                        replayCameraAngle = 'orbit';
-                        updateReplayButtonsUI();
-                    }
                 } else if (gameState === 'menu' && currentPreMatchStep === 3) {
                     arenaPreviewState.dragging = true;
                     arenaPreviewState.lastX = e.touches[0].clientX;
@@ -18410,8 +18399,8 @@
                     const dy = e.touches[0].clientY - lastPointerY;
                     lastPointerX = e.touches[0].clientX;
                     lastPointerY = e.touches[0].clientY;
-                    replayOrbitYaw -= dx * 0.008;
-                    replayOrbitPitch = Math.max(0.12, Math.min(1.25, replayOrbitPitch + dy * 0.006));
+                    replayDragYaw = Math.max(-1.4, Math.min(1.4, replayDragYaw - dx * 0.006));
+                    replayDragLift = Math.max(-1.5, Math.min(3, replayDragLift + dy * 0.012));
                 } else if (arenaPreviewState.dragging && gameState === 'menu' && currentPreMatchStep === 3) {
                     const dx = e.touches[0].clientX - arenaPreviewState.lastX;
                     const dy = e.touches[0].clientY - arenaPreviewState.lastY;

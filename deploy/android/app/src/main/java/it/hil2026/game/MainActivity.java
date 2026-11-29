@@ -3,8 +3,6 @@ package it.hil2026.game;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.UiModeManager;
-import android.content.ContentResolver;
-import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -13,9 +11,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
-import android.provider.MediaStore;
-import android.util.Base64;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
@@ -151,52 +146,6 @@ public class MainActivity extends Activity {
     private class AppInfo {
         @JavascriptInterface
         public boolean isTv() { return tv; }
-
-        /**
-         * Foto della modalità replay (src/graphics/PhotoMode.js): PNG in base64 salvato nelle immagini.
-         * Da Android 10 nella galleria (Immagini/HIL 2026) senza permessi; prima nella cartella immagini
-         * dell'app. L'esito torna alla pagina con window.HIL_PHOTO.onNativeSaved(true|false).
-         */
-        @JavascriptInterface
-        public void savePhoto(String base64Png, String name) {
-            new Thread(() -> {
-                boolean ok = false;
-                try {
-                    byte[] png = Base64.decode(base64Png, Base64.DEFAULT);
-                    String file = (name == null || name.isEmpty() ? "HIL2026" : name.replaceAll("[^A-Za-z0-9_.-]", "_")) + ".png";
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        ContentResolver cr = getContentResolver();
-                        ContentValues v = new ContentValues();
-                        v.put(MediaStore.Images.Media.DISPLAY_NAME, file);
-                        v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
-                        v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/HIL 2026");
-                        v.put(MediaStore.Images.Media.IS_PENDING, 1);
-                        Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
-                        if (uri != null) {
-                            try (java.io.OutputStream out = cr.openOutputStream(uri)) {
-                                if (out != null) { out.write(png); ok = true; }
-                            }
-                            v.clear();
-                            v.put(MediaStore.Images.Media.IS_PENDING, 0);
-                            cr.update(uri, v, null, null);
-                        }
-                    } else {
-                        java.io.File dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
-                        if (dir != null && (dir.exists() || dir.mkdirs())) {
-                            try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, file))) {
-                                out.write(png);
-                                ok = true;
-                            }
-                        }
-                    }
-                } catch (Exception e) {
-                    ok = false;
-                }
-                final boolean saved = ok;
-                runOnUiThread(() -> webView.evaluateJavascript(
-                        "window.HIL_PHOTO && window.HIL_PHOTO.onNativeSaved(" + saved + ")", null));
-            }).start();
-        }
     }
 
     /** Tasto indietro = Esc (pausa / chiudi menu); due volte di fila entro 2 s per uscire. */
