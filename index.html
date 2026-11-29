@@ -32,6 +32,7 @@
     <script src="src/vendor/three.min.js"></script>
     <script src="src/graphics/three-compat.js"></script>
     <script src="src/graphics/DepthOfField.js"></script>
+    <script src="src/graphics/PostFX.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>
     <style>
@@ -3897,6 +3898,7 @@
             dayLightingOn = day;
             if (arenaDaylight && arenaDaylight.apply) arenaDaylight.apply(day ? 'day' : 'night', { shadows: !!preset.shadows, quality: preset.id });
             if (arenaNightHook) arenaNightHook(!day, { quality: preset.id });
+            if (preset.id === 'high') scheduleArenaReflections();     // riflessi con le luci nuove
         }
 
         // ---------------------------------------------------------------------
@@ -4422,7 +4424,11 @@
             }
             if (preset.useEnvMap) {
                 buildArenaEnvironmentMap();
-                if (arenaEnvMap) scene.environment = arenaEnvMap;
+                const real = preset.id === 'high' && arenaRealEnvRT;
+                if (real) scene.environment = arenaRealEnvRT.texture;
+                else if (arenaEnvMap) scene.environment = arenaEnvMap;
+                scene.environmentIntensity = real && window.HIL_POSTFX ? window.HIL_POSTFX.CFG.envIntensity : 1;
+                if (preset.id === 'high') scheduleArenaReflections();
             } else {
                 scene.environment = null;
             }
@@ -4522,7 +4528,7 @@
         // livello, dal più alto, e si tiene il primo che regge. Il risultato resta in localStorage, così la
         // grafica giusta è pronta da subito e non cambia più a metà partita (monitorRuntimeFPS resta come ripiego).
         const GFX_BENCH_KEY = 'hil_gfx_bench';
-        const GFX_BENCH_VERSION = 3;          // v3: soglie più basse (i risultati precedenti si rifanno)
+        const GFX_BENCH_VERSION = 4;          // v4: grafica alta con post-processing (AO e bagliore): il test si rifà
         // FPS medi minimi nel menu per tenere un livello: margine sopra la soglia usata in partita
         // (GFX_RUNTIME_MIN_FPS), che ha più carico (fisica, IA, particelle). 'low' è il ripiego e non va superato.
         // Se il browser/schermo ha un tetto più basso (30 FPS in risparmio energetico) la soglia scende all'85% del tetto.
@@ -5136,6 +5142,34 @@
                 jerseyNormal
             };
             return window.pbrMapsCache;
+        }
+
+        // Grafica alta: i riflessi dei materiali PBR (pavimento, caschi, visiere, vetri, balaustre) vengono dal
+        // palazzetto vero, fotografato a 360° dal centro pista senza giocatori (src/graphics/PostFX.js).
+        // Si rifà dopo ogni costruzione del palazzetto e cambio di luce, due volte: subito e quando le
+        // texture caricate dopo sono arrivate. Le altre grafiche usano la mappa generica qui sotto.
+        let arenaRealEnvRT = null;
+        let arenaReflectionTimers = [];
+        function captureArenaReflections() {
+            const preset = getActiveQualityPreset();
+            if (preset.id !== 'high' || !preset.useEnvMap || !renderer || !scene || !window.HIL_POSTFX) return;
+            window.HIL_POSTFX.prepareTransparent(scene);
+            const hide = [];
+            skaters.forEach(s => hide.push(s.mesh));
+            referees.forEach(r => hide.push(r.mesh));
+            benchStaff.forEach(st => hide.push(st.mesh));
+            if (puck) hide.push(puck);
+            if (typeof selectionRingMesh !== 'undefined' && selectionRingMesh) hide.push(selectionRingMesh);
+            const out = window.HIL_POSTFX.captureEnvironment(renderer, scene, { position: new THREE.Vector3(0, 2.2, 0), hide, size: 256 });
+            if (!out) return;
+            if (arenaRealEnvRT) arenaRealEnvRT.dispose();
+            arenaRealEnvRT = out;
+            scene.environment = out.texture;
+            scene.environmentIntensity = window.HIL_POSTFX.CFG.envIntensity;
+        }
+        function scheduleArenaReflections() {
+            arenaReflectionTimers.forEach(clearTimeout);
+            arenaReflectionTimers = [700, 3500].map(ms => setTimeout(captureArenaReflections, ms));
         }
 
         function buildArenaEnvironmentMap() {
@@ -15293,6 +15327,9 @@
             const fp = cameraFocusPoint && cameraFocusPoint.active ? cameraFocusPoint : null;
             if (cameraFocusPoint) cameraFocusPoint.active = false;
             const hi = getActiveQualityPreset().id === 'high';
+            // grafica alta: occlusione ambientale, bagliore e profondità di campo in un'unica pipeline
+            // (src/graphics/PostFX.js); se non è disponibile resta la sola profondità di campo
+            if (hi && window.HIL_POSTFX && window.HIL_POSTFX.render(renderer, scene, camera, fp, dt)) return;
             if (!(hi && window.HIL_DOF && window.HIL_DOF.render(renderer, scene, camera, fp, dt))) renderer.render(scene, camera);
         }
 
