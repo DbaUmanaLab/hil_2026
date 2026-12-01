@@ -130,8 +130,16 @@
                 <span class="mi-league" translate="no">${esc(league.name || club.league)}</span>
             </div>
             <div class="mi-rats">${ratingBars(id)}</div>
+            ${tacticsHtml(side)}
             ${rosterHtml(club)}
         </section>`;
+    }
+
+    // schemi di gioco della squadra (src/game/Tactics.js): riepilogo che apre la scelta
+    function tacticsHtml(side) {
+        if (!window.HIL_TACTICS) return '';
+        return `<button type="button" class="mi-tactics" data-mi-tactics="${side}" title="${esc(tr('Cambia gli schemi di gioco'))}">
+            <small>${esc(tr('Schemi di gioco'))}</small><span class="tc-chips">${window.HIL_TACTICS.summaryHtml(side)}</span></button>`;
     }
 
     let current = null;
@@ -168,6 +176,7 @@
                 <footer class="mi-actions">
                     <button type="button" class="mi-btn" data-mi-back data-keyback>◀ ${esc(tr('Indietro'))}</button>
                     <button type="button" class="mi-btn mi-diff mi-diff-${current.level}" data-mi-diff>${diffLabel()}</button>
+                    ${window.HIL_TACTICS ? `<button type="button" class="mi-btn" data-mi-tactics="${getUserTeam()}">▦ ${esc(tr('Schemi di gioco'))}</button>` : ''}
                     <button type="button" class="mi-btn is-go" data-mi-play data-focus>${esc(tr('Scendi in pista ▶'))}</button>
                 </footer>
             </div>`;
@@ -178,6 +187,13 @@
             close(false);
             if (o && o.onPlay) o.onPlay(lv);
         };
+        // schemi di gioco: finestra con le schede di Casa e Ospiti; alla chiusura si aggiornano i riepiloghi
+        el.querySelectorAll('[data-mi-tactics]').forEach(b => {
+            b.onclick = () => window.HIL_TACTICS.openPicker({
+                side: b.dataset.miTactics,
+                onClose: () => { if (!current) return; render(); const f = el.querySelector(`[data-mi-tactics="${b.dataset.miTactics}"]`); if (f && window.UIKit) window.UIKit.focus(f); }
+            });
+        });
         el.querySelector('[data-mi-diff]').onclick = () => openLevels({
             title: tr('Scegli la difficoltà'),
             sub: tr('Livello della squadra avversaria'),
@@ -215,6 +231,7 @@
         el.setAttribute('aria-modal', 'true');
         document.body.appendChild(el);
         current = { el, opts: opts || {}, level: normDifficulty(matchConfig.difficulty) };
+        if (window.HIL_TACTICS) window.HIL_TACTICS.prepare(matchConfig.homeClub, matchConfig.guestClub);
         render();
         requestAnimationFrame(() => el.classList.add('is-in'));
     }
