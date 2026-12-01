@@ -39,6 +39,7 @@ I18N.add('en', {
     'Equilibrio tra dettaglio e prestazioni.': 'A balance between detail and performance.',
     'Ombre morbide, riflessi e tutti i dettagli del palazzetto.': 'Soft shadows, reflections and every arena detail.',
     'Luce stile raytracing: riflessi del palazzetto vero, ombre di contatto, bagliore delle luci e colori fedeli. Richiede una scheda video potente; il cambio riavvia il gioco.': 'Ray-tracing style lighting: real arena reflections, contact shadows, light bloom and true-to-life colours. Needs a powerful graphics card; changing it restarts the game.',
+    'Su telefoni e tablet scalda il dispositivo e consuma più batteria.': 'On phones and tablets it heats up the device and uses more battery.',
     'Riavvio del gioco per applicare la grafica…': 'Restarting the game to apply the graphics…',
     'Segnala il gol al tavolo dei cronometristi': 'Signals the goal to the timekeepers',
     'Pugno a tutta la panchina': 'Fist bumps down the bench',

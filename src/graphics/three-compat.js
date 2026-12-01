@@ -40,7 +40,8 @@
     // ---------------------------------------------------------------- scelta della modalità
     // solo con la grafica Ultra scelta nelle opzioni (il test della grafica non la sceglie mai).
     // Per le prove: localStorage 'hil_linear' = '1' / '0' forza la modalità.
-    // Ultra solo su PC: niente telefoni, tablet, TV né app (Android HILApp, iOS WKWebView con i suoi gestori)
+    // PC: niente telefoni, tablet, TV né app (Android HILApp, iOS WKWebView con i suoi gestori). Serve al test della
+    // grafica, che prova l'Ultra solo sui PC; sceglierla a mano dalle opzioni si può ovunque tranne che sulle TV
     const isPC = (() => {
         try {
             const ua = navigator.userAgent || '';
@@ -51,13 +52,21 @@
         } catch (e) { return false; }
     })();
     window.HIL_IS_PC = isPC;
+    // TV (app Android TV, Fire TV, Chromecast, televisori smart): scheda video troppo debole per l'Ultra
+    const isTV = (() => {
+        try {
+            if (window.HILApp && typeof window.HILApp.isTv === 'function' && window.HILApp.isTv()) return true;
+            return /smart-?tv|crkey|tizen|webos|aft[a-z]|googletv|android tv|bravia|hbbtv|netcast/i.test(navigator.userAgent || '');
+        } catch (e) { return false; }
+    })();
+    window.HIL_ULTRA_OK = !isTV;
 
     function wantLinear() {
         try {
             const force = localStorage.getItem('hil_linear');
             if (force === '1') return true;
             if (force === '0') return false;
-            return isPC && localStorage.getItem('hil_gfx_mode') === 'ultra';
+            return !isTV && localStorage.getItem('hil_gfx_mode') === 'ultra';
         } catch (e) {
             return false;
         }

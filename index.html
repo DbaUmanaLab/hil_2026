@@ -6478,8 +6478,8 @@
             let initialQuality = detectDeviceHardwareProfile();
             try {
                 let savedGfx = localStorage.getItem('hil_gfx_mode');
-                // Ultra solo su PC (src/graphics/three-compat.js, HIL_IS_PC): altrove si torna all'alta
-                if (savedGfx === 'ultra' && !window.HIL_IS_PC) savedGfx = 'high';
+                // Ultra ovunque tranne che sulle TV (src/graphics/three-compat.js, HIL_ULTRA_OK): lì si torna all'alta
+                if (savedGfx === 'ultra' && !window.HIL_ULTRA_OK) savedGfx = 'high';
                 if (savedGfx && QUALITY_PRESETS[savedGfx]) {
                     gfxQuality.mode = savedGfx;
                     gfxQuality.current = savedGfx;
@@ -18268,13 +18268,15 @@
                 { id: 'low', label: (QUALITY_PRESETS.low || {}).label || 'Bassa', bars: 1, desc: 'Massima fluidità: niente ombre, meno luci e pubblico ridotto.' },
                 { id: 'medium', label: (QUALITY_PRESETS.medium || {}).label || 'Media', bars: 2, desc: 'Equilibrio tra dettaglio e prestazioni.' },
                 { id: 'high', label: (QUALITY_PRESETS.high || {}).label || 'Alta', bars: 3, desc: 'Ombre morbide, riflessi e tutti i dettagli del palazzetto.' },
-                window.HIL_IS_PC && { id: 'ultra', label: 'Ultra', bars: 3, desc: 'Luce stile raytracing: riflessi del palazzetto vero, ombre di contatto, bagliore delle luci e colori fedeli. Richiede una scheda video potente; il cambio riavvia il gioco.' }
+                window.HIL_ULTRA_OK && { id: 'ultra', label: 'Ultra', bars: 3, desc: 'Luce stile raytracing: riflessi del palazzetto vero, ombre di contatto, bagliore delle luci e colori fedeli. Richiede una scheda video potente; il cambio riavvia il gioco.',
+                    // telefoni e tablet: si può scegliere, ma conviene saperlo
+                    note: window.HIL_IS_PC ? '' : 'Su telefoni e tablet scalda il dispositivo e consuma più batteria.' }
             ];
             document.getElementById('pz-gfx').innerHTML = opts.filter(Boolean).map(o => `
                 <button type="button" class="pz-card${gfxQuality.mode === o.id ? ' is-active' : ''}" data-gfx="${o.id}">
                     <b>${o.label}</b>
                     <span class="pz-meter">${[1, 2, 3].map(n => `<i class="${o.bars === 0 ? (n <= ({ low: 1, medium: 2, high: 3 }[detected] || 2) ? 'on' : '') : (n <= o.bars ? 'on' : '')}"></i>`).join('')}</span>
-                    <small>${_t(o.desc)}</small>
+                    <small>${_t(o.desc)}${o.note ? ' ' + _t(o.note) : ''}</small>
                 </button>`).join('');
             const sub = document.getElementById('pz-gfx-sub');
             if (sub) sub.textContent = gfxRestartPending
@@ -18282,7 +18284,7 @@
                 : _t('In uso: {0}. Il cambio ricostruisce il palazzetto e può richiedere qualche istante.', _t((getActiveQualityPreset() || {}).label || ''));
         }
         function setGraphicsMode(mode) {
-            if (mode === 'ultra' && !window.HIL_IS_PC) mode = 'high';
+            if (mode === 'ultra' && !window.HIL_ULTRA_OK) mode = 'high';
             if (window.HILTelemetry && gfxQuality.mode !== mode) window.HILTelemetry.event('setting_change', { setting: 'graphics', value: mode });
             gfxQuality.mode = mode;
             try { localStorage.setItem('hil_gfx_mode', mode); } catch (e) {}

@@ -37,8 +37,9 @@
         // passaggio (FXAA) la riporta a schermo intero. Risoluzione interna = canvas × renderScale, con in più un
         // tetto alla densità di pixel (maxPixelRatio: sugli schermi ad alta densità non si va oltre 1,5 pixel per
         // pixel CSS). Si può regolare dal vivo: HIL_POSTFX.CFG.renderScale = 0.7
-        renderScale: 0.8,
-        maxPixelRatio: 1.5,
+        // telefoni e tablet (schermi a densità altissima, scheda video e batteria limitate): risoluzione più bassa
+        renderScale: window.HIL_IS_PC === false ? 0.7 : 0.8,
+        maxPixelRatio: window.HIL_IS_PC === false ? 1.25 : 1.5,
         msaa: 2,                 // campioni MSAA della scena (letto alla creazione; 4 = qualità di prima)
         ssrSteps: 20,            // passi del raggio riflesso (prima 30) e affinamenti a bisezione (prima 5)
         ssrRefine: 4,
