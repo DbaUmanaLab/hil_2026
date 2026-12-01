@@ -4445,6 +4445,8 @@
         // opzioni (il test della grafica arriva al massimo all'alta e in Auto non si passa mai a Ultra); il
         // colore lineare si decide all'avvio, quindi entrare o uscire da Ultra richiede un riavvio.
         // Il pulviscolo nell'aria (granelli sotto i fari e nei fasci di sole) c'è solo in Ultra.
+        // ombre dell'Ultra (sole e due fari): vedi applyUltraShadows
+        const ULTRA_SHADOW_SIZE = 2048, ULTRA_SPOT_SHADOW_SIZE = 1024;
         QUALITY_PRESETS.ultra = Object.assign({}, QUALITY_PRESETS.high, { label: 'Ultra', ultra: true, dustCount: QUALITY_PRESETS.high.dustCount });
         Object.keys(QUALITY_PRESETS).forEach(k => { if (!QUALITY_PRESETS[k].ultra) QUALITY_PRESETS[k].dustCount = 0; });
 
@@ -4556,7 +4558,7 @@
 
             if (mainDirLight) {
                 mainDirLight.castShadow = preset.shadows;
-                const shadowSize = preset.ultra ? 4096 : preset.shadowMapSize;
+                const shadowSize = preset.ultra ? ULTRA_SHADOW_SIZE : preset.shadowMapSize;
                 if (preset.shadows && mainDirLight.shadow.mapSize.width !== shadowSize) {
                     mainDirLight.shadow.mapSize.width = shadowSize;
                     mainDirLight.shadow.mapSize.height = shadowSize;
@@ -6484,7 +6486,9 @@
             try {
                 renderer = new THREE.WebGLRenderer({
                     canvas: canvas,
-                    antialias: preset.antialias,
+                    // Ultra: il canvas riceve solo l'immagine finale del post-processing (con MSAA e FXAA propri):
+                    // il suo antialiasing sarebbe memoria e banda sprecate
+                    antialias: preset.antialias && !preset.ultra,
                     powerPreference: 'high-performance'
                 });
             } catch (e) {
@@ -6537,7 +6541,7 @@
             mainDirLight.shadow.bias = -0.0004;
             mainDirLight.shadow.normalBias = 0.025;
             mainDirLight.shadow.radius = 2.5;
-            if (preset.ultra) mainDirLight.shadow.mapSize.set(4096, 4096);
+            if (preset.ultra) mainDirLight.shadow.mapSize.set(ULTRA_SHADOW_SIZE, ULTRA_SHADOW_SIZE);
             scene.add(mainDirLight);
             captureNightLighting();
             ensureUltraLights(preset);
@@ -13284,12 +13288,18 @@
         // Grafica Ultra: ombre portate e ricevute anche dalle strutture (balaustre, panchine, porte, tribune, gente).
         // Tetti, pareti e pezzi molto grandi le ricevono soltanto: proiettate dall'alto oscurerebbero la pista.
         // Trasparenti e sorgenti di luce (MeshBasicMaterial) restano fuori.
+        // Prestazioni: ogni oggetto che proietta ombre si ridisegna in ogni shadow map (sole + 2 fari) a ogni
+        // fotogramma. Il pubblico in tribuna resta fuori (da lontano le sue ombre non si notano) e le mappe sono
+        // più piccole di prima (4096 e 2048), con la sfocatura che ne nasconde la risoluzione.
         const _ultraBox = new THREE.Box3(), _ultraSize = new THREE.Vector3();
         function applyUltraShadows(root) {
             if (!root) return;
             root.updateMatrixWorld(true);
+            const fans = new Set();
+            crowdMembers.forEach(m => { if (m && m.mesh && !m.isTimekeeper) m.mesh.traverse(o => fans.add(o)); });
             root.traverse(o => {
                 if (!o.isMesh || !o.material) return;
+                if (fans.has(o)) { o.castShadow = false; o.receiveShadow = true; return; }
                 const ms = Array.isArray(o.material) ? o.material : [o.material];
                 if (ms.some(m => !m || m.transparent || m.isMeshBasicMaterial || m.transmission > 0 || m.alphaTest > 0.3)) return;
                 _ultraBox.setFromObject(o);
@@ -13310,7 +13320,7 @@
                     l.position.set(x, y, z);
                     l.target.position.set(tx, ty, tz);
                     l.castShadow = true;
-                    l.shadow.mapSize.set(2048, 2048);
+                    l.shadow.mapSize.set(ULTRA_SPOT_SHADOW_SIZE, ULTRA_SPOT_SHADOW_SIZE);
                     l.shadow.bias = -0.0005;
                     l.shadow.normalBias = 0.035;
                     l.shadow.radius = 4;

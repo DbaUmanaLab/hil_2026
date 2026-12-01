@@ -32,7 +32,16 @@
         aoIntensity: 2.2,
         aoOn: 1, bloomOn: 1,
         aoBias: 0.2,             // coseno minimo: sotto, le superfici viste di taglio si auto-occludono (righe)
-        aoSamples: 12,
+        aoSamples: 8,
+        // prestazioni: la scena e tutti i passaggi si calcolano a una risoluzione interna ridotta, poi l'ultimo
+        // passaggio (FXAA) la riporta a schermo intero. Risoluzione interna = canvas × renderScale, con in più un
+        // tetto alla densità di pixel (maxPixelRatio: sugli schermi ad alta densità non si va oltre 1,5 pixel per
+        // pixel CSS). Si può regolare dal vivo: HIL_POSTFX.CFG.renderScale = 0.7
+        renderScale: 0.8,
+        maxPixelRatio: 1.5,
+        msaa: 2,                 // campioni MSAA della scena (letto alla creazione; 4 = qualità di prima)
+        ssrSteps: 20,            // passi del raggio riflesso (prima 30) e affinamenti a bisezione (prima 5)
+        ssrRefine: 4,
         bloomThreshold: 2.1,     // luminanza dopo l'esposizione (1 = bianco pieno): solo le sorgenti rese HDR
         bloomKnee: 0.5,
         bloomStrength: 0.3,
@@ -231,7 +240,7 @@
             float t = 0.1, tPrev = 0.0;
             vec2 huv = vec2(0.0);
             bool hit = false;
-            for (int i = 0; i < 30; i++) {
+            for (int i = 0; i < ${CFG.ssrSteps}; i++) {
                 float qz;
                 vec2 quv = toUv(pw + R * t, qz);
                 if (quv.x < 0.0 || quv.x > 1.0 || quv.y < 0.0 || quv.y > 1.0) break;
@@ -239,7 +248,7 @@
                 if (qz > sz && qz - sz < 0.22 + t * 0.05) {
                     // bisezione fra il passo precedente (davanti) e questo (dietro)
                     float a = tPrev, b = t;
-                    for (int k = 0; k < 5; k++) {
+                    for (int k = 0; k < ${CFG.ssrRefine}; k++) {
                         float m = 0.5 * (a + b), mz;
                         vec2 muv = toUv(pw + R * m, mz);
                         if (mz > sceneZ(muv)) b = m; else a = m;
@@ -362,11 +371,19 @@
         });
     }
 
+    // frazione della risoluzione del canvas usata per la scena e gli effetti
+    function internalScale(renderer) {
+        const pr = renderer.getPixelRatio() || 1;
+        const cap = Math.min(1, (CFG.maxPixelRatio || pr) / pr);
+        return Math.max(0.4, Math.min(1, cap * (CFG.renderScale || 1)));
+    }
+
     function ensure(renderer) {
         renderer.getDrawingBufferSize(tmpV);
-        const w = Math.max(2, Math.floor(tmpV.x)), h = Math.max(2, Math.floor(tmpV.y));
+        const k = internalScale(renderer);
+        const w = Math.max(2, Math.floor(tmpV.x * k)), h = Math.max(2, Math.floor(tmpV.y * k));
         if (!rt) {
-            rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true });
+            rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: CFG.msaa, depthBuffer: true });
             rt.depthTexture = new THREE.DepthTexture(w, h);
             // profondità float a 32 bit: con 24 bit (o 16 su certi driver) le superfici lontane viste di taglio
             // (pavimento, balaustre, pareti) mostrano i gradini della quantizzazione come righe nell'AO
