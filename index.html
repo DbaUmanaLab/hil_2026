@@ -330,8 +330,13 @@
             text-shadow: 0 2px 10px rgba(0,0,0,0.65);
             overflow-wrap: anywhere;
         }
-        /* titoli lunghi in una sola parola (es. COMPETIZIONE): un filo più piccoli per stare nella tile */
-        #splash-btn-competition .splash-tile-title { font-size: clamp(18px, 2.2vw, 34px); }
+        /* Le tile non selezionate sono strette (flex 1 contro 1,65 della selezionata, 4,65 in tutto): il titolo
+           deve starci senza spezzare le parole (prima con la selezione da tastiera si leggeva "AMICHEVOL-E",
+           "COMPETIZION-E"). La parola più lunga, COMPETIZIONE, è ~8,7 em in Arial Black: il corpo si ricava dalla
+           larghezza della tile stretta (100vw / 4,65 meno il padding) e resta uguale da selezionata e non. */
+        .splash-tile-title { font-size: min(clamp(18px, 2.6vw, 40px), calc((100vw / 4.65 - 44px) / 8.9)); overflow-wrap: normal; }
+        /* la freccia "▶" delle voci di menu (.nhl-menu-item.active::before) non va sulle tile: lì ::before è il bordo dorato */
+        .splash-tile.active::before { content: ''; }
         .splash-tile-sub {
             font-family: 'Arial Black', Impact, system-ui, sans-serif;
             font-weight: 700;
@@ -369,6 +374,7 @@
             .splash-tile, .splash-tile:hover, .splash-tile.active { flex: 1.5 1 0; }
             .splash-tile.is-disabled, .splash-tile.is-disabled:hover { flex: .7 1 0; }
             .splash-tile-label { padding: 10px 14px 12px; }
+            .splash-tile-title { font-size: clamp(20px, 2.6vw, 40px); overflow-wrap: anywhere; }
             .splash-tile.is-disabled .splash-tile-sub { display: none; }
             .splash-tile-lock { top: 8px; left: auto; right: 10px; }
         }
@@ -842,6 +848,9 @@
         .pz-stam > div > i { display: block; height: 100%; border-radius: 3px; transition: width .4s; }
         .pz-tag { position: absolute; top: 10px; right: 12px; font-size: 10px; letter-spacing: .2em; padding: 2px 8px; border-radius: 3px; background: rgba(255,255,255,.1); color: #cbd5e1; }
         .pz-line.is-active .pz-tag { background: #16a34a; color: #fff; }
+        .pz-goalie .pz-line-players b { min-width: 74px; }
+        .pz-goalie.is-pending { border-color: #fbbf24; }
+        .pz-goalie.is-pending .pz-tag { background: #fbbf24; color: #1c1917; }
         /* comandi */
         .pz-keys { display: grid; gap: 4px; }
         @media (min-width: 1000px) and (min-height: 600px) { #pz-content:has(.pz-page[data-page="controls"]:not(.hidden)) { width: min(720px, 100%); } .pz-keys { grid-template-columns: 1fr 1fr; gap: 4px 8px; } }
@@ -2856,6 +2865,7 @@
     <script src="src/game/HeadModels.js"></script>
     <script src="src/game/Heads.js"></script>
     <script src="src/game/HelmetModels.js"></script>
+    <script src="src/game/GoalieStickModel.js"></script>
     <script src="src/game/Helmets.js"></script>
     <script src="src/game/People.js"></script>
     <script src="src/game/PoseBlend.js"></script>
@@ -3981,6 +3991,9 @@
             const wantRecv = day && preset.shadows;
             scene.traverse(o => {
                 if (!o.isMesh) return;
+                // vetri e superfici trasparenti: con l'ombra del tetto diventerebbero chiazze grigie sospese
+                const mt = Array.isArray(o.material) ? o.material[0] : o.material;
+                if (mt && mt.transparent && mt.opacity < 0.5) return;
                 if (wantRecv) {
                     if (o.userData.recvNight === undefined) o.userData.recvNight = o.receiveShadow;
                     o.receiveShadow = true;
@@ -6801,6 +6814,8 @@
                     side: THREE.DoubleSide
                 });
 
+            // rete di protezione sopra la balaustra (al posto dei vetri), maglia di 12 cm
+            const boardNetMat = (w, h) => new THREE.MeshBasicMaterial({ map: loadFileTexture(CIT_TEX + 'netting.png', { repeat: [w / 0.12, h / 0.12] }), transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, depthWrite: false, opacity: 0.55 });
             const straightEndLen = rinkWidth - cornerRadius * 2;
             const leftX = -rinkWidth / 2 - boardThick / 2;
             const rightX = rinkWidth / 2 + boardThick / 2;
@@ -6833,6 +6848,12 @@
                 endB.receiveShadow = preset.shadows;
                 arenaGroup.add(endB);
 
+                if (fileArena && fileArena.endNets) {
+                    const endNet = new THREE.Mesh(new THREE.PlaneGeometry(straightEndLen, 1.35), boardNetMat(straightEndLen, 1.35));
+                    endNet.position.set(0, boardHeight + 0.675, endZ);
+                    arenaGroup.add(endNet);
+                    return;
+                }
                 const endG = new THREE.Mesh(new THREE.BoxGeometry(straightEndLen, 1.35, 0.06), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noGlass)) endG.visible = false;
                 endG.position.set(0, boardHeight + 0.675, endZ);
@@ -6855,6 +6876,28 @@
                 curveBoard.position.set(c.cx, boardHeight / 2, c.cz);
                 arenaGroup.add(curveBoard);
 
+                if (fileArena && fileArena.endNets) {
+                    // vetro solo per un breve tratto dal lato lungo del pubblico (-X), poi rete; l'angolo
+                    // "aperto" (openCorner, es. vicino al bar) resta senza vetro né rete
+                    const arc = fileArena.curveGlassArc || 0;
+                    const leftSide = c.cx < 0, longAtEnd = c.startAng === Math.PI;      // dove l'arco tocca il lato lungo
+                    const glassFrom = longAtEnd ? c.startAng + Math.PI / 2 - arc : c.startAng;
+                    const netFrom = longAtEnd ? c.startAng : c.startAng + arc;
+                    const name = (c.cz < 0 ? 'N' : 'S') + (c.cx < 0 ? 'W' : 'E');
+                    if (leftSide && arc > 0) {
+                        const gl = new THREE.Mesh(new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, glassH, 8, 1, true, glassFrom, arc), glassMat);
+                        gl.position.set(c.cx, boardHeight + glassH / 2, c.cz);
+                        arenaGroup.add(gl);
+                    }
+                    if (fileArena.openCorner === name) return;
+                    const netArc = leftSide ? Math.PI / 2 - arc : Math.PI / 2;
+                    const from = leftSide ? netFrom : c.startAng;
+                    const net = new THREE.Mesh(new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, 1.35, 24, 1, true, from, netArc),
+                        boardNetMat((cornerRadius + 0.08) * netArc, 1.35));
+                    net.position.set(c.cx, boardHeight + 0.675, c.cz);
+                    arenaGroup.add(net);
+                    return;
+                }
                 const curveGlass = new THREE.Mesh(
                     new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, glassH, 24, 1, true, c.startAng, Math.PI / 2),
                     glassMat
@@ -6877,7 +6920,7 @@
                 arenaGroup.add(b);
 
                 const g = new THREE.Mesh(new THREE.BoxGeometry(0.06, glassH, sec.len), glassMat);
-                if (fileArena && (fileArena.glassBoards || fileArena.noSideGlass || fileArena.noGlass)) g.visible = false;
+                if (fileArena && (fileArena.glassBoards || fileArena.noSideGlass || fileArena.noGlass || fileArena.noBenchGlass)) g.visible = false;
                 g.position.set(rightX, boardHeight + glassH / 2, sec.z);
                 arenaGroup.add(g);
             });
@@ -6963,13 +7006,15 @@
                             opacity: 0.3,
                             side: THREE.DoubleSide
                         });
-                    const canopy = new THREE.Mesh(
-                        new THREE.CylinderGeometry(1.5, 1.5, totalLen, 16, 1, true, 0, Math.PI),
-                        canopyMat
-                    );
-                    canopy.rotation.x = Math.PI / 2;
-                    canopy.rotation.z = Math.PI / 2;
-                    canopy.position.set(rightX + 1.45, 2.1, centerZ);
+                    // tettoia curva in policarbonato lungo la panchina: arco dalla cima della parete di fondo
+                    // (x = rightX + 2.8, y 2.5) alla balaustra (x = rightX + 0.1), colmo a 3 m. Prima il mezzo
+                    // cilindro aveva l'asse perpendicolare alla balaustra e sporgeva di ~4 m dentro la pista.
+                    const x0 = rightX + 0.1, x1 = rightX + 2.8, half = (x1 - x0) / 2, rise = 0.6;
+                    const R = (half * half + rise * rise) / (2 * rise), arc = Math.asin(half / R);
+                    const canopyGeo = new THREE.CylinderGeometry(R, R, totalLen, 16, 1, true, Math.PI / 2 - arc, 2 * arc);
+                    canopyGeo.rotateX(Math.PI / 2).rotateZ(Math.PI / 2);             // asse lungo Z, arco verso l'alto
+                    const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+                    canopy.position.set((x0 + x1) / 2, 3.0 - R, centerZ);
                     arenaGroup.add(canopy);
                 }
             });
@@ -6984,7 +7029,7 @@
                 const builder = arenaBuilders[archId];
                 if (builder) builder(builtGroup);
                 buildTimekeepersTable(builtGroup);
-                buildPenaltyBoxes(builtGroup);
+                buildPenaltyBoxes(builtGroup, arenaId);
                 buildArenaCrowd(builtGroup, arenaId);
                 applyScoreboardLayout();
                 if (!arenaDaylight && arenaSupportsDay(arenaId)) {
@@ -7458,7 +7503,9 @@
         // Palazzetti con texture generate da foto (tools/generate_*_textures.py)
         const VIC_TEX = 'assets/textures/vicenza/';
         const ARENA_FILE_TEX = {
-            cittadella: { dir: CIT_TEX, normal: CIT_TEX + 'rink_normal.jpg', floorTint: 0xc8d6e8, floorTintLow: 0x93a8c4 },
+            // PalaHockey di Cittadella: vetri solo sul lato lungo del pubblico (-X), con un breve tratto
+            // curvo all'inizio delle curve; dietro le porte e nel resto delle curve solo le reti
+            cittadella: { dir: CIT_TEX, normal: CIT_TEX + 'rink_normal.jpg', floorTint: 0xc8d6e8, floorTintLow: 0x93a8c4, endNets: true, noBenchGlass: true, curveGlassArc: 0.45, openCorner: 'NW' },
             vicenza: { dir: VIC_TEX, normal: CIT_TEX + 'rink_normal.jpg', floorTint: 0x88aadb, floorTintLow: 0x7d9cc6 },
             milano: { dir: 'assets/textures/milano/', normal: CIT_TEX + 'rink_normal.jpg', floorTint: 0xa4bedf, floorTintLow: 0x8aa6cc },
             cus_verona: { dir: 'assets/textures/cus_verona/', normal: 'assets/textures/cus_verona/rink_normal.jpg', floorTint: 0xb4b6b9, floorTintLow: 0x86888c, glassBoards: true },
@@ -9388,9 +9435,15 @@
             root.add(hipGroup);
             const gW = isGoalie ? 1.12 : 1.0;
             const GEAR = window.HIL_HELMETS;
-            const modelShorts = !!(GEAR && GEAR.has('shorts'));
+            // arbitri: pantalone lungo unico (niente pantaloncini imbottiti dei giocatori), dalla vita al pattino
+            const modelShorts = !isRef && !!(GEAR && GEAR.has('shorts'));
             let shorts = null;                           // pantaloncini a tornio (riserva): la corporatura li allarga
-            if (!modelShorts) {
+            if (isRef) {
+                shorts = new THREE.Mesh(buildEllipticLathe([
+                    [-0.2, 0.212, 0.165], [-0.1, 0.216, 0.168], [0.0, 0.21, 0.162], [0.06, 0.2, 0.155]
+                ], SEG, 0, 1, SM), pantsMat);
+                hipGroup.add(shorts);
+            } else if (!modelShorts) {
                 shorts = new THREE.Mesh(buildEllipticLathe([
                     [-0.2, 0.25 * gW, 0.19], [-0.1, 0.252 * gW, 0.19], [0.0, 0.242 * gW, 0.18], [0.1, 0.225 * gW, 0.165], [0.15, 0.21 * gW, 0.155]
                 ], SEG, 0, 1, SM), pantsMat);
@@ -9530,12 +9583,12 @@
                 const legPivot = new THREE.Group();
                 legPivot.position.set(sideX, 0.85, 0);
                 // coscia: con i pantaloncini modellati resta la guaina (girdle) un po' più stretta, nel colore dei pantaloni
-                const tk = modelShorts ? 0.88 : 1;
+                const tk = isRef ? 0.84 : (modelShorts ? 0.88 : 1);
                 const thigh = new THREE.Mesh(buildEllipticLathe([
                     [-0.37, 0.11 * gW * tk, 0.12 * tk], [-0.3, 0.122 * gW * tk, 0.13 * tk], [-0.15, 0.132 * gW * tk, 0.138 * tk], [-0.02, 0.13 * gW * tk, 0.136 * tk], [0.05, 0.12 * gW * tk, 0.125 * tk]
                 ], LSEG, 0, 1, 8), pantsMat);
                 legPivot.add(thigh);
-                if (!modelShorts) {
+                if (!modelShorts && !isRef) {
                     const band = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.3, 0.06), stripeMat);
                     band.position.set(Math.sign(sideX) * 0.13 * gW, -0.17, 0);
                     legPivot.add(band);
@@ -9549,13 +9602,17 @@
                 const kneePivot = new THREE.Group();
                 kneePivot.position.set(0, -0.35, 0);
                 legPivot.add(kneePivot);
-                const knee = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), sockMat);
+                // arbitri: sotto il ginocchio continua il pantalone (un po' più largo in fondo, scende sullo scarpone)
+                const legMat = isRef ? pantsMat : sockMat;
+                const knee = new THREE.Mesh(new THREE.SphereGeometry(isRef ? 0.094 : 0.088, 14, 12), legMat);
                 knee.scale.set(1, 1.05, 1.15);
                 knee.position.z = -0.01;
                 kneePivot.add(knee);
-                const shin = new THREE.Mesh(buildEllipticLathe([
+                const shin = new THREE.Mesh(buildEllipticLathe(isRef ? [
+                    [-0.36, 0.092, 0.1], [-0.3, 0.088, 0.095], [-0.18, 0.086, 0.093], [-0.06, 0.09, 0.097], [0.02, 0.094, 0.1]
+                ] : [
                     [-0.33, 0.07, 0.075], [-0.24, 0.074, 0.082], [-0.1, 0.085, 0.092], [0.02, 0.088, 0.095]
-                ], LSEG, 0, 1, 8), sockMat);
+                ], LSEG, 0, 1, 8), legMat);
                 kneePivot.add(shin);
 
                 if (isGoalie && window.HIL_HELMETS && window.HIL_HELMETS.has('pads')) {
@@ -9776,6 +9833,22 @@
                         art.position.set(sd * 0.0195, -shaftLen + 0.48, -0.025);
                         stickGroup.add(art);
                     });
+                }
+                if (isGoalie && GEAR && GEAR.has('goalieStick')) {
+                    // bastone del portiere modellato (src/game/GoalieStickModel.js, da models/ccm_premier_goaliestick.blend):
+                    // asta con la grafica della linea, paletta bianca con marchio, lama nera col nastro, pomello di gomma.
+                    // Ha l'angolo vero fra asta e lama: updateSkaterStickPose lo appoggia con la lama piatta (stickMeta)
+                    stickGroup.clear();
+                    const G = (role, mat) => new THREE.Mesh(GEAR.geometry('goalieStick', role, 'hi'), mat);
+                    stickGroup.add(
+                        G('shaft', getStickBrandMaterial(stickModel)),
+                        G('paddle', new THREE.MeshStandardMaterial({ map: goaliePaddleTexture(), roughness: 0.4 })),
+                        G('blade', new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.35, metalness: 0.2 })),
+                        G('knob', new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.85 })),
+                        G('tape', new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.95 }))
+                    );
+                    stickGroup.userData.meta = GEAR.meta('goalieStick');
+                    root.add(stickGroup);
                 }
                 if (!isGoalie && GEAR && GEAR.has('stick')) {
                     // stecca modellata: asta con la grafica della linea scelta, lama coperta dal nastro, pomello bianco
@@ -10040,10 +10113,70 @@
             }
         }
 
+        // Bastone del portiere modellato: angolo vero fra asta e lama (~122°). Presa nel bloccatore a y -GRIP;
+        // il tallone va a terra davanti ai pattini e la lama resta piatta: la sua direzione è orizzontale e fa con
+        // l'asta lo stesso angolo del modello (delle due soluzioni, quella verso il guantone).
+        const _gs = { H: new THREE.Vector3(), P: new THREE.Vector3(), s: new THREE.Vector3(), b: new THREE.Vector3(), f2: new THREE.Vector3(), f3: new THREE.Vector3(), W: new THREE.Matrix4(), q: new THREE.Vector3() };
+        function placeModelGoalieStick(s) {
+            const sg = s.stickGroup, m = sg.userData.meta, GRIP = 0.18;
+            if (!sg.userData.frame) {
+                // sistema del modello: e1 dal tallone alla presa, e2 la lama (ortogonalizzata), e3 = e1 x e2
+                const heel = new THREE.Vector3().fromArray(m.heel), grip = new THREE.Vector3(0, -GRIP, 0);
+                const e1 = grip.clone().sub(heel);
+                const len = e1.length(); e1.normalize();
+                const bl = new THREE.Vector3().fromArray(m.bladeDir).normalize();
+                const e2 = bl.clone().addScaledVector(e1, -bl.dot(e1)).normalize();
+                const e3 = new THREE.Vector3().crossVectors(e1, e2);
+                const Lt = new THREE.Matrix4().makeBasis(e1, e2, e3).transpose();
+                sg.userData.frame = { Lt, len, cosB: bl.dot(e1), grip, heel, toe: new THREE.Vector3().fromArray(m.toe) };
+            }
+            const F = sg.userData.frame, T = _gs;
+            s.rightHandAnchor.getWorldPosition(T.H);
+            s.mesh.worldToLocal(T.H);
+            // tallone: un po' a sinistra della mano (la lama attraversa il davanti dei pattini), avanti quanto serve
+            const tx = T.H.x * 0.45 - 0.1, ty = 0.01;
+            const dy = T.H.y - ty, dx = tx - T.H.x;
+            const horiz = Math.sqrt(Math.max(0.0025, F.len * F.len - dy * dy - dx * dx));
+            T.P.set(tx, ty, T.H.z - horiz);
+            T.s.subVectors(T.H, T.P).normalize();
+            // lama orizzontale b = (cos f, 0, sin f) con b.s = cosB
+            const r = Math.hypot(T.s.x, T.s.z), a = Math.atan2(T.s.z, T.s.x);
+            const k = Math.acos(Math.max(-1, Math.min(1, F.cosB / Math.max(r, 1e-4))));
+            const f1 = a + k, f2 = a - k;
+            const f = Math.cos(f1) < Math.cos(f2) ? f1 : f2;                     // verso il guantone (-X)
+            T.b.set(Math.cos(f), 0, Math.sin(f));
+            T.f2.copy(T.b).addScaledVector(T.s, -T.b.dot(T.s)).normalize();
+            T.f3.crossVectors(T.s, T.f2);
+            T.W.makeBasis(T.s, T.f2, T.f3).multiply(F.Lt);
+            sg.quaternion.setFromRotationMatrix(T.W);
+            sg.position.copy(T.H).sub(T.q.copy(F.grip).applyQuaternion(sg.quaternion));
+            // la lama appoggia a terra: il punto più basso fra tallone e punta sul pavimento
+            const low = Math.min(T.q.copy(F.heel).applyQuaternion(sg.quaternion).y, T.q.copy(F.toe).applyQuaternion(sg.quaternion).y);
+            sg.position.y += 0.006 - (sg.position.y + low);
+        }
+
+        // colpetti del bastone a terra (dopo la parata): s.stickTapLift = angolo di cui la lama si alza ruotando
+        // il bastone attorno alla mano che lo impugna (asse orizzontale perpendicolare all'asta)
+        function applyGoalieStickTap(s) {
+            const lift = s.stickTapLift || 0;
+            if (lift <= 0) return;
+            const sg = s.stickGroup, T = _gs;
+            s.rightHandAnchor.getWorldPosition(T.H);
+            s.mesh.worldToLocal(T.H);
+            T.s.set(0, -1, 0).applyQuaternion(sg.quaternion);                 // dall'impugnatura verso la lama
+            T.b.crossVectors(T.s, T.q.set(0, 1, 0));
+            if (T.b.lengthSq() < 1e-6) return;
+            T.b.normalize();
+            const q = new THREE.Quaternion().setFromAxisAngle(T.b, lift);
+            sg.quaternion.premultiply(q);
+            sg.position.sub(T.H).applyQuaternion(q).add(T.H);
+        }
+
         function updateSkaterStickPose(s) {
             if (!s || !s.stickGroup || !s.leftHandAnchor || !s.rightHandAnchor) return;
             if (window.HIL_POSE) window.HIL_POSE.stickFollowsHands(s);
             s.mesh.updateMatrixWorld(true);
+            if (s.isGoalie && s.stickGroup.userData.meta) { placeModelGoalieStick(s); applyGoalieStickTap(s); return; }
             if (s.isGoalie) {
                 // il portiere tiene la stecca con il solo bloccatore, sopra la paletta (y -0,18 nel sistema della
                 // stecca): la lama (centro a y -1,24, sotto -1,295) va a terra al centro, davanti ai pattini
@@ -10065,6 +10198,7 @@
                 // la lama appoggia a terra: il suo punto più basso (tallone o punta) sul pavimento
                 const low = Math.min(...[0.02, -0.44].map(z => new THREE.Vector3(0, -1.295, z).applyQuaternion(s.stickGroup.quaternion).y));
                 s.stickGroup.position.y += 0.006 - (s.stickGroup.position.y + low);
+                applyGoalieStickTap(s);
                 return;
             }
 
@@ -10637,6 +10771,7 @@
         function rebuildMatchTeams() {
             skaters.forEach(s => scene.remove(s.mesh));
             skaters = [];
+            ['home', 'guest'].forEach(t => { if (benchGoalies[t]) scene.remove(benchGoalies[t].mesh); benchGoalies[t] = null; pendingGoalieSwap[t] = false; });
             activeHomeLine = 0;
             activeGuestLine = 0;
             homeLineStamina = [100, 100, 100];
@@ -10654,6 +10789,18 @@
             guestGoalie.firstName = guestCfg.goalie.first || '';
             skaters.push(guestGoalie);
             scene.add(guestGoalie.mesh);
+
+            // secondo portiere (se la squadra lo ha): seduto in panchina, entra col menu del cambio linea
+            [['home', homeCfg, matchConfig.homeKit], ['guest', guestCfg, matchConfig.guestKit]].forEach(([team, cfg, kit]) => {
+                const bg = (cfg.backupGoalies || [])[0];
+                if (!bg) return;
+                const g = createSkater(cfg.id, kit, team, 'G', -1, true, bg.num, bg.name);
+                g.firstName = bg.first || '';
+                g.onIce = false;
+                benchGoalies[team] = g;
+                scene.add(g.mesh);
+                seatBenchGoalie(g);
+            });
 
             for (let lIdx = 0; lIdx < 3; lIdx++) {
                 homeCfg.lines[lIdx].forEach((pInfo, pIdx) => {
@@ -10781,6 +10928,56 @@
                 s.mesh.rotation.y = s.rotationY;
                 setSkaterBenchPose(s, false);
             });
+        }
+
+        // --- SECONDO PORTIERE ---
+        // Il portiere di riserva non sta in `skaters` (tutto il gioco cerca "il" portiere della squadra lì dentro):
+        // siede in fondo alla panchina e, col cambio, prende il posto del titolare nello stesso indice dell'array.
+        // In gioco il cambio aspetta la prossima interruzione (positionPlayersForFaceoff).
+        const benchGoalies = { home: null, guest: null };
+        const pendingGoalieSwap = { home: false, guest: false };
+        function seatBenchGoalie(g) {
+            // home: oltre l'ultimo posto (z 14.24); guest: fra l'ultimo posto (z -4.76) e la fine della panchina
+            g.mesh.position.set(19.92, 0, g.team === 'home' ? 15.0 : -3.98);
+            g.mesh.rotation.set(0, Math.PI / 2, 0);
+            g.rotationY = Math.PI / 2;
+            g.velocity.set(0, 0, 0);
+            g.lineChangeState = 'none';
+            g.leanZ = 0;
+            g.benchSlot = 8;
+            setSkaterBenchPose(g, false);
+        }
+        function swapGoalies(team) {
+            pendingGoalieSwap[team] = false;
+            const backup = benchGoalies[team];
+            const idx = skaters.findIndex(s => s.team === team && s.isGoalie);
+            if (!backup || idx < 0) return;
+            const starter = skaters[idx];
+            if (currentPuckCarrier === starter) currentPuckCarrier = null;
+            skaters[idx] = backup;
+            benchGoalies[team] = starter;
+            starter.onIce = false;
+            starter.isHuman = false;
+            seatBenchGoalie(starter);
+            backup.onIce = true;
+            backup.stunTimer = 0;
+            backup.shootAnim = 0;
+            backup.velocity.set(0, 0, 0);
+            const gz = team === 'home' ? goalOffsetZ - 0.65 : -goalOffsetZ + 0.65;
+            backup.mesh.position.set(0, 0, gz);
+            backup.rotationY = team === 'home' ? 0 : Math.PI;
+            backup.mesh.rotation.set(0, backup.rotationY, 0);
+            setSkaterHockeyReadyPose(backup, 0, 0);
+            if (team === getUserTeam()) showHudToast(_t('IN PORTA #{0} {1}', backup.jerseyNum, backup.playerName || ''));
+        }
+        function requestGoalieSwap(team) {
+            if (!benchGoalies[team]) return;
+            if (gameState === 'faceoff' || gameState === 'menu') { swapGoalies(team); return; }
+            pendingGoalieSwap[team] = !pendingGoalieSwap[team];          // seconda scelta: annulla il cambio
+            if (team === getUserTeam() && pendingGoalieSwap[team]) showHudToast(_t('CAMBIO PORTIERE ALLA PROSSIMA INTERRUZIONE'));
+        }
+        function applyPendingGoalieSwaps() {
+            ['home', 'guest'].forEach(t => { if (pendingGoalieSwap[t]) swapGoalies(t); });
         }
 
         // --- CAMBIO LINEA AL VOLO (3 LINEE + PANCHINA) ---
@@ -12609,6 +12806,7 @@
 
         function positionPlayersForFaceoff() {
             flushFlyingChanges();
+            applyPendingGoalieSwaps();
             skaters.forEach(k => { k.mesh.rotation.z = 0; k.leanZ = 0; });
             puck.position.set(faceoffSpot.x, puckPhysics.height / 2, faceoffSpot.z);
             puckPhysics.velocity.set(0, 0, 0);
@@ -12746,7 +12944,8 @@
                 s.mesh.rotation.z *= 0.85;
                 setSkaterHockeyReadyPose(s, Math.min(0.3, s.velocity.length() * 0.05) * Math.sin(t * 9 + s.walkCycle), 0);
             });
-            // il portiere si gira verso il pubblico, salta di gioia e mostra il disco nel guantone
+            // il portiere si gira verso il centro, mostra il disco nel guantone e batte il bastone a terra
+            // (alza la lama ruotando il polso e la sbatte giù, a colpi regolari)
             let dr = f.face - g.rotationY;
             while (dr > Math.PI) dr -= Math.PI * 2;
             while (dr < -Math.PI) dr += Math.PI * 2;
@@ -12754,15 +12953,25 @@
             g.mesh.rotation.y = g.rotationY;
             setSkaterHockeyReadyPose(g, 0, 0);
             const k = Math.min(1, f.t / 0.35);
-            const pump = Math.sin(t * 9);
-            g.mesh.position.y = Math.max(0, Math.sin(t * 9)) * 0.1 * k;
+            g.mesh.position.y = 0;
             g.leftArmPivot.rotation.set(0.6 + k * 2.15, -0.1, 0.28);            // guantone alzato col disco
             g.leftElbowPivot.rotation.set(0.1, 0, 0);
-            g.rightArmPivot.rotation.set(0.35 + k * (0.55 + pump * 0.35), 0.15, -0.3);   // pugno col bastone
-            g.rightElbowPivot.rotation.set(0.5 + pump * 0.25, 0, 0);
+            // ciclo del colpo (0,42 s): la lama sale piano, scende di scatto, resta un attimo a terra
+            const tapT = Math.max(0, f.t - 0.3);
+            const ph = (tapT / 0.42) % 1;
+            const up = ph < 0.55 ? (ph / 0.55) : Math.max(0, 1 - (ph - 0.55) / 0.1);
+            const lift = tapT > 0 ? up * up * (3 - 2 * up) * 0.42 : 0;
+            g.rightArmPivot.rotation.x += lift * 0.55;                          // la mano accompagna il colpo
+            g.rightElbowPivot.rotation.x += lift * 0.3;
+            g.stickTapLift = lift;
+            const tapCycle = Math.floor(tapT / 0.42);
+            if (tapT > 0 && ph >= 0.65 && f.tapDone !== tapCycle) {
+                f.tapDone = tapCycle;
+                if (window.gameAudio && window.gameAudio.playStickTap) window.gameAudio.playStickTap();
+            }
             g.bodyPivot.rotation.x = -0.05 * k;
             if (g.headGroup) g.headGroup.rotation.set(-0.2 * k, 0, 0);
-            holdStickOneHand(g);
+            updateSkaterStickPose(g);
             // disco stretto nel guantone
             if (g.leftHandAnchor) {
                 g.leftHandAnchor.getWorldPosition(puck.position);
@@ -12781,24 +12990,13 @@
             if (f.t >= GOALIE_FREEZE_TIME) finishGoalieFreeze();
         }
 
-        // bastone tenuto solo con la mano destra, punta in basso e in avanti (l'altra mano è alzata)
-        function holdStickOneHand(sk) {
-            if (!sk.stickGroup || !sk.rightHandAnchor) return;
-            sk.mesh.updateMatrixWorld(true);
-            const hand = new THREE.Vector3();
-            sk.rightHandAnchor.getWorldPosition(hand);
-            sk.mesh.worldToLocal(hand);
-            const dir = new THREE.Vector3(0.15, -1, -0.45).normalize();
-            sk.stickGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
-            sk.stickGroup.position.copy(hand).addScaledVector(dir, -0.2);
-        }
-
         function finishGoalieFreeze() {
             const f = goalieFreeze;
             goalieFreeze = null;
             document.getElementById('cut-overlay').classList.add('hidden');
             if (f) {
                 f.g.mesh.position.y = 0;
+                f.g.stickTapLift = 0;
                 setSkaterHockeyReadyPose(f.g, 0, 0);
                 faceoffSpot = f.spot;
             }
@@ -12923,7 +13121,11 @@
             });
         }
 
-        function buildPenaltyBoxes(targetGroup) {
+        function buildPenaltyBoxes(targetGroup, arenaId) {
+            // senza vetri sulle balaustre laterali (es. Forlì) neanche la panca puniti ha i pannelli di vetro:
+            // resterebbero lastre trasparenti sospese a bordo pista
+            const fa = ARENA_FILE_TEX[arenaId];
+            const boxGlass = !(fa && (fa.glassBoards || fa.noSideGlass || fa.noGlass));
             const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
             const seatMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.55 });
             const backMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
@@ -12940,14 +13142,17 @@
                 back.position.set(-20.65, 0.58, cz);
                 const backGlass = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 2.6), glass);
                 backGlass.position.set(-20.65, 1.65, cz);
-                grp.add(floor, seat, back, backGlass);
-                [-1.3, 1.3].forEach(dz => {
-                    const side = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.15, 0.05), glass);
-                    side.position.set(-19.45, 1.08, cz + dz);
-                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.15, 0.06), frameMat);
-                    post.position.set(-20.65, 1.08, cz + dz);
-                    grp.add(side, post);
-                });
+                grp.add(floor, seat, back);
+                if (boxGlass) {
+                    grp.add(backGlass);
+                    [-1.3, 1.3].forEach(dz => {
+                        const side = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.15, 0.05), glass);
+                        side.position.set(-19.45, 1.08, cz + dz);
+                        const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.15, 0.06), frameMat);
+                        post.position.set(-20.65, 1.08, cz + dz);
+                        grp.add(side, post);
+                    });
+                }
                 // cartello sopra la panca: PANCA PUNITI + sigla della squadra
                 const c = document.createElement('canvas');
                 c.width = 512; c.height = 128;
@@ -17314,7 +17519,8 @@
             'pads': 'Gambali del portiere',
             'hockey_stick': 'Stecca dei giocatori',
             'GEFF ESPAÑA - MSK Hockey': 'Pantaloncini',
-            'Modern Rollerblades': 'Pattini'
+            'Modern Rollerblades': 'Pattini',
+            'CCM Premier goalie stick': 'Bastone del portiere'
         };
         function renderCreditsScreen() {
             const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -17391,7 +17597,21 @@
                     <div class="pz-stam">Energia<div><i style="width:${st}%;background:${c}"></i></div>${st}%</div>
                     <span class="pz-tag">${i === act ? 'IN PISTA' : 'IN PANCHINA'}</span>
                 </button>`;
-            }).join('');
+            }).join('') + pauseGoalieCard(team);
+        }
+        // portiere di riserva: stessa scheda delle linee, la scelta scambia i due portieri
+        function pauseGoalieCard(team) {
+            const backup = benchGoalies[team];
+            const starter = skaters.find(s => s.team === team && s.isGoalie);
+            if (!backup || !starter) return '';
+            const pending = pendingGoalieSwap[team];
+            const row = (g, label) => `<span><b>${label}</b>#${rosterEsc(g.jerseyNum)} ${rosterEsc(g.playerName || '')}</span>`;
+            return `<button type="button" class="pz-line pz-goalie${pending ? ' is-pending' : ''}" data-goalie="swap">
+                    <div class="pz-line-n"><small>${_t('PORTIERE')}</small>P</div>
+                    <div class="pz-line-players">${row(starter, _t('IN PORTA'))}${row(backup, _t('PANCHINA'))}</div>
+                    <div class="pz-stam">${pending ? _t('Entra alla prossima interruzione: scegli di nuovo per annullare') : _t('Scegli per mandare in porta #{0} {1}', rosterEsc(backup.jerseyNum), rosterEsc(backup.playerName || ''))}</div>
+                    <span class="pz-tag">${pending ? _t('IN ATTESA') : _t('CAMBIO')}</span>
+                </button>`;
         }
         function refreshPauseLines() {
             const v = document.getElementById('pz-val-lines');
@@ -17763,6 +17983,7 @@
             });
             pm.querySelectorAll('[data-pz-close]').forEach(b => b.addEventListener('click', closePausePage));
             document.getElementById('pz-lines').addEventListener('click', e => {
+                if (e.target.closest('[data-goalie]')) { requestGoalieSwap(getUserTeam()); renderPauseLines(); return; }
                 const b = e.target.closest('[data-line]');
                 if (!b) return;
                 requestLineChange(getUserTeam(), parseInt(b.dataset.line, 10));

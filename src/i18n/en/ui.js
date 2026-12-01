@@ -18,6 +18,7 @@ I18N.add('en', {
     'Stecca dei giocatori': 'Player stick',
     'Pantaloncini': 'Shorts',
     'Pattini': 'Skates',
+    'Bastone del portiere': 'Goalie stick',
     // presentazione della partita (src/ui/MatchIntro.js)
     'Amichevole': 'Friendly',
     'Partita rapida': 'Quick Match',

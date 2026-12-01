@@ -321,5 +321,15 @@ I18N.add('en', {
     'CAMBIO LINEA: TIENI IL DISCO, I COMPAGNI ESCONO': 'LINE CHANGE: HOLD THE PUCK WHILE YOUR TEAMMATES CHANGE',
     'PASSA IL DISCO A UN COMPAGNO PER USCIRE': 'PASS THE PUCK TO A TEAMMATE TO GO OFF',
     'L{0} → L{1} IN ATTESA': 'L{0} → L{1} PENDING',
-    'CAMBIO L{0} IN CORSO': 'L{0} CHANGE IN PROGRESS'
+    'CAMBIO L{0} IN CORSO': 'L{0} CHANGE IN PROGRESS',
+    // secondo portiere (menu cambio linea)
+    'PORTIERE': 'GOALIE',
+    'IN PORTA': 'IN NET',
+    'PANCHINA': 'BENCH',
+    'CAMBIO': 'SWAP',
+    'IN ATTESA': 'PENDING',
+    'IN PORTA #{0} {1}': '#{0} {1} IN NET',
+    'CAMBIO PORTIERE ALLA PROSSIMA INTERRUZIONE': 'GOALIE CHANGE AT THE NEXT STOPPAGE',
+    'Entra alla prossima interruzione: scegli di nuovo per annullare': 'Goes in at the next stoppage: select again to cancel',
+    'Scegli per mandare in porta #{0} {1}': 'Select to put #{0} {1} in net'
 });

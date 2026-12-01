@@ -454,10 +454,11 @@
             });
         });
 
-        // ---------- 11. montanti dei vetri (lato tribuna e fondi)
+        // ---------- 11. montanti dei vetri (lato tribuna) e paletti della rete bassa sui fondi (dietro le porte
+        //            non ci sono vetri, solo le reti: index.html, ARENA_FILE_TEX.cittadella.endNets)
         const postPositions = [];
         for (let z = -28.5; z <= 28.51; z += 2.375) postPositions.push([-18.13, 1.15, z, 1.05]);
-        [-1, 1].forEach(dir => { for (let x = -10.5; x <= 10.51; x += 2.1) postPositions.push([x, 1.15, dir * 36.13, 1.35]); });
+        [-1, 1].forEach(dir => { for (let x = -10.5; x <= 10.51; x += 5.25) postPositions.push([x, 1.15, dir * 36.13, 1.35]); });
         const glassPosts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1, 0.06), steelMat, postPositions.length);
         postPositions.forEach(([x, y, z, h], i) => {
             tmpM.makeScale(1, h, 1).setPosition(x, y + h / 2, z);
@@ -921,7 +922,8 @@
     function buildCittadellaFanStand(targetGroup, backZ) {
         const P = window.HIL_PEOPLE;
         const lowQ = getActiveQualityPreset().id === 'low';
-        const cx = 1.0, W = 6.2, D = 0.62, H = 0.32, N = 3;
+        // spostata sul lato destro della porta guardandola dalla pista (verso +X, lato panchine)
+        const cx = 6.8, W = 6.2, D = 0.62, H = 0.32, N = 3;
         const frontZ = backZ + N * D;
         const plankMat = new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 0.75 });
         const riserMat = new THREE.MeshStandardMaterial({ color: 0x8a6239, roughness: 0.85 });
@@ -1074,7 +1076,7 @@
             const a = deg * Math.PI / 180, dx = Math.cos(a), dz = Math.sin(a);
             spots.push([ccx + dx * R, ccz + dz * R, Math.atan2(dz, -dx)]);
         });
-        [-9.6, -8.8].forEach(x => spots.push([x, -rinkLength / 2 - 0.5, Math.atan2(-1, 0)]));   // sul fondo, dietro i vetri
+        [-9.6, -8.8].forEach(x => spots.push([x, -rinkLength / 2 - 0.5, Math.atan2(-1, 0)]));   // sul fondo, dietro la rete
         const tops = [0x1e293b, 0xb91c1c, 0x0f766e, 0xf8fafc, 0x7c3aed, 0x334155, 0xca8a04];
         spots.forEach(([x, z, ry], i) => {
             if (lowQ && i % 2) return;

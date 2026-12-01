@@ -21,7 +21,9 @@
         // pattino nel sistema della caviglia (skate): ruote a terra (y -0,171), punta verso -Z
         skate: { s: [0.083, 0.083, 0.083], o: [0, -0.086, -0.08] },
         // pantaloncini (mm) nel sistema del bacino (hipGroup): vita a y 0,15, orlo sopra il ginocchio
-        shorts: { s: [0.00123, 0.00123, 0.00123], o: [0, 0.15 - 1126 * 0.00123, 0] }
+        shorts: { s: [0.00123, 0.00123, 0.00123], o: [0, 0.15 - 1126 * 0.00123, 0] },
+        // bastone del portiere (src/game/GoalieStickModel.js): già in metri nel sistema stickGroup
+        goalieStick: { s: [1, 1, 1], o: [0, 0, 0] }
     };
 
     function decode(b64, Type) {
@@ -33,9 +35,9 @@
     }
 
     const cache = {};
-    // model: 'player' | 'goalie' | 'pads.left' | 'pads.right' | 'stick' | 'skate' | 'shorts'; role: parte
+    // model: 'player' | 'goalie' | 'pads.left' | 'pads.right' | 'stick' | 'skate' | 'shorts' | 'goalieStick'; role: parte
     // (shell, pad, ear, visor, strap, clip, metal / shell, liner, cage / front, back / shaft, blade, knob /
-    // body, wheels / shell, stripe)
+    // body, wheels / shell, stripe / shaft, paddle, blade, knob, tape)
     function geometry(model, role, lod) {
         const M = model.split('.').reduce((o, k) => o && o[k], DATA);
         if (!M) return null;
@@ -78,6 +80,7 @@
     window.HIL_HELMETS = {
         geometry,
         has: model => !!DATA[model],
+        meta: model => (DATA[model] && DATA[model].meta) || null,
         credits: DATA.credits || []
     };
 })();
