@@ -6,6 +6,8 @@
 // viene interpretato. Serve che il gioco sia servito via http (npm start), come già per i moduli.
 //
 // Per aggiungere o modificare una squadra basta src/data/teams.json: vedi src/data/README-teams.md.
+// Giocatori, formazione e rating: src/data/player-stats.js (HIL_STATS, caricato prima di questo file).
+// I rating delle squadre (off, def, goa) si ricalcolano qui dai valori dei giocatori.
 (function () {
     'use strict';
     const URL = 'src/data/teams.json';
@@ -38,7 +40,11 @@
         pngLogoClubs: new Set(), abbr: {}, coaches: {}, rosterThemes: {}, staffColors: {}, countries: {}
     };
     const leagueCountry = id => ((data.leagues || []).find(l => l.id === id) || {}).country || 'IT';
-    data.teams.forEach(t => {
+    const S = window.HIL_STATS;
+    data.teams.forEach(t0 => {
+        // formato v2 (players + lineup) → goalie, backupGoalies, lines, reserves con i valori dei giocatori
+        const t = S ? S.expandTeam(t0) : t0;
+        if (t.lineupIssues && t.lineupIssues.length) console.warn('[squadre] ' + t.id + ': ' + t.lineupIssues.join('; '));
         const kits = {};
         Object.keys(t.kits || {}).forEach(k => {
             const v = t.kits[k];

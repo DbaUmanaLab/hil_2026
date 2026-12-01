@@ -37,6 +37,7 @@
     const FACIAL_HAIR = ['beard', 'mustache', 'full'];
     function normFacialHair(v) {
         v = String(v || '').toLowerCase();
+        if (v === 'stubble' || v === 'rasata') return 'stubble';
         if (v === 'both' || v === 'entrambi' || v === 'full') return 'full';
         if (v === 'beard' || v === 'barba') return 'beard';
         if (v === 'mustache' || v === 'moustache' || v === 'baffi') return 'mustache';
@@ -53,8 +54,9 @@
         return all.find(p => String(p.num) === String(num) && p.name === name) || all.find(p => p.name === name) || null;
     }
 
-    // Tratti di un giocatore: i campi facoltativi di teams.json (nat, gender, height, weight, facialHair)
-    // hanno la precedenza; quelli mancanti sono generati in modo stabile dal nome.
+    // Tratti di un giocatore: i campi facoltativi di teams.json (nat, gender, height, weight, facialHair,
+    // face = variante della testa, hairColor = "#rrggbb") hanno la precedenza; quelli mancanti sono
+    // generati in modo stabile dal nome.
     const isFemale = g => /^(f|female|donna|femmina)$/i.test(String(g || ''));
     function playerTraits(clubId, info, isGoalie) {
         info = info || {};
@@ -67,14 +69,23 @@
         const bmi = (female ? 20 : 21.5) + (r() + r()) / 2 * 5.5;
         const weight = +info.weight || Math.round(bmi * Math.pow(height / 100, 2));
         const fr = r();
-        const facialHair = female ? 'none' : info.facialHair != null ? normFacialHair(info.facialHair)
+        let facialHair = female ? 'none' : info.facialHair != null ? normFacialHair(info.facialHair)
             : (fr < 0.06 ? 'beard' : fr < 0.11 ? 'mustache' : fr < 0.17 ? 'full' : 'none');               // pochi: ~17%
         // volto: variante della testa modellata (pelle, forma), colore di capelli e sopracciglia;
         // chi non ha barba né baffi a volte ha la barba di qualche giorno
         const fi = r();
-        const head = window.HIL_HEADS ? window.HIL_HEADS.pick(female ? 'f' : 'm', 'young', fi) : 0;
-        const hair = pickWeighted(HAIR_COLORS_YOUNG, r());
-        const stubble = !female && r() < 0.3;
+        const H = window.HIL_HEADS;
+        let head = H ? H.pick(female ? 'f' : 'm', 'young', fi) : 0;
+        if (H && info.face && H.findVariant) {
+            const i = H.findVariant(info.face);
+            if (H.variantInfo(i).id === info.face) head = i;
+        }
+        const hr = r();
+        const hairHex = /^#?[0-9a-f]{6}$/i.test(String(info.hairColor || '')) ? parseInt(String(info.hairColor).replace('#', ''), 16) : null;
+        const hair = hairHex != null ? hairHex : pickWeighted(HAIR_COLORS_YOUNG, hr);
+        let stubble = !female && r() < 0.3;
+        // barba scritta nel file: "stubble" è la barba di qualche giorno, gli altri valori la escludono
+        if (info.facialHair != null && !female) { stubble = facialHair === 'stubble'; if (stubble) facialHair = 'none'; }
         return { nat: String(info.nat || country).toUpperCase(), female, height, weight, facialHair, head, hair, stubble };
     }
 

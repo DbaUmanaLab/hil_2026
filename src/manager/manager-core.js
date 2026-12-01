@@ -162,6 +162,34 @@
         rosters: JSON.parse(JSON.stringify(rosters())),
         ratings: JSON.parse(JSON.stringify(ratingsTable() || {}))
     };
+    // schede originali dei giocatori (aspetto e valori tecnici di teams.json), per nome: seguono il giocatore
+    // anche quando cambia squadra in carriera
+    const LOOK_KEYS = ['nat', 'gender', 'height', 'weight', 'facialHair', 'face', 'hairColor'];
+    const pKey = p => (p.name || '') + '|' + (p.first || '');
+    const PRISTINE_PLAYERS = {};
+    Object.keys(PRISTINE.rosters).forEach(id => {
+        const R = PRISTINE.rosters[id];
+        [R.goalie].concat(R.backupGoalies || [], [].concat(...(R.lines || [])), R.reserves || []).filter(Boolean).forEach(p => {
+            if (!PRISTINE_PLAYERS[pKey(p)]) PRISTINE_PLAYERS[pKey(p)] = p;
+        });
+    });
+    // scheda per la partita 3D: aspetto del file e valori tecnici spostati di quanto è cambiata la valutazione
+    // in carriera; i giocatori generati (svincolati, giovani) hanno valori ricavati dalla valutazione
+    function gameEntry(p, role) {
+        const src = PRISTINE_PLAYERS[pKey(p)];
+        const pos = p.pos === 'G' ? 'G' : p.pos === 'D' ? 'D' : (role && role !== 'D' ? role : p.role || 'C');
+        const o = { num: p.num, name: p.name, first: p.first, pos };
+        if (role) o.role = role;
+        if (src) LOOK_KEYS.forEach(k => { if (src[k] != null) o[k] = src[k]; });
+        const S = G.HIL_STATS;
+        if (S) {
+            const same = src && src.stats && (src.pos === 'G') === (pos === 'G');
+            const shift = same && src.ovr != null ? (p.ovr || 0) - src.ovr : 0;
+            o.stats = same ? Object.fromEntries(Object.keys(src.stats).map(k => [k, S.clampStat(src.stats[k] + shift)])) : S.statsOf({ ovr: p.ovr, pos });
+            o.ovr = p.ovr;
+        }
+        return o;
+    }
     function restoreWorld() {
         const R = rosters(), T = ratingsTable();
         Object.keys(PRISTINE.rosters).forEach(id => {
@@ -255,8 +283,9 @@
     function seedTeam(c, team) {
         const R = PRISTINE.rosters[team], r = PRISTINE.ratings[team] || { off: 70, def: 70, goa: 70 };
         const age = (a, b) => rint(a, b);
-        newPlayer(c, { first: R.goalie.first || '', name: R.goalie.name, num: R.goalie.num, pos: 'G', role: 'G', ovr: r.goa + rint(-1, 1), age: age(21, 33), team });
-        (R.backupGoalies || []).forEach(g => newPlayer(c, { first: g.first || '', name: g.name, num: g.num, pos: 'G', role: 'G', ovr: r.goa - rint(6, 11), age: age(18, 30), team }));
+        const ovrOr = (pl, fallback) => (pl && pl.ovr != null ? pl.ovr : fallback);
+        newPlayer(c, { first: R.goalie.first || '', name: R.goalie.name, num: R.goalie.num, pos: 'G', role: 'G', ovr: ovrOr(R.goalie, r.goa + rint(-1, 1)), age: age(21, 33), team });
+        (R.backupGoalies || []).forEach(g => newPlayer(c, { first: g.first || '', name: g.name, num: g.num, pos: 'G', role: 'G', ovr: ovrOr(g, r.goa - rint(6, 11)), age: age(18, 30), team }));
         const off = [3, 0, -4];
         const seen = new Set();
         R.lines.forEach((line, li) => line.forEach(pl => {
@@ -266,14 +295,14 @@
             const isD = pl.role === 'D';
             newPlayer(c, {
                 first: pl.first || '', name: pl.name, num: pl.num, pos: isD ? 'D' : 'F', role: pl.role,
-                ovr: (isD ? r.def : r.off) + off[li] + rint(-2, 2), age: age(li === 0 ? 23 : 19, li === 0 ? 32 : 31), team
+                ovr: ovrOr(pl, (isD ? r.def : r.off) + off[li] + rint(-2, 2)), age: age(li === 0 ? 23 : 19, li === 0 ? 32 : 31), team
             });
         }));
         (R.reserves || []).forEach(pl => {
-            const isD = Math.random() < 0.35;
+            const isD = pl.pos ? pl.pos === 'D' : Math.random() < 0.35;
             newPlayer(c, {
-                first: pl.first || '', name: pl.name, num: pl.num, pos: isD ? 'D' : 'F', role: isD ? 'D' : pick(['C', 'LW', 'RW']),
-                ovr: (r.off + r.def) / 2 - 8 + rint(-3, 3), age: age(18, 24), team
+                first: pl.first || '', name: pl.name, num: pl.num, pos: isD ? 'D' : 'F', role: isD ? 'D' : (pl.pos && pl.pos !== 'G' ? pl.pos : pick(['C', 'LW', 'RW'])),
+                ovr: ovrOr(pl, (r.off + r.def) / 2 - 8 + rint(-3, 3)), age: age(18, 24), team
             });
         });
     }
@@ -321,11 +350,11 @@
             if (!R[team]) return;
             if (c.div) R[team].league = CFG.DIV[divOf(c, team)].league;
             const L = lineup(c, team);
-            const entry = (p, role) => ({ role, num: p.num, name: p.name, first: p.first, g: p.g || 0, a: p.a || 0, pts: (p.g || 0) + (p.a || 0) });
-            R[team].goalie = { num: L.goalie.num, name: L.goalie.name, first: L.goalie.first };
-            R[team].backupGoalies = L.backups.map(p => ({ num: p.num, name: p.name, first: p.first }));
+            const entry = (p, role) => Object.assign(gameEntry(p, role), { g: p.g || 0, a: p.a || 0, pts: (p.g || 0) + (p.a || 0) });
+            R[team].goalie = gameEntry(L.goalie);
+            R[team].backupGoalies = L.backups.map(p => gameEntry(p));
             R[team].lines = L.lines.map(l => [entry(l.C, 'C'), entry(l.LW, 'LW'), entry(l.RW, 'RW'), entry(l.D, 'D')]);
-            R[team].reserves = L.reserves.map(p => ({ num: p.num, name: p.name, first: p.first }));
+            R[team].reserves = L.reserves.map(p => gameEntry(p));
         });
     }
 

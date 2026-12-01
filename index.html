@@ -32,6 +32,9 @@
     <script src="src/graphics/three-compat.js"></script>
     <script src="src/graphics/DepthOfField.js"></script>
     <script src="src/graphics/PostFX.js"></script>
+    <!-- grafica Ultra: DecalGeometry (addons di three in locale) per i segni dei pattini -->
+    <script src="src/vendor/three-addons.min.js"></script>
+    <script src="src/graphics/SkidMarks.js"></script>
     <script src="src/graphics/PeopleLod.js"></script>
     <!-- fisica: three-mesh-bvh (raycast accelerati, linea di porta) e Rapier caricato a parte (src/game/Physics.js) -->
     <script src="src/vendor/mesh-bvh.min.js"></script>
@@ -1837,6 +1840,7 @@
                 <div class="pb-tier" data-tier="low"><b>Basso</b><small>In attesa</small></div>
                 <div class="pb-tier" data-tier="medium"><b>Medio</b><small>In attesa</small></div>
                 <div class="pb-tier" data-tier="high"><b>Alto</b><small>In attesa</small></div>
+                <div class="pb-tier is-pc-only" data-tier="ultra"><b>Ultra</b><small>In attesa</small></div>
             </div>
             <div class="pb-bar"><div class="pb-bar-fill" id="pb-bar"></div></div>
             <div class="pb-status" id="pb-status">Analisi dell'hardware…</div>
@@ -2865,6 +2869,7 @@
     <canvas id="gameCanvas"></canvas>
 
     <!-- Squadre e leghe: src/data/teams.json (deve precedere lo script principale) -->
+    <script src="src/data/player-stats.js"></script>
     <script src="src/data/teams-loader.js"></script>
     <script src="src/ui/Flags.js"></script>
     <script src="src/game/HeadModels.js"></script>
@@ -3518,7 +3523,27 @@
         function difficultyLevel() { return DIFFICULTY_LEVELS[normDifficulty(matchConfig.difficulty)]; }
         // portiere dell'utente: comandato dall'AI ma sempre allo stesso livello (il più reattivo)
         const USER_GOALIE_TUNING = { react: 0.14, inaccuracy: 0.65, lateral: 5.6, maxSpeed: 6.4, pokeReach: 1.55 };
-        function goalieTune(team) { return team === getUserTeam() ? USER_GOALIE_TUNING : difficultyLevel().goalie; }
+        // VALORI TECNICI DEI GIOCATORI (src/data/teams.json, formule in src/data/player-stats.js): ogni skater ha
+        // s.stats; 70 è il giocatore medio (nessun effetto). pEff(s, chiave, ampiezza) → moltiplicatore 1 ± ampiezza
+        // (99 → 1 + ampiezza, 40 → 1 - ampiezza). Si sommano al livello di difficoltà della CPU.
+        const pStat = (s, key) => (s && s.stats && s.stats[key] != null ? s.stats[key] : 70);
+        const pEff = (s, key, amount) => (window.HIL_STATS ? HIL_STATS.effect(pStat(s, key), amount) : 1);
+        // dispersione (radianti, ±) di tiri e passaggi per chi è poco preciso
+        const pSpread = (s, key, maxRad) => Math.max(0, 85 - pStat(s, key)) / 45 * maxRad * (Math.random() * 2 - 1);
+        const rotY = (v, a) => { const c = Math.cos(a), n = Math.sin(a), x = v.x; v.x = x * c + v.z * n; v.z = -x * n + v.z * c; return v; };
+        // portiere: livello (difficoltà o utente) corretto da riflessi, piazzamento e agilità del portiere in porta
+        function goalieTune(team, g) {
+            const base = team === getUserTeam() ? USER_GOALIE_TUNING : difficultyLevel().goalie;
+            if (!g || !g.stats) return base;
+            const agi = pEff(g, 'agility', 0.16);
+            return {
+                react: base.react / pEff(g, 'reflexes', 0.3),
+                inaccuracy: base.inaccuracy / pEff(g, 'positioning', 0.35),
+                lateral: base.lateral * agi,
+                maxSpeed: base.maxSpeed * agi,
+                pokeReach: base.pokeReach * pEff(g, 'agility', 0.1)
+            };
+        }
 
         // Scelta del livello e presentazione della partita: src/ui/MatchIntro.js (window.pickDifficulty, MatchIntro.open)
         // livello scelto prima di ogni partita (amichevole, partita rapida, competizioni, Hockey Manager):
@@ -3968,7 +3993,7 @@
                 mainDirLight.target.position.set(0, 0, 0);
                 mainDirLight.target.updateMatrixWorld();
                 mainDirLight.color.setHex(N.color);
-                mainDirLight.intensity = N.intensity;
+                mainDirLight.intensity = N.intensity * (preset.ultra ? 0.72 : 1);
                 sceneAmbientLight.color.setHex(N.amb); sceneAmbientLight.intensity = N.ambI;
                 sceneHemiLight.color.setHex(N.sky); sceneHemiLight.groundColor.setHex(N.ground); sceneHemiLight.intensity = N.hemiI;
                 if (currentArenaOutdoor) {
@@ -4008,6 +4033,7 @@
                 }
             });
             dayLightingOn = day;
+            ensureUltraLights(preset);
             if (arenaDaylight && arenaDaylight.apply) arenaDaylight.apply(day ? 'day' : 'night', { shadows: !!preset.shadows, quality: preset.id });
             if (arenaNightHook) arenaNightHook(!day, { quality: preset.id });
             if (preset.ultra) scheduleArenaReflections();     // riflessi con le luci nuove
@@ -4263,7 +4289,7 @@
                 return p.clone().addScaledVector(sun, -t);
             };
             const beamPos = [], beamUv = [], patchPos = [], dustPts = [];
-            const dustPer = preset.id === 'high' ? 26 : (preset.id === 'medium' ? 14 : 0);
+            const dustPer = preset.ultra ? 26 : 0;           // pulviscolo nei fasci di sole: solo grafica Ultra
             panes.filter(r => r.face === side).slice(0, 80).forEach(r => {
                 const c = corners(r), f = c.map(reach);
                 for (let k = 0; k < 4; k++) {
@@ -4418,7 +4444,9 @@
         // dettaglio pensato per l'alta resta uguale; il flag ultra accende gli effetti. Si sceglie solo dalle
         // opzioni (il test della grafica arriva al massimo all'alta e in Auto non si passa mai a Ultra); il
         // colore lineare si decide all'avvio, quindi entrare o uscire da Ultra richiede un riavvio.
-        QUALITY_PRESETS.ultra = Object.assign({}, QUALITY_PRESETS.high, { label: 'Ultra', ultra: true });
+        // Il pulviscolo nell'aria (granelli sotto i fari e nei fasci di sole) c'è solo in Ultra.
+        QUALITY_PRESETS.ultra = Object.assign({}, QUALITY_PRESETS.high, { label: 'Ultra', ultra: true, dustCount: QUALITY_PRESETS.high.dustCount });
+        Object.keys(QUALITY_PRESETS).forEach(k => { if (!QUALITY_PRESETS[k].ultra) QUALITY_PRESETS[k].dustCount = 0; });
 
         const gfxQuality = {
             mode: 'auto',
@@ -4524,12 +4552,14 @@
                 renderer.shadowMap.type = THREE.PCFShadowMap;
             }
             renderer.shadowMap.needsUpdate = true;
+            ensureUltraLights(preset);
 
             if (mainDirLight) {
                 mainDirLight.castShadow = preset.shadows;
-                if (preset.shadows && mainDirLight.shadow.mapSize.width !== preset.shadowMapSize) {
-                    mainDirLight.shadow.mapSize.width = preset.shadowMapSize;
-                    mainDirLight.shadow.mapSize.height = preset.shadowMapSize;
+                const shadowSize = preset.ultra ? 4096 : preset.shadowMapSize;
+                if (preset.shadows && mainDirLight.shadow.mapSize.width !== shadowSize) {
+                    mainDirLight.shadow.mapSize.width = shadowSize;
+                    mainDirLight.shadow.mapSize.height = shadowSize;
                     if (mainDirLight.shadow.map) {
                         mainDirLight.shadow.map.dispose();
                         mainDirLight.shadow.map = null;
@@ -4650,7 +4680,7 @@
         // FPS medi minimi nel menu per tenere un livello: margine sopra la soglia usata in partita
         // (GFX_RUNTIME_MIN_FPS), che ha più carico (fisica, IA, particelle). 'low' è il ripiego e non va superato.
         // Se il browser/schermo ha un tetto più basso (30 FPS in risparmio energetico) la soglia scende all'85% del tetto.
-        const GFX_BENCH_MIN_FPS = { high: 42, medium: 30 };
+        const GFX_BENCH_MIN_FPS = { ultra: 55, high: 42, medium: 30 };
         const GFX_RUNTIME_MIN_FPS = 24;       // in partita si scende di livello solo sotto questa media
         const GFX_BENCH_WARMUP_MS = 1200;     // caricamento texture e ricostruzione del palazzetto
         const GFX_BENCH_MEASURE_MS = 1800;
@@ -4752,7 +4782,7 @@
             const results = {};
             let cap = 0;               // FPS al livello Basso = tetto imposto da schermo/browser (es. 30 in risparmio energetico)
             let stage = 0;
-            const STAGES_EST = 3;
+            const STAGES_EST = window.HIL_IS_PC ? 4 : 3;
             let chosen = 'low', bestFps = 0, reliable = true;
 
             const runStage = async (level, note, status) => {
@@ -4781,11 +4811,22 @@
                 return r.avgFps >= min && r.p90Ms <= 1400 / min;
             };
 
+            const ultraTier = tierEl('ultra');
+            if (ultraTier) ultraTier.style.display = window.HIL_IS_PC ? '' : 'none';
             (async () => {
                 try {
+                    // 0) Ultra, solo sui PC: con una scheda video potente si sceglie questa (riavvio per il colore lineare)
+                    let rHigh = null;
+                    if (window.HIL_IS_PC) {
+                        const rUltra = await runStage('ultra', 'In prova…', _t('Prova della grafica {0}…', _t(QUALITY_PRESETS.ultra.label)));
+                        if (passes('ultra', rUltra)) { chosen = 'ultra'; bestFps = rUltra.avgFps; }
+                        else setTier('ultra', 'is-fail', 'Troppo pesante');
+                    }
                     // 1) Alto: sui PC capaci finisce qui
-                    const rHigh = await runStage('high', 'In prova…', _t('Prova della grafica {0}…', _t(QUALITY_PRESETS.high.label)));
-                    if (passes('high', rHigh)) {
+                    if (chosen !== 'ultra') rHigh = await runStage('high', 'In prova…', _t('Prova della grafica {0}…', _t(QUALITY_PRESETS.high.label)));
+                    if (chosen === 'ultra') {
+                        // scelta già fatta
+                    } else if (passes('high', rHigh)) {
                         chosen = 'high'; bestFps = rHigh.avgFps;
                     } else {
                         setTier('high', 'is-fail', 'In verifica');
@@ -4813,6 +4854,20 @@
                 }
                 console.info('[HIL] Test prestazioni:', { chosen, cap: Math.round(cap), results, gpu: gfxQuality.gpuName });
 
+                if (chosen === 'ultra') {
+                    // Ultra si sceglie come modalità (il colore lineare si decide all'avvio): si salva il test con l'Alto
+                    // come livello automatico di riserva e si riavvia il gioco
+                    if (reliable) saveGfxBenchmark('high', { source: 'benchmark', fps: Math.round(bestFps), cap: Math.round(cap), results, ultra: true });
+                    try { localStorage.setItem('hil_gfx_mode', 'ultra'); } catch (e) {}
+                    setTier('ultra', 'is-pick', 'Selezionata ✓');
+                    setFps(bestFps);
+                    barEl.style.width = '100%';
+                    el.classList.add('is-done');
+                    statusEl.textContent = _t('Grafica impostata su {0} ✓', _t(QUALITY_PRESETS.ultra.label)) + ' • ' + _t('Riavvio del gioco per applicare la grafica…');
+                    await wait(1600);
+                    try { location.reload(); } catch (e) {}
+                    return;
+                }
                 if (gfxQuality.current !== chosen) {
                     statusEl.textContent = 'Applicazione delle impostazioni…';
                     await nextFrame();
@@ -6482,8 +6537,10 @@
             mainDirLight.shadow.bias = -0.0004;
             mainDirLight.shadow.normalBias = 0.025;
             mainDirLight.shadow.radius = 2.5;
+            if (preset.ultra) mainDirLight.shadow.mapSize.set(4096, 4096);
             scene.add(mainDirLight);
             captureNightLighting();
+            ensureUltraLights(preset);
 
             arenaCeilingLights = [];
             [0, -22, 22].forEach((zPos, idx) => {
@@ -6788,6 +6845,13 @@
             floor.rotation.x = -Math.PI / 2;
             floor.receiveShadow = preset.shadows;
             arenaGroup.add(floor);
+            // grafica Ultra: segni dei pattini (src/graphics/SkidMarks.js) e riflessi sul pavimento secondo il fondo
+            if (window.HIL_SKIDS) window.HIL_SKIDS.setFloor(preset.ultra ? floor : null);
+            if (window.HIL_POSTFX && window.HIL_POSTFX.setReflectivity) {
+                const surfKey = ARENA_SURFACE[arenaId] || 'tiles';
+                const refl = fileArena && fileArena.matte ? 0.15 : ({ polished: 1, resin: 0.8, tiles: 0.65, parquet: 0.55, concrete: 0.15 })[surfKey];
+                window.HIL_POSTFX.setReflectivity(refl == null ? 0.6 : refl, rinkWidth / 2, rinkLength / 2);
+            }
 
             const boardHeight = 1.15;
             const boardThick = 0.25;
@@ -6806,7 +6870,7 @@
                 roughness: 0.34,
                 side: THREE.DoubleSide
             });
-            const glassMat = preset.usePhysicalMat
+            const glassMat = preset.ultra ? ultraGlassMaterial() : preset.usePhysicalMat
                 ? new THREE.MeshPhysicalMaterial({
                     color: 0xe0f2fe,
                     transparent: true,
@@ -7001,7 +7065,7 @@
                 });
 
                 if (isMilano || arenaId === 'forli' || arenaId === 'torre_pellice') {
-                    const canopyMat = preset.usePhysicalMat
+                    const canopyMat = preset.ultra ? ultraGlassMaterial() : preset.usePhysicalMat
                         ? new THREE.MeshPhysicalMaterial({
                             color: 0xe2e8f0,
                             transparent: true,
@@ -7040,6 +7104,10 @@
                 buildTimekeepersTable(builtGroup);
                 buildPenaltyBoxes(builtGroup, arenaId);
                 buildArenaCrowd(builtGroup, arenaId);
+                if (getActiveQualityPreset().ultra) {
+                    if (window.HIL_POSTFX) window.HIL_POSTFX.boostEmitters(builtGroup);
+                    applyUltraShadows(builtGroup);
+                }
                 applyScoreboardLayout();
                 if (!arenaDaylight && arenaSupportsDay(arenaId)) {
                     try { setupGenericDaylight(builtGroup, arenaId); } catch (e) { console.error('[giorno] ' + arenaId, e); }
@@ -8152,6 +8220,10 @@
             scoreboardTex = new THREE.CanvasTexture(canvas);
             scoreboardTex.anisotropy = 8;
             const screenMat = new THREE.MeshBasicMaterial({ map: scoreboardTex, toneMapped: false });
+            // grafica Ultra: i LED accesi superano appena la soglia del bagliore (alone soffuso attorno a cifre e
+            // scritte, il fondo scuro resta scuro); la sorgente non va moltiplicata di nuovo da boostEmitters
+            if (getActiveQualityPreset().ultra) { screenMat.color.setScalar(2.35); screenMat.toneMapped = true; }
+            screenMat.userData.noBoost = true;
             const caseMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.45, metalness: 0.3 });
             // moduli separati (righe del canvas, style.panels): ognuno con la sua cassa e la sua parte di texture
             const panels = style.panels || [[0, ch]];
@@ -8382,11 +8454,17 @@
             }
             const dustGeo = new THREE.BufferGeometry();
             dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+            // granelli morbidi e luminosi (non quadrati); non scrivono la profondità, altrimenti l'occlusione
+            // ambientale di Ultra li prendeva per oggetti solidi sospesi e li disegnava come quadratini neri
             const dustMat = new THREE.PointsMaterial({
-                color: 0xfef9c3,
-                size: 0.14,
+                map: dustSpriteTexture(),
+                color: 0xfef3d0,
+                size: 0.08,
                 transparent: true,
-                opacity: 0.35
+                opacity: 0.55,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                alphaTest: 0.01
             });
             arenaDustPoints = new THREE.Points(dustGeo, dustMat);
             arenaDustPoints.visible = preset.dustCount > 0;
@@ -10792,6 +10870,22 @@
             });
         }
 
+        // valori tecnici completi di una scheda giocatore (mancanti → dalla valutazione o dalla media)
+        function playerStatsOf(info, role) {
+            if (!window.HIL_STATS) return null;
+            return HIL_STATS.statsOf(info, role === 'G' ? 'G' : (info && info.pos && info.pos !== 'G' ? info.pos : role));
+        }
+        // resistenza media di ogni linea (per la fatica): calcolata quando si creano le squadre
+        let lineStaminaStat = { home: [70, 70, 70], guest: [70, 70, 70] };
+        function computeLineStaminaStats() {
+            ['home', 'guest'].forEach(team => {
+                lineStaminaStat[team] = [0, 1, 2].map(i => {
+                    const l = skaters.filter(s => s.team === team && !s.isGoalie && s.lineIndex === i);
+                    return l.length ? l.reduce((a, s) => a + pStat(s, 'stamina'), 0) / l.length : 70;
+                });
+            });
+        }
+
         // --- CREAZIONE ROSTER COMPLETO ---
         function rebuildMatchTeams() {
             skaters.forEach(s => scene.remove(s.mesh));
@@ -10807,11 +10901,13 @@
 
             const homeGoalie = createSkater(homeCfg.id, matchConfig.homeKit, 'home', 'G', -1, true, homeCfg.goalie.num, homeCfg.goalie.name);
             homeGoalie.firstName = homeCfg.goalie.first || '';
+            homeGoalie.stats = playerStatsOf(homeCfg.goalie, 'G');
             skaters.push(homeGoalie);
             scene.add(homeGoalie.mesh);
 
             const guestGoalie = createSkater(guestCfg.id, matchConfig.guestKit, 'guest', 'G', -1, true, guestCfg.goalie.num, guestCfg.goalie.name);
             guestGoalie.firstName = guestCfg.goalie.first || '';
+            guestGoalie.stats = playerStatsOf(guestCfg.goalie, 'G');
             skaters.push(guestGoalie);
             scene.add(guestGoalie.mesh);
 
@@ -10821,6 +10917,7 @@
                 if (!bg) return;
                 const g = createSkater(cfg.id, kit, team, 'G', -1, true, bg.num, bg.name);
                 g.firstName = bg.first || '';
+                g.stats = playerStatsOf(bg, 'G');
                 g.onIce = false;
                 benchGoalies[team] = g;
                 scene.add(g.mesh);
@@ -10830,7 +10927,7 @@
             for (let lIdx = 0; lIdx < 3; lIdx++) {
                 homeCfg.lines[lIdx].forEach((pInfo, pIdx) => {
                     const sk = createSkater(homeCfg.id, matchConfig.homeKit, 'home', pInfo.role, lIdx, false, pInfo.num, pInfo.name);
-                    sk.firstName = pInfo.first || ''; sk.pts = pInfo.pts || 0; sk.goals = pInfo.g || 0;
+                    sk.firstName = pInfo.first || ''; sk.pts = pInfo.pts || 0; sk.goals = pInfo.g || 0; sk.stats = playerStatsOf(pInfo, pInfo.role);
                     sk.onIce = (lIdx === 0);
                     sk.benchSlot = (lIdx - 1) * 4 + pIdx;
                     skaters.push(sk);
@@ -10839,7 +10936,7 @@
 
                 guestCfg.lines[lIdx].forEach((pInfo, pIdx) => {
                     const sk = createSkater(guestCfg.id, matchConfig.guestKit, 'guest', pInfo.role, lIdx, false, pInfo.num, pInfo.name);
-                    sk.firstName = pInfo.first || ''; sk.pts = pInfo.pts || 0; sk.goals = pInfo.g || 0;
+                    sk.firstName = pInfo.first || ''; sk.pts = pInfo.pts || 0; sk.goals = pInfo.g || 0; sk.stats = playerStatsOf(pInfo, pInfo.role);
                     sk.onIce = (lIdx === 0);
                     sk.benchSlot = (lIdx - 1) * 4 + pIdx;
                     skaters.push(sk);
@@ -10858,6 +10955,7 @@
 
             const firstUserCenter = skaters.find(s => s.team === getUserTeam() && s.lineIndex === 0 && s.role === 'C');
             setControlledPlayer(firstUserCenter);
+            computeLineStaminaStats();
             placeBenchSkatersImmediate();
             createBenchStaff();
             updateLineHUD();
@@ -13146,6 +13244,85 @@
             });
         }
 
+        // Grafica Ultra: plexiglas/policarbonato fisico delle balaustre, panche puniti e panchine. Trasmissione vera
+        // (si vede la scena dietro, appena deformata), ior 1,49, un filo ruvido con i micrograffi del gioco (mappa
+        // di rugosità a righe sottili), riflessi del palazzetto dalla mappa d'ambiente. Non scrive la profondità
+        // (AO e profondità di campo leggono ciò che c'è dietro). Nelle altre grafiche restano i materiali leggeri.
+        let ultraGlassMat = null;
+        function ultraGlassMaterial() {
+            if (ultraGlassMat) return ultraGlassMat;
+            const c = document.createElement('canvas');
+            c.width = c.height = 512;
+            const g = c.getContext('2d');
+            g.fillStyle = 'rgb(28,28,28)';                    // rugosità di base (canale verde) ~0,11
+            g.fillRect(0, 0, 512, 512);
+            let seed = 11;
+            const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+            for (let i = 0; i < 260; i++) {                  // micrograffi: righe sottili, per lo più orizzontali
+                const x = rnd() * 512, y = rnd() * 512, len = 20 + rnd() * 120, a = (rnd() - 0.5) * 0.7 + (rnd() < 0.2 ? Math.PI / 2 : 0);
+                g.strokeStyle = `rgba(${150 + rnd() * 80 | 0},${150 + rnd() * 80 | 0},${150 + rnd() * 80 | 0},${(0.25 + rnd() * 0.5).toFixed(2)})`;
+                g.lineWidth = 0.6 + rnd() * 1.1;
+                g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
+            }
+            for (let i = 0; i < 40; i++) {                   // aloni di disco e pattini sul fondo dei vetri
+                const x = rnd() * 512, y = 380 + rnd() * 130, r = 6 + rnd() * 20;
+                const grd = g.createRadialGradient(x, y, 0, x, y, r);
+                grd.addColorStop(0, 'rgba(120,120,120,0.5)'); grd.addColorStop(1, 'rgba(120,120,120,0)');
+                g.fillStyle = grd; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+            }
+            const rough = new THREE.CanvasTexture(c);
+            rough.wrapS = rough.wrapT = THREE.RepeatWrapping;
+            rough.repeat.set(4, 1);
+            ultraGlassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xf2f8ff, metalness: 0, roughness: 0.45, roughnessMap: rough,
+                transmission: 1, ior: 1.49, thickness: 0.012, specularIntensity: 1, envMapIntensity: 0.9,
+                side: THREE.DoubleSide, transparent: false, depthWrite: false
+            });
+            ultraGlassMat.userData.fxDepthFix = true;
+            return ultraGlassMat;
+        }
+        // Grafica Ultra: ombre portate e ricevute anche dalle strutture (balaustre, panchine, porte, tribune, gente).
+        // Tetti, pareti e pezzi molto grandi le ricevono soltanto: proiettate dall'alto oscurerebbero la pista.
+        // Trasparenti e sorgenti di luce (MeshBasicMaterial) restano fuori.
+        const _ultraBox = new THREE.Box3(), _ultraSize = new THREE.Vector3();
+        function applyUltraShadows(root) {
+            if (!root) return;
+            root.updateMatrixWorld(true);
+            root.traverse(o => {
+                if (!o.isMesh || !o.material) return;
+                const ms = Array.isArray(o.material) ? o.material : [o.material];
+                if (ms.some(m => !m || m.transparent || m.isMeshBasicMaterial || m.transmission > 0 || m.alphaTest > 0.3)) return;
+                _ultraBox.setFromObject(o);
+                if (_ultraBox.isEmpty()) return;
+                _ultraBox.getSize(_ultraSize);
+                o.receiveShadow = true;
+                o.castShadow = _ultraBox.max.y < 8 && _ultraSize.length() < 26;
+            });
+        }
+        // Grafica Ultra, di sera: due fari obliqui dal soffitto con le ombre, oltre alla luce quasi verticale.
+        // Le ombre non cadono più solo sotto i piedi: giocatori, porte e balaustre prendono forma e si
+        // fanno ombra fra loro. Di giorno sono spenti (c'è il sole).
+        let ultraSpots = [];
+        function ensureUltraLights(preset) {
+            if (preset.ultra && !ultraSpots.length && scene) {
+                [[-11, 16, -13, 3, 0, 7], [11, 16, 13, -3, 0, -7]].forEach(([x, y, z, tx, ty, tz]) => {
+                    const l = new THREE.SpotLight(0xfff3dc, 0.5 * LEGACY_LIGHT_SCALE, 0, Math.PI / 2.8, 0.65, 0);
+                    l.position.set(x, y, z);
+                    l.target.position.set(tx, ty, tz);
+                    l.castShadow = true;
+                    l.shadow.mapSize.set(2048, 2048);
+                    l.shadow.bias = -0.0005;
+                    l.shadow.normalBias = 0.035;
+                    l.shadow.radius = 4;
+                    l.shadow.camera.near = 6;
+                    l.shadow.camera.far = 70;
+                    scene.add(l, l.target);
+                    ultraSpots.push(l);
+                });
+            }
+            ultraSpots.forEach(l => { l.visible = !!preset.ultra && !dayLightingOn; });
+        }
+
         function buildPenaltyBoxes(targetGroup, arenaId) {
             // senza vetri sulle balaustre laterali (es. Forlì) neanche la panca puniti ha i pannelli di vetro:
             // resterebbero lastre trasparenti sospese a bordo pista
@@ -13154,7 +13331,8 @@
             const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
             const seatMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.55 });
             const backMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
-            const glass = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.2, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+            const glass = getActiveQualityPreset().ultra ? ultraGlassMaterial()
+                : new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.2, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
             const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.4 });
             ['home', 'guest'].forEach(team => {
                 const cz = penaltyBoxZ(team);
@@ -14653,10 +14831,10 @@
 
         function aiShoot(s, stickTip, target, distGoal) {
             const tune = aiTune(s.team);
-            const err = (1 - tune.shotAccuracy) * 2.4;
+            const err = (1 - tune.shotAccuracy) * 2.4 / pEff(s, 'accuracy', 0.35);
             target.x = Math.max(-2.1, Math.min(2.1, target.x + (Math.random() - 0.5) * err));
             const dirV = new THREE.Vector3(target.x - puck.position.x, 0, target.z - puck.position.z).normalize();
-            const speed = 21 + Math.min(9, distGoal * 0.4) + Math.random() * 3;
+            const speed = (21 + Math.min(9, distGoal * 0.4) + Math.random() * 3) * pEff(s, 'shotPower', 0.16);
             const lift = 0.9 + Math.random() * 2.1;
             puck.position.x = stickTip.x + dirV.x * 0.35;
             puck.position.z = stickTip.z + dirV.z * 0.35;
@@ -14676,7 +14854,8 @@
             const passDir = new THREE.Vector3(lead.x - puck.position.x, 0, lead.z - puck.position.z);
             const passDist = Math.max(1, passDir.length());
             passDir.normalize();
-            const passSpeed = Math.max(15, Math.min(26, passDist * 1.15 + 10));
+            rotY(passDir, pSpread(s, 'passing', 0.07));
+            const passSpeed = Math.max(15, Math.min(26, passDist * 1.15 + 10)) * pEff(s, 'passing', 0.1);
             puck.position.x = stickTip.x + passDir.x * 0.35;
             puck.position.z = stickTip.z + passDir.z * 0.35;
             puckPhysics.velocity.set(passDir.x * passSpeed, 0.4, passDir.z * passSpeed);
@@ -14749,13 +14928,23 @@
                     const score = open * 1.4 + advance * 0.35 - mateGoalDist * 0.12;
                     if (score > bestScore) { bestScore = score; best = m; }
                 });
-                const pick = tune.passPick || 1;
+                const pick = (tune.passPick || 1) / pEff(s, 'passing', 0.25);    // i buoni passatori vedono più linee
                 if (best && (underPressure ? bestScore > 1 * pick : bestScore > 4 * pick)) {
                     aiPass(s, stickTip, best);
                     return true;
                 }
             }
             return false;
+        }
+
+        // forza di una carica (moltiplicatore di stordimento e spinta): forza fisica e peso di chi carica
+        // contro quelli di chi la subisce
+        function checkForce(checker, target) {
+            const H = window.HIL_STATS;
+            if (!H) return 1;
+            const mass = k => (k.traits && k.traits.weight ? k.traits.weight : 80);
+            const d = H.dev(pStat(checker, 'strength')) - H.dev(pStat(target, 'strength')) + (mass(checker) - mass(target)) / 60;
+            return Math.max(0.55, Math.min(1.6, 1 + 0.35 * d));
         }
 
         // Azioni difensive dell'AI: colpo di bastone per rubare il disco e cariche
@@ -14772,11 +14961,12 @@
                 if (s.hitCooldown <= 0 && tune.hitChance > 0 &&
                     aiFlatDist(s.mesh.position, c.mesh.position) < 1.25 && s.velocity.length() > 6) {
                     s.hitCooldown = 3.5;
-                    if (Math.random() < tune.hitChance) {
+                    if (Math.random() < tune.hitChance * pEff(s, 'strength', 0.5)) {
                         const hitSpeed = s.velocity.length();
                         const fwd = new THREE.Vector3(-Math.sin(s.rotationY), 0, -Math.cos(s.rotationY));
-                        c.stunTimer = 1.1;
-                        c.velocity.copy(fwd).multiplyScalar(6);
+                        const force = checkForce(s, c);
+                        c.stunTimer = 1.1 * force;
+                        c.velocity.copy(fwd).multiplyScalar(6 * force);
                         s.shootAnim = 0.65;
                         puckPhysics.velocity.set((Math.random() - 0.5) * 7, 1.2, (Math.random() - 0.5) * 7);
                         puckReleaseCooldown = 0.2;
@@ -14791,7 +14981,7 @@
 
                 if (s.pokeCooldown <= 0 && aiFlatDist(s.mesh.position, puck.position) < 1.35) {
                     s.pokeCooldown = 0.9 + Math.random() * 0.6;
-                    if (Math.random() < tune.pokeChance) {
+                    if (Math.random() < tune.pokeChance * pEff(s, 'defense', 0.45) / pEff(c, 'strength', 0.2)) {
                         const dir = aiAttackDir(s.team);
                         puckPhysics.velocity.set((Math.random() - 0.5) * 7, 0.3, dir * (3 + Math.random() * 3));
                         puckReleaseCooldown = 0.18;
@@ -14807,12 +14997,15 @@
         }
 
         function updateStaminaAndGuestLines(dt) {
+            // resistenza dei giocatori: chi ne ha di più si stanca più piano e recupera prima in panchina
+            const drain = (team, i) => dt * 2.1 * (2 - (window.HIL_STATS ? HIL_STATS.effect(lineStaminaStat[team][i], 0.3) : 1));
+            const recover = (team, i) => dt * 5.5 * (window.HIL_STATS ? HIL_STATS.effect(lineStaminaStat[team][i], 0.2) : 1);
             for (let i = 0; i < 3; i++) {
-                if (i === activeHomeLine) homeLineStamina[i] = Math.max(15, homeLineStamina[i] - dt * 2.1);
-                else homeLineStamina[i] = Math.min(100, homeLineStamina[i] + dt * 5.5);
+                if (i === activeHomeLine) homeLineStamina[i] = Math.max(15, homeLineStamina[i] - drain('home', i));
+                else homeLineStamina[i] = Math.min(100, homeLineStamina[i] + recover('home', i));
 
-                if (i === activeGuestLine) guestLineStamina[i] = Math.max(15, guestLineStamina[i] - dt * 2.1);
-                else guestLineStamina[i] = Math.min(100, guestLineStamina[i] + dt * 5.5);
+                if (i === activeGuestLine) guestLineStamina[i] = Math.max(15, guestLineStamina[i] - drain('guest', i));
+                else guestLineStamina[i] = Math.min(100, guestLineStamina[i] + recover('guest', i));
             }
             updateLineHUD();
 
@@ -15106,8 +15299,8 @@
 
                         // pattinata con inerzia (skateStep): spinta che cresce nei primi passi, sterzata più lenta
                         // ad alta velocità, filo dei pattini in curva, hockey stop invertendo la direzione
-                        const maxSpd = 14.2 * staminaMult * (0.45 + 0.55 * mag);
-                        skateStep(s, moveDir, mag, maxSpd, dt, { accel: 15 * staminaMult, turnLow: 18, turnHigh: 7.5, grip: 7.5, steer: 0.45 });
+                        const maxSpd = 14.2 * staminaMult * (0.45 + 0.55 * mag) * pEff(s, 'speed', 0.14);
+                        skateStep(s, moveDir, mag, maxSpd, dt, { accel: 15 * staminaMult * pEff(s, 'speed', 0.18), turnLow: 18, turnHigh: 7.5, grip: 7.5, steer: 0.45 });
                     } else {
                         skateCoast(s, dt, 1.5);
                     }
@@ -15119,7 +15312,7 @@
 
                     const homeGoalZ = s.team === 'home' ? goalOffsetZ : -goalOffsetZ;
                     const outDir = s.team === 'home' ? -1 : 1;
-                    const gT = goalieTune(s.team);       // livello: portiere CPU secondo la difficoltà
+                    const gT = goalieTune(s.team, s);    // livello: portiere CPU secondo la difficoltà + valori del portiere
 
                     s.goalieReactTimer -= dt;
                     if (s.goalieReactTimer <= 0) {
@@ -15177,7 +15370,7 @@
 
                     const botPlan = getBotMovePlan(s);
                     const moveTarget = botPlan.target;
-                    const aiSpeed = botPlan.speed * aiTune(s.team).speed;
+                    const aiSpeed = botPlan.speed * aiTune(s.team).speed * pEff(s, 'speed', 0.14);
 
                     const dx = moveTarget.x - s.mesh.position.x;
                     const dz = moveTarget.z - s.mesh.position.z;
@@ -15223,6 +15416,7 @@
                 const brakeTarget = !s.isGoalie && speed > 2.2 && s.accSm < -12 ? Math.min(1, 0.45 + (-s.accSm - 12) / 22) : 0;
                 if (brakeTarget > 0 && !((s.brakeAmt || 0) > 0.05)) s.stopSide = Math.random() < 0.5 ? 1 : -1;
                 s.brakeAmt = (s.brakeAmt || 0) + (brakeTarget - (s.brakeAmt || 0)) * Math.min(1, dt * (brakeTarget > (s.brakeAmt || 0) ? 12 : 3.5));
+                if (window.HIL_SKIDS) window.HIL_SKIDS.track(s, speed, dt);      // segni dei pattini (solo Ultra)
                 if (window.HIL_POSE) s.poseFrame = window.HIL_POSE.frame;
                 let stride = 0;
                 // gambe dei giocatori di movimento: AnimationMixer (src/game/SkateAnimator.js), pesi da sguardo e velocità
@@ -15398,10 +15592,14 @@
                     const dist = Math.hypot(dx, dz);
                     if (dist > 0.001 && dist < 1.05) {
                         const push = (1.05 - dist) * 0.45;
-                        s.mesh.position.x += (dx / dist) * push;
-                        s.mesh.position.z += (dz / dist) * push;
-                        other.mesh.position.x -= (dx / dist) * push;
-                        other.mesh.position.z -= (dz / dist) * push;
+                        // chi è più pesante e più forte si sposta meno (somma delle due spinte invariata)
+                        const m = k => (k.traits && k.traits.weight ? k.traits.weight : 80) * pEff(k, 'strength', 0.3);
+                        const ms = m(s), mo = m(other);
+                        const ks = 2 * mo / (ms + mo), ko = 2 * ms / (ms + mo);
+                        s.mesh.position.x += (dx / dist) * push * ks;
+                        s.mesh.position.z += (dz / dist) * push * ks;
+                        other.mesh.position.x -= (dx / dist) * push * ko;
+                        other.mesh.position.z -= (dz / dist) * push * ko;
                     }
                 }
 
@@ -15431,7 +15629,7 @@
                     const gOut = s.team === 'home' ? -1 : 1;
                     const pc = currentPuckCarrier;
                     const carriedByOpp = pc && pc !== s && !pc.isGoalie && pc.team !== s.team && carrierHoldTimer > 0 && puckReleaseCooldown <= 0;
-                    const pokeReach = carriedByOpp && gameState === 'playing' && puck.position.y < 0.5 && distBody < goalieTune(s.team).pokeReach
+                    const pokeReach = carriedByOpp && gameState === 'playing' && puck.position.y < 0.5 && distBody < goalieTune(s.team, s).pokeReach
                         && gOut * (puck.position.z - gGoalZ) > -0.3 && Math.abs(puck.position.x) < 3.2;
                     if (s.saveCooldown <= 0 && (pokeReach || (carriedByOpp && bodyHit))) {
                         if (Math.random() < 0.4) {
@@ -15556,10 +15754,11 @@
                     const goalieX = oppGoalie ? oppGoalie.mesh.position.x : 0;
                     const openCornerX = goalieX >= 0 ? -1.38 : 1.38;
                     const toCorner = new THREE.Vector3(openCornerX - stickTip.x, 0, atk * goalOffsetZ - stickTip.z).normalize();
-                    shotDir.lerp(toCorner, 0.48).normalize();
+                    shotDir.lerp(toCorner, Math.min(0.7, 0.48 * pEff(player, 'accuracy', 0.3))).normalize();
                 }
+                rotY(shotDir, pSpread(player, 'accuracy', 0.06));         // poca precisione: il tiro si allarga
 
-                const shotSpeed = 19 + power * 21;
+                const shotSpeed = (19 + power * 21) * pEff(player, 'shotPower', 0.16);
                 const liftY = 0.9 + power * 2.6;
                 puck.position.x = stickTip.x + shotDir.x * 0.35;
                 puck.position.z = stickTip.z + shotDir.z * 0.35;
@@ -15612,8 +15811,9 @@
                 const passDir = new THREE.Vector3(leadPos.x - puck.position.x, 0, leadPos.z - puck.position.z);
                 const passDist = Math.max(1, passDir.length());
                 passDir.normalize();
+                rotY(passDir, pSpread(player, 'passing', 0.07));
 
-                const passSpeed = Math.max(15, Math.min(26, passDist * 1.15 + 10));
+                const passSpeed = Math.max(15, Math.min(26, passDist * 1.15 + 10)) * pEff(player, 'passing', 0.1);
                 puck.position.x = stickTip.x + passDir.x * 0.35;
                 puck.position.z = stickTip.z + passDir.z * 0.35;
                 puckPhysics.velocity.set(passDir.x * passSpeed, 0.4, passDir.z * passSpeed);
@@ -15655,8 +15855,9 @@
                     const dist = player.mesh.position.distanceTo(opp.mesh.position);
                     if (dist < 1.95) {
                         hit.push({ opp, dist, hadPuck: carrierBefore === opp });
-                        opp.stunTimer = 2.0;
-                        opp.velocity.copy(forward).multiplyScalar(8.5);
+                        const force = checkForce(player, opp);
+                        opp.stunTimer = 2.0 * force;
+                        opp.velocity.copy(forward).multiplyScalar(8.5 * force);
                         spawnSparkParticles(opp.mesh.position, 0xfacc15, 10, 4.5, false);
                         if (puck.position.distanceTo(opp.mesh.position) < 1.6) {
                             puckPhysics.velocity.set((Math.random() - 0.5) * 8, 1.8, (Math.random() - 0.5) * 8);
@@ -15675,7 +15876,7 @@
                 const to = new THREE.Vector3(c.mesh.position.x - player.mesh.position.x, 0, c.mesh.position.z - player.mesh.position.z);
                 const d = to.length();
                 if (d < 2.7 && to.normalize().dot(forward) > 0.3) {
-                    if (Math.random() < 0.55) {                       // disco rubato o spostato
+                    if (Math.random() < 0.55 * pEff(player, 'defense', 0.35) / pEff(c, 'strength', 0.2)) {   // disco rubato o spostato
                         puckPhysics.velocity.set((Math.random() - 0.5) * 7, 0.4, (Math.random() - 0.5) * 7);
                         puckReleaseCooldown = 0.18;
                         currentPuckCarrier = null;
@@ -16276,6 +16477,7 @@
         }
         function renderMainFrame(dt) {
             updatePuckHalo();
+            if (window.HIL_SKIDS) window.HIL_SKIDS.update(dt || 0.016);
             updatePeopleLod();
             const fp = cameraFocusPoint && cameraFocusPoint.active ? cameraFocusPoint : null;
             if (cameraFocusPoint) cameraFocusPoint.active = false;

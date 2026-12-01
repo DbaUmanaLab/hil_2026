@@ -5,7 +5,9 @@
   "scripts": {
     "build:three": "node tools/build_three.mjs",
     "build:physics": "node tools/build_physics.mjs",
+    "build:addons": "node tools/build_three_addons.mjs",
     "start": "npx serve . --listen 8080",
+    "editor": "node editor/server.mjs",
     "apk": "node deploy/android/gradle-run.js assembleDebug",
     "apk:release": "node deploy/android/gradle-run.js assembleRelease",
     "apk:install": "node deploy/android/gradle-run.js installDebug",

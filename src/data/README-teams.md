@@ -1,9 +1,25 @@
 # Squadre e leghe: `src/data/teams.json`
 
-Tutti i dati delle squadre stanno in **`src/data/teams.json`**. Il gioco lo legge all'avvio
-(`src/data/teams-loader.js`), quindi per aggiungere o modificare una squadra basta questo file
+Tutti i dati delle squadre e dei giocatori stanno in **`src/data/teams.json`** (versione 2). Il gioco
+lo legge all'avvio (`src/data/teams-loader.js`), quindi per modificare una squadra basta questo file
 più le immagini. Il gioco va aperto con `npm start`: aperto con doppio clic su `index.html`
 il file non si può leggere.
+
+## Editor (consigliato)
+
+Per modificare giocatori, formazioni e dati delle squadre senza toccare il JSON:
+
+```
+npm run editor
+```
+
+Si apre il browser su `http://localhost:5174` con l'editor (cartella `editor/`): elenco delle squadre,
+schede dei giocatori con anteprima 3D in tempo reale (stessi volti e corporature del gioco), valori
+tecnici, formazione e dati della squadra. «Salva» scrive `src/data/teams.json` (con una copia di
+sicurezza in `editor/backups/`, ultime 30) e «Prova nel gioco» apre il gioco con i dati salvati.
+L'editor permette di aggiungere, modificare ed eliminare giocatori, ma non di aggiungere o togliere
+squadre. L'editor **non fa parte del gioco**: le build Android e iOS copiano solo `index.html`, `src/` e
+`assets/`, quindi `editor/` non finisce mai nelle app.
 
 ## Aggiungere una squadra
 
@@ -24,36 +40,70 @@ il file non si può leggere.
 | `logo` | nome del file in `assets/logos/` |
 | `logoOnScoreboard` | `png` usa il logo anche sul tabellone 3D (per le squadre nuove lascia `png`) |
 | `jerseys` | immagini delle maglie, una per divisa, nello stesso ordine di `kits` |
-| `ratings` | `off`, `def`, `goa` da 0 a 100 (attacco, difesa, portiere) |
+| `ratings` | `off`, `def`, `goa` (attacco, difesa, portiere): **calcolati dai giocatori** a ogni avvio (vedi sotto); il valore nel file è solo un promemoria che l'editor aggiorna |
 | `colors` | `primary`/`secondary`: colori della squadra nelle schermate. `staffJacket`/`coachJacket`: giacche di magazziniere e allenatore in panchina |
 | `rosterScreen` | `photo` (file in `assets/rosters_backgrounds/strip/`) e `focus` (punto da tenere al centro, es. `"50% 30%"`) |
 | `coach` | `{ "first", "last", "role", "note" }`, oppure `null` |
-| `goalie`, `backupGoalies` | `{ "num", "name", "first" }`. Il cognome va in MAIUSCOLO |
-| `lines` | 3 linee da 4 giocatori, nell'ordine C, LW, RW, D: `{ "role", "num", "name", "first", "g", "a", "pts" }` |
-| `reserves` | riserve: `{ "num", "name", "first" }` |
+| `players` | tutti i giocatori della rosa (portieri compresi): vedi «Giocatori» |
+| `lineup` | formazione: `{ "goalie": id, "backupGoalie": id, "lines": [ { "C": id, "LW": id, "RW": id, "D": id }, ×3 ] }` con gli `id` dei giocatori. Chi non è in formazione è una riserva |
 | `kits` | divise: `{ "label", "primary", "pants", "helmet", "glove" }`, colori come `"#rrggbb"` |
 | `country` | facoltativo: nazione della squadra (codice ISO a 2 lettere, es. `"FR"`). Se manca vale quella della lega |
 
-### Campi facoltativi dei giocatori
+## Giocatori
 
-Ogni giocatore (`goalie`, `backupGoalies`, `lines`, `reserves`) può avere anche:
+Ogni elemento di `players`:
 
 | Campo | Cosa contiene |
 |---|---|
-| `nat` | nazionalità, codice ISO a 2 lettere (`"IT"`, `"FR"`, `"ES"`, `"CH"`, `"CZ"`, `"US"`, ...). Se manca vale la nazione della squadra. La bandiera compare nel roster e quando il giocatore è inquadrato |
-| `gender` | `"F"` per una giocatrice (volto femminile, statura media più bassa, niente barba). Se manca: giocatore |
-| `height` | altezza in cm (es. `184`) |
-| `weight` | peso in kg (es. `82`) |
-| `facialHair` | `"none"`, `"beard"` (barba), `"mustache"` (baffi) oppure `"full"` (barba e baffi) |
+| `id` | codice unico nella squadra (es. `"lago-edoardo"`): lo usa `lineup`. Non cambia se cambia il nome |
+| `num`, `first`, `name` | numero di maglia, nome, cognome (in MAIUSCOLO) |
+| `pos` | ruolo: `G` portiere, `C` centro, `LW` ala sinistra, `RW` ala destra, `D` difensore |
+| `nat` | nazionalità, codice ISO a 2 lettere (`"IT"`, `"FR"`, ...): bandiera nel roster e in partita. Le bandiere disponibili sono in `src/ui/Flags.js` |
+| `gender` | `"M"` o `"F"` (giocatrice: volto femminile, niente barba) |
+| `height`, `weight` | altezza in cm e peso in kg: statura e corporatura del modello 3D e peso nei contrasti |
+| `face` | volto e carnagione: una delle teste di `src/game/HeadModels.js` (`m_cau_y1` … `m_afr_o`, `f_cau_y1` … `f_asi_o`) |
+| `hairColor` | colore di capelli, barba e sopracciglia, `"#rrggbb"` |
+| `facialHair` | `"none"`, `"stubble"` (barba di qualche giorno), `"beard"`, `"mustache"`, `"full"` (barba e baffi) |
+| `g`, `a` | gol e assist della stagione (i punti si calcolano) |
+| `stats` | valori tecnici da 1 a 99 (70 = giocatore medio), vedi sotto |
 
-Se `height`, `weight` o `facialHair` mancano vengono generati dal nome del giocatore: restano
-gli stessi a ogni partita. Esempio:
-`{ "role": "C", "num": "21", "name": "LAGO", "first": "Edoardo", "nat": "IT", "height": 183, "weight": 80, "facialHair": "beard", "g": 1, "a": 0, "pts": 1 }`
+I campi d'aspetto che mancano vengono generati dal nome del giocatore (restano gli stessi a ogni partita).
 
-Le bandiere disponibili sono in `src/ui/Flags.js`.
+### Valori tecnici (`stats`)
 
-Le linee devono essere 3 con 4 giocatori ciascuna: se mancano giocatori di movimento, uno può
-comparire in due linee (come Edoardo Rigoni negli Asiago Black-Out).
+Formule in `src/data/player-stats.js`, usate sia dal gioco sia dall'editor. In partita ogni valore
+sposta il comportamento rispetto al giocatore medio (70); per la CPU si somma al livello di difficoltà.
+
+| Valore | Giocatori di movimento: effetto in partita |
+|---|---|
+| `speed` | Velocità: velocità massima (±14%) e accelerazione (±18%) |
+| `strength` | Forza fisica: cariche più frequenti e più forti, resiste ai contrasti, protegge il disco, sposta gli avversari nei contatti (insieme al peso) |
+| `shotPower` | Potenza di tiro: velocità del disco (±16%) |
+| `accuracy` | Precisione di tiro: errore di mira della CPU, quanto il tiro dell'utente va verso l'angolo libero, dispersione |
+| `passing` | Passaggio: precisione e velocità dei passaggi, la CPU vede più linee di passaggio |
+| `defense` | Difesa: probabilità di rubare il disco col bastone |
+| `stamina` | Resistenza: la linea si stanca più piano e recupera prima in panchina |
+
+| Valore | Portieri: effetto in partita |
+|---|---|
+| `reflexes` | Riflessi: legge i tiri più spesso |
+| `positioning` | Piazzamento: meno errori di posizione davanti alla porta |
+| `agility` | Agilità: spostamenti laterali più rapidi, poke check più lungo |
+
+### Rating della squadra
+
+`off`, `def` e `goa` si ricalcolano dai giocatori in formazione: le tre linee pesano 42%, 33% e 25%;
+l'attacco usa soprattutto tiro, precisione, velocità e passaggio degli attaccanti, la difesa soprattutto
+difesa e forza del difensore di linea, `goa` è la valutazione del portiere titolare. Si vedono nei menu,
+decidono le partite simulate (campionati, coppe) e il pubblico, e in Hockey Manager danno la valutazione
+iniziale (`ovr`) di ogni giocatore.
+
+### Formazione
+
+Le linee sono 3 da 4 giocatori. Se mancano giocatori di movimento uno può comparire in più linee
+(come Edoardo Rigoni negli Asiago Black-Out), mai due volte nella stessa. Posti vuoti o `id` sbagliati
+vengono riempiti da soli con i giocatori liberi (prima chi ha quel ruolo): la console del browser lo segnala.
+Il vecchio formato (`goalie`, `backupGoalies`, `lines`, `reserves` con i giocatori dentro) è ancora letto.
 
 ## Aggiungere una lega
 
