@@ -1107,7 +1107,7 @@
     // Sole a ~24° d'altezza dal lato panchine (+X), un po' di traverso: entra dalle finestre del telo e
     // disegna sulla metà pista lato panchine una fila di chiazze di luce, una per campata. Con le ombre
     // attive le chiazze sono vere (il telo fa ombra al resto); senza ombre (grafica bassa) sono disegnate.
-    // I fasci visibili nel pulviscolo e i granelli che brillano ci sono sempre.
+    // I fasci visibili ci sono sempre; i granelli di pulviscolo che brillano solo in grafica Ultra.
     const CIT_SUN_DIR = [0.933, 0.445, 0.359];     // ~24° sull'orizzonte: le chiazze arrivano fino al centro pista
     function sunBeamTexture() {
         const c = document.createElement('canvas');
@@ -1137,7 +1137,7 @@
         const patchMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
         const beams = new THREE.Group(), patches = new THREE.Group();
         const dustPts = [];
-        const dustPer = preset.id === 'high' ? 70 : (preset.id === 'medium' ? 40 : 0);
+        const dustPer = preset.ultra ? 70 : 0;               // pulviscolo nei fasci: solo grafica Ultra
         Object.values(o.sunWindows).forEach(w => {
             // angoli della finestra (sul telo) e loro proiezione sul pavimento
             const c = [o.vtx(w.j0, w.i0), o.vtx(w.j0, w.i1 + 1), o.vtx(w.j1 + 1, w.i1 + 1), o.vtx(w.j1 + 1, w.i0)];

@@ -10,8 +10,16 @@
 //    Scurisce i contatti (pattini sul pavimento, giocatori fra loro, balaustre, gradinate, panchine);
 //  - bagliore (bloom) delle parti molto luminose (fari, tabellone, riflessi sul pavimento): soglia
 //    morbida e catena di riduzioni/ingrandimenti (dual Kawase) fino a 1/16, sommata all'indietro.
-// Il passaggio finale a schermo compone colore, AO, bagliore e la profondità di campo dei primi piani
-// (la stessa di src/graphics/DepthOfField.js, che resta come riserva), poi tone mapping e spazio colore.
+//  - riflessi sul pavimento (SSR, screen space reflections) solo sui pixel della pista: il raggio riflesso dal
+//    pavimento (normale nota, verso l'alto) si segue sullo schermo contro la profondità, a passi crescenti e
+//    senza rumore casuale, con affinamento a bisezione; sfumano verso i bordi dello schermo, con la distanza e
+//    guardando dall'alto (Fresnel). Intensità tenue e secondo il fondo (setReflectivity): giocatori appena
+//    accennati, i fari si vedono di più perché sono più luminosi; poi una sfocatura a metà risoluzione.
+//  - bagliore selettivo: soglia alta, così brillano solo le sorgenti di luce rese "HDR" con boostEmitters
+//    (fari, lampade, LED dei tabelloni) e non maglie bianche o pavimento.
+// Il passaggio finale compone colore, AO, riflessi, bagliore e la profondità di campo dei primi piani
+// (la stessa di src/graphics/DepthOfField.js, che resta come riserva), poi tone mapping e spazio colore;
+// infine l'antialiasing FXAA (bordi sottili come le maglie delle reti delle porte).
 // Se qualcosa non va (WebGL senza half float, errori di shader) si disattiva e il gioco torna al
 // disegno diretto.
 // Script classico: usa THREE (src/vendor/three.min.js).
@@ -25,9 +33,14 @@
         aoOn: 1, bloomOn: 1,
         aoBias: 0.2,             // coseno minimo: sotto, le superfici viste di taglio si auto-occludono (righe)
         aoSamples: 12,
-        bloomThreshold: 1.35,    // luminanza dopo l'esposizione (1 = bianco pieno): solo fari, tabellone, riflessi
-        bloomKnee: 0.4,
-        bloomStrength: 0.22,
+        bloomThreshold: 2.1,     // luminanza dopo l'esposizione (1 = bianco pieno): solo le sorgenti rese HDR
+        bloomKnee: 0.5,
+        bloomStrength: 0.3,
+        ssrOn: 1,
+        ssrStrength: 0.22,       // per il pavimento più lucido; setReflectivity(k) lo scala per il fondo
+        ssrMaxDist: 14,          // metri lungo il raggio riflesso
+        fxaaOn: 1,
+        emitterBoost: 2.8,       // moltiplicatore del colore delle sorgenti di luce (boostEmitters)
         dofStrength: 1.4,
         // la mappa d'ambiente del palazzetto vero (pareti chiare, fari) illumina molto più della vecchia cupola
         // scura: senza attenuarla l'immagine diventa piatta e velata
@@ -35,7 +48,9 @@
     };
 
     let failed = false;
-    let rt = null, aoRT = null, aoBlurRT = null, bloomRT = [];
+    let rt = null, aoRT = null, aoBlurRT = null, bloomRT = [], ssrRT = null, ssrBlurRT = null, ldrRT = null;
+    let reflectivity = 1;
+    const rinkHalf = new THREE.Vector2(18, 36);
     let mats = null, quad = null, passScene = null, passCam = null;
     const size = { x: 0, y: 0 };
     const tmpV = new THREE.Vector3(), tmpDir = new THREE.Vector3();
@@ -137,6 +152,8 @@
         varying vec2 vUv;
         vec3 pick(vec2 uv) {
             vec3 c = texture2D(tColor, uv).rgb * exposure;
+            // pixel non validi (NaN/infinito da qualche materiale): il bagliore li allargherebbe a quadrati neri
+            if (any(isnan(c)) || any(isinf(c))) return vec3(0.0);
             float l = max(c.r, max(c.g, c.b));
             float s = clamp(l - threshold + knee, 0.0, 2.0 * knee);
             s = s * s / (4.0 * knee + 1e-4);
@@ -177,17 +194,136 @@
             gl_FragColor = vec4(c / 12.0, 1.0);
         }`;
 
+    // ---------------------------------------------------------------- riflessi sul pavimento (SSR)
+    const SSR_FRAG = `
+        #include <packing>
+        uniform sampler2D tColor, tDepth;
+        uniform float cameraNear, cameraFar, maxDist;
+        uniform mat4 proj, invProj, camWorld, viewMat;
+        uniform vec3 camPos;
+        uniform vec2 rinkHalf;
+        varying vec2 vUv;
+        vec3 viewPos(vec2 uv, float d) {
+            float vz = perspectiveDepthToViewZ(d, cameraNear, cameraFar);
+            float clipW = proj[2][3] * vz + proj[3][3];
+            vec4 clip = vec4((vec3(uv, d) - 0.5) * 2.0, 1.0) * clipW;
+            return (invProj * clip).xyz;
+        }
+        vec2 toUv(vec3 w, out float vz) {
+            vec4 v = viewMat * vec4(w, 1.0);
+            vz = -v.z;
+            vec4 c = proj * v;
+            // punto dietro (o quasi sul) piano della telecamera: fuori schermo. Prima la divisione per w ~ 0
+            // dava valori non validi che la sfocatura allargava in quadratini neri
+            if (c.w < 0.05) return vec2(-1.0);
+            return c.xy / c.w * 0.5 + 0.5;
+        }
+        float sceneZ(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar); }
+        void main() {
+            float d = texture2D(tDepth, vUv).x;
+            gl_FragColor = vec4(0.0);
+            if (d >= 0.9999) return;
+            vec3 pw = (camWorld * vec4(viewPos(vUv, d), 1.0)).xyz;
+            // solo il pavimento della pista (le balaustre e la gente restano come sono)
+            if (pw.y > 0.03 || pw.y < -0.05 || abs(pw.x) > rinkHalf.x || abs(pw.z) > rinkHalf.y) return;
+            vec3 V = normalize(pw - camPos);
+            vec3 R = vec3(V.x, -V.y, V.z);
+            float t = 0.1, tPrev = 0.0;
+            vec2 huv = vec2(0.0);
+            bool hit = false;
+            for (int i = 0; i < 30; i++) {
+                float qz;
+                vec2 quv = toUv(pw + R * t, qz);
+                if (quv.x < 0.0 || quv.x > 1.0 || quv.y < 0.0 || quv.y > 1.0) break;
+                float sz = sceneZ(quv);
+                if (qz > sz && qz - sz < 0.22 + t * 0.05) {
+                    // bisezione fra il passo precedente (davanti) e questo (dietro)
+                    float a = tPrev, b = t;
+                    for (int k = 0; k < 5; k++) {
+                        float m = 0.5 * (a + b), mz;
+                        vec2 muv = toUv(pw + R * m, mz);
+                        if (mz > sceneZ(muv)) b = m; else a = m;
+                    }
+                    float bz;
+                    huv = toUv(pw + R * b, bz);
+                    t = b;
+                    hit = true;
+                    break;
+                }
+                tPrev = t;
+                t = t * 1.26 + 0.02;
+                if (t > maxDist) break;
+            }
+            if (!hit) return;
+            // il punto colpito non dev'essere il pavimento stesso (riflesso del pavimento sul pavimento)
+            vec3 hw = (camWorld * vec4(viewPos(huv, texture2D(tDepth, huv).x), 1.0)).xyz;
+            if (hw.y < 0.06) return;
+            vec2 e = smoothstep(vec2(0.0), vec2(0.07), huv) * (1.0 - smoothstep(vec2(0.93), vec2(1.0), huv));
+            float fade = e.x * e.y * (1.0 - smoothstep(maxDist * 0.5, maxDist, t)) * (1.0 - smoothstep(0.0, 0.6, hw.y - 3.5) * 0.5);
+            float fres = 0.25 + 0.75 * pow(1.0 - clamp(-V.y, 0.0, 1.0), 3.0);
+            vec3 rc = texture2D(tColor, huv).rgb;
+            float w = fade * fres;
+            // confronti falsi con i NaN: scarta ogni valore non valido (isnan può sparire nelle ottimizzazioni)
+            if (!(w >= 0.0 && w <= 1.0) || !(rc.r >= 0.0 && rc.g >= 0.0 && rc.b >= 0.0 && rc.r < 6e4 && rc.g < 6e4 && rc.b < 6e4)) return;
+            gl_FragColor = vec4(min(rc, vec3(8.0)), w);
+        }`;
+    // sfocatura dei riflessi (colore pesato col proprio peso: niente aloni scuri ai bordi)
+    const SSR_BLUR_FRAG = `
+        uniform sampler2D tSrc;
+        uniform vec2 texel;
+        varying vec2 vUv;
+        void main() {
+            vec3 c = vec3(0.0); float a = 0.0, w = 0.0;
+            for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+                vec4 s = texture2D(tSrc, vUv + vec2(float(x), float(y)) * texel * 1.5);
+                if (!(s.a >= 0.0 && s.a <= 1.0 && s.r >= 0.0 && s.g >= 0.0 && s.b >= 0.0)) continue;
+                float k = (x == 0 && y == 0) ? 2.0 : 1.0;
+                c += s.rgb * s.a * k; a += s.a * k; w += k;
+            }
+            gl_FragColor = vec4(a > 1e-4 ? c / a : vec3(0.0), a / w);
+        }`;
+    // antialiasing FXAA (versione compatta di Timothy Lottes) sull'immagine finale
+    const FXAA_FRAG = `
+        uniform sampler2D tInput;
+        uniform vec2 texel;
+        varying vec2 vUv;
+        float luma(vec3 c) { return dot(sqrt(max(c, vec3(0.0))), vec3(0.299, 0.587, 0.114)); }
+        void main() {
+            vec3 nw = texture2D(tInput, vUv + vec2(-1.0, -1.0) * texel).rgb;
+            vec3 ne = texture2D(tInput, vUv + vec2(1.0, -1.0) * texel).rgb;
+            vec3 sw = texture2D(tInput, vUv + vec2(-1.0, 1.0) * texel).rgb;
+            vec3 se = texture2D(tInput, vUv + vec2(1.0, 1.0) * texel).rgb;
+            vec3 m = texture2D(tInput, vUv).rgb;
+            float lNW = luma(nw), lNE = luma(ne), lSW = luma(sw), lSE = luma(se), lM = luma(m);
+            float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+            float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+            vec3 col = m;
+            if (lMax - lMin > max(0.03, lMax * 0.1)) {
+                vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+                float red = max((lNW + lNE + lSW + lSE) * 0.25 * (1.0 / 8.0), 1.0 / 128.0);
+                float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);
+                dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * texel;
+                vec3 a = 0.5 * (texture2D(tInput, vUv + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(tInput, vUv + dir * (2.0 / 3.0 - 0.5)).rgb);
+                vec3 b = a * 0.5 + 0.25 * (texture2D(tInput, vUv - dir * 0.5).rgb + texture2D(tInput, vUv + dir * 0.5).rgb);
+                float lB = luma(b);
+                col = (lB < lMin || lB > lMax) ? a : b;
+            }
+            gl_FragColor = vec4(col, 1.0);
+            #include <colorspace_fragment>
+        }`;
+
     // ---------------------------------------------------------------- composizione finale
     const COMPOSITE_FRAG = `
         #include <packing>
-        uniform sampler2D tColor, tDepth, tAO, tBloom;
-        uniform float cameraNear, cameraFar, focusDist, dofStrength, maxR, dofAmount, bloomStrength, aoOn;
+        uniform sampler2D tColor, tDepth, tAO, tBloom, tSSR;
+        uniform float cameraNear, cameraFar, focusDist, dofStrength, maxR, dofAmount, bloomStrength, aoOn, ssrStrength;
         uniform vec2 texel;
         varying vec2 vUv;
         float viewZ(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar); }
         float coc(float z) { return clamp(abs(z - focusDist) / max(z, 0.05) * dofStrength, 0.0, 1.0) * dofAmount; }
+        vec3 safe(vec3 c) { return (any(isnan(c)) || any(isinf(c))) ? vec3(0.0) : c; }
         void main() {
-            vec3 col = texture2D(tColor, vUv).rgb;
+            vec3 col = safe(texture2D(tColor, vUv).rgb);
             if (dofAmount > 0.001) {
                 // profondità di campo (come DepthOfField.js): disco di campioni pesati
                 float cc = coc(viewZ(vUv));
@@ -209,7 +345,8 @@
             }
             float ao = mix(1.0, texture2D(tAO, vUv).r, aoOn);
             if (aoOn > 1.5) { gl_FragColor = vec4(vec3(texture2D(tAO, vUv).r), 1.0); return; }   // debug: solo l'AO
-            col = col * ao + texture2D(tBloom, vUv).rgb * bloomStrength;
+            vec4 refl = texture2D(tSSR, vUv);
+            col = col * ao + safe(refl.rgb * refl.a) * ssrStrength + safe(texture2D(tBloom, vUv).rgb) * bloomStrength;
             gl_FragColor = vec4(col, 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -248,11 +385,20 @@
                 down: shader(DOWN_FRAG, { tSrc: { value: null }, texel: v2() }),
                 up: shader(UP_FRAG, { tSrc: { value: null }, texel: v2() }),
                 composite: shader(COMPOSITE_FRAG, {
-                    tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tAO: { value: null }, tBloom: { value: null },
+                    tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tAO: { value: null }, tBloom: { value: null }, tSSR: { value: null },
                     cameraNear: { value: 0.1 }, cameraFar: { value: 1000 }, focusDist: { value: 3 }, dofStrength: { value: CFG.dofStrength },
-                    maxR: { value: 6 }, dofAmount: { value: 0 }, bloomStrength: { value: CFG.bloomStrength }, aoOn: { value: 1 }, texel: v2()
-                })
+                    maxR: { value: 6 }, dofAmount: { value: 0 }, bloomStrength: { value: CFG.bloomStrength }, aoOn: { value: 1 }, ssrStrength: { value: 0 }, texel: v2()
+                }),
+                ssr: shader(SSR_FRAG, {
+                    tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, cameraNear: { value: 0.1 }, cameraFar: { value: 1000 },
+                    maxDist: { value: CFG.ssrMaxDist }, proj: { value: new THREE.Matrix4() }, invProj: { value: new THREE.Matrix4() },
+                    camWorld: { value: new THREE.Matrix4() }, viewMat: { value: new THREE.Matrix4() }, camPos: { value: new THREE.Vector3() },
+                    rinkHalf: { value: rinkHalf }
+                }),
+                ssrBlur: shader(SSR_BLUR_FRAG, { tSrc: { value: null }, texel: v2() }),
+                fxaa: shader(FXAA_FRAG, { tInput: { value: null }, texel: v2() })
             };
+            mats.fxaa.toneMapped = false;
             // l'ingrandimento del bagliore si somma al livello sotto
             mats.up.blending = THREE.CustomBlending;
             mats.up.blendEquation = THREE.AddEquation;
@@ -270,9 +416,16 @@
             size.x = w; size.y = h;
             rt.setSize(w, h);
             const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1);
-            [aoRT, aoBlurRT].forEach(t => t && t.dispose());
+            [aoRT, aoBlurRT, ssrRT, ssrBlurRT, ldrRT].forEach(t => t && t.dispose());
             aoRT = target(hw, hh, false);
             aoBlurRT = target(hw, hh, false);
+            ssrRT = target(hw, hh, true);
+            ssrBlurRT = target(hw, hh, true);
+            // immagine finale prima dell'FXAA: 8 bit nello spazio colore d'uscita
+            ldrRT = target(w, h, false);
+            ldrRT.texture.colorSpace = renderer.outputColorSpace;
+            mats.ssrBlur.uniforms.texel.value.set(1 / hw, 1 / hh);
+            mats.fxaa.uniforms.texel.value.set(1 / w, 1 / h);
             bloomRT.forEach(t => t.dispose());
             bloomRT = [1, 2, 3, 4].map(k => target(Math.max(1, w >> k), Math.max(1, h >> k), true));
             mats.ao.uniforms.texel.value.set(1 / w, 1 / h);
@@ -334,10 +487,28 @@
             }
             renderer.autoClear = prevAuto;
 
+            // riflessi sul pavimento (metà risoluzione) e sfocatura
+            const ssrK = CFG.ssrOn ? CFG.ssrStrength * reflectivity : 0;
+            if (ssrK > 0.001) {
+                const su = mats.ssr.uniforms;
+                su.cameraNear.value = near; su.cameraFar.value = far;
+                su.proj.value.copy(camera.projectionMatrix);
+                su.invProj.value.copy(camera.projectionMatrixInverse);
+                su.camWorld.value.copy(camera.matrixWorld);
+                su.viewMat.value.copy(camera.matrixWorldInverse);
+                su.camPos.value.setFromMatrixPosition(camera.matrixWorld);
+                su.maxDist.value = CFG.ssrMaxDist;
+                pass(renderer, mats.ssr, ssrRT);
+                mats.ssrBlur.uniforms.tSrc.value = ssrRT.texture;
+                pass(renderer, mats.ssrBlur, ssrBlurRT);
+            }
+
             // composizione a schermo
             const c = mats.composite.uniforms;
             c.tAO.value = aoBlurRT.texture;
             c.tBloom.value = bloomRT[0].texture;
+            c.tSSR.value = ssrBlurRT.texture;
+            c.ssrStrength.value = ssrK / ex;
             c.cameraNear.value = near; c.cameraFar.value = far;
             c.dofAmount.value = dofAmount;
             c.aoOn.value = CFG.aoOn;
@@ -346,7 +517,11 @@
                 camera.getWorldDirection(tmpDir);
                 c.focusDist.value = Math.max(0.3, tmpV.copy(focusPoint).sub(camera.position).dot(tmpDir));
             }
-            quad.material = mats.composite;
+            if (CFG.fxaaOn) {
+                pass(renderer, mats.composite, ldrRT);
+                mats.fxaa.uniforms.tInput.value = ldrRT.texture;
+                quad.material = mats.fxaa;
+            } else quad.material = mats.composite;
             renderer.setRenderTarget(prev);
             renderer.render(passScene, passCam);
             stats.frames++;
@@ -400,14 +575,40 @@
     // per materiale; l'ordinamento dei trasparenti resta quello di three (dal più lontano).
     function prepareTransparent(scene) {
         scene.traverse(o => {
-            if (!o.isMesh || !o.material) return;
+            if (!(o.isMesh || o.isPoints) || !o.material) return;
             (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
-                if (!m.transparent || m.userData.fxDepthFix || m.opacity > 0.6 || m.alphaTest > 0) return;
+                if (!m.transparent || m.userData.fxDepthFix || m.opacity > 0.6 || (m.alphaTest > 0 && !o.isPoints)) return;
                 m.userData.fxDepthFix = true;
                 m.depthWrite = false;
             });
         });
     }
 
-    window.HIL_POSTFX = { render, captureEnvironment, prepareTransparent, stats, CFG, isFailed: () => failed };
+    // Sorgenti di luce (lampade, fari, dischi luminosi: MeshBasicMaterial chiari senza texture) rese "HDR":
+    // il colore moltiplicato supera la soglia del bagliore, che così resta selettivo. Una volta per materiale.
+    function boostEmitters(root, k = CFG.emitterBoost) {
+        if (!root) return 0;
+        let n = 0;
+        root.traverse(o => {
+            if (!(o.isMesh || o.isInstancedMesh) || !o.material) return;
+            (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+                if (!m.isMeshBasicMaterial || m.map || m.userData.fxBoost || m.userData.noBoost) return;
+                if (m.transparent && m.opacity < 0.6) return;
+                const c = m.color;
+                if (Math.max(c.r, c.g, c.b) < 0.82 || Math.min(c.r, c.g, c.b) < 0.55) return;     // solo bianchi/caldi luminosi
+                m.userData.fxBoost = true;
+                m.color.multiplyScalar(k);
+                m.toneMapped = true;
+                n++;
+            });
+        });
+        return n;
+    }
+    // riflettività del fondo (0..1) e misure della pista per i riflessi
+    function setReflectivity(k, halfW, halfL) {
+        reflectivity = Math.max(0, k);
+        if (halfW) rinkHalf.set(halfW, halfL);
+    }
+
+    window.HIL_POSTFX = { render, captureEnvironment, prepareTransparent, boostEmitters, setReflectivity, stats, CFG, isFailed: () => failed };
 })();
