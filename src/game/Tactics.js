@@ -121,6 +121,7 @@
         prepare(homeClub, guestClub);
         coach.reset();
         T.time = 0;
+        lastOwn.home = lastOwn.guest = -1e9;
         (G('skaters') || []).forEach(s => { s.tacCutUntil = 0; s.tacSpot = null; });
     }
     function get(team) { return state[team] || defaultsFor(state.clubs[team] || ''); }
@@ -209,12 +210,59 @@
     // Imposta plan.tac = { kind, spots: Map(skater → { v, speed }) }; per le difese a zona sceglie chi va in
     // pressing (plan.chaser, anche nessuno) e svuota le marcature; per l'uomo su uomo marcature strette.
     // =====================================================================
+    // ---------- transizione negativa: appena perso il disco non si corre subito in difesa
+    // Per qualche secondo il più vicino aggredisce il portatore, un altro chiude la linea di passaggio verso il
+    // compagno più pericoloso e gli altri marcano lato porta chi è vicino; poi i posti scivolano a poco a poco in
+    // quelli dello schema difensivo. Durata secondo lo schema (più lunga col pressing alto) e la difficoltà della
+    // CPU. Niente transizione in inferiorità numerica (si torna subito nel triangolo) né col portatore già vicino
+    // alla nostra porta.
+    const lastOwn = { home: -1e9, guest: -1e9 };                          // ultimo istante col disco (T.time)
+    const FALL_BACK = { box_passive: 3.0, box_aggressive: 3.8, forecheck_neutral: 3.4, forecheck_high: 5.2, man_to_man: 4.0 };   // secondi di gioco
+    function transitionWeight(team, id, cd) {
+        if (situation(team) === 'pk') return 0;
+        const cpuFn = G('getCpuTeam'), mc = G('matchConfig');
+        const diffK = typeof cpuFn === 'function' && cpuFn() === team && mc ? ({ easy: 0.75, normal: 1, hard: 1.25 }[mc.difficulty] || 1) : 1;
+        const dur = (FALL_BACK[id] || 3) * diffK;
+        const since = T.time - lastOwn[team];
+        if (since >= dur) return 0;
+        const hold = dur * 0.45;                                         // pressione piena, poi ritorno graduale
+        const w = since <= hold ? 1 : 1 - (since - hold) / (dur - hold);
+        return w * clamp((cd - 8) / 10, 0, 1);
+    }
+    function counterPress(team, plan, ctx, map, w, c, humanOnIt) {
+        const cp = c.mesh.position;
+        const own = defendPoint(team, 0, 0);
+        const goalSide = (p, gap) => { const v = own.clone().sub(p).setY(0); const l = v.length() || 1; return p.clone().setY(0).addScaledVector(v, gap / l); };
+        const blend = (target, b) => { const sc = map.get(b); return { v: sc ? target.clone().lerp(sc.v, 1 - w) : target, speed: 1.08 }; };
+        const nearestTo = (list, p) => { let b = null, bd = Infinity; list.forEach(k => { const d = flat(k.mesh.position, p); if (d < bd) { bd = d; b = k; } }); return b; };
+        const press = humanOnIt ? null : nearestTo(ctx.bots, cp);
+        let rest = ctx.bots.filter(b => b !== press);
+        const out = new Map();
+        // ricevitori più pericolosi prima: i più vicini alla nostra porta
+        const receivers = ctx.opps.filter(o => o !== c).sort((a, b) => depthOwn(team, a.mesh.position) - depthOwn(team, b.mesh.position));
+        receivers.forEach((o, i) => {
+            if (!rest.length) return;
+            const op = o.mesh.position;
+            // il primo: sulla linea di passaggio, poco oltre metà strada; gli altri: marcatura lato porta
+            const target = i === 0 ? goalSide(cp.clone().lerp(op, 0.55), 0.6) : goalSide(op, 1.6);
+            const b = nearestTo(rest, target);
+            rest = rest.filter(k => k !== b);
+            out.set(b, blend(target, b));
+        });
+        rest.forEach(b => { if (map.get(b)) out.set(b, map.get(b)); });
+        plan.chaser = press;
+        plan.marks = new Map();
+        plan.tac.spots = out;
+        plan.tac.transition = w;
+    }
+
     function annotate(team, plan, ctx) {
         const P = G('puck') ? G('puck').position : null;
         if (!P || !plan) return;
         const sit = situation(team);
         const tac = get(team);
         const now = T.time;
+        if (plan.mode === 'attack') lastOwn[team] = now;
         if (plan.mode === 'attack' && plan.carrier) {
             if (sit === 'pk') return;                                    // in inferiorità: si libera e basta
             const c = plan.carrier;
@@ -260,6 +308,12 @@
                 let chaser = null;
                 marks.forEach((o, b) => { if (o === c) chaser = b; });
                 plan.chaser = humanOnIt ? null : (chaser || plan.chaser);
+                // appena perso il disco: aggredisce il più vicino al portatore, anche se marcava un altro
+                if (!humanOnIt && transitionWeight(team, id, cd) > 0) {
+                    let near = null, nd = Infinity;
+                    bots.forEach(k => { const d = flat(k.mesh.position, cp); if (d < nd) { nd = d; near = k; } });
+                    if (near) plan.chaser = near;
+                }
                 if (plan.chaser) marks.delete(plan.chaser);
                 plan.marks = marks;
                 plan.markGap = 1.0;
@@ -307,6 +361,8 @@
             if (ctx.human) fixed.push(ctx.human);
             const map = assign(spots, bots.filter(b => b !== chaser), fixed);
             plan.tac = { kind: id, spots: map };
+            const w = transitionWeight(team, id, cd);
+            if (w > 0) counterPress(team, plan, ctx, assign(spots, bots, fixed), w, c, humanOnIt);
         }
     }
 

@@ -266,24 +266,30 @@
             flex: 1 1 0;
             min-width: 0;
             transition: flex .32s cubic-bezier(.4,0,.2,1);
+            contain: layout paint;            /* l'allargamento di una tile non ricalcola nient'altro della pagina */
         }
         .splash-tile:hover,
         .splash-tile.active {
             flex: 1.65 1 0;
         }
+        /* Immagine larga quanto la tile aperta (1,65 su 4,65 della larghezza), centrata e ritagliata dalla tile:
+           mentre le tile si allargano e si stringono cambia solo il ritaglio, non la dimensione dell'immagine,
+           che altrimenti andrebbe ridisegnata a ogni fotogramma dell'animazione (tile a scatti) */
         .splash-tile-bg {
             position: absolute;
-            inset: 0;
-            width: 100%;
+            top: 0;
+            left: 50%;
+            width: max(100%, 36vw);
             height: 100%;
             object-fit: cover;
             object-position: center;
+            transform: translateX(-50%);
             transition: transform .38s cubic-bezier(.4,0,.2,1), filter .28s;
             will-change: transform;
         }
         .splash-tile:hover .splash-tile-bg,
         .splash-tile.active .splash-tile-bg {
-            transform: scale(1.04);
+            transform: translateX(-50%) scale(1.04);
         }
         .splash-tile-overlay {
             position: absolute;
@@ -368,7 +374,7 @@
         .splash-tile.is-disabled { cursor: not-allowed; flex: .8 1 0; }
         .splash-tile.is-disabled:hover { flex: .8 1 0; }
         .splash-tile.is-disabled .splash-tile-bg { filter: grayscale(1) brightness(.55) contrast(.95); }
-        .splash-tile.is-disabled:hover .splash-tile-bg { transform: none; filter: grayscale(.85) brightness(.62); }
+        .splash-tile.is-disabled:hover .splash-tile-bg { transform: translateX(-50%); filter: grayscale(.85) brightness(.62); }
         .splash-tile.is-disabled::before { display: none; }
         .splash-tile.is-disabled .splash-tile-title { color: rgba(255,255,255,.62); font-size: clamp(15px, 1.65vw, 24px); }
         .splash-tile.is-disabled .splash-tile-category { color: rgba(200,162,39,.6); }
@@ -381,6 +387,7 @@
             #splash-menu { flex-direction: column; }
             .splash-tile, .splash-tile:hover, .splash-tile.active { flex: 1.5 1 0; }
             .splash-tile.is-disabled, .splash-tile.is-disabled:hover { flex: .7 1 0; }
+            .splash-tile-bg { width: 100%; }        /* tile impilate: larghe tutto lo schermo */
             .splash-tile-label { padding: 10px 14px 12px; }
             .splash-tile-title { font-size: clamp(20px, 2.6vw, 40px); overflow-wrap: anywhere; }
             .splash-tile.is-disabled .splash-tile-sub { display: none; }
@@ -16402,6 +16409,10 @@
             // scelta delle squadre e delle maglie (passi 1 e 2): la schermata è opaca e copre tutto, quindi il
             // palazzetto non si aggiorna né si disegna (i menu restano fluidi; l'anteprima della maglia ha il suo renderer)
             if (menuCoversScene()) return;
+            // schermata del titolo (scelta della modalità): ha lo sfondo opaco e copre tutto il palazzetto. Disegnarlo
+            // lo stesso teneva occupati thread principale e scheda video e rendeva a scatti l'animazione delle tile.
+            // Il test della grafica (primo avvio) invece misura proprio il disegno del palazzetto: lì si disegna sempre
+            if (gameState === 'menu' && !window.perfBenchOpen && !titleSplashScreen.classList.contains('hidden')) return;
             // riflessi del palazzetto rimandati finché la scena era coperta: ora che si disegna, si riprendono
             if (arenaReflectionPending && !reflectionsCanWait()) { arenaReflectionPending = false; scheduleArenaReflections(); }
             if (puck && gameState !== 'playing' && !gamePaused) updateBroadcastOverlays();
