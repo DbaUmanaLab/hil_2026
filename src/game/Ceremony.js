@@ -10,6 +10,11 @@
 //  bastoni al cielo, coriandoli nei colori sociali, panchina in festa), gli sconfitti rientrano a
 //  testa bassa. La telecamera gira attorno alla festa, poi inquadra l'MVP con la sua scheda.
 //  "Statistiche" apre il riepilogo finale (openMatchStatsModal), che mostra anche l'MVP.
+//
+//  TITOLO VINTO (la partita assegna la competizione: Competition.previewChampion): al fischio finale tutta la
+//  squadra campione entra in pista (anche la panchina e il secondo portiere, dalla porta della panchina),
+//  lancia caschi e bastoni per terra, si abbraccia in mucchio saltando, poi la premiazione: foto di squadra
+//  in due file dietro lo striscione di campione con la coppa davanti e i coriandoli nei colori sociali.
 (function () {
     'use strict';
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -219,12 +224,25 @@
         let winner = scoreHome > scoreGuest ? 'home' : (scoreGuest > scoreHome ? 'guest' : null);
         if (!winner && matchShootout) winner = matchShootout.winner === 'home' ? 'home' : 'guest';
         mvp = computeMvp(winner);
+        // la partita assegna il titolo? (prova a secco sulla competizione, la stagione non cambia)
+        let champ = null;
+        try {
+            const C = window.Competition;
+            if (winner && C && C.isMatchActive() && C.previewChampion) {
+                const pr = C.previewChampion({
+                    hg: scoreHome, ag: scoreGuest, type: currentMatchResultType(),
+                    soWinner: matchShootout ? matchShootout.winner : null,
+                    so: matchShootout ? [matchShootout.home, matchShootout.guest] : null
+                });
+                if (pr && pr.champion === clubOf(winner).id) champ = pr;
+            }
+        } catch (e) { console.warn('[festa del titolo]', e); }
         gameState = 'postgame';
         replayGoalSide = winner || 'home';            // la panchina del vincitore esulta (updateBenchStaff)
         currentGoalCelebration = GOAL_CELEBRATIONS.find(c => c.id === 'fist_pump') || currentGoalCelebration;
         const gz = winner ? ownGoalZ(winner) : 0;
         const gather = V(0, 0, winner ? gz * 0.62 : 0);   // davanti al portiere vincitore
-        pg = { t: 0, t0: performance.now(), winner, gather, confetti: 0, mvpShown: false, slots: new Map() };
+        pg = { t: 0, t0: performance.now(), winner, gather, confetti: 0, mvpShown: false, slots: new Map(), champ };
         // posti attorno al punto di raccolta: l'MVP davanti, gli altri a cerchio
         const team = winner ? skaters.filter(s => s.team === winner) : [];
         const others = team.filter(s => !mvp || s !== mvp.skater);
@@ -241,7 +259,9 @@
         if (window.gameAudio) {
             window.gameAudio.playGoalHorn();
             window.gameAudio.playStinger('victory', 0.6);
+            if (champ && window.gameAudio.playCrowdRoar) window.gameAudio.playCrowdRoar(1, 10);
         }
+        if (champ) setupChampion();
         renderPostOverlay();
         ui.pg.classList.remove('cm-hidden');
         requestAnimationFrame(() => { const b = ui.pg.querySelector('[data-pg-go]'); if (b) b.focus({ preventScroll: true }); });
@@ -260,7 +280,7 @@
         ui.pg.innerHTML = `
             <div class="pg-banner" style="--c:${c1}">
                 ${W ? getClubLogoSVG(W.id, 'pg-logo') : ''}
-                <div><span>${W ? 'Vittoria' : 'Pareggio'}</span><b>${esc(W ? W.name : `${H.shortName || H.name} - ${G.shortName || G.name}`)}</b>
+                <div><span>${W ? (pg.champ ? esc(pg.champ.label) : 'Vittoria') : 'Pareggio'}</span><b>${esc(W ? W.name : `${H.shortName || H.name} - ${G.shortName || G.name}`)}</b>
                 <em>${esc(H.shortName || H.name)} ${scoreHome} - ${scoreGuest} ${esc(G.shortName || G.name)}${note ? ' • ' + esc(note) : ''}</em></div>
             </div>
             ${mvp ? `<div class="pg-mvp" style="--c:${colorsOf(mvp.side)[0]}">
@@ -276,8 +296,10 @@
         pg.t = (performance.now() - pg.t0) / 1000;
         const t = clock.getElapsed();
         const W = pg.winner;
+        if (pg.champ) updateChampion(dt, t);
         skaters.forEach(s => {
             s.mesh.rotation.z = 0;
+            if (pg.champ && s.team === W) return;          // la squadra campione la muove updateChampion
             if (W && s.team === W) {
                 const slot = pg.slots.get(s);
                 // primo piano: l'MVP è già al suo posto e guarda la telecamera
@@ -305,20 +327,25 @@
                 if (W) s.bodyPivot.rotation.x = Math.max(s.bodyPivot.rotation.x, 0.3);
             }
         });
-        referees.forEach(r => glideTo(r, -rinkWidth / 2 + 1.6, r.side * 1.2, 3, dt));
+        // arbitri: al tavolo; nella festa del titolo nell'angolo dalla parte delle panchine, fuori dalla foto
+        referees.forEach(r => pg.champ
+            ? glideTo(r, rinkWidth / 2 - 2.2, -24 - r.side * 1.5, 3, dt)
+            : glideTo(r, -rinkWidth / 2 + 1.6, r.side * 1.2, 3, dt));
         if (typeof updateCrowd === 'function') updateCrowd(dt);
         if (typeof updateBenchStaff === 'function') updateBenchStaff(dt);
+        if (pg.champ) updateChampionStaff(t);
         // coriandoli nei colori del vincitore
         if (W) {
             pg.confetti -= dt;
-            if (pg.confetti <= 0 && pg.t < 14) {
-                pg.confetti = 0.45;
+            if (pg.confetti <= 0 && pg.t < (pg.champ ? 40 : 14)) {
+                pg.confetti = pg.champ ? 0.25 : 0.45;
                 const cols = colorsOf(W).concat(['#ffffff', '#f6b511']).map(c => parseInt(String(c).replace('#', ''), 16));
                 const p = pg.gather.clone().add(V((Math.random() - 0.5) * 7, 5 + Math.random() * 2, (Math.random() - 0.5) * 6));
                 cols.forEach(c => spawnSparkParticles(p, c, 10, 5.5, true));
             }
         }
         if (typeof updateVfxParticles === 'function') updateVfxParticles(dt);
+        if (pg.champ) { championCamera(dt); return; }
         // telecamera: giro attorno alla festa, poi primo piano dell'MVP
         const focusSk = mvp && mvp.skater;
         if (pg.t < 5.5 || !focusSk) {
@@ -335,6 +362,449 @@
         }
         if (!pg.mvpShown && !focusSk && pg.t > 3) { pg.mvpShown = true; const m = ui.pg.querySelector('.pg-mvp'); if (m) m.classList.add('is-on'); }
     }
+    // ================================================================== TITOLO VINTO
+    // Premiazione come nelle foto vere dei campioni d'Italia: striscione appoggiato sul pavimento (fascia
+    // tricolore in alto, CAMPIONE D'ITALIA, competizione e stagione sotto, loghi ai lati), coppa davanti al
+    // centro, squadra in tre file (davanti accovacciati appena dietro lo striscione, poi due file in piedi
+    // sfalsate), braccia al cielo, medaglia al collo, bandiera sventolata dietro, sparacoriandoli, staff ai lati.
+    const CH_RUSH = 4.2, CH_HUG = 10.5;            // s: fine dell'invasione, fine dell'abbraccio (poi la foto)
+    const PHOTO_X = 0, SPACING = 0.62;
+    const ROWS_X = [0, 0.62, 1.22];                  // profondità delle tre file (la telecamera guarda da -X)
+    const BANNER_H = 0.74, BANNER_X = -0.55;
+    const FLAG_COLORS = {
+        IT: { dir: 'v', c: ['#009246', '#ffffff', '#ce2b37'] },
+        ES: { dir: 'h', c: ['#aa151b', '#f1bf00', '#f1bf00', '#aa151b'] },
+        FR: { dir: 'v', c: ['#0055a4', '#ffffff', '#ef4135'] },
+        EU: { dir: 'eu', c: ['#003399', '#ffcc00'] }
+    };
+    function championTeam() {
+        const W = pg.winner;
+        const list = skaters.filter(s => s.team === W);
+        const bg = typeof benchGoalies !== 'undefined' && benchGoalies[W];
+        if (bg) list.push(bg);
+        return list;
+    }
+    function setupChampion() {
+        const W = pg.winner;
+        const team = championTeam();
+        const ch = pg.ch = { team, props: [], banner: null, trophy: null, extras: [], staff: [], cannons: [], flag: null };
+        pg.gather = V(0, 0, 0);
+        const country = pg.champ.country || 'IT';
+        // abbraccio: due cerchi stretti attorno al centro pista
+        const inner = Math.min(6, Math.ceil(team.length / 2.5));
+        team.forEach((s, i) => {
+            const ring = i < inner ? 0 : 1, k = ring ? i - inner : i, n = ring ? team.length - inner : inner;
+            const a = (k / Math.max(1, n)) * Math.PI * 2 + ring * 0.4;
+            const r = ring ? 1.55 : 0.8;
+            s._ch = {
+                hug: V(Math.cos(a) * r, 0, Math.sin(a) * r),
+                throwAt: 0.5 + Math.random() * 2.4,
+                seed: Math.random() * 6,
+                pose: Math.floor(Math.random() * 4),       // 0 due braccia su, 1 una su, 2 applaude, 3 pugno
+                viaDoor: s.mesh.position.x > rinkWidth / 2 - 0.2       // in panchina: esce dalla porta
+            };
+        });
+        // tre file: davanti i più bassi di statura (accovacciati), in mezzo e dietro in piedi, sfalsati di mezzo posto;
+        // i portieri (più larghi) in mezzo alla seconda fila
+        const byHeight = team.slice().sort((a, b) => (a.isGoalie ? 1 : 0) - (b.isGoalie ? 1 : 0) || (a.mesh.scale.y - b.mesh.scale.y));
+        const n0 = Math.ceil(byHeight.length * 0.4), n1 = Math.ceil((byHeight.length - n0) / 2);
+        const rows = [byHeight.slice(0, n0), byHeight.slice(n0, n0 + n1), byHeight.slice(n0 + n1)];
+        const centerOut = row => { const out = []; row.forEach((s, i) => { if (i % 2) out.push(s); else out.unshift(s); }); return out; };
+        rows[1] = centerOut(rows[1].slice().sort((a, b) => (b.isGoalie ? 1 : 0) - (a.isGoalie ? 1 : 0)));
+        let halfSpan = 0;
+        rows.forEach((row, ri) => row.forEach((s, i) => {
+            const z = (i - (row.length - 1) / 2) * SPACING + (ri === 1 ? SPACING * 0.5 : 0) * (row.length % 2 ? 0 : 1);
+            s._ch.photo = V(PHOTO_X + ROWS_X[ri], 0, z);
+            s._ch.row = ri;
+            halfSpan = Math.max(halfSpan, Math.abs(z));
+        }));
+        // bandiera a uno della fila dietro (vicino al centro), sparacoriandoli ai due estremi della seconda fila
+        if (rows[2].length) { ch.flagger = rows[2][Math.min(rows[2].length - 1, 1)]; ch.flagger._ch.pose = 4; }
+        [rows[1][0], rows[1][rows[1].length - 1]].filter((s, i, a) => s && a.indexOf(s) === i && s !== ch.flagger).forEach(s => { s._ch.pose = 5; ch.cannons.push({ s, t: Math.random() }); });
+        // staff della squadra (allenatore, magazziniere) ai lati, in piedi
+        if (typeof benchStaff !== 'undefined') {
+            benchStaff.filter(st => !st.isProp && st.team === W).forEach((st, i) => {
+                ch.staff.push({ st, z: (i % 2 ? -1 : 1) * (halfSpan + 0.85), x: PHOTO_X + ROWS_X[1] + 0.2 * (i % 2), seed: Math.random() * 6 });
+            });
+        }
+        // striscione appoggiato sul pavimento, coppa davanti al centro
+        const width = Math.max(4.4, 2 * halfSpan + 1.4);
+        ch.banner = makeChampionBanner(W, pg.champ, width, country);
+        ch.banner.position.set(BANNER_X, 0, 0);
+        ch.banner.rotation.y = -Math.PI / 2;               // guarda verso -X (telecamera della foto)
+        ch.trophy = makeTrophy();
+        ch.trophy.scale.setScalar(0.95);
+        ch.trophy.position.set(BANNER_X - 0.85, 0, 0);       // davanti: dal basso copre la riga sotto, non il titolo
+        ch.flag = makeFlag(country);
+        ch.cannons.forEach(c => { c.tube = makeCannon(); ch.extras.push(c.tube); });
+        [ch.banner, ch.trophy, ch.flag].concat(ch.extras).forEach(o => { o.visible = false; scene.add(o); });
+        // medaglie (al collo dalla premiazione)
+        ch.medals = team.map(s => { const m = makeMedal(s, country); m.visible = false; s.bodyPivot.add(m); return m; });
+    }
+    // striscione da premiazione: pannello su due piedini, fascia coi colori della nazione in alto,
+    // scritta grande, riga con competizione e stagione, logo della competizione a sinistra e del club a destra
+    function makeChampionBanner(side, champ, width, country) {
+        const grp = new THREE.Group();
+        const club = clubOf(side);
+        const Wc = 2048, Hc = Math.round(Wc * BANNER_H / width);
+        const c = document.createElement('canvas');
+        c.width = Wc; c.height = Hc;
+        const g = c.getContext('2d');
+        const grd = g.createLinearGradient(0, 0, 0, Hc);
+        grd.addColorStop(0, '#2457b3'); grd.addColorStop(1, '#163a7c');
+        g.fillStyle = grd; g.fillRect(0, 0, Wc, Hc);
+        // fascia della bandiera in alto
+        const fc = (FLAG_COLORS[country] || FLAG_COLORS.IT).c, band = Math.round(Hc * 0.085);
+        const seg = Wc / fc.length;
+        fc.forEach((col, i) => { g.fillStyle = col; g.fillRect(i * seg, 0, seg + 1, band); });
+        // pannelli dei loghi ai lati
+        const panelW = Hc * 1.05;
+        g.fillStyle = 'rgba(255,255,255,0.1)';
+        g.fillRect(14, band + 10, panelW, Hc - band - 24); g.fillRect(Wc - 14 - panelW, band + 10, panelW, Hc - band - 24);
+        const title = String(champ.label || '').toUpperCase();
+        const sub = String(champ.sub || '').toUpperCase();
+        const textW = Wc - 2 * panelW - 120;
+        const font = (w, px) => `${w} ${px}px Montserrat, "Arial Black", sans-serif`;
+        let fs = Math.round(Hc * 0.42);
+        g.font = font(900, fs);
+        while (g.measureText(title).width > textW && fs > 20) { fs -= 4; g.font = font(900, fs); }
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#ffffff';
+        g.fillText(title, Wc / 2, band + (Hc - band) * 0.38);
+        if (sub) {
+            let fs2 = Math.round(Hc * 0.2);
+            g.font = font(800, fs2);
+            const spaced = sub.split('').join(' ');
+            while (g.measureText(spaced).width > textW && fs2 > 12) { fs2 -= 2; g.font = font(800, fs2); }
+            g.fillStyle = '#e8f0ff';
+            g.fillText(spaced, Wc / 2, band + (Hc - band) * 0.78);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        const drawLogo = (src, cx) => {
+            if (!src) return;
+            const img = new Image();
+            img.onload = () => {
+                const h = (Hc - band) * 0.78, w = Math.min(panelW * 0.9, h * img.width / Math.max(1, img.height));
+                const hh = w * img.height / Math.max(1, img.width);
+                g.drawImage(img, cx - w / 2, band + (Hc - band - hh) / 2, w, hh);
+                tex.needsUpdate = true;
+            };
+            img.src = src;
+        };
+        drawLogo(champ.logo, 14 + panelW / 2);
+        drawLogo(typeof logoSrcOf === 'function' ? logoSrcOf(club.id) : '', Wc - 14 - panelW / 2);
+        const mat = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.22, roughness: 0.75 });
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(width, BANNER_H, 0.04), [
+            new THREE.MeshStandardMaterial({ color: 0x163a7c }), new THREE.MeshStandardMaterial({ color: 0x163a7c }),
+            new THREE.MeshStandardMaterial({ color: 0x163a7c }), new THREE.MeshStandardMaterial({ color: 0x163a7c }),
+            mat, new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.9 })
+        ]);
+        panel.position.y = 0.06 + BANNER_H / 2;
+        panel.castShadow = true;
+        grp.add(panel);
+        const foot = new THREE.MeshStandardMaterial({ color: 0x2b2f38, roughness: 0.6 });
+        [-1, 1].forEach(sd => {
+            const f = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.45), foot);
+            f.position.set(sd * (width / 2 - 0.3), 0.03, -0.12);
+            grp.add(f);
+        });
+        return grp;
+    }
+    function makeTrophy() {
+        // oro: poco metallico e un filo emissivo, così brilla anche senza riflessi d'ambiente (grafica bassa/media)
+        const gold = new THREE.MeshStandardMaterial({ color: 0xe0b84e, metalness: 0.55, roughness: 0.3, emissive: 0x4a3505, emissiveIntensity: 0.6 });
+        const silver = new THREE.MeshStandardMaterial({ color: 0xd9dde3, metalness: 0.6, roughness: 0.25, emissive: 0x30343a, emissiveIntensity: 0.5 });
+        const dark = new THREE.MeshStandardMaterial({ color: 0x1b1b1f, roughness: 0.5 });
+        const grp = new THREE.Group();
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.2, 24), dark);
+        base.position.y = 0.1;
+        const pts = [[0.0, 0.2], [0.07, 0.2], [0.04, 0.24], [0.028, 0.34], [0.045, 0.4], [0.12, 0.44], [0.16, 0.52], [0.17, 0.6], [0.15, 0.64]]
+            .map(([r, y]) => new THREE.Vector2(r, y));
+        const cup = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), silver);
+        cup.material.side = THREE.DoubleSide;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.012, 8, 28), gold);
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.6;
+        [-1, 1].forEach(sd => {
+            const h = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.011, 8, 20, Math.PI * 1.2), gold);
+            h.position.set(sd * 0.17, 0.54, 0);
+            h.rotation.z = sd > 0 ? -Math.PI * 0.6 : Math.PI * 1.6;
+            grp.add(h);
+        });
+        grp.add(base, cup, ring);
+        grp.traverse(o => { if (o.isMesh) o.castShadow = true; });
+        return grp;
+    }
+    // medaglia d'oro col nastro nei colori della nazione: appesa al collo sul davanti della maglia
+    function makeMedal(s, country) {
+        const grp = new THREE.Group();
+        const torso = s.torsoMesh && s.torsoMesh.geometry;
+        if (torso && !torso.boundingBox) torso.computeBoundingBox();
+        const front = torso ? torso.boundingBox.min.z : -0.17;
+        const fc = (FLAG_COLORS[country] || FLAG_COLORS.IT).c;
+        const ribbon = new THREE.MeshStandardMaterial({ color: fc[0], roughness: 0.8 });
+        const ribbon2 = new THREE.MeshStandardMaterial({ color: fc[fc.length - 1], roughness: 0.8 });
+        [-1, 1].forEach(sd => {
+            const r = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.005), sd < 0 ? ribbon : ribbon2);
+            r.position.set(sd * 0.04, 0.55, front - 0.012);
+            r.rotation.z = sd * 0.38;
+            grp.add(r);
+        });
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.008, 20),
+            new THREE.MeshStandardMaterial({ color: 0xe8c25a, metalness: 0.6, roughness: 0.3, emissive: 0x4a3505, emissiveIntensity: 0.6 }));
+        disc.rotation.x = Math.PI / 2;
+        disc.position.set(0, 0.44, front - 0.018);
+        grp.add(disc);
+        return grp;
+    }
+    // bandiera su un'asta, tela che ondeggia (vertici mossi in updateChampion)
+    function makeFlag(country) {
+        const spec = FLAG_COLORS[country] || FLAG_COLORS.IT;
+        const c = document.createElement('canvas');
+        c.width = 300; c.height = 200;
+        const g = c.getContext('2d');
+        if (spec.dir === 'eu') {
+            g.fillStyle = spec.c[0]; g.fillRect(0, 0, 300, 200);
+            g.fillStyle = spec.c[1];
+            for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.beginPath(); g.arc(150 + Math.cos(a) * 60, 100 + Math.sin(a) * 60, 8, 0, Math.PI * 2); g.fill(); }
+        } else if (spec.dir === 'h') {
+            const hs = [0.25, 0.5, 0.25]; let y = 0;
+            [spec.c[0], spec.c[1], spec.c[3]].forEach((col, i) => { g.fillStyle = col; g.fillRect(0, y, 300, hs[i] * 200 + 1); y += hs[i] * 200; });
+        } else spec.c.forEach((col, i) => { g.fillStyle = col; g.fillRect(i * 100, 0, 101, 200); });
+        const tex = new THREE.CanvasTexture(c);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        const grp = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.9, 8), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.5, roughness: 0.4 }));
+        pole.position.y = 0.95;
+        const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.7, 14, 6), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.85 }));
+        cloth.geometry.translate(0.525, 0, 0);
+        cloth.position.set(0.015, 1.5, 0);
+        cloth.userData.rest = cloth.geometry.attributes.position.array.slice();
+        grp.add(pole, cloth);
+        grp.userData.cloth = cloth;
+        return grp;
+    }
+    function makeCannon() {
+        const grp = new THREE.Group();
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.42, 12), new THREE.MeshStandardMaterial({ color: 0xc0c4cc, metalness: 0.7, roughness: 0.3 }));
+        const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.2, 12), new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.5 }));
+        wrap.position.y = 0.05;
+        grp.add(tube, wrap);
+        return grp;
+    }
+    // lancio di casco o bastone: l'oggetto passa alla scena (stessa posizione nel mondo) e cade per terra
+    function throwProp(obj, s, up) {
+        if (!obj || !obj.parent) return null;
+        scene.attach(obj);
+        const fwd = V(-Math.sin(s.rotationY), 0, -Math.cos(s.rotationY));
+        const p = {
+            obj,
+            v: fwd.multiplyScalar(1.5 + Math.random() * 1.5).add(V((Math.random() - 0.5) * 2.5, up + Math.random() * 1.8, (Math.random() - 0.5) * 2.5)),
+            w: V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(6 + Math.random() * 6),
+            rest: false
+        };
+        pg.ch.props.push(p);
+        return p;
+    }
+    const _box = new THREE.Box3(), _q = new THREE.Quaternion();
+    function updateProps(dt) {
+        pg.ch.props.forEach(p => {
+            if (p.rest) return;
+            const o = p.obj;
+            p.v.y -= 9.8 * dt;
+            o.position.addScaledVector(p.v, dt);
+            const wl = p.w.length();
+            if (wl > 1e-3) { _q.setFromAxisAngle(p.w.clone().divideScalar(wl), wl * dt); o.quaternion.premultiply(_q); }
+            o.updateMatrixWorld(true);
+            _box.setFromObject(o);
+            if (_box.min.y < 0) {
+                o.position.y -= _box.min.y;
+                if (p.v.y < 0) p.v.y = -p.v.y * 0.28;
+                p.v.x *= 0.6; p.v.z *= 0.6;
+                p.w.multiplyScalar(0.55);
+                if (Math.abs(p.v.y) < 0.35 && Math.hypot(p.v.x, p.v.z) < 0.25) {
+                    // fermo: il pezzo si adagia (il bastone sdraiato, il casco appoggiato)
+                    p.v.set(0, 0, 0); p.w.set(0, 0, 0);
+                    p.settle = (p.settle || 0) + dt;
+                    if (p.settle > 0.6) p.rest = true;
+                }
+            }
+        });
+    }
+    function poseHug(s, t) {
+        const jump = Math.max(0, Math.sin(t * 7.5)) * 0.16;
+        s.mesh.position.y = jump;
+        setSkaterHockeyReadyPose(s, 0, 0);
+        s.bodyPivot.rotation.x = 0.32;
+        s.leftArmPivot.rotation.set(1.35, 0, 0.35);
+        s.rightArmPivot.rotation.set(1.35, 0, -0.35);
+        s.leftElbowPivot.rotation.set(0.55, 0, 0);
+        s.rightElbowPivot.rotation.set(0.55, 0, 0);
+    }
+    function poseArmsUp(s, t) {
+        const w = Math.sin(t * 6 + s._ch.seed) * 0.18;
+        s.leftArmPivot.rotation.set(2.6 + w, 0, 0.25);
+        s.rightArmPivot.rotation.set(2.6 - w, 0, -0.25);
+        s.leftElbowPivot.rotation.set(0.2, 0, 0);
+        s.rightElbowPivot.rotation.set(0.2, 0, 0);
+    }
+    // braccia nella foto: varie come in una foto vera (due su, una su, applauso, pugno, bandiera, sparacoriandoli)
+    function posePhotoArms(s, t) {
+        const c = s._ch, w = Math.sin(t * 5 + c.seed);
+        const L = s.leftArmPivot, R = s.rightArmPivot, LE = s.leftElbowPivot, RE = s.rightElbowPivot;
+        switch (c.pose) {
+            case 1: L.rotation.set(0.35, 0, 0.12); LE.rotation.set(0.9, 0, 0); R.rotation.set(2.7 + w * 0.2, 0, -0.3); RE.rotation.set(0.15, 0, 0); break;
+            case 2: { const k = Math.abs(Math.sin(t * 9 + c.seed)); L.rotation.set(1.25, 0, -0.35 + k * 0.25); R.rotation.set(1.25, 0, 0.35 - k * 0.25); LE.rotation.set(0.9, 0, 0); RE.rotation.set(0.9, 0, 0); break; }
+            case 3: L.rotation.set(0.3, 0, 0.12); LE.rotation.set(0.6, 0, 0); R.rotation.set(2.2 + w * 0.35, 0, -0.2); RE.rotation.set(1.2, 0, 0); break;
+            case 4: L.rotation.set(0.4, 0, 0.12); LE.rotation.set(0.7, 0, 0); R.rotation.set(2.85, 0, -0.18); RE.rotation.set(0.1, 0, 0); break;
+            case 5: L.rotation.set(2.3, 0, 0.1); R.rotation.set(2.3, 0, -0.1); LE.rotation.set(0.3, 0, 0); RE.rotation.set(0.3, 0, 0); break;
+            default: L.rotation.set(2.6 + w * 0.18, 0, 0.3); R.rotation.set(2.6 - w * 0.18, 0, -0.3); LE.rotation.set(0.2, 0, 0); RE.rotation.set(0.2, 0, 0);
+        }
+    }
+    // accovacciati dietro lo striscione: ginocchia piegate, busto un po' avanti
+    function poseCrouch(s) {
+        if (typeof resetLegHeight === 'function') resetLegHeight(s);
+        s.mesh.position.y = 0;
+        s.hipGroup.position.y = 0.52;
+        s.bodyPivot.rotation.set(-0.12, 0, 0);
+        s.leftLegPivot.rotation.set(1.4, 0, 0.18);
+        s.leftKneePivot.rotation.set(-1.75, 0, 0);
+        s.rightLegPivot.rotation.set(1.4, 0, -0.18);
+        s.rightKneePivot.rotation.set(-1.75, 0, 0);
+    }
+    function updateChampion(dt, t) {
+        const ch = pg.ch;
+        if (!ch) return;
+        const T = pg.t;
+        const photo = T >= CH_HUG;
+        if (photo && !ch.photoOn) {
+            ch.photoOn = true;
+            [ch.banner, ch.trophy, ch.flag].concat(ch.extras, ch.medals).forEach(o => { o.visible = true; });
+            // caschi e bastoni finiti dove si fa la foto: raccolti (via dall'inquadratura)
+            const span = Math.max(...ch.team.map(s => Math.abs(s._ch ? s._ch.photo.z : 0))) + 1.6;
+            ch.props.forEach(p => {
+                const q = p.obj.position;
+                if (q.x > BANNER_X - 2.2 && q.x < PHOTO_X + 2 && Math.abs(q.z) < span) { p.obj.visible = false; p.rest = true; }
+            });
+        }
+        ch.team.forEach(s => {
+            const c = s._ch;
+            if (!c) return;
+            s.mesh.rotation.z = 0;
+            s.onIce = true;
+            // casco e bastone per aria durante la corsa
+            if (!c.thrown && T > c.throwAt) {
+                c.thrown = true;
+                throwProp(s.helmetObj, s, 3.2);
+                if (s.stickGroup) { throwProp(s.stickGroup, s, 2.4); s.stickGroup = null; }
+                c.throwT = T;
+            }
+            const celebrateArms = c.thrown && T - c.throwT < 1.2;
+            if (!photo) {
+                // invasione: dalla panchina si passa dalla porta, poi tutti al centro e abbraccio
+                if (c.viaDoor && !c.outDoor) {
+                    const doorZ = typeof BENCH_LAYOUT !== 'undefined' ? BENCH_LAYOUT[s.team].doorZ : s.mesh.position.z;
+                    if (glideTo(s, rinkWidth / 2 - 1.4, doorZ, 6, dt)) c.outDoor = true;
+                    if (celebrateArms) poseArmsUp(s, t);
+                    return;
+                }
+                const arrived = glideTo(s, c.hug.x, c.hug.z, 7.5, dt, () => {
+                    s.rotationY = Math.atan2(c.hug.x, c.hug.z);       // verso il centro del mucchio
+                    s.mesh.rotation.y = s.rotationY;
+                    poseHug(s, t);
+                });
+                if (!arrived && celebrateArms) poseArmsUp(s, t);
+                return;
+            }
+            // premiazione: foto di squadra dietro lo striscione, rivolti verso -X
+            s.mesh.position.y = 0;
+            const there = glideTo(s, c.photo.x, c.photo.z, 3.4, dt, () => {
+                s.mesh.position.x += (c.photo.x - s.mesh.position.x) * Math.min(1, dt * 5);
+                s.mesh.position.z += (c.photo.z - s.mesh.position.z) * Math.min(1, dt * 5);
+                s.rotationY = Math.PI / 2;
+                s.mesh.rotation.y = s.rotationY;
+                if (c.row === 0) poseCrouch(s);
+                else {
+                    setSkaterHockeyReadyPose(s, 0, 0);
+                    s.bodyPivot.rotation.x = 0.02;
+                    // la fila dietro saltella un poco
+                    if (c.row === 2) s.mesh.position.y = Math.max(0, Math.sin(t * 6 + c.seed)) * 0.06;
+                }
+                posePhotoArms(s, t);
+            });
+            c.inPlace = there;
+        });
+        // bandiera: nella mano alzata di chi la sventola, la tela ondeggia
+        if (ch.flagger && ch.flag.visible) {
+            const s = ch.flagger;
+            const hand = V();
+            s.rightHandAnchor.getWorldPosition(hand);
+            ch.flag.position.set(hand.x, hand.y - 1.25, hand.z);
+            ch.flag.rotation.set(0, -Math.PI / 2 + Math.sin(t * 1.3) * 0.35, Math.sin(t * 2.1) * 0.12);   // tela verso la telecamera, asta a sinistra
+            const cloth = ch.flag.userData.cloth, pos = cloth.geometry.attributes.position, rest = cloth.userData.rest;
+            for (let i = 0; i < pos.count; i++) {
+                const x = rest[i * 3], y = rest[i * 3 + 1];
+                pos.setZ(i, Math.sin(x * 6 - t * 7) * 0.07 * x + Math.sin(y * 4 + t * 3) * 0.02 * x);
+            }
+            pos.needsUpdate = true;
+            cloth.geometry.computeVertexNormals();
+        }
+        // sparacoriandoli: tubo nelle mani alzate, un colpo ogni tanto verso l'alto e in avanti
+        ch.cannons.forEach(cn => {
+            const s = cn.s, hand = V();
+            s.rightHandAnchor.getWorldPosition(hand);
+            cn.tube.position.copy(hand).add(V(-0.05, 0.12, 0));
+            cn.tube.rotation.set(0, 0, 0.35 * Math.sign(s.mesh.position.z || 1));
+            if (!cn.tube.visible || !s._ch.inPlace) return;
+            cn.t -= dt;
+            if (cn.t <= 0) {
+                cn.t = 2.2 + Math.random() * 1.5;
+                const cols = colorsOf(pg.winner).concat(['#ffffff', '#f6b511', '#ce2b37', '#009246']).map(x => parseInt(String(x).replace('#', ''), 16));
+                const tip = cn.tube.position.clone().add(V(0, 0.3, 0));
+                cols.forEach(col => spawnSparkParticles(tip, col, 14, 6.5, true));
+            }
+        });
+        updateProps(dt);
+    }
+    // staff ai lati della foto (dopo updateBenchStaff, che altrimenti li rimetterebbe in panchina)
+    function updateChampionStaff(t) {
+        const ch = pg && pg.ch;
+        if (!ch || !ch.photoOn) return;
+        ch.staff.forEach(o => {
+            const st = o.st;
+            st.inPhoto = true;
+            st.mesh.position.set(o.x, 0, o.z);
+            st.mesh.rotation.y = Math.PI / 2;
+            const w = Math.sin(t * 5 + o.seed);
+            if (st.rightArmPivot) st.rightArmPivot.rotation.set(2.5 + w * 0.2, 0, -0.2);
+            if (st.leftArmPivot) st.leftArmPivot.rotation.set(0.2, 0, 0.1);
+        });
+    }
+    function championCamera(dt) {
+        const T = pg.t;
+        if (T < CH_RUSH) {
+            const a = 0.5 + T * 0.18;
+            camBlend(V(Math.cos(a) * 12, 5.2, Math.sin(a) * 10), V(0, 0.9, 0), dt, T < 1 ? 1.2 : 1.8);
+        } else if (T < CH_HUG) {
+            const a = 1.2 + (T - CH_RUSH) * 0.3;
+            camBlend(V(Math.cos(a) * 5.2, 2.5, Math.sin(a) * 5.2), V(0, 1.1, 0), dt, 1.6);
+        } else {
+            // come il fotografo: di fronte, all'altezza del petto, leggermente dal basso; piano avvicinamento
+            const k = Math.min(1, (T - CH_HUG) / 10);
+            camBlend(V(PHOTO_X - 7.8 + k * 2.6, 1.3, Math.sin(T * 0.12) * 0.4), V(PHOTO_X + 0.5, 1.1, 0), dt, 1.3);
+        }
+    }
+    function cleanupChampion() {
+        if (!pg || !pg.ch) return;
+        const ch = pg.ch;
+        ch.props.forEach(p => { if (p.obj.parent) p.obj.parent.remove(p.obj); });
+        [ch.banner, ch.trophy, ch.flag].concat(ch.extras, ch.medals || []).forEach(o => { if (o && o.parent) o.parent.remove(o); });
+        ch.staff.forEach(o => { o.st.inPhoto = false; });
+        ch.team.forEach(s => { delete s._ch; });
+        pg.ch = null;
+    }
+
     function endPostMatch() {
         if (!pg) return;
         ui.pg.classList.add('cm-hidden');
@@ -343,6 +813,7 @@
     }
     // la festa si chiude quando si esce dalla partita (menu, rivincita, competizione)
     function reset() {
+        cleanupChampion();
         pg = null; pb = null; cam = null;
         if (ui) { ui.pb.classList.add('cm-hidden'); ui.pg.classList.add('cm-hidden'); }
     }
@@ -352,6 +823,16 @@
         mvpHtml: () => mvpHtml(),
         getMvp: () => mvp,
         clearMvp: () => { mvp = null; snap = null; },
-        isOverlayOpen: () => !!ui && (!ui.pb.classList.contains('cm-hidden') || !ui.pg.classList.contains('cm-hidden'))
+        isOverlayOpen: () => !!ui && (!ui.pb.classList.contains('cm-hidden') || !ui.pg.classList.contains('cm-hidden')),
+        // prova della festa del titolo senza giocare una finale (console: Ceremony._testChampion('home'))
+        _testChampion(side) {
+            const want = side === 'guest' ? 'guest' : 'home';
+            if (want === 'home' && scoreHome <= scoreGuest) scoreHome = scoreGuest + 1;
+            if (want === 'guest' && scoreGuest <= scoreHome) scoreGuest = scoreHome + 1;
+            const C = window.Competition;
+            const saved = C && C.previewChampion, savedActive = C && C.isMatchActive;
+            if (C) { C.previewChampion = () => ({ champion: clubOf(want).id, label: _t("Campione d'Italia"), sub: 'Serie A 2026/27', logo: 'assets/logos/serie_a.png', country: 'IT' }); C.isMatchActive = () => true; }
+            try { startPostMatch(); } finally { if (C) { C.previewChampion = saved; C.isMatchActive = savedActive; } }
+        }
     };
 })();

@@ -37,7 +37,9 @@
     const KEY = 'hil_telemetry';                // 'on' | 'off' (assente = non ancora chiesto)
     const DEBUG = (() => { try { return localStorage.getItem('hil_telemetry_debug') === '1'; } catch (e) { return false; } })();
     const APP_VERSION = '1.0.0';
-    const WEB_SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
+    // SDK web di Firebase in copia locale (src/vendor/firebase/, versione 11.0.2): niente script da rete.
+    // Firebase Analytics poi carica comunque gtag.js da Google quando la telemetria è attiva (solo col consenso).
+    const WEB_SDK = new URL('../vendor/firebase/', document.currentScript ? document.currentScript.src : location.href).href;
 
     const read = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
     const write = v => { try { localStorage.setItem(KEY, v); } catch (e) {} };

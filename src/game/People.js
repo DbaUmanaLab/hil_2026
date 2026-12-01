@@ -82,6 +82,31 @@
         return playerTraits(clubId, findPlayerInfo(clubId, num, name), isGoalie);
     }
 
+    // Capelli dei giocatori: la cuffia della variante finisce all'attaccatura, tutta nascosta dal casco;
+    // qui scende sulla nuca e un poco sulle tempie (davanti alle orecchie), così sotto casco e maschera si vedono.
+    // Sistema della testa: davanti +X (naso), alto +Y, lati ±Z. Leggermente gonfiata per non toccare la pelle.
+    const playerHairCache = {};
+    function playerHairGeometry(variant, radius) {
+        const key = variant + '|' + Math.round(radius * 10000);
+        if (playerHairCache[key]) return playerHairCache[key];
+        const g = HEADS().hairGeometry(variant, radius).clone();
+        const p = g.attributes.position;
+        const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+        for (let i = 0; i < p.count; i++) {
+            let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+            const back = sm(0.0, -0.09 * radius / 0.128, x);              // 0 davanti, 1 sulla nuca
+            const low = sm(0.06 * radius / 0.128, -0.04 * radius / 0.128, y);  // solo il bordo basso
+            const side = sm(0.05, 0.1, Math.abs(z) / radius) * sm(0.03 * radius / 0.128, -0.02 * radius / 0.128, x) * (1 - back);
+            y -= (0.07 * back + 0.035 * side) * low * radius / 0.128;
+            const k = 1.03;
+            p.setXYZ(i, x * k, y, z * k);
+        }
+        g.computeVertexNormals();
+        g.computeBoundingSphere();
+        playerHairCache[key] = g;
+        return g;
+    }
+
     // Applica altezza, corporatura e volto al modello creato da createSkater()
     function applySkaterLook(sk) {
         if (!sk || sk.isRef || !sk.mesh) return;
@@ -106,7 +131,20 @@
         // volto (il portiere ha la maschera: niente barba)
         if (sk.headMesh) {
             const facial = sk.isGoalie ? 'none' : t.facialHair !== 'none' ? t.facialHair : (t.stubble ? 'stubble' : 'none');
-            applyHead(sk.headMesh, { variant: t.head, facial, hair: t.hair });
+            const v = applyHead(sk.headMesh, { variant: t.head, facial, hair: t.hair });
+            // capelli corti sotto casco e maschera (nuca, tempie, fori della maschera), giocatori e portieri:
+            // cuffia della variante come per il pubblico, figlia della testa così ne segue posizione e scala
+            if (v != null && HEADS()) {
+                let cap = sk.headMesh.userData.hairCap;
+                if (!cap) {
+                    cap = new THREE.Mesh();
+                    cap.castShadow = false;
+                    sk.headMesh.add(cap);
+                    sk.headMesh.userData.hairCap = cap;
+                }
+                cap.geometry = playerHairGeometry(v, headRadius(sk.headMesh));
+                cap.material = colorMat(t.hair, 0.85);
+            }
         }
     }
 

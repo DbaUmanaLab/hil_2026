@@ -18,24 +18,28 @@
     <script src="src/analytics/firebase-config.js"></script>
     <script src="src/analytics/Telemetry.js"></script>
     <link rel="icon" type="image/png" href="assets/logos/game%20badge.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- tutto in locale, niente CDN: font, Tailwind e Phaser stanno in src/vendor/ -->
+    <link rel="stylesheet" href="src/vendor/fonts/fonts.css">
     <!-- app Android su TV (MainActivity: window.HILApp): aiuti a schermo per il telecomando -->
     <script>try { if (window.HILApp && window.HILApp.isTv()) document.documentElement.classList.add('is-tv'); } catch (e) {}</script>
     <link rel="stylesheet" href="src/ui/uikit.css">
     <link rel="stylesheet" href="src/competition/competition.css" data-comp-css>
     <link rel="stylesheet" href="src/ui/matchintro.css">
     <link rel="stylesheet" href="src/ui/logointro.css">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="src/vendor/tailwind.min.js"></script>
     <!-- Three.js 0.187 in bundle classico (npm run build:three) + compatibilità con le tarature r128 -->
     <script src="src/vendor/three.min.js"></script>
     <script src="src/graphics/three-compat.js"></script>
     <script src="src/graphics/DepthOfField.js"></script>
     <script src="src/graphics/PostFX.js"></script>
+    <script src="src/graphics/PeopleLod.js"></script>
+    <!-- fisica: three-mesh-bvh (raycast accelerati, linea di porta) e Rapier caricato a parte (src/game/Physics.js) -->
+    <script src="src/vendor/mesh-bvh.min.js"></script>
+    <script src="src/game/Physics.js"></script>
+    <script src="src/game/SkateAnimator.js"></script>
     <script src="src/graphics/Scoreboard.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>
+    <script src="src/vendor/phaser.min.js"></script>
     <style>
         body {
             margin: 0;
@@ -2641,6 +2645,7 @@
             <div class="rx-seg rx-cams" role="group" aria-label="Telecamera del replay">
                 <button type="button" data-rcam="tv" class="replay-cam-btn is-active">Regia TV</button>
                 <button type="button" data-rcam="goalcam" class="replay-cam-btn">Goal Cam</button>
+                <button type="button" data-rcam="refcam" class="replay-cam-btn">Referee Cam</button>
             </div>
         </div>
     </div>
@@ -4886,6 +4891,10 @@
         // trascinando nel replay la telecamera gira attorno all'azione (stessa distanza: resta su disco e giocatore)
         let replayDragYaw = 0;
         let replayDragLift = 0;
+        // zoom del replay (rotella, pizzico, + e -): avvicina la telecamera; nella Referee Cam stringe l'obiettivo
+        let replayZoom = 1;
+        let replayBaseFov = null;
+        let replayRefIdx = null;                 // arbitro della Referee Cam (il più vicino al disco nel momento clou)
         let isDraggingOrbit = false;
         let lastPointerX = 0, lastPointerY = 0;
 
@@ -8950,8 +8959,8 @@
         // Scollo a V delle maglie da hockey: fascia che gira dietro il collo e scende davanti a V sul petto,
         // appoggiata sulla calotta del busto (stesso sistema del busto: davanti -Z, y dal bacino)
         const jerseyCollarCache = {};
-        function jerseyCollarGeometry(low) {
-            const key = low ? 'lo' : 'hi';
+        function jerseyCollarGeometry(low, depthK = 1) {
+            const key = (low ? 'lo' : 'hi') + depthK.toFixed(3);
             if (jerseyCollarCache[key]) return jerseyCollarCache[key];
             const N = low ? 28 : 56, pts = [];
             for (let i = 0; i < N; i++) {
@@ -8961,7 +8970,7 @@
                 const vv = Math.pow(v, 1.6);
                 const rx = 0.1 + 0.012 * (1 - v), rz = 0.084;
                 const x = Math.sin(a) * rx * (1 - 0.82 * vv);
-                const z = -f * rz - 0.06 * vv;                   // la punta della V avanza sul petto
+                const z = -f * rz - 0.06 * vv * depthK;          // la punta della V avanza sul petto (busto più sottile: meno)
                 const y = 0.728 - 0.004 * (1 - f) - 0.085 * vv;  // e scende
                 pts.push(new THREE.Vector3(x, y, z + 0.008));
             }
@@ -9440,7 +9449,7 @@
             let shorts = null;                           // pantaloncini a tornio (riserva): la corporatura li allarga
             if (isRef) {
                 shorts = new THREE.Mesh(buildEllipticLathe([
-                    [-0.2, 0.212, 0.165], [-0.1, 0.216, 0.168], [0.0, 0.21, 0.162], [0.06, 0.2, 0.155]
+                    [-0.2, 0.212, 0.165], [-0.1, 0.214, 0.166], [0.0, 0.198, 0.154], [0.06, 0.178, 0.14]
                 ], SEG, 0, 1, SM), pantsMat);
                 hipGroup.add(shorts);
             } else if (!modelShorts) {
@@ -9460,6 +9469,13 @@
             bodyPivot.position.y = 0.10;
             hipGroup.add(bodyPivot);
             const tW = isGoalie ? 1.16 : 1.0, tD = isGoalie ? 1.28 : 1.0;
+            // Nell'hockey in linea niente corpetto sotto la maglia: spalle e petto meno gonfi per i giocatori di
+            // movimento, ancora meno per gli arbitri (senza protezioni). Il portiere resta largo (pettorina).
+            // Fattori su larghezza e profondità del busto per quota (orlo largo sopra i pantaloni, spalle strette).
+            const slim = !isGoalie, refK = isRef ? 0.94 : 1;
+            const slimW = y => !slim ? 1 : refK * (y < -0.1 ? 0.95 : y < 0.2 ? 0.91 : 0.85);
+            const slimD = y => !slim ? 1 : refK * (y < -0.1 ? 0.9 : y < 0.2 ? 0.86 : 0.8);
+            const SHOULDER_X = isGoalie ? 0.31 : (isRef ? 0.25 : 0.265);         // attacco delle braccia
             // taglio delle maglie da hockey: larga e dritta sopra le protezioni, orlo basso e un po' svasato sopra
             // i pantaloni, spalle ampie e morbide che scendono nelle maniche
             // arbitri: la maglia entra nei pantaloni (parte da dentro la vita, più stretta, senza orlo largo)
@@ -9475,24 +9491,25 @@
                 [0.63, 0.282 * tW, 0.166 * tD, 0.0],
                 [0.69, 0.19, 0.13, 0.004],
                 [0.73, 0.09, 0.075, 0.01]
-            ], SEG, 0, 1, preset.id === 'low' ? 14 : 30, true), jerseyMat);   // colletto sulla calotta delle spalle
+            ].map(([y, rx, rz, zo]) => y >= 0.69 ? [y, rx, rz, zo] : [y, rx * slimW(y), rz * slimD(y), zo * slimD(y)]),
+                SEG, 0, 1, preset.id === 'low' ? 14 : 30, true), jerseyMat);   // colletto sulla calotta delle spalle
             bodyPivot.add(torso);
             // bordo dell'orlo: piccolo risvolto che dà spessore al tessuto
             const hemRim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008, 5, SEG), jerseyMat);
-            hemRim.scale.set(0.278 * tW, 0.206 * tD, 1);
+            hemRim.scale.set(0.278 * tW * slimW(-0.28), 0.206 * tD * slimD(-0.28), 1);
             hemRim.rotation.x = Math.PI / 2;
             hemRim.position.set(0, -0.28, 0.004);
             if (!isRef) bodyPivot.add(hemRim);
             if (isRef) {
                 // cintura nera dove la maglia entra nei pantaloni
                 const refBelt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 6, SEG), new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.5 }));
-                refBelt.scale.set(0.214 * tW, 0.16 * tD, 1);
+                refBelt.scale.set(0.214 * tW * slimW(-0.12), 0.16 * tD * slimD(-0.12), 1);
                 refBelt.rotation.x = Math.PI / 2;
                 refBelt.position.set(0, -0.085, 0);
                 bodyPivot.add(refBelt);
             }
             // scollo a V con il bordo nel colore d'accento della divisa
-            const collar = new THREE.Mesh(jerseyCollarGeometry(lowQ), isRef ? refMats.collar : getKitCollarMaterial(clubId, kitId));
+            const collar = new THREE.Mesh(jerseyCollarGeometry(lowQ, slim ? slimD(0.6) : 1), isRef ? refMats.collar : getKitCollarMaterial(clubId, kitId));
             bodyPivot.add(collar);
 
             // ---------- 3. testa, casco con visiera / maschera del portiere
@@ -9577,6 +9594,9 @@
                 helmet.position.set(0, HY * (1 - helmet.scale.y), 0);
                 headGroup.add(helmet);
             }
+
+            // casco o maschera: l'ultimo figlio aggiunto alla testa (festa del titolo: si lancia per terra)
+            const helmetObj = headGroup.children[headGroup.children.length - 1] !== head ? headGroup.children[headGroup.children.length - 1] : null;
 
             // ---------- 4. gambe: braghe, ginocchio, calzettoni, pattini inline / gambali del portiere
             function buildLeg(sideX) {
@@ -9686,7 +9706,7 @@
             if (modelShorts) hipGroup.add(buildModelShorts(root, hipGroup, leftLeg.legPivot, rightLeg.legPivot, gW, pantsMat.color.getHex(), stripeMat.color.getHex(), lowQ));
 
             // ---------- 5. braccia: maniche larghe della maglia, guanti imbottiti / attrezzatura portiere
-            const aW = isGoalie ? 1.18 : 1.0;
+            const aW = isGoalie ? 1.18 : 0.88;                // maniche senza gomitiere sotto: più sottili
             // guanti del portiere (src/game/GoalieGloves.js): bianchi con la grafica di uno degli stili, non della squadra
             const GLOVES = isGoalie ? window.HIL_GOALIE_GLOVES : null;
             const gloveStyle = GLOVES ? GLOVES.pickStyle(playerName, clubId) : null;
@@ -9806,8 +9826,8 @@
                 bodyPivot.add(armPivot);
                 return { armPivot, elbowPivot, handAnchor };
             }
-            const leftArm = buildArm(-0.31);
-            const rightArm = buildArm(0.31);
+            const leftArm = buildArm(-SHOULDER_X);
+            const rightArm = buildArm(SHOULDER_X);
 
             // ---------- 6. bastone in carbonio con lama curva e nastro
             let stickGroup = null;
@@ -9888,6 +9908,7 @@
                 bodyPivot,
                 headGroup,
                 headMesh: head,
+                helmetObj,
                 torsoMesh: torso,
                 shortsMesh: shorts,
                 leftLegPivot: leftLeg.legPivot,
@@ -10005,16 +10026,20 @@
             // frenata (hockey stop): calcolata nel frame dal ciclo di gioco, altrove non vale
             const live = window.HIL_POSE && s.poseFrame === window.HIL_POSE.frame;
             const brake = live ? (s.brakeAmt || 0) : 0;
-            skatingLegs(s, stride, {
+            // in gioco le gambe le muove l'AnimationMixer (s.animLegs): qui resta lo strato superiore
+            if (!s.animLegs) skatingLegs(s, stride, {
                 knee: 0.8 + charge * 0.18 + brake * 0.42 + breathe * 0.04,
                 thigh: 0.37 + charge * 0.06 + brake * 0.14,
                 brake, shift
             });
+            else if (charge > 0) s.hipGroup.position.y -= charge * 0.05;          // carica del tiro: ci si abbassa
+            // all'indietro il busto è più dritto
+            const backW = s.animLegs && s.skateW ? s.skateW.back : 0;
 
             const twist = -charge * 0.42 + shootSwing * 0.75;
             // busto in avanti (rotation.x negativa = in avanti) e sopra il pattino d'appoggio; caricando il tiro
             // si raddrizza un poco, nel colpo si butta sulla stecca, frenando si porta indietro
-            s.bodyPivot.rotation.set(-0.27 + charge * 0.06 - shootSwing * 0.14 + brake * 0.36 + breathe * 0.02, -twist + stride * 0.06, -stride * 0.09 + shift * 0.025);
+            s.bodyPivot.rotation.set(-0.27 + charge * 0.06 - shootSwing * 0.14 + brake * 0.36 + breathe * 0.02 + backW * 0.16, -twist + stride * 0.06, -stride * 0.09 + shift * 0.025);
 
             // braccia: la stecca resta in mano, ma seguono il ritmo della falcata; nel tiro la mano bassa spinge
             // la stecca avanti e in alto (accompagnamento), quella alta tira indietro
@@ -10711,7 +10736,7 @@
             const kSmooth = 1 - Math.exp(-(dt || 0.016) * 9);    // avvicinamento morbido alla posa voluta
             const inIntro = gameState === 'intro';
             benchStaff.forEach(st => {
-                if (st.isProp) return;
+                if (st.isProp || st.inPhoto) return;          // inPhoto: nella foto dei campioni (Ceremony.js)
                 const rest = STAFF_REST[st.staffRole] || STAFF_REST.coach;
                 const baseY = Math.PI / 2;
                 // sguardo verso il disco (avanti = -Z locale), limitato a quanto si gira una persona in panchina
@@ -14130,7 +14155,9 @@
                     rightElbowX: s.rightElbowPivot.rotation.x,
                     stickPos: s.stickGroup ? s.stickGroup.position.clone() : null,
                     stickQuat: s.stickGroup ? s.stickGroup.quaternion.clone() : null
-                }))
+                })),
+                // arbitri (per la Referee Cam e perché nel replay non restino fermi): posizione, verso e falcata
+                refs: referees.map(r => ({ x: r.mesh.position.x, z: r.mesh.position.z, rotY: r.mesh.rotation.y, walk: r.walkCycle, spd: r.velocity ? r.velocity.length() : 0 }))
             };
         }
 
@@ -14180,6 +14207,9 @@
             replayCameraAngle = 'tv';
             replayDragYaw = 0;
             replayDragLift = 0;
+            replayZoom = 1;
+            replayRefIdx = null;
+            if (replayBaseFov === null) replayBaseFov = camera.fov;
 
             replaySlider.min = 0;
             replaySlider.max = Math.max(0, replayFrames.length - 1);
@@ -14233,6 +14263,14 @@
                     s.stickGroup.quaternion.copy(st.stickQuat);
                 }
             });
+            if (frame.refs) frame.refs.forEach((rf, i) => {
+                const r = referees[i];
+                if (!r) return;
+                r.mesh.position.set(rf.x, 0, rf.z);
+                r.mesh.rotation.set(0, rf.rotY, 0);
+                r.rotationY = rf.rotY;
+                setSkaterHockeyReadyPose(r, rf.spd > 0.4 ? Math.sin(rf.walk) * 0.45 : 0, 0);
+            });
         }
 
         function updateReplay(dt) {
@@ -14250,6 +14288,37 @@
             const targetGoalZ = (replayGoalSide === 'home') ? -goalOffsetZ : goalOffsetZ;
             const goalDir = (replayGoalSide === 'home') ? 1 : -1;
             let desiredPos, look, k;
+            setRefCamHeadHidden(replayCameraAngle === 'refcam');
+            if (replayCameraAngle === 'refcam' && referees.length) {
+                // Referee Cam: dagli occhi dell'arbitro più vicino al disco nel momento del gol, verso il disco.
+                // Trascinando si gira lo sguardo (destra/sinistra, su/giù); lo zoom stringe l'obiettivo.
+                if (replayRefIdx === null) {
+                    const last = replayFrames[replayFrames.length - 1];
+                    const refs = (last && last.refs) || referees.map(r => ({ x: r.mesh.position.x, z: r.mesh.position.z }));
+                    const px = last ? last.puck.x : puck.position.x, pz = last ? last.puck.z : puck.position.z;
+                    let best = 0, bd = Infinity;
+                    refs.forEach((rf, i) => { const d = Math.hypot(rf.x - px, rf.z - pz); if (d < bd) { bd = d; best = i; } });
+                    replayRefIdx = best;
+                    setRefCamHeadHidden(true);
+                }
+                const ref = referees[replayRefIdx] || referees[0];
+                ref.mesh.updateMatrixWorld(true);
+                const eye = new THREE.Vector3();
+                ref.headGroup.getWorldPosition(eye);
+                eye.y += 0.16;                                       // occhi: sopra il centro della testa
+                const target = new THREE.Vector3(puck.position.x, Math.max(0.05, puck.position.y), puck.position.z);
+                const dir = target.clone().sub(eye);
+                const dist = Math.max(0.5, dir.length());
+                dir.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), replayDragYaw);
+                const pitch = Math.max(-1.2, Math.min(0.9, Math.asin(Math.max(-1, Math.min(1, dir.y))) - replayDragLift * 0.25));
+                const flat = Math.hypot(dir.x, dir.z) || 1;
+                dir.set(dir.x / flat * Math.cos(pitch), Math.sin(pitch), dir.z / flat * Math.cos(pitch));
+                camera.position.copy(eye);
+                camera.lookAt(eye.clone().addScaledVector(dir, dist));
+                setReplayFov(replayBaseFov / replayZoom);
+                return;
+            }
+            setReplayFov(replayBaseFov);
             if (replayCameraAngle === 'goalcam') {
                 desiredPos = new THREE.Vector3(2.6, 1.65, targetGoalZ - goalDir * 2.1);
                 look = new THREE.Vector3(puck.position.x, Math.max(0.6, puck.position.y), puck.position.z);
@@ -14260,17 +14329,31 @@
                 look = new THREE.Vector3(puck.position.x * 0.7, 1.1, (puck.position.z + targetGoalZ) * 0.5);
                 k = 0.14;
             }
-            // trascinando: la telecamera gira attorno al punto guardato alla stessa distanza (non si allarga)
-            if (replayDragYaw || replayDragLift) {
+            // trascinando: la telecamera gira attorno al punto guardato alla stessa distanza (non si allarga);
+            // lo zoom accorcia o allunga quella distanza
+            if (replayDragYaw || replayDragLift || replayZoom !== 1) {
                 const off = desiredPos.clone().sub(look);
-                const dist = off.length();
+                const dist = off.length() / replayZoom;
                 off.applyAxisAngle(new THREE.Vector3(0, 1, 0), replayDragYaw);
                 off.y = Math.max(0.6 - look.y, off.y + replayDragLift);
-                desiredPos = look.clone().add(off.setLength(dist));
+                desiredPos = look.clone().add(off.setLength(Math.max(1.2, dist)));
             }
             camera.position.lerp(desiredPos, k);
             camera.lookAt(look);
         }
+        function setReplayFov(fov) {
+            if (fov == null || Math.abs(camera.fov - fov) < 0.01) return;
+            camera.fov = fov;
+            camera.updateProjectionMatrix();
+        }
+        // nella Referee Cam la testa dell'arbitro (casco compreso) non va inquadrata da dentro
+        let refCamHiddenHead = null;
+        function setRefCamHeadHidden(on) {
+            const want = on && referees.length && replayRefIdx != null ? (referees[replayRefIdx] || null) : null;
+            if (refCamHiddenHead && refCamHiddenHead !== want) { refCamHiddenHead.headGroup.visible = true; refCamHiddenHead = null; }
+            if (want && !refCamHiddenHead) { want.headGroup.visible = false; refCamHiddenHead = want; }
+        }
+        function setReplayZoom(z) { replayZoom = Math.max(0.6, Math.min(3.5, z)); }
 
         function updateReplayButtonsUI() {
             document.querySelectorAll('.replay-speed-btn').forEach(btn => btn.classList.toggle('is-active', parseFloat(btn.dataset.speed) === replaySpeed));
@@ -14279,6 +14362,8 @@
 
         function exitReplay() {
             replayUi.classList.add('hidden');
+            setRefCamHeadHidden(false);
+            setReplayFov(replayBaseFov);
             setReplayClean(false);
             if (replayFromPause) {
                 // replay dalla pausa: la partita torna com'era e si riapre la pausa
@@ -14767,6 +14852,65 @@
             return (dx <= 1.6 && y <= 0.62) || (dx <= 0.8 && y <= 1.27) || (dx <= 1.4 && y <= 1.02);
         }
 
+        // Pattinata con inerzia, uguale per giocatore e CPU (indipendente dagli FPS):
+        //  - la direzione in cui si guarda gira al massimo di turnLow rad/s da fermi, turnHigh lanciati
+        //    (a 14 m/s il raggio di curva è di qualche metro, non si cambia verso sul posto);
+        //  - la spinta (accel, m/s²) cresce nei primi passi (pushRamp, ~0,4 s) e cala vicino alla velocità massima;
+        //    va in parte nella direzione dei pattini e in parte (steer) in quella voluta;
+        //  - i pattini tengono di filo: la velocità di traverso si perde (grip) e in parte diventa velocità in avanti
+        //    (le curve non fanno perdere tutta la velocità, come uno scatto laterale "magico");
+        //  - chiedendo la direzione opposta alla corsa si frena (hockey stop, ~24 m/s²) prima di ripartire;
+        //  - face: direzione da guardare diversa da quella del moto (difensore che arretra): pattinata all'indietro,
+        //    più lenta (backMax).
+        const _skF = new THREE.Vector3(), _skP = new THREE.Vector3(), _skL = new THREE.Vector3();
+        function skateStep(s, dir, throttle, vmax, dt, o = {}) {
+            const v = s.velocity;
+            const speed = v.length();
+            const faceDir = o.face || dir;
+            const k = Math.min(1, speed / 12);
+            const yawMax = (o.turnLow || 9.5) * (1 - k) + (o.turnHigh || 3.4) * k;
+            let diff = Math.atan2(-faceDir.x, -faceDir.z) - s.rotationY;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            s.rotationY += Math.max(-yawMax * dt, Math.min(yawMax * dt, diff));
+            const f = _skF.set(-Math.sin(s.rotationY), 0, -Math.cos(s.rotationY));
+            if (s.pushRamp === undefined) s.pushRamp = 0;
+            // inversione netta (oltre ~125°) da lanciati: hockey stop; cambi minori si fanno in curva
+            const reverse = !o.face && speed > 3.2 && (dir.x * v.x + dir.z * v.z) / speed < -0.6;
+            if (reverse) {
+                v.addScaledVector(v, -Math.min(1, 24 * dt / speed));
+                s.pushRamp *= Math.exp(-6 * dt);
+                s.skateMode = 'stop';
+            } else {
+                s.pushRamp += (throttle - s.pushRamp) * Math.min(1, dt * (throttle > s.pushRamp ? 2.6 : 6));
+                const backwards = !!o.face && f.dot(dir) < -0.2;
+                const steer = o.steer != null ? o.steer : 0.25;      // quota della spinta nella direzione voluta
+                const pushDir = backwards ? _skP.copy(dir) : _skP.copy(f).multiplyScalar(1 - steer).addScaledVector(dir, steer).normalize();
+                const cap = backwards ? (o.backMax || 6) : vmax;
+                const along = v.dot(pushDir);
+                const taper = Math.max(0, 1 - Math.pow(Math.max(0, along) / cap, 2));
+                v.addScaledVector(pushDir, (o.accel || 12) * (backwards ? 0.6 : 1) * s.pushRamp * taper * dt);
+                // filo dei pattini: via la velocità di traverso, in parte restituita lungo i pattini
+                const vf = v.dot(f);
+                const lat = _skL.copy(v).addScaledVector(f, -vf);
+                const lose = 1 - Math.exp(-(o.grip || 4.2) * dt);
+                const latMag = lat.length();
+                v.addScaledVector(lat, -lose);
+                v.addScaledVector(f, (vf >= 0 ? 1 : -1) * latMag * lose * 0.6);
+                s.skateMode = backwards ? 'back' : 'fwd';
+            }
+            v.multiplyScalar(Math.exp(-0.18 * dt));                     // rotolamento e aria
+            const sp = v.length();
+            if (sp > vmax * 1.05) v.multiplyScalar(Math.max(vmax / sp, Math.exp(-3 * dt)));
+        }
+        // nessuna spinta: si scivola rallentando (k: 1/s), senza fermarsi di colpo
+        function skateCoast(s, dt, k) {
+            s.velocity.multiplyScalar(Math.exp(-k * dt));
+            s.pushRamp = (s.pushRamp || 0) * Math.exp(-5 * dt);
+            s.skateMode = 'glide';
+            if (s.velocity.length() < 0.12) s.velocity.set(0, 0, 0);
+        }
+
         function updateSkaters(dt) {
             if (autoSwitchCooldown > 0) autoSwitchCooldown = Math.max(0, autoSwitchCooldown - dt);
             if (gameState === 'playing') {
@@ -14949,7 +15093,6 @@
                         let diff = desiredRot - s.rotationY;
                         while (diff > Math.PI) diff -= Math.PI * 2;
                         while (diff < -Math.PI) diff += Math.PI * 2;
-                        s.rotationY += Math.sign(diff) * Math.min(Math.abs(diff), 13.5 * dt);
 
                         if (Math.abs(diff) > 0.65 && s.velocity.length() > 7.5 && Math.random() < 0.4) {
                             spawnSparkParticles(
@@ -14961,19 +15104,12 @@
                             );
                         }
 
-                        const accel = 38.0 * staminaMult * mag;
-                        s.velocity.addScaledVector(moveDir, accel * dt);
-
-                        const forwardSpeed = s.velocity.dot(moveDir);
-                        const lateralVel = s.velocity.clone().addScaledVector(moveDir, -forwardSpeed);
-                        s.velocity.addScaledVector(lateralVel, -Math.min(1, 9.5 * dt));
-
-                        s.velocity.multiplyScalar(0.955);
-                        const maxSpd = 15.8 * staminaMult * (0.45 + 0.55 * mag);
-                        if (s.velocity.length() > maxSpd) s.velocity.setLength(maxSpd);
+                        // pattinata con inerzia (skateStep): spinta che cresce nei primi passi, sterzata più lenta
+                        // ad alta velocità, filo dei pattini in curva, hockey stop invertendo la direzione
+                        const maxSpd = 14.2 * staminaMult * (0.45 + 0.55 * mag);
+                        skateStep(s, moveDir, mag, maxSpd, dt, { accel: 15 * staminaMult, turnLow: 18, turnHigh: 7.5, grip: 7.5, steer: 0.45 });
                     } else {
-                        s.velocity.multiplyScalar(Math.pow(0.08, dt));
-                        if (s.velocity.length() < 0.15) s.velocity.set(0, 0, 0);
+                        skateCoast(s, dt, 1.5);
                     }
 
                     s.mesh.position.addScaledVector(s.velocity, dt);
@@ -15048,29 +15184,28 @@
                     const distTarget = Math.hypot(dx, dz);
 
                     if (distTarget > 0.5) {
-                        const desiredAngle = Math.atan2(-dx, -dz);
-                        let diff = desiredAngle - s.rotationY;
-                        while (diff > Math.PI) diff -= Math.PI * 2;
-                        while (diff < -Math.PI) diff += Math.PI * 2;
-                        s.rotationY += Math.sign(diff) * Math.min(Math.abs(diff), dt * 7.0);
-
-                        const forward = new THREE.Vector3(-Math.sin(s.rotationY), 0, -Math.cos(s.rotationY));
+                        const desired = new THREE.Vector3(dx / distTarget, 0, dz / distTarget);
                         const lineStam = s.team === 'home' ? homeLineStamina[activeHomeLine] : guestLineStamina[activeGuestLine];
                         const stamFactor = 0.8 + (lineStam / 100) * 0.25;
                         const speedFactor = distTarget < 3.0 ? Math.max(0.45, distTarget / 3.0) : 1.0;
-
-                        s.velocity.addScaledVector(forward, 21 * stamFactor * speedFactor * aiSpeed * dt);
-                        // Attrito laterale: curve pulite invece di derapate
-                        const fwdSpd = s.velocity.dot(forward);
-                        const latVel = s.velocity.clone().addScaledVector(forward, -fwdSpd);
-                        s.velocity.addScaledVector(latVel, -Math.min(1, 6 * dt));
-                        s.velocity.multiplyScalar(0.95);
-                        const maxBotSpd = 12.2 * stamFactor * speedFactor * aiSpeed;
-                        if (s.velocity.length() > maxBotSpd) s.velocity.setLength(maxBotSpd);
+                        // difensore che arretra con l'azione davanti: resta rivolto al disco e pattina all'indietro
+                        let face = null;
+                        if ((s.fillRole || s.role) === 'D' && currentPuckCarrier !== s && distTarget < 10) {
+                            const tp = new THREE.Vector3(puck.position.x - s.mesh.position.x, 0, puck.position.z - s.mesh.position.z);
+                            const dp = tp.length();
+                            if (dp > 1.5 && dp < 16) { tp.divideScalar(dp); if (tp.dot(desired) < -0.3) face = tp; }
+                        }
+                        // velocità massima come prima a 60 FPS (lo smorzamento per fotogramma limitava la corsa)
+                        const maxBotSpd = 12.2 * 0.72 * stamFactor * speedFactor * aiSpeed;
+                        skateStep(s, desired, speedFactor, maxBotSpd, dt, { accel: 11 * stamFactor * aiSpeed, face, backMax: 5.5, turnLow: 13, turnHigh: 6, grip: 6.5, steer: 0.4 });
                     } else {
-                        s.velocity.multiplyScalar(0.85);
+                        skateCoast(s, dt, 3.2);
+                        // fermo: si gira verso il disco senza scatti
                         const lookPuck = Math.atan2(-(puck.position.x - s.mesh.position.x), -(puck.position.z - s.mesh.position.z));
-                        s.rotationY = lookPuck;
+                        let dl = lookPuck - s.rotationY;
+                        while (dl > Math.PI) dl -= Math.PI * 2;
+                        while (dl < -Math.PI) dl += Math.PI * 2;
+                        s.rotationY += Math.sign(dl) * Math.min(Math.abs(dl), dt * 6);
                     }
 
                     s.mesh.position.addScaledVector(s.velocity, dt);
@@ -15090,7 +15225,12 @@
                 s.brakeAmt = (s.brakeAmt || 0) + (brakeTarget - (s.brakeAmt || 0)) * Math.min(1, dt * (brakeTarget > (s.brakeAmt || 0) ? 12 : 3.5));
                 if (window.HIL_POSE) s.poseFrame = window.HIL_POSE.frame;
                 let stride = 0;
-                if (speed > 0.45) {
+                // gambe dei giocatori di movimento: AnimationMixer (src/game/SkateAnimator.js), pesi da sguardo e velocità
+                const animStride = (!s.isGoalie && window.HIL_SKATE_ANIM) ? window.HIL_SKATE_ANIM.update(s, dt, { speed, accSm: s.accSm, brake: s.brakeAmt }) : null;
+                if (animStride !== null) {
+                    stride = animStride * (1 - s.brakeAmt);
+                    s.animLegs = true;
+                } else if (speed > 0.45) {
                     // in accelerazione spinte ampie e frequenti; lanciati a velocità costante si scivola con
                     // spinte più corte e lente; frenando le gambe smettono di spingere
                     const push = Math.max(0, Math.min(1, 0.45 + s.accSm / 10));
@@ -15116,6 +15256,7 @@
 
                 const chargeAmt = (s.isHuman && shotCharging) ? shotChargePower : 0;
                 setSkaterHockeyReadyPose(s, stride, shootSwing, chargeAmt);
+                s.animLegs = false;
                 applySkaterBodyDynamics(s, dt, speed);
             });
         }
@@ -15547,8 +15688,69 @@
         }
 
         // --- FISICA DISCO E RILEVAMENTO GOL ---
+        // misure delle porte (fisica del disco, linea di porta)
+        const GOAL_HALF_W = 1.82, GOAL_H = 1.35, GOAL_D = 1.25;
+        // chi ha appena avuto il disco non lo urta subito con la sua capsula (il disco parte dalla sua stecca)
+        let physLastCarrier = null, physLastCarrierT = 0;
         function updatePuck(dt) {
             const surf = getPuckSurface();
+            const carried = !!(currentPuckCarrier && carrierHoldTimer > 0);
+            if (carried) { physLastCarrier = currentPuckCarrier; physLastCarrierT = 0.3; }
+            else physLastCarrierT = Math.max(0, physLastCarrierT - dt);
+            const P = window.HIL_PHYSICS;
+            if (P && P.active) {
+                const ignore = new Set();
+                if (physLastCarrier && (physLastCarrierT > 0 || puckReleaseCooldown > 0)) ignore.add(physLastCarrier);
+                const preV = puckPhysics.velocity.clone();
+                const simulated = P.stepPuck({
+                    puck, vel: puckPhysics.velocity, dt, surface: surf, airDrag: PUCK_AIR_DRAG, carried,
+                    people: skaters.concat(referees), ignore,
+                    onPost: speed => { if (speed > 6) commentaryEvent('post', { side: Math.sign(puck.position.z) || 1 }); }
+                });
+                if (simulated) {
+                    // disco contro la balaustra: suono secondo quanto è cambiata la velocità vicino al bordo
+                    const nearBoards = Math.abs(puck.position.x) > rinkWidth / 2 - 0.6 || Math.abs(puck.position.z) > rinkLength / 2 - 0.6;
+                    const bounce = Math.hypot(puckPhysics.velocity.x - preV.x, puckPhysics.velocity.z - preV.z);
+                    if (nearBoards && bounce > 4 && window.gameAudio && gameState === 'playing') window.gameAudio.playBoardHit(Math.min(1, bounce / 30));
+                    checkGoalLine();
+                    puckPrevPos.copy(puck.position);
+                    return;
+                }
+            }
+            updatePuckLegacy(dt, surf);
+        }
+        // gol: con three-mesh-bvh il segmento percorso dal disco nel passo contro il piano della linea di porta
+        // (disco tutto oltre la linea, fra i pali e sotto la traversa); senza BVH il controllo di prima
+        function checkGoalLine() {
+            const P = window.HIL_PHYSICS;
+            const halfGoalW = GOAL_HALF_W, goalH = GOAL_H, goalD = GOAL_D;
+            if (P && P.bvh) {
+                const side = P.goalLineCrossed(puckPrevPos, puck.position);
+                // sicurezza: disco già ben dentro la porta (spostato a mano) senza aver visto il passaggio
+                const inside = sd => sd * puck.position.z > goalOffsetZ + puckPhysics.radius + 0.05 && sd * puck.position.z < goalOffsetZ + goalD
+                    && Math.abs(puck.position.x) < halfGoalW && puck.position.y < goalH;
+                const sideIn = side || (inside(1) ? 1 : inside(-1) ? -1 : 0);
+                if (sideIn) {
+                    if (!goalCooldown) handleGoal(sideIn > 0 ? 'guest' : 'home');
+                    puckPhysics.velocity.multiplyScalar(0.45);
+                }
+                return;
+            }
+            if (puck.position.z < -goalOffsetZ && puck.position.z > -goalOffsetZ - goalD) {
+                if (Math.abs(puck.position.x) < halfGoalW && puck.position.y < goalH) {
+                    if (!goalCooldown) handleGoal('home');
+                    puckPhysics.velocity.multiplyScalar(0.45);
+                }
+            }
+            if (puck.position.z > goalOffsetZ && puck.position.z < goalOffsetZ + goalD) {
+                if (Math.abs(puck.position.x) < halfGoalW && puck.position.y < goalH) {
+                    if (!goalCooldown) handleGoal('guest');
+                    puckPhysics.velocity.multiplyScalar(0.45);
+                }
+            }
+        }
+        // fisica di riserva (senza WebAssembly/Rapier): stessa taratura dei fondi
+        function updatePuckLegacy(dt, surf) {
             const v = puckPhysics.velocity;
             v.y += puckPhysics.gravity * dt;
             puck.position.addScaledVector(v, dt);
@@ -15582,28 +15784,11 @@
             const bounce = Math.hypot(puckPhysics.velocity.x - preVx, puckPhysics.velocity.z - preVz);
             if (bounce > 4 && window.gameAudio && gameState === 'playing') window.gameAudio.playBoardHit(Math.min(1, bounce / 30));
 
-            const halfGoalW = 1.82;
-            const goalH = 1.35;
-            const goalD = 1.25;
-
             // la gabbia è chiusa su retro, lati e tetto: il disco può entrare solo dalla bocca
-            collidePuckWithGoalCage(1, halfGoalW, goalH, goalD);
-            collidePuckWithGoalCage(-1, halfGoalW, goalH, goalD);
+            collidePuckWithGoalCage(1, GOAL_HALF_W, GOAL_H, GOAL_D);
+            collidePuckWithGoalCage(-1, GOAL_HALF_W, GOAL_H, GOAL_D);
+            checkGoalLine();
             puckPrevPos.copy(puck.position);
-
-            if (puck.position.z < -goalOffsetZ && puck.position.z > -goalOffsetZ - goalD) {
-                if (Math.abs(puck.position.x) < halfGoalW && puck.position.y < goalH) {
-                    if (!goalCooldown) handleGoal('home');
-                    puckPhysics.velocity.multiplyScalar(0.45);
-                }
-            }
-
-            if (puck.position.z > goalOffsetZ && puck.position.z < goalOffsetZ + goalD) {
-                if (Math.abs(puck.position.x) < halfGoalW && puck.position.y < goalH) {
-                    if (!goalCooldown) handleGoal('guest');
-                    puckPhysics.velocity.multiplyScalar(0.45);
-                }
-            }
         }
 
         // Posizione del disco al frame precedente (persistente, così anche gli spostamenti
@@ -16073,8 +16258,25 @@
             cameraFocusPoint = (cameraFocusPoint || new THREE.Vector3()).set(x, y, z);
             cameraFocusPoint.active = true;
         }
+        // Livelli di dettaglio delle persone (src/graphics/PeopleLod.js): oltre queste distanze apparenti il pubblico
+        // e i giocatori usano geometrie semplificate. cell: grana della semplificazione (frazione del raggio del pezzo).
+        const PEOPLE_LOD = {
+            low: { crowd: 7, crowdCell: 0.22, crowdAbs: 0.03, players: 16, playersCell: 0.14, playersAbs: 0.02 },
+            medium: { crowd: 11, crowdCell: 0.18, crowdAbs: 0.025, players: 22, playersCell: 0.11, playersAbs: 0.016 },
+            high: { crowd: 15, crowdCell: 0.15, crowdAbs: 0.02, players: 28, playersCell: 0.09, playersAbs: 0.012 }
+        };
+        function updatePeopleLod() {
+            if (!window.HIL_LOD) return;
+            const L = PEOPLE_LOD[getActiveQualityPreset().id] || PEOPLE_LOD.medium;
+            const players = skaters.concat(referees, [benchGoalies.home, benchGoalies.guest].filter(Boolean));
+            window.HIL_LOD.update(camera, [
+                { list: crowdMembers, near: L.crowd, cell: L.crowdCell, abs: L.crowdAbs },
+                { list: players, near: L.players, cell: L.playersCell, abs: L.playersAbs }
+            ]);
+        }
         function renderMainFrame(dt) {
             updatePuckHalo();
+            updatePeopleLod();
             const fp = cameraFocusPoint && cameraFocusPoint.active ? cameraFocusPoint : null;
             if (cameraFocusPoint) cameraFocusPoint.active = false;
             const preset = getActiveQualityPreset();
@@ -17156,7 +17358,26 @@
             preloadArenaModule(matchConfig.arena);
         }
 
+        // la partita parte quando la fisica è pronta (Rapier: `await RAPIER.init()` in src/game/Physics.js;
+        // senza WebAssembly o se il caricamento non riesce si gioca con la fisica di riserva)
         function launchMatchFromCurrentConfig() {
+            if (window.HIL_PHYSICS && !window.HIL_PHYSICS.available) window.HIL_PHYSICS.whenReady(launchMatchNow);
+            else launchMatchNow();
+        }
+        function buildMatchPhysics() {
+            const P = window.HIL_PHYSICS;
+            if (!P) return;
+            P.setupGoalLines({ scene, goalOffsetZ, hw: GOAL_HALF_W, h: GOAL_H, r: puckPhysics.radius });
+            P.buildRink({
+                rinkWidth, rinkLength, cornerRadius, goalOffsetZ,
+                goal: { hw: GOAL_HALF_W, h: GOAL_H, d: GOAL_D, postR: 0.065 },
+                puckRadius: puckPhysics.radius, puckHeight: puckPhysics.height, gravity: puckPhysics.gravity,
+                surface: getPuckSurface()
+            });
+            // BVH sulle geometrie dei bastoni e delle porte (raycast precisi se servono)
+            skaters.forEach(sk => { if (sk.stickGroup) P.prepareBVH(sk.stickGroup, 64); });
+        }
+        function launchMatchNow() {
             try { telemetryMatchStart(); } catch (e) { console.warn('[telemetry]', e); }
             if (window.Ceremony) { window.Ceremony.reset(); window.Ceremony.clearMvp(); }
             scoreHome = 0;
@@ -17185,6 +17406,7 @@
             scoreGuestEl.textContent = '0';
             buildSelectedArena(matchConfig.arena);
             rebuildMatchTeams();
+            buildMatchPhysics();
             setPuckSticker(matchConfig.homeClub);         // adesivo del disco: logo della squadra di casa
             applyTimeOfDay();               // giocatori e staff appena creati: ombre del giorno
             assignMatchReferees();
@@ -17509,7 +17731,10 @@
             ],
             libs: [
                 { title: 'three.js', author: 'three.js authors', url: 'https://threejs.org', license: 'MIT' },
-                { title: 'Tailwind CSS', author: 'Tailwind Labs', url: 'https://tailwindcss.com', license: 'MIT' }
+                { title: 'Tailwind CSS', author: 'Tailwind Labs', url: 'https://tailwindcss.com', license: 'MIT' },
+                { title: 'Phaser', author: 'Phaser Studio', url: 'https://phaser.io', license: 'MIT' },
+                { title: 'Rapier', author: 'Dimforge', url: 'https://rapier.rs', license: 'Apache-2.0' },
+                { title: 'three-mesh-bvh', author: 'Garrett Johnson', url: 'https://github.com/gkjohnson/three-mesh-bvh', license: 'MIT' }
             ]
         };
         // ruolo di ogni modello 3D nel gioco (per titolo del modello)
@@ -18426,9 +18651,13 @@
                         replayIndex = Math.min(replayFrames.length - 1, replayIndex + 15);
                         applyReplayFrame(replayIndex);
                     } else if (e.key.toLowerCase() === 'v') {
-                        const angles = ['tv', 'goalcam'];
+                        const angles = ['tv', 'goalcam', 'refcam'];
                         replayCameraAngle = angles[(angles.indexOf(replayCameraAngle) + 1) % angles.length];
                         updateReplayButtonsUI();
+                    } else if (e.key === '+' || e.key === '=' || e.key === 'Add') {
+                        setReplayZoom(replayZoom * 1.15);
+                    } else if (e.key === '-' || e.key === '_' || e.key === 'Subtract') {
+                        setReplayZoom(replayZoom / 1.15);
                     } else if (e.key === 'Enter' || e.key === 'Escape') {
                         exitReplay();
                     }
@@ -18600,6 +18829,25 @@
                 isDraggingOrbit = false;
                 arenaPreviewState.dragging = false;
             });
+            // zoom del replay con la rotella
+            canvas.addEventListener('wheel', (e) => {
+                if (gameState !== 'replay') return;
+                e.preventDefault();
+                setReplayZoom(replayZoom * Math.exp(-e.deltaY * 0.0015));
+            }, { passive: false });
+            // zoom col pizzico (due dita)
+            let pinchDist = 0;
+            const touchDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+            canvas.addEventListener('touchstart', (e) => {
+                if (gameState === 'replay' && e.touches.length === 2) { pinchDist = touchDist(e.touches); isDraggingOrbit = false; }
+            }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => {
+                if (gameState !== 'replay' || e.touches.length !== 2 || !pinchDist) return;
+                const d = touchDist(e.touches);
+                setReplayZoom(replayZoom * d / pinchDist);
+                pinchDist = d;
+            }, { passive: true });
+            canvas.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinchDist = 0; });
 
             canvas.addEventListener('touchstart', (e) => {
                 if (e.touches.length !== 1) return;
@@ -18851,12 +19099,7 @@
         function safeBootGame() {
             try {
                 if (typeof THREE === 'undefined') {
-                    const fallbackScript = document.createElement('script');
-                    fallbackScript.src = 'https://unpkg.com/three@0.128.0/build/three.min.js';
-                    fallbackScript.onload = () => {
-                        if (!scene) init();
-                    };
-                    document.head.appendChild(fallbackScript);
+                    console.error('three.js non caricato (src/vendor/three.min.js)');
                     return;
                 }
                 if (!scene) {

@@ -1340,6 +1340,56 @@
         pendingFixture = null;
         finishTurn();
     }
+    // Prova a secco: questo risultato della partita dell'utente assegna il titolo? Si chiude il turno su una
+    // copia della stagione (senza salvare, come il motore "embedded" dello Hockey Manager) e si guarda se la
+    // competizione finisce. Restituisce { champion, label } oppure null. La stagione vera non cambia.
+    function previewChampion(res) {
+        if (!matchActive || !state || !pendingFixture || state.phase === 'done') return null;
+        const real = state, realFixture = pendingFixture;
+        let out = null;
+        realFixture.__hilProbe = true;
+        try {
+            const copy = JSON.parse(JSON.stringify(real));
+            const find = o => {
+                if (!o || typeof o !== 'object') return null;
+                if (o.__hilProbe) return o;
+                for (const k in o) { const r = find(o[k]); if (r) return r; }
+                return null;
+            };
+            const f = find(copy);
+            if (!f) return null;
+            delete f.__hilProbe;
+            f.result = { hg: res.hg, ag: res.ag, type: res.type };
+            if (res.type === 'SO') { f.result.soWinner = res.soWinner === 'home' ? 'home' : 'away'; f.result.so = res.so; }
+            state = copy; embedded++;
+            completeTurn();
+            if (state.phase === 'done' && state.champion) out = Object.assign({ champion: state.champion }, championBanner());
+        } catch (e) {
+            console.warn('[competizione] prova del titolo non riuscita', e);
+            out = null;
+        } finally {
+            if (state !== real) embedded--;
+            state = real;
+            delete realFixture.__hilProbe;
+        }
+        return out;
+    }
+    // striscione della premiazione: scritta grande, riga sotto (competizione e stagione), logo e nazione (fascia
+    // coi colori della bandiera in alto)
+    function championBanner() {
+        const season = state.season || seasonLabel();
+        if (isWse()) return { label: championLabel(), sub: `${W().NAME} ${season}`, logo: W().LOGO, country: 'EU' };
+        if (isCup()) return { label: championLabel(), sub: `Coppa Italia ${season}`, logo: compOf('coppa_italia').logo, country: 'IT' };
+        const lg = leagueOf(state);
+        return { label: championLabel(), sub: `${L(state).name} ${season}`, logo: L(state).logo, country: ({ RFEP: 'ES', 'LIGUE ELITE': 'FR' })[lg] || 'IT' };
+    }
+    // scritta dello striscione della premiazione (es. "Campione d'Italia", "Vincitrice Coppa Italia")
+    function championLabel() {
+        if (isWse()) return _t('Campione {0}', W().SHORT);
+        if (isCup()) return _t('Vincitrice Coppa Italia');
+        return _t(L(state).champ);
+    }
+
     function onUserMatchAbandoned() {
         matchActive = false;
         pendingFixture = null;
@@ -1578,6 +1628,7 @@
         matchContext: () => (matchActive && state && pendingFixture ? matchContext(pendingFixture.home, pendingFixture.away) : null),
         onUserMatchFinished,
         onUserMatchAbandoned,
+        previewChampion,
         runShootout,
         // esposti per i test
         _simulateMatch: simulateMatch,
