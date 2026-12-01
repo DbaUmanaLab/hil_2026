@@ -2853,7 +2853,9 @@
                 <div class="pz-page hidden" data-page="tactics">
                     <h3>Schemi di gioco</h3>
                     <p class="pz-sub">Scegli come gioca la tua squadra: valgono subito, anche per i compagni mossi dalla CPU.</p>
-                    <div id="pz-tactics" class="pz-tactics" data-pager="y"></div>
+                    <!-- si impaginano le righe (intestazioni delle categorie, schede), non il blocco intero:
+                         altrimenti dopo l'attacco difesa, power play e penalty killing resterebbero tagliati fuori -->
+                    <div id="pz-tactics" class="pz-tactics" data-pager="y" data-pager-items=".tc-note, .tc-cat > header, .tc-opt, .tc-cpu"></div>
                 </div>
 
                 <div class="pz-page hidden" data-page="stats">
@@ -9178,10 +9180,24 @@
                 ctx.fillStyle = rgbCss(a2); ctx.fillRect(0, 96, 64, 24);
             };
             const fb = kitFallbackColors(clubId, kitId);
-            paint(fb.base, fb.accent, fb.accent2);
+            // colore scelto per la divisa (campo "socks" di teams.json): fondo del calzettone, fasce in contrasto
+            const kit = CLUB_ROSTERS[clubId] && CLUB_ROSTERS[clubId].kits[kitId];
+            const fixed = kit && kit.socks != null ? hexToRgb(kit.socks) : null;
+            const contrast = c => (rgbLum(c) > 140 ? [20, 24, 34] : [250, 250, 250]);
+            if (fixed) paint(fixed, contrast(fixed), rgbDist(fb.accent, fixed) > 60 ? fb.accent : contrast(contrast(fixed)));
+            else paint(fb.base, fb.accent, fb.accent2);
             const tex = new THREE.CanvasTexture(canvas);
             analyzeJerseyImage(getKitJerseySrc(clubId, kitId)).then(info => {
                 if (!info.ok) return;
+                if (fixed) {
+                    // fasce nei colori della maglia, se si distinguono dal fondo scelto
+                    const pal = [info.accent, info.sleeveAccent].concat(info.sleevePalette || []).filter(Boolean);
+                    const a1 = pal.find(c => rgbDist(c, fixed) > 70) || contrast(fixed);
+                    const a2 = pal.find(c => rgbDist(c, fixed) > 70 && rgbDist(c, a1) > 60) || contrast(fixed);
+                    paint(fixed, a1, a2);
+                    tex.needsUpdate = true;
+                    return;
+                }
                 // calzettone nei colori della manica: per le maglie chiare il colore più saturo, con fasce chiare
                 const light = rgbLum(info.base) > 185;
                 const pal = info.sleevePalette || [];

@@ -3,7 +3,8 @@
 //
 //  1. PAGINATORE  [data-pager="y"|"x"]: al posto delle barre di scorrimento mostra solo gli
 //     elementi che entrano nel contenitore e aggiunge le frecce ▲▼ / ◀▶ con "pagina N di M".
-//     Opzionale [data-pager-items="selettore"] per scegliere gli elementi da impaginare.
+//     Opzionale [data-pager-items="selettore"] per scegliere gli elementi da impaginare;
+//     [data-pager-keep] su un titolo: non resta da solo in fondo alla pagina.
 //  2. ADATTAMENTO  [data-fit]: una finestra più grande dello schermo viene rimpicciolita
 //     (CSS zoom) quanto basta per entrare senza scroll. [data-fit="16"] = margine in px.
 //  3. NAVIGAZIONE DA TASTIERA: nelle schermate di menu le frecce spostano il fuoco sul
@@ -90,6 +91,9 @@
                         acc += e + 1 < rows.length ? rows[e + 1].start - rows[e].start : 0;
                         e++;
                     }
+                    // un titolo ([data-pager-keep]) non resta da solo in fondo alla pagina: passa alla successiva
+                    // insieme a quello che introduce
+                    if (e < rows.length && e - 1 > s && rows[e - 1].els.every(el => el.hasAttribute('data-pager-keep'))) e--;
                     pages.push(rows.slice(s, e).flatMap(r => r.els));
                     s = e;
                 }

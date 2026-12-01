@@ -46,7 +46,7 @@ squadre. L'editor **non fa parte del gioco**: le build Android e iOS copiano sol
 | `coach` | `{ "first", "last", "role", "note" }`, oppure `null` |
 | `players` | tutti i giocatori della rosa (portieri compresi): vedi «Giocatori» |
 | `lineup` | formazione: `{ "goalie": id, "backupGoalie": id, "lines": [ { "C": id, "LW": id, "RW": id, "D": id }, ×3 ] }` con gli `id` dei giocatori. Chi non è in formazione è una riserva |
-| `kits` | divise: `{ "label", "primary", "pants", "helmet", "glove" }`, colori come `"#rrggbb"` |
+| `kits` | divise: `{ "label", "primary", "pants", "helmet", "glove", "socks" }`, colori come `"#rrggbb"`. La maglia è l'immagine di `jerseys` (`primary` ne è solo il colore di riferimento, usato per i dettagli): pantaloni, casco, guanti e calzettoni (`socks`) si colorano qui. Senza `socks` i calzettoni prendono i colori dell'immagine della maglia |
 | `country` | facoltativo: nazione della squadra (codice ISO a 2 lettere, es. `"FR"`). Se manca vale quella della lega |
 
 ## Giocatori

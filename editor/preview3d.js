@@ -80,6 +80,7 @@
         root.add(body);
         const jersey = mat(0xffffff, 0.72, { map: jerseyTexture(kit, colors.secondary, p.num, p.name) });
         const prim = mat(kit.primary, 0.7);
+        const socks = mat(kit.socks || kit.primary, 0.75);       // calzettoni: colore scelto o, in automatico, quello della divisa
         const pants = mat(kit.pants, 0.6);
         const helmetM = new THREE.MeshPhysicalMaterial({ color: hex(kit.helmet), roughness: 0.25, metalness: 0.1, clearcoat: 0.8 });
         const glove = mat(kit.glove, 0.5);
@@ -97,7 +98,7 @@
                 const w = add(new THREE.CylinderGeometry(0.036, 0.036, 0.024, 18), wheel, x, 0.036, -0.1 + i * 0.075);
                 w.rotation.z = Math.PI / 2;
             }
-            const shin = add(lathe([[0.058, 0], [0.072, 0.18], [0.078, 0.32], [0.07, 0.36]]), isG ? white : prim, x, 0.2, 0);
+            const shin = add(lathe([[0.058, 0], [0.072, 0.18], [0.078, 0.32], [0.07, 0.36]]), isG ? white : socks, x, 0.2, 0);
             const thigh = add(lathe([[0.075, 0], [0.088, 0.16], [0.1, 0.32]]), pants, x, 0.52, 0);
             shin.scale.set(sc.wl, 1, sc.wl); thigh.scale.set(sc.wl, 1, sc.wl);
             if (isG) {   // gambali del portiere

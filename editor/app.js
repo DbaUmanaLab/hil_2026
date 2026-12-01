@@ -635,15 +635,20 @@
                 </div><button type="button" class="btn ghost" id="btn-coach-del" style="margin-top:10px">Togli allenatore</button>`
                 : '<p class="ro">Nessun allenatore indicato.</p><button type="button" class="btn" id="btn-coach-add">＋ Aggiungi allenatore</button>'}
             </div>
-            <div class="card" style="margin-top:14px"><h3>👕 Divise <small>— colori di braghe, casco e guanti in partita</small></h3>
-                <div class="kits">${kits.map((k, i) => `<div class="kit-card">
-                    ${t.jerseys && t.jerseys[i] ? `<img src="/${encodeURI(t.jerseys[i])}" alt="">` : '<div></div>'}
+            <div class="card" style="margin-top:14px"><h3>👕 Divise <small>— colori di casco, pantaloni, guanti e calzettoni in partita</small></h3>
+                <div class="kits">${kits.map((k, i) => {
+                    const autoSocks = !t.kits[k].socks;
+                    return `<div class="kit-card">
+                    ${t.jerseys && t.jerseys[i] ? `<img src="/${encodeURI(t.jerseys[i])}" alt="" title="La maglia è quella dell'immagine">` : '<div></div>'}
                     <div class="field" style="gap:7px">
                         <input class="input" data-tpath="kits.${k}.label" value="${esc(t.kits[k].label)}">
-                        ${col(`kits.${k}.primary`, 'Maglia')}${col(`kits.${k}.pants`, 'Braghe')}
-                        ${col(`kits.${k}.helmet`, 'Casco')}${col(`kits.${k}.glove`, 'Guanti')}
-                    </div></div>`).join('')}</div>
-                <p class="ro" style="margin-top:10px">Le immagini delle maglie e il logo sono file in <b>assets/</b>: per cambiarli serve sostituire le immagini.</p>
+                        ${col(`kits.${k}.helmet`, 'Casco')}${col(`kits.${k}.pants`, 'Pantaloni')}
+                        ${col(`kits.${k}.glove`, 'Guanti')}
+                        <label class="color-field"><input type="color" data-socks="${esc(k)}" value="${esc(t.kits[k].socks || t.kits[k].primary || '#ffffff')}" ${autoSocks ? 'disabled' : ''}> Calzettoni</label>
+                        <label class="check" style="font-size:12px"><input type="checkbox" data-socks-auto="${esc(k)}" ${autoSocks ? 'checked' : ''}> automatici (dai colori della maglia)</label>
+                    </div></div>`;
+                }).join('')}</div>
+                <p class="ro" style="margin-top:10px">La <b>maglia</b> non si colora qui: è l'immagine in <b>assets/jerseys/</b>, come il logo in <b>assets/logos/</b>. Per cambiarle serve sostituire le immagini.</p>
             </div>`;
         const root = $('#tab-team');
         root.querySelectorAll('[data-tpath]').forEach(el => {
@@ -655,6 +660,18 @@
                 commit();
             });
         });
+        // calzettoni: colore scelto oppure automatici (il gioco li ricava dall'immagine della maglia)
+        root.querySelectorAll('[data-socks]').forEach(el => el.addEventListener('input', () => {
+            t.kits[el.dataset.socks].socks = el.value;
+            commit();
+        }));
+        root.querySelectorAll('[data-socks-auto]').forEach(el => el.addEventListener('change', () => {
+            const kit = t.kits[el.dataset.socksAuto];
+            if (el.checked) delete kit.socks;
+            else kit.socks = root.querySelector(`[data-socks="${CSS.escape(el.dataset.socksAuto)}"]`).value;
+            commit();
+            renderTeamForm();
+        }));
         const add = $('#btn-coach-add'), del = $('#btn-coach-del');
         if (add) add.addEventListener('click', () => { t.coach = { first: '', last: '', role: 'Head Coach', note: '' }; commit(); renderTeamForm(); });
         if (del) del.addEventListener('click', () => { t.coach = null; commit(); renderTeamForm(); });

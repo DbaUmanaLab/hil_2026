@@ -49,6 +49,8 @@
         Object.keys(t.kits || {}).forEach(k => {
             const v = t.kits[k];
             kits[k] = { id: k, label: v.label, primary: hex(v.primary), pants: hex(v.pants), helmet: hex(v.helmet), glove: hex(v.glove) };
+            // calzettoni: colore facoltativo; senza, il gioco li ricava dall'immagine della maglia
+            if (v.socks) kits[k].socks = hex(v.socks);
         });
         T.ids.push(t.id);
         // nazione della squadra: campo "country" della squadra o, in mancanza, quello della lega

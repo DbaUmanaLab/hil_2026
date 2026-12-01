@@ -497,7 +497,7 @@
     function panelHtml(team, editable) {
         const cur = get(team);
         return CATS.map(c => `<section class="tc-cat" data-cat="${c.key}">
-            <header><h4>${esc(tr(c.label))}</h4><small>${esc(tr(c.sub))}</small></header>
+            <header data-pager-keep><h4>${esc(tr(c.label))}</h4><small>${esc(tr(c.sub))}</small></header>
             <div class="tc-opts">${TACTICS[c.key].map(t => {
                 const on = cur[c.key] === t.id;
                 return `<button type="button" class="tc-opt${on ? ' is-on' : ''}" data-tc-cat="${c.key}" data-tc-id="${t.id}"${editable ? '' : ' disabled'}${on ? ' aria-pressed="true"' : ''}>
