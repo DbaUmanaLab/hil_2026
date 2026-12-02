@@ -98,7 +98,7 @@ I18N.add('en', {
     "Casa: Ortosan Hockey Bari": "Home: Ortosan Hockey Bari",
     "Casa: Pattinatori Sambenedettesi": "Home: Pattinatori Sambenedettesi",
     "Casa: IHC Berounští Medvědi": "Home: IHC Berounští Medvědi",
-    "Casa: IHC Prague Rats": "Home: IHC Prague Rats",
+    "Casa: IHC Prague Rats • Roller Storm Praha": "Home: IHC Prague Rats • Roller Storm Praha",
     // palazzetti: capienza
     "850 Spettatori": "850 Spectators",
     "1.100 Spettatori": "1,100 Spectators",

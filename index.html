@@ -1226,6 +1226,8 @@
         .as-view-fade .as-fade-inner > span { font-weight: 600; letter-spacing: .3em; text-transform: uppercase; font-size: 13px; color: #93c5fd; }
         .as-fade-inner { display: flex; flex-direction: column; align-items: center; gap: 26px; }
         .as-view-fade .ks-loader { position: relative; left: auto; top: auto; transform: scale(.8); }
+        /* loader e scritta nella parte libera della vista 3D, sopra il riquadro col nome del palazzetto */
+        .as-view-fade .as-fade-inner { transform: translateY(clamp(-150px, -19vh, -50px)); }
         .as-view-fade.is-on .ks-loader { opacity: 1; transform: scale(1); }
         .as-ui { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; pointer-events: none; }
         .as-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: clamp(10px, 2vh, 18px) clamp(14px, 2vw, 24px); }
@@ -3412,7 +3414,7 @@
                 name: 'NIKOLAJKA STADION',
                 shortTitle: 'Nikolajka stadion',
                 location: 'Praga 5 (Smíchov) • Repubblica Ceca',
-                clubBadge: 'Casa: IHC Prague Rats',
+                clubBadge: 'Casa: IHC Prague Rats • Roller Storm Praha',
                 desc: 'Vecchio stadio del ghiaccio di Smíchov: soffitto in lastre di cemento a due falde col lucernario vetrato lungo il colmo, travi trasversali bianche col ventre curvo e i fari appesi. Una sola tribuna in tubolare rosso, lungo il lato e poi come curva dietro la porta, con dietro le finestre: i grandi riquadri di vetrocemento e la fila di finestroni; dietro la curva i due grossi puntoni inclinati. Sull\'altro lato la facciata degli spogliatoi con le porte verdi. Pavimento liscio grigio chiaro con le righe rosse, balaustre bianche col piede giallo e i vetri.',
                 capacity: 'Tribuna con Curva',
                 surface: 'Resina Grigia',
@@ -5384,6 +5386,8 @@
         let arenaReflectionTimers = [];
         // schermate che coprono tutta la scena 3D: intro del logo e scelta di squadre e maglie (passi 1 e 2)
         function menuCoversScene() {
+            // ingresso nella scelta del palazzetto: velo di caricamento mentre si preparano shader e texture
+            if (arenaWarmupHold) return true;
             // presentazione della partita (src/ui/MatchIntro.js): schermata opaca dopo la scelta del palazzetto.
             // Prima il palazzetto sotto continuava a essere animato e disegnato a ogni fotogramma (anche con la
             // grafica Ultra) e la presentazione e la finestra degli schemi andavano a scatti.
@@ -16700,7 +16704,65 @@
         }
         prematchCompactMq.addEventListener('change', () => { applyPrematchPick(); if (currentPreMatchStep === 1) renderStep1Teams(); });
 
+        // Ingresso nella scelta del palazzetto: il palazzetto è già costruito (scelta della squadra di casa) ma non
+        // ancora disegnato, e il primo disegno (shader da compilare, texture da caricare in scheda video) bloccava lo
+        // schermo per qualche secondo sul pulsante "Avanti". Ora si mostra subito lo step 3 col velo di caricamento,
+        // si sospende il disegno 3D e, a velo visibile, si compilano gli shader (compileAsync: in parallelo dove il
+        // browser lo permette) e si caricano le texture poche per fotogramma; poi due fotogrammi sotto il velo e via.
+        // var (non let): menuCoversScene, molto più in alto, lo legge anche se il ciclo partisse prima di qui
+        var arenaWarmupHold = false, arenaWarmupToken = 0;
+        function cancelArenaWarmup() {
+            if (!arenaWarmupHold) return;
+            arenaWarmupToken++;
+            arenaWarmupHold = false;
+            const fade = document.getElementById('arena-view-fade');
+            if (fade) fade.classList.remove('is-on');
+        }
+        function beginArenaWarmup() {
+            const fade = document.getElementById('arena-view-fade');
+            if (!fade || !renderer || !scene || !camera) return;
+            const token = ++arenaWarmupToken;
+            arenaWarmupHold = true;
+            fade.style.transition = 'none';                 // velo pieno da subito, senza dissolvenza d'entrata
+            fade.classList.add('is-on');
+            void fade.offsetWidth;
+            fade.style.transition = '';
+            let finished = false;
+            const finish = () => {
+                if (finished || token !== arenaWarmupToken) return;
+                finished = true;
+                arenaWarmupHold = false;                    // il ciclo principale torna a disegnare, sotto il velo
+                requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (token === arenaWarmupToken) fade.classList.remove('is-on');
+                })));
+            };
+            setTimeout(finish, 8000);                       // rete di sicurezza: mai un velo infinito
+            // un fotogramma per far comparire lo step 3 e il velo, poi il lavoro pesante
+            requestAnimationFrame(() => setTimeout(async () => {
+                if (token !== arenaWarmupToken) return;
+                try { await loadArenaModule(matchConfig.arena); } catch (e) { /* palazzetto di riserva */ }
+                try {
+                    if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+                    else renderer.compile(scene, camera);
+                } catch (e) { console.warn('[palazzetto] compilazione', e); }
+                if (token !== arenaWarmupToken) return;
+                const texs = new Set();
+                try { collectSceneResources(scene, null, null, texs); } catch (e) { /* niente */ }
+                const list = [...texs].filter(t => t.image && !t.isRenderTargetTexture);
+                const step = () => {
+                    if (token !== arenaWarmupToken) return;
+                    const t0 = performance.now();
+                    while (list.length && performance.now() - t0 < 12) { try { renderer.initTexture(list.pop()); } catch (e) { /* niente */ } }
+                    if (list.length) requestAnimationFrame(step); else finish();
+                };
+                step();
+            }, 30));
+        }
+
         function setPreMatchStep(stepNum, pick = 'home') {
+            const prevStep = currentPreMatchStep;
+            const startVisible = !startScreen.classList.contains('hidden');
+            if (stepNum !== 3) cancelArenaWarmup();
             currentPreMatchStep = stepNum;
             prematchPick = pick;
             // cambiare passo non deve mai mostrare la schermata: la apre solo chi la vuole (con remove('hidden')).
@@ -16747,6 +16809,7 @@
                 badge.textContent = 'Step 3 di 3';
                 sub.textContent = 'Scelta Palazzetto 3D';
                 renderStep3Arena();
+                if (prevStep !== 3 && startVisible) beginArenaWarmup();
             }
             if (startWasHidden) startScreen.classList.add('hidden');
             applyPrematchPick();
