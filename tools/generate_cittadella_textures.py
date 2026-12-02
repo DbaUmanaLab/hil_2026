@@ -372,7 +372,7 @@ col = col * (1 - m * 0.93) + red * (m * 0.93)
 
 # logo al centro, ruotato per leggersi dal lato panchine/telecamera
 logo = LOGO.rotate(90, expand=True)
-LW_M = 7.4
+LW_M = 4.6                                   # logo dentro il cerchio centrale (diametro 9 m), come in pista
 lw = int(LW_M * S)
 lh = int(logo.height * lw / logo.width)
 logo = logo.resize((lw, lh), Image.LANCZOS)

@@ -8,6 +8,8 @@
 
         // Volta: semiellisse centrata in CX, semiassi A (orizzontale) e B (altezza), lunga 2*HL
         const CX = -1.5, A = 25.5, B = 17.0, HL = 40, BAY = 5;
+        // di sera le finestre in PVC del telo non si distinguono dal resto (tutto illuminato dai LED dall'interno)
+        const CIT_NIGHT_PVC = 0xa9b6c6;
         const ellPoint = th => new THREE.Vector3(CX + A * Math.cos(th), B * Math.sin(th), 0);
         const ellNormal = th => new THREE.Vector3(Math.cos(th) / A, Math.sin(th) / B, 0).normalize();
         const insetPoint = (th, d) => ellPoint(th).addScaledVector(ellNormal(th), -d);
@@ -25,8 +27,8 @@
             map: loadFileTexture(CIT_TEX + 'membrane.jpg', { wrap: true }),
             normalMap: loadFileTexture(CIT_TEX + 'membrane_n.jpg', { wrap: true }),
             normalScale: new THREE.Vector2(0.55, 0.55),
-            color: 0xeedfc4,
-            emissive: 0xffe9c8,
+            color: 0xb9c6d6,                   // telo tutto dello stesso colore: grigio azzurro chiaro (come nelle foto di sera)
+            emissive: 0xd8e2ef,
             emissiveMap: loadFileTexture(CIT_TEX + 'membrane.jpg', { wrap: true }),
             emissiveIntensity: 0.2,
             roughness: 0.88, side: THREE.DoubleSide
@@ -42,7 +44,7 @@
             roughness: 0.55, metalness: 0.35
         });
         const steelMat = new THREE.MeshStandardMaterial({ color: 0x3f454e, metalness: 0.7, roughness: 0.35 });
-        const lightMat = new THREE.MeshBasicMaterial({ color: 0xfff7e6 });
+        const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });       // LED a luce fredda
         const corridorMat = new THREE.MeshBasicMaterial({ color: 0xfdf3dc });
 
         // ---------- 0. pavimento di servizio sotto tutto il capannone (fra balaustre, panchine, pareti e tribuna):
@@ -115,7 +117,7 @@
         const glassGeo = new THREE.BufferGeometry();
         glassGeo.setAttribute('position', vaultGeo.getAttribute('position'));
         glassGeo.setIndex(winIdx);
-        const vaultGlassMat = new THREE.MeshBasicMaterial({ color: 0x23324d, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false });
+        const vaultGlassMat = new THREE.MeshBasicMaterial({ color: CIT_NIGHT_PVC, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false });
         const vaultGlass = new THREE.Mesh(glassGeo, vaultGlassMat);
         targetGroup.add(vaultGlass);
         const vtx = (j, i) => { const k = (j * (nTh + 1) + i) * 3; return new THREE.Vector3(vPos[k], vPos[k + 1], vPos[k + 2]); };
@@ -261,51 +263,30 @@
             targetGroup.add(transom);
         });
 
-        // ---------- 6. corpi illuminanti: strisce continue sui fianchi + proiettori sugli archi
+        // ---------- 6. corpi illuminanti: nuova illuminazione a LED, plafoniere tonde a luce fredda in cinque file
+        //            lungo la volta, una per campata (fra un arco e l'altro)
         const glowTex = loadFileTexture(CIT_TEX + 'glow.png');
-        [0.1, 0.9].forEach(f => {
-            const th = Math.PI * f;
-            const pnt = insetPoint(th, 0.55);
-            const nn = ellNormal(th);
-            const strip = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 2 * HL - 2), lightMat);
-            strip.position.set(pnt.x, pnt.y, 0);
-            strip.rotation.z = Math.atan2(nn.x, -nn.y);
-            targetGroup.add(strip);
-            if (!lowQ) {
-                const halo = new THREE.Mesh(
-                    new THREE.PlaneGeometry(2 * HL - 2, 2.4),
-                    new THREE.MeshBasicMaterial({ map: createGlowBandTexture(), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
-                );
-                halo.position.copy(pnt).addScaledVector(nn, -0.08);
-                const hIn = nn.clone().negate();
-                const hZ = new THREE.Vector3(0, 0, 1);
-                const hUp = new THREE.Vector3().crossVectors(hIn, hZ);
-                halo.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(hZ, hUp, hIn));
-                targetGroup.add(halo);
-                nightGlow.push(halo);
-            }
+        const ledSpots = [];
+        for (let k = 0; k < 2 * HL / BAY; k++) {
+            const z = -HL + BAY * (k + 0.5);
+            [0.24, 0.37, 0.5, 0.63, 0.76].forEach(f => ledSpots.push({ p: insetPoint(Math.PI * f, 0.75), z }));
+        }
+        const ledBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.32, 0.12, 16), steelMat, ledSpots.length);
+        const ledLens = new THREE.InstancedMesh(new THREE.CircleGeometry(0.27, 16).rotateX(Math.PI / 2), lightMat, ledSpots.length);
+        ledSpots.forEach(({ p, z }, i) => {
+            tmpM.makeTranslation(p.x, p.y, z); ledBody.setMatrixAt(i, tmpM);
+            tmpM.makeTranslation(p.x, p.y - 0.065, z); ledLens.setMatrixAt(i, tmpM);
         });
-        const housingGeo = new THREE.CylinderGeometry(0.34, 0.26, 0.32, 16);
-        const lensGeo = new THREE.CircleGeometry(0.24, 16);
-        for (let k = 1; k < archCount - 1; k += 2) {
-            [0.38, 0.62].forEach(f => {
-                const th = Math.PI * f;
-                const pnt = insetPoint(th, 1.25);
-                const z = -HL + k * BAY;
-                const housing = new THREE.Mesh(housingGeo, steelMat);
-                housing.position.set(pnt.x, pnt.y, z);
-                targetGroup.add(housing);
-                const lens = new THREE.Mesh(lensGeo, lightMat);
-                lens.rotation.x = Math.PI / 2;
-                lens.position.set(pnt.x, pnt.y - 0.17, z);
-                targetGroup.add(lens);
-                if (!lowQ) {
-                    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff1d0, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
-                    spr.scale.set(2.6, 2.6, 1);
-                    spr.position.set(pnt.x, pnt.y - 0.3, z);
-                    targetGroup.add(spr);
-                    nightGlow.push(spr);
-                }
+        ledBody.instanceMatrix.needsUpdate = true; ledLens.instanceMatrix.needsUpdate = true;
+        targetGroup.add(ledBody, ledLens);
+        if (!lowQ) {
+            const ledGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xf2f7ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending });
+            ledSpots.forEach(({ p, z }) => {
+                const spr = new THREE.Sprite(ledGlowMat);
+                spr.scale.set(2.4, 2.4, 1);
+                spr.position.set(p.x, p.y - 0.2, z);
+                targetGroup.add(spr);
+                nightGlow.push(spr);
             });
         }
 
@@ -438,6 +419,29 @@
             arenaSwayItems.push({ obj: pivot, amp: 0.05, speed: 0.9 + Math.random() * 0.4, phase: Math.random() * 6 });
         }
 
+        // ---------- 9b. festoni di bandierine italiane ai quattro angoli della pista, all'altezza delle reti
+        {
+            const fTex = loadFileTexture(CIT_TEX + 'flag_italia.jpg');
+            const fMat = new THREE.MeshStandardMaterial({ map: fTex, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: fTex, emissiveIntensity: 0.15 });
+            const fGeo = new THREE.PlaneGeometry(0.56, 0.38);
+            const cordMat = new THREE.LineBasicMaterial({ color: 0x333333 });
+            const flagPos = [];
+            [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
+                const p0 = new THREE.Vector3(sx * 5.5, 6.5, sz * 36.32), p1 = new THREE.Vector3(sx * 18.6, 6.3, sz * 26.5);
+                const n = 14, sag = 0.9, pts = [];
+                const at = t => p0.clone().lerp(p1, t).add(new THREE.Vector3(0, -sag * Math.sin(Math.PI * t), 0));
+                for (let i = 0; i <= n; i++) pts.push(at(i / n));
+                targetGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cordMat));
+                const dir = p1.clone().sub(p0).setY(0).normalize();
+                for (let i = 0; i < n; i++) flagPos.push({ p: at((i + 0.5) / n).add(new THREE.Vector3(0, -0.21, 0)), ry: Math.atan2(-dir.z, dir.x) });
+            }));
+            const fIM = new THREE.InstancedMesh(fGeo, fMat, flagPos.length);
+            const d = new THREE.Object3D();
+            flagPos.forEach(({ p, ry }, i) => { d.position.copy(p); d.rotation.set(0, ry, 0); d.updateMatrix(); fIM.setMatrixAt(i, d.matrix); });
+            fIM.instanceMatrix.needsUpdate = true;
+            targetGroup.add(fIM);
+        }
+
         // ---------- 10. rete di protezione dietro le porte (lasciando libero il tabellone)
         const netTex = loadFileTexture(CIT_TEX + 'netting.png', { repeat: [12.5 / 0.12, 4 / 0.12] });
         const netMatProt = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, depthWrite: false, opacity: 0.55 });
@@ -469,7 +473,7 @@
 
         // ---------- 12. GIORNO: sole basso dal lato panchine che entra dalle finestre del telo
         setupCittadellaDaylight(targetGroup, {
-            sunWindows, vtx, dayCasters, nightGlow, lightMat, winMat, vaultGlassMat, membraneMats: [membraneMat, endMembraneMat],
+            sunWindows, vtx, dayCasters, nightGlow, lightMat, winMat, vaultGlassMat, nightPvc: CIT_NIGHT_PVC, membraneMats: [membraneMat, endMembraneMat],
             bounds: { min: [CX - A - 1, 0, -HL - 1], max: [CX + A + 1, B + 1, HL + 1] }, center: [CX, 0, 0]
         });
 
@@ -1351,14 +1355,22 @@
                 const day = mode === 'day';
                 o.dayCasters.forEach(m => { m.castShadow = day && info.shadows; });
                 o.nightGlow.forEach(m => { m.visible = !day; });
-                o.lightMat.color.setHex(day ? 0x8d8a84 : 0xfff7e6);            // strisce e fari spenti
+                o.lightMat.color.setHex(day ? 0x8d8a84 : 0xffffff);            // LED spenti di giorno
                 o.winMat.color.setHex(day ? 0xfbfdff : 0x23324d);               // finestrelle sul lato panchine
-                o.vaultGlassMat.color.setHex(day ? 0xf6faff : 0x23324d);        // cielo che entra dal PVC trasparente
-                o.vaultGlassMat.opacity = day ? 0.96 : 0.88;
-                o.membraneMats.forEach(m => {                                   // telo illuminato da fuori
-                    m.emissive.setHex(day ? 0xf7f4ec : 0xffe9c8);
+                o.vaultGlassMat.color.setHex(day ? 0xf6faff : o.nightPvc);   // di giorno il cielo, di sera come il telo
+                o.vaultGlassMat.opacity = day ? 0.96 : 1;
+                o.membraneMats.forEach(m => {                                   // di giorno illuminato da fuori, di sera dai LED
+                    m.color.setHex(day ? 0xe4e6e8 : 0xb9c6d6);                   // di giorno chiaro (luce da fuori)
+                    m.emissive.setHex(day ? 0xf7f4ec : 0xd8e2ef);
                     m.emissiveIntensity = day ? 0.42 : 0.2;
                 });
+                if (!day) {
+                    // nuova illuminazione a LED: luce bianca fredda e più forte
+                    if (typeof mainDirLight !== 'undefined' && mainDirLight) { mainDirLight.color.setHex(0xf3f7ff); mainDirLight.intensity *= 1.15; }
+                    if (typeof sceneAmbientLight !== 'undefined' && sceneAmbientLight) { sceneAmbientLight.color.setHex(0xeef3ff); sceneAmbientLight.intensity *= 1.2; }
+                    if (typeof sceneHemiLight !== 'undefined' && sceneHemiLight) { sceneHemiLight.color.setHex(0xf0f5ff); sceneHemiLight.intensity *= 1.15; }
+                    if (typeof arenaCeilingLights !== 'undefined') arenaCeilingLights.forEach(pt => pt.color && pt.color.setHex(0xf3f7ff));
+                }
                 beams.visible = day;
                 patches.visible = day && !info.shadows;
                 if (dust) dust.visible = day;
