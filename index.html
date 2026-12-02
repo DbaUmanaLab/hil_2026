@@ -6801,8 +6801,46 @@
             if (arenaScoreboards.south) { arenaScoreboards.south.scale.setScalar(1); fit(arenaScoreboards.south); }
         }
 
+        // Libera geometrie, materiali e texture del palazzetto precedente. Senza, ogni cambio di arena
+        // (schermata di scelta) lasciava tutto in memoria video: dopo qualche palazzetto rallentava e crashava.
+        // Si salta ciò che è ancora usato nella scena (giocatori, mappe PBR condivise, mappa d'ambiente);
+        // le risorse in cache che servissero di nuovo vengono ricaricate da three al primo uso.
+        function collectSceneResources(root, geos, mats, texs) {
+            const addTex = v => { if (v && v.isTexture) texs.add(v); };
+            root.traverse(o => {
+                if (o.geometry && geos) geos.add(o.geometry);
+                if (!o.material) return;
+                (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+                    if (!m) return;
+                    if (mats) mats.add(m);
+                    for (const k in m) addTex(m[k]);
+                    if (m.uniforms) for (const k in m.uniforms) addTex(m.uniforms[k] && m.uniforms[k].value);
+                });
+            });
+        }
+        function disposeOldArenaGroup(oldGroup) {
+            if (!oldGroup || oldGroup.parent) return;
+            const geos = new Set(), mats = new Set(), texs = new Set();
+            collectSceneResources(oldGroup, geos, mats, texs);
+            const usedGeos = new Set(), usedMats = new Set(), usedTexs = new Set();
+            collectSceneResources(scene, usedGeos, usedMats, usedTexs);
+            [scene.environment, scene.background].forEach(t => { if (t && t.isTexture) usedTexs.add(t); });
+            geos.forEach(g => { if (!usedGeos.has(g)) g.dispose(); });
+            mats.forEach(m => { if (!usedMats.has(m)) m.dispose(); });
+            const freed = new Set();
+            texs.forEach(t => {
+                if (usedTexs.has(t) || t.isRenderTargetTexture) return;
+                t.dispose();
+                freed.add(t);
+            });
+            // le foto del palazzetto lasciato non restano in cache (si ricaricano dalla cache HTTP se si torna)
+            for (const k in fileTexCache) if (freed.has(fileTexCache[k])) delete fileTexCache[k];
+            oldGroup.clear();
+        }
+
         // --- COSTRUZIONE ARENA SELEZIONATA ---
         function buildSelectedArena(arenaId) {
+            const oldArenaGroup = arenaGroup;
             if (arenaGroup) {
                 scene.remove(arenaGroup);
             }
@@ -7145,6 +7183,8 @@
             };
             if (arenaBuilders[archId]) finishArena();
             else loadArenaModule(archId).then(finishArena, finishArena);
+            // dopo la costruzione: ciò che il nuovo palazzetto riusa (materiali in cache, mappe PBR) non si libera
+            try { disposeOldArenaGroup(oldArenaGroup); } catch (e) { console.warn('[arena] dispose', e); }
             return builtGroup;
         }
 
