@@ -49,6 +49,7 @@ I18N.add('en', {
     "Riccione (RN) • Emilia-Romagna, Italia": "Riccione (RN) • Emilia-Romagna, Italy",
     "Bari (BA) • Puglia, Italia": "Bari (BA) • Apulia, Italy",
     "San Benedetto del Tronto (AP) • Marche, Italia": "San Benedetto del Tronto (AP) • Marche, Italy",
+    "Beroun • Boemia Centrale, Repubblica Ceca": "Beroun • Central Bohemia, Czech Republic",
     // palazzetti: squadre di casa
     "Casa: Cittadella HP • Pike • Asiago": "Home: Cittadella HP • Pike • Asiago",
     "Casa: Diavoli Vicenza": "Home: Diavoli Vicenza",
@@ -95,6 +96,7 @@ I18N.add('en', {
     "Casa: Corsari Riccione": "Home: Corsari Riccione",
     "Casa: Ortosan Hockey Bari": "Home: Ortosan Hockey Bari",
     "Casa: Pattinatori Sambenedettesi": "Home: Pattinatori Sambenedettesi",
+    "Casa: IHC Berounští Medvědi": "Home: IHC Berounští Medvědi",
     // palazzetti: capienza
     "850 Spettatori": "850 Spectators",
     "1.100 Spettatori": "1,100 Spectators",
@@ -115,6 +117,7 @@ I18N.add('en', {
     "Tribunetta con Seggiolini Neri": "Small Stand with Black Seats",
     "Tribunetta a Gradoni": "Small Stepped Stand",
     "Tribune in Alluminio": "Aluminium Stands",
+    "Tribune con Panche di Legno": "Stands with Wooden Benches",
     "Tribuna con Seggiolini": "Stand with Seats",
     "Tribuna a Due File": "Two-Row Stand",
     "Tribuna con Seggiolini Blu": "Stand with Blue Seats",
@@ -146,6 +149,8 @@ I18N.add('en', {
     "Resina Rosata": "Pinkish Resin",
     "Piastrelle Chiare": "Light Tiles",
     "Resina Azzurra": "Light Blue Resin",
+    "Piastrelle Modulari Grigie e Azzurre": "Gray and Blue Modular Tiles",
+    "Arco su Travi Reticolari": "Arched Roof on Lattice Trusses",
     "Piastrelle Modulari": "Modular Tiles",
     "Cemento Multisport": "Multi-Sport Concrete",
     "Piastrelle Azzurre Multisport": "Multi-Sport Light Blue Tiles",
@@ -285,6 +290,7 @@ I18N.add('en', {
     "Pattinodromo coperto con il tetto a capanna sulle capriate in legno lamellare chiaro e il tavolato di perline, le lampade a campana appese e un lucernario sul colmo. Pareti bianche col bordo blu della gronda e le finestre a nastro in alto, con le tende beige sul lato delle panchine. Pavimento in cemento lucidato con le righe sottili rosse e blu, balaustre trasparenti col telaio in alluminio e il corrimano color crema, reti bianche dietro le porte. Sul lato opposto la tribunetta rialzata coi seggiolini neri; in fondo la bandiera dei Corsari.": "Indoor skating rink with a gabled roof on light glulam trusses and tongue-and-groove boarding, hanging bell lamps and a ridge skylight. White walls with the blue gutter trim and high ribbon windows, with beige curtains on the bench side. Polished concrete floor with thin red and blue lines, see-through boards with aluminium frames and a cream top rail, white nets behind the goals. Opposite the benches, a small raised stand with black seats; at the end, the Corsari pirate flag.",
     "Capannone con le pareti in pannelli color crema sopra la fascia rosso mattone con le porte blu, le volte laterali in policarbonato nervato sugli archi d'acciaio e il soffitto piano bianco al centro. Due grossi condotti dell'aria corrono lungo la sala, sotto ci sono i fari; in fondo il grande striscione blu \"1... 2... 3... VIA!\" e in alto la fila di finestre. Teloni di plastica bianca drappeggiati sopra le balaustre, pavimento a piastrelle chiare con le righe viola, balaustre bianche con qualche pannello di compensato e una tribunetta bassa a gradoni.": "A shed-style hall with cream panel walls above a brick-red band with blue doors, side vaults in ribbed polycarbonate on steel arches and a flat white ceiling in the middle. Two large air ducts run the length of the hall with floodlights beneath; at the end, the big blue \"1... 2... 3... VIA!\" banner and a row of high windows. White plastic sheets draped over the boards, a light tiled floor with purple lines, white boards with a few plywood panels and a small stepped stand.",
     "Pattinodromo all'aperto: campo in resina azzurro acqua con le righe rosse dentro l'anello rosa della pista di velocità, coi catini azzurri alle curve. Balaustre trasparenti col telaio in tubo scuro, grandi reti para-palla dietro le porte e quattro torri faro a traliccio. Da un lato il prefabbricato color crema coi finestroni e i due gazebo bianchi a pagoda, dall'altro le tribune in alluminio; attorno autobloccanti con l'erba, alberi alti e palme.": "An open-air skating rink: a pale aqua resin court with red lines inside the pink ring of the speed-skating track, with light blue bowls at the bends. See-through boards on dark tube frames, tall ball-stop nets behind the goals and four lattice floodlight towers. On one side the cream prefab building with big windows and two white pagoda gazebos, on the other the aluminium stands; around it, grass-jointed pavers, tall trees and palms.",
+    "Ex stadio del ghiaccio: grande copertura ad arco sulle travi reticolari color ocra, il sottotetto in lamiera blu scuro e decine di plafoniere LED in file. Pavimento a piastrelle modulari grigio chiaro a scacchi con la zona centrale azzurra bordata di bianco, cerchi e righe rosse e l'area del portiere rossa piena. Balaustre bianche col piede giallo e i vetri sui montanti neri; ai due lati lunghi le tribune a gradoni con le panche di legno, a settori marroni e verdi, e in alto le finestre a nastro. Sulle testate il blocco degli uffici con l'insegna rossa a LED.": "A former ice stadium: a large arched roof on ochre lattice trusses, a dark blue sheet-metal ceiling and dozens of LED panel lights in rows. Light grey checkered modular tiles with a blue centre zone edged in white, red circles and lines and a solid red goal crease. White boards with a yellow kickplate and glass on black posts; along both long sides stepped stands with wooden benches in brown and green sections, with ribbon windows high above. At the ends, the office block with the red LED sign.",
     // "Lo sapevi che?" (src/data/funFacts.js)
     "Il primo scudetto fu... con la pallina da tennis": "The first Italian title was won... with a tennis ball",
     "Il primo campionato italiano ufficiale di hockey in-line si disputò nel 1996 e fu vinto dal Tenniski Vecchia Viareggio (o All Star Milano a seconda della federazione organizzatrice dell'epoca, in un periodo di transizione tra FIHP e FISG). La vera curiosità pionieristica di quegli anni è che, prima della standardizzazione del disco (puck) in plastica dura, in molti tornei e allenamenti si giocava ancora con palline da tennis o dischi sperimentali che rimbalzavano ovunque.":
@@ -385,6 +391,7 @@ I18N.add('en', {
     "Lega UISP • Italia": "Lega UISP • Italy",
     "Ligue Élite • Francia": "Ligue Élite • France",
     "Liga Élite • Spagna": "Liga Élite • Spain",
+    "Extraliga • Repubblica Ceca": "Extraliga • Czech Republic",
     "Serie A Vintage • Amichevoli": "Serie A Vintage • Friendlies",
     "Amichevoli": "Friendlies",
     // allenatori: ruolo e nota (src/data/teams.json)

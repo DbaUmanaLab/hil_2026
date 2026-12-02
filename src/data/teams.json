@@ -42,6 +42,14 @@
       "rosterLabel": "LIGA ÉLITE • RFEP"
     },
     {
+      "id": "EXTRALIGA",
+      "name": "Extraliga inline hokeje",
+      "federation": "Czech Inline Hockey Association",
+      "country": "CZ",
+      "badge": "Extraliga • Repubblica Ceca",
+      "rosterLabel": "EXTRALIGA INLINE HOKEJE"
+    },
+    {
       "id": "SERIE A VINTAGE",
       "name": "Serie A Vintage",
       "federation": "Amichevoli",
@@ -22466,6 +22474,683 @@
           "glove": "#141416"
         }
       }
+    },
+    {
+      "id": "beroun",
+      "league": "EXTRALIGA",
+      "name": "IHC BEROUNŠTÍ MEDVĚDI",
+      "shortName": "BEROUN",
+      "abbr": "BER",
+      "jerseyClubId": "beroun",
+      "homeArena": "beroun",
+      "logo": "beroun.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/beroun_1.png",
+        "assets/jerseys/beroun_2.png"
+      ],
+      "ratings": {
+        "off": 77,
+        "def": 77,
+        "goa": 77
+      },
+      "colors": {
+        "primary": "#d9262e",
+        "secondary": "#1c2a5e",
+        "staffJacket": "#1c2a5e",
+        "coachJacket": "#d9262e"
+      },
+      "rosterScreen": {
+        "photo": "beroun.jpg",
+        "focus": "50% 35%"
+      },
+      "coach": null,
+      "players": [
+        {
+          "id": "altrichter-martin",
+          "num": "35",
+          "first": "Martin",
+          "name": "ALTRICHTER",
+          "pos": "G",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 182,
+          "weight": 80,
+          "facialHair": "stubble",
+          "face": "m_cau_o",
+          "hairColor": "#6e6a66",
+          "stats": {
+            "reflexes": 69,
+            "positioning": 68,
+            "agility": 69
+          }
+        },
+        {
+          "id": "balazs-david",
+          "num": "44",
+          "first": "David",
+          "name": "BALAZS",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 192,
+          "weight": 92,
+          "facialHair": "beard",
+          "face": "m_cau_o",
+          "hairColor": "#6e6a66",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 69,
+            "strength": 72,
+            "shotPower": 73,
+            "accuracy": 66,
+            "passing": 70,
+            "defense": 73,
+            "stamina": 66
+          }
+        },
+        {
+          "id": "bernard-david",
+          "num": "77",
+          "first": "David",
+          "name": "BERNARD",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 180,
+          "weight": 78,
+          "facialHair": "beard",
+          "face": "m_cau_y4",
+          "hairColor": "#2a1d14",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 74,
+            "strength": 79,
+            "shotPower": 78,
+            "accuracy": 76,
+            "passing": 75,
+            "defense": 84,
+            "stamina": 79
+          }
+        },
+        {
+          "id": "bernard-jakub",
+          "num": "7",
+          "first": "Jakub",
+          "name": "BERNARD",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 192,
+          "weight": 90,
+          "facialHair": "stubble",
+          "face": "m_cau_m2",
+          "hairColor": "#a57c4f",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 72,
+            "strength": 78,
+            "shotPower": 77,
+            "accuracy": 69,
+            "passing": 74,
+            "defense": 84,
+            "stamina": 76
+          }
+        },
+        {
+          "id": "brandejsky-jiri",
+          "num": "21",
+          "first": "Jiří",
+          "name": "BRANDEJSKY",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 180,
+          "weight": 81,
+          "facialHair": "stubble",
+          "face": "m_cau_y4",
+          "hairColor": "#6b4a2e",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 76,
+            "strength": 83,
+            "shotPower": 80,
+            "accuracy": 73,
+            "passing": 74,
+            "defense": 86,
+            "stamina": 76
+          }
+        },
+        {
+          "id": "cizek-vaclav",
+          "num": "4",
+          "first": "Vaclav",
+          "name": "CIZEK",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 186,
+          "weight": 87,
+          "facialHair": "beard",
+          "face": "m_cau_m1",
+          "hairColor": "#c9a46a",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 72,
+            "strength": 83,
+            "shotPower": 79,
+            "accuracy": 75,
+            "passing": 75,
+            "defense": 77,
+            "stamina": 79
+          }
+        },
+        {
+          "id": "fiala-martin",
+          "num": "17",
+          "first": "Martin",
+          "name": "FIALA",
+          "pos": "LW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 185,
+          "weight": 79,
+          "facialHair": "stubble",
+          "face": "m_cau_y3",
+          "hairColor": "#1a1410",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 80,
+            "strength": 75,
+            "shotPower": 80,
+            "accuracy": 82,
+            "passing": 77,
+            "defense": 75,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "hajek-ales",
+          "num": "24",
+          "first": "Ales",
+          "name": "HAJEK",
+          "pos": "RW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 181,
+          "weight": 77,
+          "facialHair": "stubble",
+          "face": "m_cau_y3",
+          "hairColor": "#7a5532",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 82,
+            "strength": 80,
+            "shotPower": 79,
+            "accuracy": 79,
+            "passing": 77,
+            "defense": 76,
+            "stamina": 76
+          }
+        },
+        {
+          "id": "ruka-roman",
+          "num": "1",
+          "first": "Roman",
+          "name": "RUKA",
+          "pos": "G",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 178,
+          "weight": 79,
+          "facialHair": "none",
+          "face": "m_cau_m1",
+          "hairColor": "#3b2a1c",
+          "stats": {
+            "reflexes": 77,
+            "positioning": 75,
+            "agility": 75
+          }
+        },
+        {
+          "id": "kafka-petr",
+          "num": "19",
+          "first": "Petr",
+          "name": "KAFKA",
+          "pos": "C",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 181,
+          "weight": 80,
+          "facialHair": "stubble",
+          "face": "m_cau_m1",
+          "hairColor": "#3b2a1c",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 81,
+            "strength": 74,
+            "shotPower": 80,
+            "accuracy": 81,
+            "passing": 79,
+            "defense": 71,
+            "stamina": 76
+          }
+        },
+        {
+          "id": "kolinger-jan",
+          "num": "30",
+          "first": "Jan",
+          "name": "KOLINGER",
+          "pos": "G",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 186,
+          "weight": 85,
+          "facialHair": "none",
+          "face": "m_cau_m2",
+          "hairColor": "#c9a46a",
+          "stats": {
+            "reflexes": 80,
+            "positioning": 82,
+            "agility": 75
+          }
+        },
+        {
+          "id": "mantese-claudio",
+          "num": "8",
+          "first": "Claudio",
+          "name": "MANTESE",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 177,
+          "weight": 73,
+          "facialHair": "full",
+          "face": "m_cau_m1",
+          "hairColor": "#c9a46a",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 73,
+            "strength": 78,
+            "shotPower": 76,
+            "accuracy": 65,
+            "passing": 76,
+            "defense": 80,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "martinek-viktor",
+          "num": "12",
+          "first": "Viktor",
+          "name": "MARTINEK",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 177,
+          "weight": 73,
+          "facialHair": "beard",
+          "face": "m_cau_y4",
+          "hairColor": "#1a1410",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 75,
+            "strength": 78,
+            "shotPower": 84,
+            "accuracy": 72,
+            "passing": 80,
+            "defense": 86,
+            "stamina": 76
+          }
+        },
+        {
+          "id": "mikhailov-martin",
+          "num": "31",
+          "first": "Martin",
+          "name": "MIKHAILOV",
+          "pos": "G",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 188,
+          "weight": 91,
+          "facialHair": "beard",
+          "face": "m_cau_y3",
+          "hairColor": "#3b2a1c",
+          "stats": {
+            "reflexes": 78,
+            "positioning": 83,
+            "agility": 79
+          }
+        },
+        {
+          "id": "pavlata-radek",
+          "num": "5",
+          "first": "Radek",
+          "name": "PAVLATA",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 189,
+          "weight": 87,
+          "facialHair": "full",
+          "face": "m_cau_m1",
+          "hairColor": "#6b4a2e",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 76,
+            "strength": 76,
+            "shotPower": 79,
+            "accuracy": 76,
+            "passing": 73,
+            "defense": 79,
+            "stamina": 75
+          }
+        },
+        {
+          "id": "petruzalek-jakub",
+          "num": "9",
+          "first": "Jakub",
+          "name": "PETRUZALEK",
+          "pos": "C",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 190,
+          "weight": 83,
+          "facialHair": "beard",
+          "face": "m_cau_m2",
+          "hairColor": "#c9a46a",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 74,
+            "strength": 70,
+            "shotPower": 77,
+            "accuracy": 75,
+            "passing": 76,
+            "defense": 67,
+            "stamina": 74
+          }
+        },
+        {
+          "id": "popela-lukas",
+          "num": "6",
+          "first": "Lukas",
+          "name": "POPELA",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 190,
+          "weight": 90,
+          "facialHair": "stubble",
+          "face": "m_cau_m1",
+          "hairColor": "#6b4a2e",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 74,
+            "strength": 82,
+            "shotPower": 80,
+            "accuracy": 77,
+            "passing": 79,
+            "defense": 79,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "pouska-martin",
+          "num": "2",
+          "first": "Martin",
+          "name": "POUSKA",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 191,
+          "weight": 88,
+          "facialHair": "stubble",
+          "face": "m_cau_m2",
+          "hairColor": "#2a1d14",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 66,
+            "strength": 78,
+            "shotPower": 75,
+            "accuracy": 69,
+            "passing": 76,
+            "defense": 79,
+            "stamina": 70
+          }
+        },
+        {
+          "id": "pribyl-adam",
+          "num": "22",
+          "first": "Adam",
+          "name": "PRIBYL",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 177,
+          "weight": 78,
+          "facialHair": "none",
+          "face": "m_cau_m2",
+          "hairColor": "#7a5532",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 73,
+            "strength": 84,
+            "shotPower": 75,
+            "accuracy": 75,
+            "passing": 76,
+            "defense": 83,
+            "stamina": 74
+          }
+        },
+        {
+          "id": "rigoni-luca",
+          "num": "15",
+          "first": "Luca",
+          "name": "RIGONI",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 191,
+          "weight": 93,
+          "facialHair": "stubble",
+          "face": "m_cau_o",
+          "hairColor": "#a9a49e",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 69,
+            "strength": 75,
+            "shotPower": 70,
+            "accuracy": 67,
+            "passing": 66,
+            "defense": 72,
+            "stamina": 72
+          }
+        },
+        {
+          "id": "rubes-tomas",
+          "num": "88",
+          "first": "Tomáš",
+          "name": "RUBES",
+          "pos": "LW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 187,
+          "weight": 81,
+          "facialHair": "stubble",
+          "face": "m_cau_m1",
+          "hairColor": "#c9a46a",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 80,
+            "strength": 73,
+            "shotPower": 76,
+            "accuracy": 81,
+            "passing": 75,
+            "defense": 76,
+            "stamina": 80
+          }
+        },
+        {
+          "id": "sinagl-petr",
+          "num": "14",
+          "first": "Petr",
+          "name": "SINAGL",
+          "pos": "RW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 191,
+          "weight": 91,
+          "facialHair": "stubble",
+          "face": "m_cau_m2",
+          "hairColor": "#1a1410",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 80,
+            "strength": 73,
+            "shotPower": 75,
+            "accuracy": 79,
+            "passing": 74,
+            "defense": 72,
+            "stamina": 75
+          }
+        },
+        {
+          "id": "toman-milan",
+          "num": "3",
+          "first": "Milan",
+          "name": "TOMAN",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 186,
+          "weight": 89,
+          "facialHair": "full",
+          "face": "m_cau_o",
+          "hairColor": "#4a3020",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 67,
+            "strength": 71,
+            "shotPower": 68,
+            "accuracy": 62,
+            "passing": 67,
+            "defense": 71,
+            "stamina": 68
+          }
+        },
+        {
+          "id": "tvrznik-martin",
+          "num": "10",
+          "first": "Martin",
+          "name": "TVRZNIK",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 190,
+          "weight": 86,
+          "facialHair": "none",
+          "face": "m_cau_o",
+          "hairColor": "#4a3020",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 74,
+            "strength": 74,
+            "shotPower": 77,
+            "accuracy": 67,
+            "passing": 75,
+            "defense": 74,
+            "stamina": 70
+          }
+        },
+        {
+          "id": "valda-antonin",
+          "num": "13",
+          "first": "Antonin",
+          "name": "VALDA",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 186,
+          "weight": 81,
+          "facialHair": "stubble",
+          "face": "m_cau_y1",
+          "hairColor": "#6b4a2e",
+          "g": 0,
+          "a": 0,
+          "stats": {
+            "speed": 77,
+            "strength": 81,
+            "shotPower": 78,
+            "accuracy": 75,
+            "passing": 77,
+            "defense": 87,
+            "stamina": 80
+          }
+        }
+      ],
+      "lineup": {
+        "goalie": "kolinger-jan",
+        "backupGoalie": "mikhailov-martin",
+        "lines": [
+          {
+            "C": "kafka-petr",
+            "LW": "fiala-martin",
+            "RW": "hajek-ales",
+            "D": "cizek-vaclav"
+          },
+          {
+            "C": "petruzalek-jakub",
+            "LW": "rubes-tomas",
+            "RW": "sinagl-petr",
+            "D": "bernard-jakub"
+          },
+          {
+            "C": "brandejsky-jiri",
+            "LW": "martinek-viktor",
+            "RW": "valda-antonin",
+            "D": "pavlata-radek"
+          }
+        ]
+      },
+      "kits": {
+        "red": {
+          "label": "Divisa Rossa",
+          "primary": "#d9262e",
+          "pants": "#1c2a5e",
+          "helmet": "#1c2a5e",
+          "glove": "#1c2a5e",
+          "socks": "#d9262e"
+        },
+        "white": {
+          "label": "Divisa Bianca",
+          "primary": "#f4f4f2",
+          "pants": "#1c2a5e",
+          "helmet": "#1c2a5e",
+          "glove": "#d9262e",
+          "socks": "#f4f4f2"
+        }
+      },
+      "country": "CZ"
     }
   ]
 }

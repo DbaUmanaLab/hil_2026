@@ -1101,7 +1101,9 @@
     function euroDraw(c) {
         const Wm = W();
         advanceOther(c, true);                       // la Serie A dell'altra divisione dev'essere conclusa
-        const national = { IT: italyRanking(c), FR: Wm.ratingRanking('FR'), ES: Wm.ratingRanking('ES') };
+        // Italia dalla stagione giocata; le federazioni estere (Francia, Spagna, Repubblica Ceca...) dal rating
+        const national = { IT: italyRanking(c) };
+        Wm.FEDS.forEach(f => { if (!national[f.id]) national[f.id] = Wm.ratingRanking(f.id); });
         const { venue, host } = Wm.drawVenue();
         const holder = c.euroHolder && rosters()[c.euroHolder] ? c.euroHolder : null;
         const cupWinner = (c.cup && c.cup.champion) || null;

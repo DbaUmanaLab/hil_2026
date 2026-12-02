@@ -4,7 +4,7 @@
 // risultati) e i globali di index.html (CLUB_ROSTERS, CLUB_RATINGS, CLUB_IDS, TEAM_DATA, ARENA_CATALOG,
 // HOME_CLUB_ARENAS, logoSrcOf). Lo usano la modalità torneo (competition.js) e Hockey Manager.
 //
-// REGOLAMENTO (adattato ai club presenti nel gioco: Italia, Francia e Spagna)
+// REGOLAMENTO (adattato ai club presenti nel gioco: Italia, Francia, Spagna e Repubblica Ceca)
 //  - Partecipanti: campioni nazionali e 2ª/3ª classificate (o vincitrici della coppa nazionale) delle
 //    federazioni, la detentrice del trofeo e il club ospitante. Le federazioni estere confermano 2 o 3
 //    iscrizioni: con almeno 10 squadre si arriva a 12 (con le 4ª classificate), altrimenti si scende a 8.
@@ -24,9 +24,11 @@
     const FEDS = [
         { id: 'IT', name: 'Italia', leagues: ['SERIE A'], champ: "Campione d'Italia" },
         { id: 'FR', name: 'Francia', leagues: ['LIGUE ELITE'], champ: 'Campione di Francia' },
-        { id: 'ES', name: 'Spagna', leagues: ['RFEP'], champ: 'Campione di Spagna' }
+        { id: 'ES', name: 'Spagna', leagues: ['RFEP'], champ: 'Campione di Spagna' },
+        // Extraliga inline hokeje: con un solo club nel gioco (Beroun) va sempre come campione nazionale
+        { id: 'CZ', name: 'Repubblica Ceca', leagues: ['EXTRALIGA'], champ: 'Campione della Repubblica Ceca' }
     ];
-    const HOST_LEAGUES = ['SERIE A', 'SERIE B', 'LIGUE ELITE', 'RFEP'];
+    const HOST_LEAGUES = ['SERIE A', 'SERIE B', 'LIGUE ELITE', 'RFEP', 'EXTRALIGA'];
     const SUNSET_JUNE = 21.0;            // si gioca a giugno: luce del giorno fino a sera
     const GAP = 1.25;                    // ore fra una partita e la successiva nello stesso impianto
 

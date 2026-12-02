@@ -651,7 +651,7 @@
         const comp = COMPS[compIdx];
         const cpuNote = comp.id === 'coppa_italia'
             ? _t('Serie A e Serie B • cinque fasi da ottobre a marzo')
-            : comp.id === 'wse' ? _t('Con le qualificate di Italia, Francia e Spagna • sede estratta a caso')
+            : comp.id === 'wse' ? _t('Con le qualificate di Italia, Francia, Spagna e Repubblica Ceca • sede estratta a caso')
             : _t('Le altre {0} squadre sono guidate dalla CPU', teams.length - 1);
         el.innerHTML = `
             <div class="cp-head">

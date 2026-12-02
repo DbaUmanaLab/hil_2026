@@ -184,6 +184,7 @@ I18N.add('en', {
     'Tutte ({0})': 'All ({0})',
     'Liga Élite • Spagna': 'Liga Élite • Spain',
     'Ligue Élite • Francia': 'Ligue Élite • France',
+    'Extraliga • Repubblica Ceca': 'Extraliga • Czech Republic',
     'Serie A Vintage • Amichevoli': 'Serie A Vintage • Friendlies',
     'UISP • Lega UISP': 'UISP • UISP League',
     '🏟️ Palazzetto: {0}': '🏟️ Arena: {0}',
