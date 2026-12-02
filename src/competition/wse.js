@@ -25,7 +25,7 @@
         { id: 'IT', name: 'Italia', leagues: ['SERIE A'], champ: "Campione d'Italia" },
         { id: 'FR', name: 'Francia', leagues: ['LIGUE ELITE'], champ: 'Campione di Francia' },
         { id: 'ES', name: 'Spagna', leagues: ['RFEP'], champ: 'Campione di Spagna' },
-        // Extraliga inline hokeje: con un solo club nel gioco (Beroun) va sempre come campione nazionale
+        // Extraliga inline hokeje (Beroun, Prague Rats): classifica stimata dal rating come per Francia e Spagna
         { id: 'CZ', name: 'Repubblica Ceca', leagues: ['EXTRALIGA'], champ: 'Campione della Repubblica Ceca' }
     ];
     const HOST_LEAGUES = ['SERIE A', 'SERIE B', 'LIGUE ELITE', 'RFEP', 'EXTRALIGA'];
