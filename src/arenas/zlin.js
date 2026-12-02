@@ -152,12 +152,16 @@
         const NT = lowQ ? 14 : 34, rngT = (() => { let a = 4242; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
         const crowns = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), bushM, NT);
         const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 1, 6), trunkM, NT);
+        // solo gli alberi piazzati: un'istanza lasciata vuota resterebbe nell'origine, cioè a centro pista
+        let nt = 0;
         for (let i = 0; i < NT; i++) {
             const x = -70 + rngT() * 140, z = ZN - 8 - rngT() * 50, h = 8 + rngT() * 12, r = 3 + rngT() * 3;
             if (Math.abs(x + 16) < 10 && Math.abs(z - (ZN - 34)) < 7) continue;      // non dentro l'edificio
-            dummy.position.set(x, h * 0.35, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, h * 0.7, 1); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
-            dummy.position.set(x, h * 0.7, z); dummy.scale.set(r, h * 0.45, r); dummy.updateMatrix(); crowns.setMatrixAt(i, dummy.matrix);
+            dummy.position.set(x, h * 0.35, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, h * 0.7, 1); dummy.updateMatrix(); trunks.setMatrixAt(nt, dummy.matrix);
+            dummy.position.set(x, h * 0.7, z); dummy.scale.set(r, h * 0.45, r); dummy.updateMatrix(); crowns.setMatrixAt(nt, dummy.matrix);
+            nt++;
         }
+        crowns.count = trunks.count = nt;
         crowns.instanceMatrix.needsUpdate = true; trunks.instanceMatrix.needsUpdate = true;
         outside.add(crowns, trunks);
         // di sera fuori è buio: fondale e alberi quasi neri (i fari del palazzetto non arrivano là fuori)
