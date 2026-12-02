@@ -503,6 +503,44 @@ export class AudioManager {
         }
     }
 
+    /**
+     * Accensione di un banco di fari (inizio partita di sera, src/game/LightsUp.js): colpo sordo del
+     * teleruttore che rimbomba nel palazzetto + scatto metallico. Sintetizzato, nessun file.
+     */
+    playLightsOn(k = 1) {
+        if (!this._ready || !this._ctx) return;
+        const ctx = this._ctx, now = ctx.currentTime, out = this._sfxGain;
+        // tonfo grave
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(95, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(0.0001, now);
+        og.gain.exponentialRampToValueAtTime(0.55 * k, now + 0.008);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+        osc.connect(og).connect(out);
+        osc.start(now); osc.stop(now + 0.75);
+        // scatto: rumore breve filtrato, con una coda lunga e bassa (riverbero del capannone)
+        const len = Math.floor(ctx.sampleRate * 0.9);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+            const t = i / ctx.sampleRate;
+            d[i] = (Math.random() * 2 - 1) * (Math.exp(-t * 90) + 0.08 * Math.exp(-t * 4.5));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1600;
+        bp.Q.value = 0.8;
+        const ng = ctx.createGain();
+        ng.gain.value = 0.42 * k;
+        src.connect(bp).connect(ng).connect(out);
+        src.start(now);
+    }
+
     /** Carica: impatto sordo (colpo del disco molto grave e filtrato) */
     playBodycheck() {
         this._whenReady(() => {

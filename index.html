@@ -2899,6 +2899,7 @@
     <script src="src/game/Helmets.js"></script>
     <script src="src/game/People.js"></script>
     <script src="src/game/Tactics.js"></script>
+    <script src="src/game/LightsUp.js"></script>
     <script src="src/game/PoseBlend.js"></script>
     <script src="src/game/GoalieMask.js"></script>
     <script src="src/game/GoalieGloves.js"></script>
@@ -5371,6 +5372,8 @@
         // anche la schermata del titolo: il palazzetto dietro si intravede appena, la ripresa può aspettare l'ingresso
         // nei menu o in partita (altrimenti il titolo si fermerebbe un attimo appena finita l'intro)
         function reflectionsCanWait() {
+            // anche mentre i fari si accendono (src/game/LightsUp.js): la ripresa va fatta a luci piene
+            if (window.HIL_LIGHTSUP && window.HIL_LIGHTSUP.active()) return true;
             return menuCoversScene() || (typeof titleSplashScreen !== 'undefined' && titleSplashScreen && !titleSplashScreen.classList.contains('hidden'));
         }
         function captureArenaReflections() {
@@ -6848,6 +6851,7 @@
 
         // --- COSTRUZIONE ARENA SELEZIONATA ---
         function buildSelectedArena(arenaId) {
+            if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.abort();      // accensione dei fari in corso: valori originali
             const oldArenaGroup = arenaGroup;
             if (arenaGroup) {
                 scene.remove(arenaGroup);
@@ -11965,6 +11969,8 @@
             camera.position.set(0, 12.2, 31);
             camera.lookAt(0, 5.5, -10);
             if (window.gameAudio) window.gameAudio.startCrowdLoop('ambient');
+            // di sera il palazzetto aspetta a luci basse: i fari si accendono con la prima inquadratura (src/game/LightsUp.js)
+            if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.dim();
 
             if (!L.renderer) {
                 try {
@@ -12126,6 +12132,7 @@
 
         function startArenaTour() {
             gameState = 'arena_tour';
+            if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.start();      // prima inquadratura: si accendono i fari
             tourTimer = 0;
             mascotShot = null;
             crowdShot = null;
@@ -12320,6 +12327,7 @@
         }
 
         function finishArenaTour() {
+            if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.finish();     // panoramica saltata: luci piene subito
             warmupShot = null;
             crowdShot = null;              // "salta" durante i primi piani: si passa oltre
             // la mascotte viene sempre inquadrata, anche se la panoramica è stata saltata
@@ -16572,6 +16580,7 @@
             // il replay rimette le pose registrate (già fuse): lì niente raccordi
             if (gameState !== 'replay' && gameState !== 'menu') blendAllPoses(dt);
             updateDynamicArenaLights(dt);
+            if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.update();       // fari a inizio partita (dopo le luci dinamiche)
             updatePenaltyDoors(dt);
             renderMainFrame(dt);
         }
