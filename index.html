@@ -2860,9 +2860,9 @@
                 <div class="pz-page hidden" data-page="tactics">
                     <h3>Schemi di gioco</h3>
                     <p class="pz-sub">Scegli come gioca la tua squadra: valgono subito, anche per i compagni mossi dalla CPU.</p>
-                    <!-- si impaginano le righe (intestazioni delle categorie, schede), non il blocco intero:
-                         altrimenti dopo l'attacco difesa, power play e penalty killing resterebbero tagliati fuori -->
-                    <div id="pz-tactics" class="pz-tactics" data-pager="y" data-pager-items=".tc-note, .tc-cat > header, .tc-opt, .tc-cpu"></div>
+                    <!-- si impaginano le righe (schede delle categorie, schemi, descrizione), non il blocco intero:
+                         su schermi bassi gli schemi in fondo resterebbero tagliati fuori -->
+                    <div id="pz-tactics" class="pz-tactics" data-pager="y" data-pager-items=".tc-note, .tc-cats, .tc-opt, .tc-detail, .tc-cpu"></div>
                 </div>
 
                 <div class="pz-page hidden" data-page="stats">
@@ -5358,6 +5358,10 @@
         let arenaReflectionTimers = [];
         // schermate che coprono tutta la scena 3D: intro del logo e scelta di squadre e maglie (passi 1 e 2)
         function menuCoversScene() {
+            // presentazione della partita (src/ui/MatchIntro.js): schermata opaca dopo la scelta del palazzetto.
+            // Prima il palazzetto sotto continuava a essere animato e disegnato a ogni fotogramma (anche con la
+            // grafica Ultra) e la presentazione e la finestra degli schemi andavano a scatti.
+            if (window.MatchIntro && window.MatchIntro.isOpen()) return true;
             return !!window.logoIntroOpen || (gameState === 'menu' && (currentPreMatchStep === 1 || currentPreMatchStep === 2) && !startScreen.classList.contains('hidden'));
         }
         // La ripresa a 360° blocca il thread principale per un attimo (6 viste del palazzetto più il filtraggio):
@@ -6809,6 +6813,10 @@
             const addTex = v => { if (v && v.isTexture) texs.add(v); };
             root.traverse(o => {
                 if (o.geometry && geos) geos.add(o.geometry);
+                // livelli di dettaglio delle persone (src/graphics/PeopleLod.js): la mesh mostra una sola versione
+                // della geometria, le altre (piena e semplificate) restano qui e vanno contate anch'esse
+                const lp = o.userData && o.userData.lodParts;
+                if (lp && geos) lp.forEach(p => { if (p.hi) geos.add(p.hi); (p.lo || []).forEach(g => { if (g) geos.add(g); }); });
                 if (!o.material) return;
                 (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
                     if (!m) return;

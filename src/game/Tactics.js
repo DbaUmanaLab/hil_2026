@@ -514,69 +514,156 @@
     // =====================================================================
     // INTERFACCIA: schede degli schemi (presentazione della partita, menu di pausa)
     // =====================================================================
+    // Lavagna dello schema: mezza pista vista dall'alto, porta in alto. Giocatori con il ruolo, avversari in
+    // rosso, frecce curve: passaggio (bianco tratteggiato), movimento (arancio), tiro (oro).
     function svgDiagram(t) {
-        const X = x => 100 + x * 7.2, Y = d => 26 + d * 7;
+        const X = x => 100 + x * 7.2, Y = d => 30 + d * 6.1;
         const own = t.cat === 'def' || t.cat === 'pk';
-        let s = `<svg viewBox="0 0 200 172" class="tc-svg" aria-hidden="true">
-            <rect x="3" y="3" width="194" height="166" rx="26" class="tc-rink"/>
-            <line x1="3" y1="${Y(0)}" x2="197" y2="${Y(0)}" class="tc-gl"/>
-            <path d="M ${X(-1.8)} ${Y(0)} A 13 13 0 0 0 ${X(1.8)} ${Y(0)}" class="tc-crease"/>
-            <rect x="${X(-1.1)}" y="${Y(-1.25)}" width="${7.2 * 2.2}" height="${7 * 1.25}" class="tc-goal"/>`;
-        const dot = (x, d, cls, txt) => `<circle cx="${X(x)}" cy="${Y(d)}" r="7.5" class="tc-dot ${cls || ''}"/>${txt ? `<text x="${X(x)}" y="${Y(d) + 3}" class="tc-txt">${txt}</text>` : ''}`;
-        const arrow = (x1, d1, x2, d2, cls) => `<line x1="${X(x1)}" y1="${Y(d1)}" x2="${X(x2)}" y2="${Y(d2)}" class="tc-arrow ${cls || ''}" marker-end="url(#tcA)"/>`;
-        s += '<defs><marker id="tcA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="tc-head"/></marker></defs>';
-        if (t.id === 'cycle') {
-            const pts = CYCLE_LOOP.concat([CYCLE_LOOP[0]]).map(p => `${X(p[0])},${Y(p[1])}`).join(' ');
-            s += `<polyline points="${pts}" class="tc-loop"/>`;
-            [0, 2, 4].forEach(i => { const p = CYCLE_LOOP[i]; const q = CYCLE_LOOP[i + 1]; s += arrow(p[0], p[1], p[0] + (q[0] - p[0]) * 0.6, p[1] + (q[1] - p[1]) * 0.6, 'is-move'); s += dot(p[0], p[1]); });
-            s += dot(0, 13, '', 'D');
-        } else if (t.id === 'man_to_man') {
-            [[-6, 6], [6, 6], [0, 11], [-2, 2.5]].forEach(([x, d]) => { s += dot(x, d + 1.6, 'is-opp'); s += dot(x, d); });
-        } else {
-            t.spots.forEach(sp => { s += dot(sp.x, sp.d, sp.press ? 'is-press' : '', sp.r === 'D' ? 'D' : ''); });
-            if (t.id === 'giveandgo') { s += arrow(-7.5, 5, 6, 5, 'is-pass'); s += arrow(-7.5, 5, -1.5, 2.6, 'is-move'); }
-            if (t.id === 'umbrella') { s += arrow(0, 12.5, -6, 10.2, 'is-pass'); s += arrow(0, 12.5, 6, 10.2, 'is-pass'); }
-            if (t.id === 'pp13') { s += arrow(1.2, -1.8, -5.5, 5.5, 'is-pass'); s += arrow(1.2, -1.8, 0.4, 3, 'is-pass'); }
-            if (t.id === 'forecheck_high') s += arrow(0, 15.5, 0, 19, 'is-move');
-            if (t.id === 'forecheck_neutral') s += `<line x1="3" y1="${Y(16)}" x2="197" y2="${Y(16)}" class="tc-mid"/>`;
-            if (t.id === 'triangle' || t.id === 'triangle_aggressive') {
-                const sp = t.spots; s += `<polygon points="${sp.map(p => `${X(p.x)},${Y(p.d)}`).join(' ')}" class="tc-tri"/>`;
-                if (t.id === 'triangle_aggressive') s += arrow(0, 10, 0, 15, 'is-move');
+        let s = `<svg viewBox="0 0 200 178" class="tc-svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="tcIce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c66ad"/><stop offset="1" stop-color="#173a6b"/></linearGradient>
+                <marker id="tcAw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker>
+                <marker id="tcAo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fb923c"/></marker>
+                <marker id="tcAg" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fde047"/></marker>
+            </defs>
+            <path d="M4 178V34Q4 4 34 4H166Q196 4 196 34V178" fill="url(#tcIce)" class="tc-rink"/>
+            ${[-1, 1].map(k => `<circle cx="${X(k * 6.5)}" cy="${Y(6.5)}" r="17" class="tc-fo"/><circle cx="${X(k * 6.5)}" cy="${Y(6.5)}" r="1.8" class="tc-fod"/>`).join('')}
+            <line x1="4" y1="${Y(0)}" x2="196" y2="${Y(0)}" class="tc-gl"/>
+            <path d="M${X(-1.8)} ${Y(0)}A13 13 0 0 0 ${X(1.8)} ${Y(0)}Z" class="tc-crease"/>
+            <rect x="${X(-1.1)}" y="${Y(-1.3)}" width="${7.2 * 2.2}" height="${6.1 * 1.3}" rx="2" class="tc-goal"/>`;
+        const P = (x, d) => [X(x), Y(d)];
+        // freccia curva da (x1,d1) a (x2,d2); bend: quanto si incurva (px, segno = lato); accorciata per non coprire il gettone
+        const arrow = (x1, d1, x2, d2, kind, bend = 0, trimEnd = 10) => {
+            const [ax, ay] = P(x1, d1), [bx, by] = P(x2, d2);
+            const mx = (ax + bx) / 2, my = (ay + by) / 2, len = Math.hypot(bx - ax, by - ay) || 1;
+            const cx = mx - (by - ay) / len * bend, cy = my + (bx - ax) / len * bend;
+            const pull = (px, py, qx, qy, k) => { const l = Math.hypot(qx - px, qy - py) || 1; return [px + (qx - px) / l * k, py + (qy - py) / l * k]; };
+            const [sx, sy] = pull(ax, ay, cx, cy, 9), [ex, ey] = pull(bx, by, cx, cy, trimEnd);
+            const mk = kind === 'move' ? 'tcAo' : kind === 'shot' ? 'tcAg' : 'tcAw';
+            return `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" class="tc-arrow is-${kind}" marker-end="url(#${mk})"/>`;
+        };
+        const tok = (x, d, role, cls) => `<g class="tc-p ${cls || ''}" transform="translate(${X(x).toFixed(1)} ${Y(d).toFixed(1)})"><circle r="8.2"/>${role ? `<text y="2.6" class="${role.length > 1 ? 'is-2' : ''}">${role}</text>` : ''}</g>`;
+        const opp = (x, d) => tok(x, d, '', 'is-opp');
+        const zone = pts => `<polygon points="${pts.map(p => P(p.x, p.d).join(',')).join(' ')}" class="tc-zone"/>`;
+        const sp = t.spots;
+        let marks = '', players = '';
+        switch (t.id) {
+            case 'diamond':
+                marks += arrow(-8, 7.5, 0, 13, 'pass', -10) + arrow(0, 13, 0, 1.2, 'shot', 0, 4);
+                break;
+            case 'box22':
+                marks += zone(sp.slice(0, 2).concat([sp[3], sp[2]])) + arrow(-5, 13.5, 5, 13.5, 'pass', 8) + arrow(5, 13.5, 3.5, 3.8, 'pass', -6);
+                break;
+            case 'cycle': {
+                const pts = CYCLE_LOOP.concat([CYCLE_LOOP[0]]).map(p => P(p[0], p[1]).join(',')).join(' ');
+                marks += `<polyline points="${pts}" class="tc-loop"/>`;
+                [0, 2, 4].forEach(i => { const p = CYCLE_LOOP[i], q = CYCLE_LOOP[i + 1]; marks += arrow(p[0], p[1], q[0], q[1], 'move', 0, 3); });
+                players += tok(-7, 2, 'LW') + tok(3, -2.4, 'C') + tok(3.5, 6.5, 'RW');
+                break;
             }
-            if (t.id === 'box_aggressive') s += arrow(3.8, 9.2, 6.5, 13, 'is-move');
+            case 'giveandgo':
+                marks += arrow(-7.5, 5, 7.5, 5, 'pass', 12) + arrow(-7.5, 5, -1.4, 2.4, 'move', -6, 3) + arrow(7.5, 5, 0.9, 0.9, 'shot', 0, 4);
+                break;
+            case 'box_passive':
+            case 'box_aggressive':
+                marks += zone([sp[0], sp[1], sp[3], sp[2]]);
+                if (t.id === 'box_aggressive') { players += opp(7.4, 13.6); marks += arrow(3.8, 9.2, 7.4, 13.6, 'move', 4); }
+                else players += opp(0, 15);
+                break;
+            case 'forecheck_high':
+                players += opp(1.5, 19.5);
+                marks += arrow(0, 15.5, 1.5, 19.5, 'move', 3) + `<line x1="${X(-8)}" y1="${Y(10)}" x2="${X(-8)}" y2="${Y(17)}" class="tc-lane"/><line x1="${X(8)}" y1="${Y(10)}" x2="${X(8)}" y2="${Y(17)}" class="tc-lane"/>`;
+                break;
+            case 'forecheck_neutral':
+                marks += `<line x1="4" y1="${Y(16)}" x2="196" y2="${Y(16)}" class="tc-mid"/>`;
+                players += opp(-3, 20);
+                break;
+            case 'man_to_man':
+                [[-6.5, 6.5], [6.5, 6.5], [0, 12], [-2, 2.8]].forEach(([x, d]) => {
+                    marks += `<line x1="${X(x)}" y1="${Y(d)}" x2="${X(x)}" y2="${Y(d + 2.9)}" class="tc-tie"/>`;
+                    players += opp(x, d + 2.9);
+                });
+                players += tok(-6.5, 6.5, 'LW') + tok(6.5, 6.5, 'RW') + tok(0, 12, 'C') + tok(-2, 2.8, 'D');
+                break;
+            case 'umbrella':
+                marks += arrow(0, 12.5, -7, 10, 'pass', -6) + arrow(0, 12.5, 7, 10, 'pass', 6) + arrow(7, 10, 0.9, 0.9, 'shot', 0, 4);
+                break;
+            case 'pp13':
+                marks += arrow(1.2, -1.8, -6.5, 6, 'pass', 8) + arrow(1.2, -1.8, 6.5, 6, 'pass', -8) + arrow(-6.5, 6, 0, 3.6, 'pass', 4, 4);
+                break;
+            case 'triangle':
+            case 'triangle_aggressive':
+                marks += zone(sp);
+                players += opp(0, t.id === 'triangle' ? 14 : 15.5);
+                if (t.id === 'triangle_aggressive') marks += arrow(0, 10, 0, 15.5, 'move', 0);
+                break;
         }
-        s += `<text x="100" y="164" class="tc-cap">${esc(tr(own ? 'davanti alla tua porta' : 'zona d\'attacco'))}</text>`;
+        if (t.id !== 'cycle' && t.id !== 'man_to_man') sp.forEach(p => { players += tok(p.x, p.d, p.r, p.press ? 'is-press' : ''); });
+        if (t.id === 'cycle') players += tok(0, 13, 'D');
+        s += marks + players;
+        s += `<text x="100" y="173" class="tc-cap">${esc(tr(own ? 'davanti alla tua porta' : 'zona d\'attacco'))}</text>`;
         return s + '</svg>';
     }
 
-    // html delle quattro categorie per una squadra; editable: si può scegliere
-    function panelHtml(team, editable) {
+    // categoria mostrata nelle schede (una alla volta)
+    let uiCat = 'off';
+    // html delle schede delle quattro categorie + gli schemi della categoria aperta; editable: si può scegliere
+    function catTabsHtml(team) {
         const cur = get(team);
-        return CATS.map(c => `<section class="tc-cat" data-cat="${c.key}">
-            <header data-pager-keep><h4>${esc(tr(c.label))}</h4><small>${esc(tr(c.sub))}</small></header>
-            <div class="tc-opts">${TACTICS[c.key].map(t => {
+        return `<div class="tc-cats" role="tablist">${CATS.map(k => `<button type="button" role="tab" class="tc-cattab${k.key === uiCat ? ' is-on' : ''}" data-tc-tab="${k.key}" aria-selected="${k.key === uiCat}">
+                <small>${esc(tr(k.sub))}</small><b>${esc(tr(k.label))}</b><em>${esc(tr(byId[cur[k.key]].short))}</em></button>`).join('')}</div>`;
+    }
+    function panelHtml(team, editable, withTabs = true) {
+        const cur = get(team);
+        const c = CATS.find(k => k.key === uiCat) || CATS[0];
+        const opts = TACTICS[c.key];
+        const sel = byId[cur[c.key]];
+        return `${withTabs ? catTabsHtml(team) : ''}
+            <section class="tc-cat" data-cat="${c.key}">
+            <div class="tc-opts" style="--n:${opts.length}">${opts.map(t => {
                 const on = cur[c.key] === t.id;
                 return `<button type="button" class="tc-opt${on ? ' is-on' : ''}" data-tc-cat="${c.key}" data-tc-id="${t.id}"${editable ? '' : ' disabled'}${on ? ' aria-pressed="true"' : ''}>
-                    ${svgDiagram(t)}
-                    <span class="tc-name">${esc(tr(t.label))}${on ? `<i>${esc(tr('In uso'))}</i>` : ''}</span>
-                    <span class="tc-desc">${esc(tr(t.desc))}</span>
+                    <span class="tc-pic">${svgDiagram(t)}${on ? `<i class="tc-badge">✓ ${esc(tr('In uso'))}</i>` : ''}</span>
+                    <span class="tc-name">${esc(tr(t.label))}</span>
                 </button>`;
             }).join('')}</div>
-        </section>`).join('');
+            <div class="tc-detail" aria-live="polite"><b>${esc(tr(sel.label))}</b><span>${esc(tr(sel.desc))}</span></div>
+        </section>`;
     }
     // righe compatte "Attacco: Rombo · Difesa: Box ..." (presentazione della partita)
     function summaryHtml(team) {
         const cur = get(team);
         return CATS.map(c => `<span class="tc-chip"><small>${esc(tr(c.key === 'off' ? 'ATT' : c.key === 'def' ? 'DIF' : c.key === 'pp' ? 'PP' : 'PK'))}</small>${esc(tr(byId[cur[c.key]].short))}</span>`).join('');
     }
-    function bindPanel(root, team, onChange) {
+    // onChange(cat, id): schema cambiato; onTab(cat): aperta un'altra categoria (entrambe ridisegnano)
+    function bindPanel(root, team, onChange, onTab) {
+        const detail = root.querySelector('.tc-detail');
+        const showDetail = id => {
+            const t = byId[id];
+            if (!detail || !t) return;
+            detail.innerHTML = `<b>${esc(tr(t.label))}</b><span>${esc(tr(t.desc))}</span>`;
+        };
+        const selId = () => { const on = root.querySelector('.tc-opt.is-on'); return on && on.dataset.tcId; };
         root.querySelectorAll('[data-tc-id]').forEach(b => {
             b.addEventListener('click', () => {
                 if (b.disabled) return;
                 if (set(team, b.dataset.tcCat, b.dataset.tcId, 'user') && onChange) onChange(b.dataset.tcCat, b.dataset.tcId);
             });
+            // descrizione dello schema sotto il cursore / col fuoco (tastiera e gamepad), altrimenti quello in uso
+            ['mouseenter', 'focus'].forEach(ev => b.addEventListener(ev, () => showDetail(b.dataset.tcId)));
+            ['mouseleave', 'blur'].forEach(ev => b.addEventListener(ev, () => showDetail(selId())));
+        });
+        root.querySelectorAll('[data-tc-tab]').forEach(b => {
+            b.addEventListener('click', () => {
+                if (uiCat === b.dataset.tcTab) return;
+                uiCat = b.dataset.tcTab;
+                if (onTab) onTab(uiCat);
+            });
         });
     }
+    const focusEl = el => { if (!el) return; if (window.UIKit && window.UIKit.focus) window.UIKit.focus(el); else try { el.focus({ preventScroll: true }); } catch (e) { /* niente */ } };
+    // categoria da aprire: in power play / inferiorità quella che vale in quel momento
+    function defaultCat(team) { const sit = situation(team); return sit === 'pp' || sit === 'pk' ? sit : 'off'; }
 
     // finestra degli schemi (presentazione della partita): schede per Casa e Ospiti, entrambe modificabili
     function openPicker(opts) {
@@ -586,6 +673,7 @@
         const userFn = G('getUserTeam');
         const user = typeof userFn === 'function' ? userFn() : 'home';
         let side = opts.side || user;
+        uiCat = 'off';
         const R = G('CLUB_ROSTERS') || {};
         const name = t => (R[state.clubs[t]] || {}).name || t;
         const o = document.createElement('div');
@@ -598,11 +686,14 @@
                         <small>${esc(tr(t === 'home' ? 'Casa' : 'Ospiti'))} • ${esc(t === user ? tr('Tu') : 'CPU')}</small><b translate="no">${esc(name(t))}</b></button>`).join('')}</div>
                     <p class="tc-note">${esc(side === user ? tr('Gli schemi della tua squadra: li segue anche la CPU che muove i tuoi compagni. Puoi cambiarli in partita dal menu di pausa.') : tr('Gli schemi con cui parte la CPU: in partita li cambierà da sola se non riesce a tirare o se subisce troppo.'))}</p>
                 </div>
-                <div class="tc-body" data-pager="y">${panelHtml(side, true)}</div>
+                ${catTabsHtml(side)}
+                <div class="tc-body" data-pager="y" data-pager-items=".tc-opt, .tc-detail">${panelHtml(side, true, false)}</div>
                 <div class="mi-actions"><button type="button" class="mi-btn is-go" data-tc-close data-keyback>${esc(tr('Fatto'))}</button></div>
             </div>`;
-            o.querySelectorAll('[data-tc-side]').forEach(b => b.onclick = () => { side = b.dataset.tcSide; render(); });
-            bindPanel(o, side, () => { render(); const f = o.querySelector('.tc-opt.is-on'); if (f && window.UIKit && window.UIKit.focus) window.UIKit.focus(f); });
+            o.querySelectorAll('[data-tc-side]').forEach(b => b.onclick = () => { side = b.dataset.tcSide; render(); focusEl(o.querySelector(`[data-tc-side="${side}"]`)); });
+            bindPanel(o, side,
+                () => { render(); focusEl(o.querySelector('.tc-opt.is-on')); },
+                cat => { render(); focusEl(o.querySelector(`[data-tc-tab="${cat}"]`)); });
             o.querySelector('[data-tc-close]').onclick = close;
             if (window.UIKit && window.UIKit.fitAll) requestAnimationFrame(() => window.UIKit.fitAll());
         };
@@ -624,11 +715,12 @@
     }
 
     // pagina del menu di pausa: la propria squadra modificabile, quella della CPU in sola lettura
-    function renderPause(container) {
+    function renderPause(container, keepCat) {
         if (!container) return;
         const userFn = G('getUserTeam');
         const user = typeof userFn === 'function' ? userFn() : 'home';
         const cpu = user === 'home' ? 'guest' : 'home';
+        if (!keepCat) uiCat = defaultCat(user);
         const R = G('CLUB_ROSTERS') || {};
         const sit = situation(user);
         const sitTxt = sit === 'pp' ? tr('Sei in power play: vale lo schema di power play.') : sit === 'pk' ? tr('Sei in inferiorità numerica: vale lo schema di penalty killing.') : '';
@@ -638,11 +730,10 @@
             <div class="tc-cpu"><h4>${esc(tr('Avversario (CPU)'))} • <span translate="no">${esc((R[state.clubs[cpu]] || {}).name || '')}</span></h4>
                 <div class="tc-chips">${summaryHtml(cpu)}</div>
                 ${cpuLog ? `<small>${esc(tr('Ultimo cambio della CPU: {0}', tr(byId[cpuLog.id].label)))}</small>` : ''}</div>`;
-        bindPanel(container, user, () => {
-            renderPause(container);
-            const f = container.querySelector('.tc-opt.is-on');
-            if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* niente */ }
-        });
+        const refit = () => { if (window.UIKit && window.UIKit.refreshPagers) window.UIKit.refreshPagers(); };
+        bindPanel(container, user,
+            () => { renderPause(container, true); refit(); focusEl(container.querySelector('.tc-opt.is-on')); },
+            cat => { renderPause(container, true); refit(); focusEl(container.querySelector(`[data-tc-tab="${cat}"]`)); });
     }
 
     const T = {
