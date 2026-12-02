@@ -102,7 +102,7 @@
         const spots = [];
         trussZ.forEach(z => [-20, -13, -6.5, 6.5, 13, 20].forEach(x => spots.push([x, z])));
         const sBody = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.32, 0.45), std(0x18181b, 0.5, { metalness: 0.4 }), spots.length);
-        const sFace = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.45, 0.36).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff6e2 }), spots.length);
+        const sFace = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.06, 0.42), new THREE.MeshBasicMaterial({ color: 0xfff6e2 }), spots.length);   // vetro acceso, visibile anche di sbieco
         spots.forEach(([x, z], i) => {
             const y = botY(x) - 0.3;
             tmpM.makeTranslation(x, y, z); sBody.setMatrixAt(i, tmpM);
@@ -110,6 +110,11 @@
         });
         sBody.instanceMatrix.needsUpdate = true; sFace.instanceMatrix.needsUpdate = true;
         ceilGroup.add(sBody, sFace);
+        if (!lowQ) {
+            // alone di ogni faro: si vede acceso (di giorno lo spegne setupGenericDaylight)
+            const glowM = new THREE.SpriteMaterial({ map: loadFileTexture(CIT_TEX + 'glow.png'), color: 0xfff4dc, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+            spots.forEach(([x, z]) => { const g = new THREE.Sprite(glowM); g.scale.set(3.6, 3.6, 1); g.position.set(x, botY(x) - 0.55, z); ceilGroup.add(g); });
+        }
 
         // ---------- 4. pareti
         // testate col profilo del soffitto (falde e lucernario)
