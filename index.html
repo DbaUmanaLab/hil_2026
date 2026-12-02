@@ -4114,6 +4114,9 @@
             // Nikolajka (Praga): sole da ovest-nord-ovest, basso abbastanza da entrare dal vetrocemento e dai finestroni
             // dietro la tribuna e, dall'alto, dal lucernario (altrimenti vincerebbe il lucernario, più grande, col sole da est)
             prague_rats: { side: '-x', elev: 30, az: 28 },
+            // PSG Aréna (Zlín): la vetrata della testata è enorme; col sole basso la pista diventava un unico riflesso
+            // abbagliante (soprattutto con la grafica Ultra): sole più alto, che lascia chiazze corte, e meno forte
+            zlin: { side: '-z', elev: 38, az: 20, intensity: 1.5 },
             // senza finestre nel modello: fascia di finestre sul lato panchine, o lucernari lungo il colmo
             // nelle tensostrutture e nelle cupole (una fascia in parete finirebbe fuori dal telo)
             milano: { synthetic: { side: 'roof' } },
@@ -16415,6 +16418,51 @@
         let broadcastCam = null;      // stato smorzato della telecamera broadcast (punto guardato e ora)
 
         // --- ANIMAZIONE PUBBLICO SUGLI SPALTI, CURVA E CRONOMETRISTI ---
+        // Pubblico seduto che esulta: non salta più sul seggiolino. Ognuno, sempre allo stesso modo, o resta seduto e
+        // batte le mani, o si alza in piedi (cosce verticali, busto sopra i piedi) ed esulta con le braccia alzate;
+        // finita l'esultanza si risiede. Le gambe le prende dalla sagoma costruita dal palazzetto: coscia orizzontale
+        // + polpaccio (pubblico di base) o il solo polpaccio (moduli dei palazzetti).
+        function crowdSeatRig(fan) {
+            if (fan.seatRig !== undefined) return fan.seatRig;
+            fan.seatRig = null;
+            const root = fan.mesh, bp = fan.bodyPivot;
+            if (!root || !bp) return null;
+            // (anche le geometrie semplificate dei livelli di dettaglio: stesse misure di quelle piene)
+            const legs = root.children.filter(c => c.isMesh && c !== bp && c.geometry && c.position.y < 0.6 && c.position.y > 0.05);
+            const box = new THREE.Box3();
+            const lenOf = m => { m.geometry.computeBoundingBox(); box.copy(m.geometry.boundingBox); return box.max.y - box.min.y; };
+            const thighs = legs.filter(m => Math.abs(Math.abs(m.rotation.z) - Math.PI / 2) < 0.3);
+            const calves = legs.filter(m => !thighs.includes(m) && Math.abs(m.rotation.z) < 0.3);
+            if (!calves.length) return null;
+            const c0 = calves[0], cLen = lenOf(c0) * c0.scale.y;
+            const rig = {
+                bx: bp.position.x, by: bp.position.y,
+                calfX: c0.position.x, calfTop: c0.position.y + cLen / 2, calfBottom: c0.position.y - cLen / 2,
+                thighs: thighs.map(m => ({ m, x: m.position.x, y: m.position.y, rz: m.rotation.z, len: lenOf(m) * m.scale.y })),
+                calves: calves.map(m => ({ m, y: m.position.y, sy: m.scale.y, len: lenOf(m) * m.scale.y }))
+            };
+            rig.hip = rig.thighs.length ? rig.calfTop + rig.thighs[0].len : rig.calfBottom + 0.82;
+            fan.seatRig = rig;
+            fan.cheerStands = ((Math.sin(fan.phase * 12.9898) * 43758.5453) % 1 + 1) % 1 < 0.55;   // sempre la stessa scelta
+            fan.rise = 0;
+            return rig;
+        }
+        function applySeatRise(fan, rig, s) {
+            const e = s * s * (3 - 2 * s);
+            rig.thighs.forEach(t => {
+                t.m.rotation.z = t.rz * (1 - e);
+                t.m.position.x = t.x + (rig.calfX - t.x) * e;
+                t.m.position.y = t.y + (rig.calfTop + t.len / 2 - t.y) * e;
+            });
+            if (!rig.thighs.length) rig.calves.forEach(c => {
+                const k = 1 + e * (0.82 / c.len - 1);
+                c.m.scale.y = c.sy * k;
+                c.m.position.y = rig.calfBottom + c.len * k / 2;
+            });
+            fan.bodyPivot.position.x = rig.bx + (rig.calfX - rig.bx) * e;
+            fan.bodyPivot.position.y = rig.by + (rig.hip - rig.by) * e;
+        }
+
         function updateCrowd(dt) {
             if (!crowdMembers.length) return;
             const preset = getActiveQualityPreset();
@@ -16451,7 +16499,28 @@
                     const fanOf = crowdCheerTeam && fan.mesh.userData.fanOf;
                     const intensity = fanOf && fanOf !== crowdCheerTeam ? 0 : cheerAll;
 
-                    fan.mesh.position.y = fan.baseY + (0.18 + Math.max(0, wave) * 0.16) * intensity;
+                    const rig = !fan.standing && !fan.idleFn ? crowdSeatRig(fan) : null;
+                    if (rig) {
+                        // seduto: si alza (o resta seduto) con un passaggio morbido, senza saltare sul seggiolino
+                        const want = fan.cheerStands && intensity > 0.05 ? 1 : 0;
+                        fan.rise += Math.sign(want - fan.rise) * Math.min(Math.abs(want - fan.rise), dt * 2.6);
+                        applySeatRise(fan, rig, fan.rise);
+                        fan.mesh.position.y = fan.baseY + (fan.cheerStands ? Math.max(0, wave) * 0.035 * fan.rise * intensity : 0);
+                        if (!fan.cheerStands) {
+                            // applaude: braccia in avanti, le mani si incontrano a tempo
+                            const clap = (Math.sin(time * 9.5 + fan.phase) + 1) / 2;
+                            fan.bodyPivot.rotation.z = -0.05 * intensity;
+                            fan.leftArmPivot.rotation.z = 0.18 + 1.0 * intensity;
+                            fan.rightArmPivot.rotation.z = 0.18 + 1.0 * intensity;
+                            fan.leftArmPivot.rotation.x = 0.35 + (0.12 + 0.3 * clap) * intensity;
+                            fan.rightArmPivot.rotation.x = -0.35 - (0.12 + 0.3 * clap) * intensity;
+                            fan.headGroup.rotation.z = 0;
+                            if (fan.mesh.userData.flagPivot) window.HIL_PEOPLE.updateCrowdFlag(fan, time, false);
+                            return;
+                        }
+                    } else {
+                        fan.mesh.position.y = fan.baseY + (0.18 + Math.max(0, wave) * 0.16) * intensity;
+                    }
                     fan.bodyPivot.rotation.z = -0.12 * intensity;
                     fan.leftArmPivot.rotation.z = (2.55 + wave * 0.35) * intensity;
                     fan.rightArmPivot.rotation.z = (2.55 + wave2 * 0.35) * intensity;
@@ -16480,6 +16549,11 @@
                     }
                     // posa a riposo propria (chi è appoggiato alla balaustra, il tamburino, chi suona la trombetta...)
                     if (fan.idleFn) { fan.mesh.position.y = fan.baseY; fan.idleFn(fan, time); return; }
+                    // chi si era alzato per esultare si risiede
+                    if (fan.rise > 0 && fan.seatRig) {
+                        fan.rise = Math.max(0, fan.rise - dt * 1.8 * (preset.crowdStepSkip || 1));
+                        applySeatRise(fan, fan.seatRig, fan.rise);
+                    }
                     const idle = Math.sin(time * 1.8 + fan.phase);
                     fan.mesh.position.y = fan.baseY + (fan.standing ? Math.max(0, idle) * 0.02 : 0);
                     fan.bodyPivot.rotation.z = idle * 0.03;
