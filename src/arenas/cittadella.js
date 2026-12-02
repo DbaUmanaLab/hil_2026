@@ -477,6 +477,155 @@
         buildCittadellaTvTower(targetGroup);
         buildCittadellaFanStand(targetGroup, -(HL - 0.3));
         addBoardLeaners(targetGroup);
+        buildCittadellaLabrador(targetGroup);
+    }
+
+    // --- IL LABRADOR DELLA TRIBUNA ---
+    // Seduto sulla panca della prima fila, subito dietro Todd (tavolo cronometristi, z = 0) e un po' di lato,
+    // fra due tifosi: mantello crema chiaro, orecchie appena più dorate, muso chiaro, naso marrone, occhi ambra e
+    // la bandana a quadretti bianchi e rossi annodata al collo. Scodinzola e segue il disco con la testa.
+    function labradorBandanaTexture() {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = '#c4202b';
+        g.fillRect(0, 0, 64, 64);
+        // vichy: bande bianche semitrasparenti nei due versi (dove si incrociano più chiaro)
+        g.fillStyle = 'rgba(255,255,255,0.5)';
+        for (let k = 0; k < 64; k += 16) { g.fillRect(k, 0, 8, 64); g.fillRect(0, k, 64, 8); }
+        g.strokeStyle = 'rgba(90,10,15,0.45)';
+        g.lineWidth = 1;
+        for (let k = 12; k < 64; k += 16) { g.beginPath(); g.moveTo(k + 0.5, 0); g.lineTo(k + 0.5, 64); g.moveTo(0, k + 0.5); g.lineTo(64, k + 0.5); g.stroke(); }
+        const t = new THREE.CanvasTexture(c);
+        if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(2.2, 2.2);
+        return t;
+    }
+
+    function buildCittadellaLabrador(targetGroup) {
+        const coat = new THREE.MeshStandardMaterial({ color: 0xcfa468, roughness: 0.88 });
+        const coatLight = new THREE.MeshStandardMaterial({ color: 0xdcbd88, roughness: 0.9 });
+        const earMat = new THREE.MeshStandardMaterial({ color: 0xb27f45, roughness: 0.88, side: THREE.DoubleSide });
+        const noseMat = new THREE.MeshStandardMaterial({ color: 0x5e3d33, roughness: 0.35 });
+        const irisMat = new THREE.MeshStandardMaterial({ color: 0x9a6430, roughness: 0.2 });
+        const pupilMat = new THREE.MeshStandardMaterial({ color: 0x120a06, roughness: 0.15 });
+        const padMat = new THREE.MeshStandardMaterial({ color: 0xc49a60, roughness: 0.9 });
+        const bandanaMat = new THREE.MeshStandardMaterial({ map: labradorBandanaTexture(), roughness: 0.85, side: THREE.DoubleSide });
+
+        const ell = (r, sx, sy, sz, mat, x, y, z, seg = 16) => {
+            const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)), mat);
+            m.scale.set(sx, sy, sz);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            return m;
+        };
+        const limb = (r, len, mat, x, y, z, rotZ = 0, rotX = 0) => {
+            const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat);
+            m.position.set(x, y, z);
+            m.rotation.set(rotX, 0, rotZ);
+            m.castShadow = true;
+            return m;
+        };
+
+        // il cane guarda +X (la pista); origine sul piano della panca
+        const dog = new THREE.Group();
+        // bacino e cosce posteriori piegate
+        dog.add(ell(0.17, 1.15, 0.95, 1.12, coat, -0.08, 0.15, 0));
+        [-1, 1].forEach(s => {
+            dog.add(ell(0.11, 1.45, 0.95, 0.75, coat, -0.03, 0.09, s * 0.12));
+            dog.add(ell(0.045, 1.9, 0.7, 1.0, coatLight, 0.12, 0.025, s * 0.115));          // zampe posteriori
+        });
+        // tronco inclinato (seduto), petto chiaro davanti
+        dog.add(limb(0.135, 0.22, coat, -0.01, 0.3, 0, -0.5));
+        dog.add(ell(0.12, 1.0, 1.15, 1.0, coatLight, 0.08, 0.4, 0));
+        // zampe anteriori dritte fino al bordo della panca
+        [-1, 1].forEach(s => {
+            dog.add(limb(0.043, 0.33, coat, 0.12, 0.22, s * 0.07, -0.08));
+            dog.add(ell(0.045, 1.5, 0.6, 1.0, padMat, 0.155, 0.022, s * 0.072));
+        });
+        // collo
+        dog.add(limb(0.085, 0.1, coat, 0.1, 0.55, 0, -0.35));
+
+        // testa: cranio, muso, naso, occhi ambra, orecchie cadenti; un po' inclinata come nella foto
+        const head = new THREE.Group();
+        head.position.set(0.13, 0.66, 0);
+        head.rotation.order = 'YXZ';
+        head.rotation.x = 0.16;
+        head.add(ell(0.095, 1.12, 0.95, 0.92, coat, 0, 0, 0));
+        head.add(ell(0.07, 1.0, 0.6, 0.85, coat, 0.04, 0.055, 0));                           // fronte / stop
+        const muzzle = limb(0.052, 0.09, coatLight, 0.105, -0.035, 0, -Math.PI / 2);
+        muzzle.scale.set(1, 1, 1.05);
+        head.add(muzzle);
+        head.add(ell(0.045, 1.2, 0.55, 1.0, coatLight, 0.1, -0.072, 0));                     // mandibola
+        head.add(ell(0.026, 1.0, 0.8, 1.15, noseMat, 0.205, -0.02, 0, 12));
+        [-1, 1].forEach(s => {
+            const eye = new THREE.Group();
+            eye.position.set(0.074, 0.025, s * 0.046);
+            eye.rotation.y = -s * 0.5;
+            eye.add(ell(0.016, 1, 1, 1, irisMat, 0, 0, 0, 10));
+            eye.add(ell(0.007, 1, 1, 1, pupilMat, 0.012, 0, 0, 8));
+            head.add(eye);
+            // orecchie cadenti: attaccate in alto ai lati del cranio, la punta in basso vicino alla guancia
+            const earPivot = new THREE.Group();
+            earPivot.position.set(-0.015, 0.05, s * 0.072);
+            earPivot.rotation.set(-s * 0.32, 0, 0.12);
+            const ear = ell(0.055, 0.95, 1.5, 0.3, earMat, 0, -0.072, s * 0.018, 12);
+            earPivot.add(ear);
+            head.add(earPivot);
+        });
+        dog.add(head);
+
+        // bandana a quadretti: fascia al collo e triangolo che scende sul petto
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.022, 8, 20), bandanaMat);
+        band.position.set(0.1, 0.53, 0);
+        band.rotation.set(Math.PI / 2, -0.55, 0);
+        band.scale.set(1, 1.1, 1);
+        dog.add(band);
+        const tri = new THREE.Shape();
+        tri.moveTo(-0.13, 0); tri.lineTo(0.13, 0); tri.lineTo(0.0, -0.2); tri.closePath();
+        const flap = new THREE.Mesh(new THREE.ShapeGeometry(tri), bandanaMat);
+        flap.position.set(0.175, 0.53, 0);
+        flap.rotation.set(0, Math.PI / 2, -0.28);
+        flap.castShadow = true;
+        dog.add(flap);
+        // nodo dietro il collo
+        dog.add(ell(0.03, 1.2, 0.8, 1.0, bandanaMat, 0.0, 0.58, 0, 10));
+
+        // coda appoggiata sulla panca, scodinzola
+        const tailPivot = new THREE.Group();
+        tailPivot.position.set(-0.24, 0.09, 0);
+        const tail = limb(0.032, 0.28, coat, -0.15, -0.04, 0, Math.PI / 2 + 0.25);
+        tailPivot.add(tail);
+        dog.add(tailPivot);
+
+        // prima fila della tribuna (buildArenaCrowd): panca a x = -rinkWidth/2 - 2.5, piano a y = 0.93
+        const rowX0 = -(typeof rinkWidth !== 'undefined' ? rinkWidth : 36) / 2 - 2.35;
+        // fra i posti dei tifosi a z ≈ 0.15 e 1.6 (passo 1.45 da -24.5)
+        dog.position.set(rowX0 - 0.1, 0.93, 0.875);
+        dog.userData.isLabrador = true;
+        targetGroup.add(dog);
+
+        // segue il disco con la testa (con calma) e scodinzola; più forte quando il disco è vicino
+        const wp = new THREE.Vector3();
+        let yaw = 0;
+        if (typeof arenaSwayItems !== 'undefined') arenaSwayItems.push({
+            obj: dog,
+            update(t, dt) {
+                const p = typeof puck !== 'undefined' && puck ? puck.position : null;
+                dog.getWorldPosition(wp);
+                let target = Math.sin(t * 0.35) * 0.35;
+                let near = 0;
+                if (p) {
+                    target = Math.max(-0.95, Math.min(0.95, Math.atan2(-(p.z - wp.z), p.x - wp.x)));
+                    near = Math.max(0, 1 - Math.hypot(p.x - wp.x, p.z - wp.z) / 14);
+                }
+                yaw += (target - yaw) * Math.min(1, (dt || 0.016) * 2.5);
+                head.rotation.y = yaw;
+                head.rotation.z = Math.sin(t * 0.6) * 0.04;
+                tailPivot.rotation.y = Math.sin(t * (6 + near * 6)) * (0.35 + near * 0.35);
+            }
+        });
     }
 
     // Banda luminosa sfumata (alone delle strisce LED)

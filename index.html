@@ -8631,7 +8631,8 @@
             if (arenaCeilingHide) arenaCeilingHide.group.visible = camera.position.y < arenaCeilingHide.y;
             for (let i = 0; i < arenaSwayItems.length; i++) {
                 const it = arenaSwayItems[i];
-                it.obj.rotation.x = Math.sin(t * it.speed + it.phase) * it.amp;
+                if (it.update) { it.update(t, dt); continue; }     // animazioni proprie (es. il labrador di Cittadella)
+                it.obj.rotation.x =Math.sin(t * it.speed + it.phase) * it.amp;
                 it.obj.rotation.z = Math.sin(t * it.speed * 0.7 + it.phase * 1.7) * it.amp * 0.6;
             }
             if (arenaMascot) arenaMascot.update(t, dt);
