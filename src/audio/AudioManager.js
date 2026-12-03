@@ -11,6 +11,8 @@
  * Phaser gestisce l'unlock del AudioContext su mobile (tap-to-unlock).
  */
 
+import { StadiumOrgan } from './StadiumOrgan.js';
+
 const AUDIO_PREFS_KEY = 'hil_audio_prefs';
 const T = n => `assets/audio/track_${n}.mp3`;
 
@@ -643,7 +645,28 @@ export class AudioManager {
         this._whenReady(() => this._setCrowdIntensity(targetGain, rampTime));
     }
 
+    // ─────────────────────────────────────────────────────────
+    // ORGANO DEL PALAZZETTO (src/audio/StadiumOrgan.js): in partita, passa dal volume della musica
+    // ─────────────────────────────────────────────────────────
+
+    /** 'off' (menu, riprese, pausa) | 'play' (gioco in corso) | 'break' (gioco fermo) */
+    setOrganMode(mode) {
+        this._organWant = mode;
+        if (!this._ready) return;
+        if (!this._organ) {
+            if (mode === 'off') return;
+            this._organ = new StadiumOrgan(this._ctx, this._musicGain);
+        }
+        this._organ.setMode(mode);
+    }
+
+    /** Riff per un evento: 'goal', 'penalty', 'charge' */
+    playOrganCue(name) {
+        if (this._organ && this._ready) this._organ.cue(name);
+    }
+
     stopAll() {
+        if (this._organ) this._organ.setMode('off');
         this.stopCrowd();
         if (this._ctx) this._ctx.suspend();
     }
