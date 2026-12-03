@@ -84,7 +84,7 @@ I18N.add('en', {
     'Scendi in pista ▶': 'Hit the rink ▶',
     'Squadra di casa': 'Home team',
     'Cittadella HP • Squadra di casa': 'Cittadella HP • Home team',
-    '* In giallo il quintetto titolare: portiere e prima linea': '* Starting lineup in yellow: goalie and first line',
+    '* In arancione il quintetto titolare: portiere e prima linea': '* Starting lineup in orange: goalie and first line',
     'Ospiti ▶': 'Away ▶',
     // fine periodo, presentazione, ingaggio
     'FINE 1° PERIODO': 'END OF 1ST PERIOD',
