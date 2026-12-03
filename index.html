@@ -4217,6 +4217,7 @@
             group.traverse(o => {
                 if (o.isSprite) { if (o.material && o.material.blending === THREE.AdditiveBlending) glowObjs.push(o); return; }
                 if (!o.isMesh || !o.geometry) return;
+                if (o.userData.arenaOutside) return;      // paesaggio fuori dalle vetrate (es. src/arenas/time42.js): fuori dal guscio
                 const mats = Array.isArray(o.material) ? o.material : [o.material];
                 mb.setFromObject(o);
                 if (mb.isEmpty()) return;

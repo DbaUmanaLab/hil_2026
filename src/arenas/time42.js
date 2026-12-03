@@ -5,8 +5,8 @@
     // =====================================================================
     // 2SKATE ARENA — BERGAMO (Time 4.2). Capannone moderno con travi curve in legno lamellare chiaro
     // che attraversano la sala, soffitto in pannelli OSB con riquadri fonoassorbenti grigi, lampade
-    // tonde a sospensione e faretti. Sui lati lunghi vetrate continue dai telai neri con gli alberi
-    // fuori, colonne tonde bianche, puntoni inclinati in legno, condotte dell'aria in acciaio.
+    // tonde a sospensione e faretti. Sui lati lunghi vetrate continue (vetro trasparente) dai telai neri con gli alberi
+    // in 3D fuori, colonne tonde bianche, puntoni inclinati in legno, condotte dell'aria in acciaio.
     // Testate in pannelli grigi con le porte, lo striscione TIME 4.2 e quello della Copa Mass;
     // rete bianca sopra la balaustra di fondo con gli striscioni delle scuole. Pavimento in cemento
     // lucidato, balaustre bianche con la fascia gialla, corridoio del pubblico con il corrimano blu.
@@ -147,16 +147,21 @@
         [pendBody, pendFace, spotFace].forEach(m => { m.instanceMatrix.needsUpdate = true; ceilGroup.add(m); });
         ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(rods), darkMat));
 
-        // ---------- 5. vetrate continue sui lati lunghi, parete grigia sopra
-        const winTex = loadFileTexture(T + 'window.jpg', { repeat: [2 * ZE / 3, 1] });
-        const winMat = new THREE.MeshStandardMaterial({ map: winTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.1, side: THREE.DoubleSide });
-        winMat.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
+        // ---------- 5. vetrate continue sui lati lunghi (vetro vero, trasparente, coi telai neri), parete grigia sopra
+        const glassMat = new THREE.MeshBasicMaterial({ color: 0xd6e8f4, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
+        glassMat.userData.sunWindow = true;          // finestra verso l'esterno: di giorno ci entra il sole (index.html)
         const WH = 7.5;
+        const frames = [];
         [-1, 1].forEach(s => {
-            const w = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZE, WH), winMat);
+            const w = new THREE.Mesh(new THREE.PlaneGeometry(2 * ZE, WH), glassMat);
             w.position.set(s * XW, 0.3 + WH / 2, 0);
             w.rotation.y = -s * Math.PI / 2;
+            w.renderOrder = 3;
             targetGroup.add(w);
+            // telai neri: montanti ogni 1,5 m (più grossi ogni 3 m) e tre traversi
+            const fx = s * (XW - 0.06);
+            for (let z = -ZE, i = 0; z <= ZE + 0.01; z += 1.5, i++) frames.push([V(fx, 0.3, z), V(fx, 0.3 + WH, z), i % 2 ? 0.05 : 0.09]);
+            [0.3, 0.3 + WH * 0.32, 0.3 + WH * 0.64, 0.3 + WH].forEach(y => frames.push([V(fx, y, -ZE), V(fx, y, ZE), 0.07]));
             const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 2 * ZE), wallMat);
             plinth.position.set(s * XW, 0.15, 0);
             targetGroup.add(plinth);
@@ -174,6 +179,59 @@
                 ac.position.set(s * (XW - 1.5), 6.0, beamZ(k));
                 targetGroup.add(ac);
             }
+        });
+
+        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(frames), darkMat));
+
+        // ---------- 5b. fuori dalle vetrate: prato, alberi in 3D e il fondale della collina (quello di Zlín)
+        // gli oggetti esterni hanno userData.arenaOutside: il giorno generico (index.html) non li conta
+        // nell'ingombro del palazzetto, così il guscio d'ombra resta sulle pareti e gli alberi prendono il sole
+        const outside = new THREE.Group();
+        targetGroup.add(outside);
+        const oStd = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+        const grassM = oStd(0x5f7d45), crownM = oStd(0x3d6b3a), crown2M = oStd(0x547c3e), trunkM = oStd(0x5a4632);
+        const backM = new THREE.MeshBasicMaterial({ map: loadFileTexture('assets/textures/zlin/outside.jpg'), fog: false });
+        const mark = m => { m.userData.arenaOutside = true; outside.add(m); return m; };
+        const rnd = (() => { let a = 4242; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+        const NT = lowQ ? 16 : 40;
+        // chioma bitorzoluta: icosaedro coi vertici spostati a caso (stessa forma per tutti, varia la scala)
+        const crownGeo = new THREE.IcosahedronGeometry(1, lowQ ? 1 : 2);
+        { const cp = crownGeo.attributes.position, vv = new THREE.Vector3(), seen = new Map();
+          for (let i = 0; i < cp.count; i++) {
+              vv.fromBufferAttribute(cp, i);
+              const key = vv.toArray().map(c => c.toFixed(3)).join();          // stesso spostamento sui vertici doppi
+              if (!seen.has(key)) seen.set(key, 0.82 + rnd() * 0.32);
+              vv.multiplyScalar(seen.get(key)); cp.setXYZ(i, vv.x, vv.y, vv.z);
+          }
+          crownGeo.computeVertexNormals(); }
+        const crowns = [crownM, crown2M].map(m => new THREE.InstancedMesh(crownGeo, m, 4 * NT));   // due verdi, due chiome per albero
+        const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 1, 6), trunkM, 2 * NT);
+        const dm = new THREE.Object3D();
+        let nc = [0, 0], nt = 0;
+        [-1, 1].forEach(s => {
+            const g = mark(new THREE.Mesh(new THREE.PlaneGeometry(60, 2 * ZE + 90), grassM));
+            g.rotation.x = -Math.PI / 2; g.position.set(s * (XW + 30), -0.03, 0);
+            const b = mark(new THREE.Mesh(new THREE.PlaneGeometry(2 * ZE + 110, 34), backM));
+            b.rotation.y = -s * Math.PI / 2; b.position.set(s * (XW + 58), 12, 0);
+            for (let i = 0; i < NT; i++) {
+                // prima fila a pochi metri dal vetro, poi più radi e più lontani
+                const d = 4 + Math.pow(rnd(), 1.6) * 34, x = s * (XW + d), z = -ZE - 20 + rnd() * (2 * ZE + 40);
+                const h = 7 + rnd() * 8, r = 2.2 + rnd() * 2.6, k = rnd() < 0.5 ? 0 : 1;
+                dm.rotation.set(0, 0, 0);
+                dm.position.set(x, h * 0.3, z); dm.scale.set(1, h * 0.6, 1); dm.updateMatrix(); trunks.setMatrixAt(nt++, dm.matrix);
+                dm.position.set(x, h * 0.66, z); dm.scale.set(r, h * 0.42, r); dm.updateMatrix(); crowns[k].setMatrixAt(nc[k]++, dm.matrix);
+                // seconda chioma più piccola, spostata di lato e un po' più in alto: sagome meno regolari
+                const ang = rnd() * Math.PI * 2;
+                dm.position.set(x + Math.cos(ang) * r * 0.55, h * 0.74, z + Math.sin(ang) * r * 0.55); dm.rotation.set(0, ang, 0); dm.scale.set(r * 0.7, h * 0.3, r * 0.7); dm.updateMatrix(); crowns[k].setMatrixAt(nc[k]++, dm.matrix);
+            }
+        });
+        // solo le istanze piazzate: una lasciata vuota resterebbe nell'origine, cioè a centro pista
+        crowns.forEach((m, k) => { m.count = nc[k]; m.instanceMatrix.needsUpdate = true; mark(m); });
+        trunks.count = nt; trunks.instanceMatrix.needsUpdate = true; mark(trunks);
+        // di sera fuori è buio: prato, alberi e fondale quasi neri
+        const outCols = [grassM, crownM, crown2M, trunkM, backM].map(m => [m, m.color.getHex()]);
+        registerArenaNightHook(isNight => {
+            outCols.forEach(([m, c]) => { m.color.setHex(c); if (isNight) m.color.multiplyScalar(m === backM ? 0.1 : 0.16).lerp(new THREE.Color(0x0b1424), 0.25); });
         });
 
         // ---------- 6. testate in pannelli grigi con porte e striscioni
