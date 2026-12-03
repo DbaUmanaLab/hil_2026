@@ -1,0 +1,448 @@
+/* =====================================================================================================
+   src/ui/menutheme.css — tema "ghiaccio" dei menu (stile hub delle simulazioni moderne)
+   ghiaccio grigio chiaro graffiato, barre nere per i titoli dei riquadri, pannelli bianchi, testo nero
+   pieno e selezione gialla. Vale solo con <html class="ui-ice">: togliendo la classe tornano i menu scuri.
+   Coperti: menu principale, pre-partita (squadre, maglie, palazzetto), Competizione, Hockey Manager,
+   finestre di Competizione/Manager e crediti. Pausa, tattiche e presentazione della partita restano scure.
+   ===================================================================================================== */
+html.ui-ice {
+    --ice-ink: #0d1015;
+    --ice-ink2: #353c47;
+    --ice-ink3: #687180;
+    --ice-line: rgba(13, 16, 21, .12);
+    --ice-panel: rgba(255, 255, 255, .8);
+    --ice-panel2: rgba(255, 255, 255, .56);
+    --ice-black: #0e1014;
+    --ice-yellow: #ffd200;
+    --ice-yellow2: #ffe45c;
+    --ice-red: #c8102e;
+    --ice-green: #15803d;
+    --ice-bg: url('../../assets/backgrounds/menu_ice.jpg') center / cover no-repeat, #dfe3e8;
+    /* bordo "a pennello" delle barre nere */
+    --ice-brush: polygon(0 10%, 1.2% 0, 30% 6%, 62% 0, 98.6% 5%, 100% 0, 100% 88%, 99% 100%, 64% 94%, 33% 100%, 1.4% 95%, 0 100%);
+    --ts-bar: clamp(96px, 19vh, 136px);              /* barra del nome sotto le foto del menu principale */
+    --ice-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 28px rgba(20, 28, 40, .16), 0 1px 3px rgba(20, 28, 40, .14);
+}
+
+/* ---------- mattoni comuni ---------- */
+@keyframes iceIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* =====================================================================================================
+   1. MENU PRINCIPALE
+   ===================================================================================================== */
+html.ui-ice #title-splash-screen { background: var(--ice-bg) !important; }
+html.ui-ice #title-splash-screen .crt-scanlines { display: none; }
+html.ui-ice #title-splash-screen .ts-head { background: var(--ice-black) !important; box-shadow: 0 4px 18px rgba(0,0,0,.25); padding-top: 10px; padding-bottom: 10px; }
+html.ui-ice #title-splash-screen .ts-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: var(--ice-yellow); }
+html.ui-ice #title-splash-screen .game-logo-plate { border-radius: 4px !important; box-shadow: none !important; background: #fff !important; }
+html.ui-ice .splash-opt-btn { color: #fff; background: transparent; border: 1.5px solid rgba(255,255,255,.35); border-radius: 4px; }
+html.ui-ice .splash-opt-btn:hover { background: var(--ice-yellow); color: var(--ice-black); border-color: var(--ice-yellow); transform: none; }
+html.ui-ice .splash-opt-btn kbd { color: rgba(255,255,255,.6); border-color: rgba(255,255,255,.35); }
+html.ui-ice .splash-opt-btn:hover kbd { color: var(--ice-black); border-color: rgba(0,0,0,.4); }
+html.ui-ice .splash-music-btn { border-radius: 4px !important; }
+
+/* le modalità: schede fotografiche staccate sul ghiaccio, con la barra del nome sotto */
+html.ui-ice #splash-menu { gap: clamp(8px, 1vw, 14px); padding: clamp(14px, 2.6vh, 28px) clamp(12px, 2vw, 32px) clamp(10px, 2vh, 20px); }
+html.ui-ice .splash-tile { border-radius: 3px; background: var(--ice-black); box-shadow: 0 14px 34px rgba(20,28,40,.28), 0 2px 4px rgba(20,28,40,.2); contain: paint; }
+html.ui-ice .splash-tile-bg { height: calc(100% - var(--ts-bar)); }
+html.ui-ice .splash-tile-overlay { bottom: var(--ts-bar); background: linear-gradient(0deg, rgba(0,0,0,.35) 0%, transparent 40%) !important; }
+html.ui-ice .splash-tile::before { display: none; }
+html.ui-ice .splash-tile-label { height: var(--ts-bar); padding: 10px 16px 12px; background: #fff; display: flex; flex-direction: column; justify-content: center; transition: background .2s; }
+html.ui-ice .splash-tile-label::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--ice-black); transition: background .2s; }
+html.ui-ice .splash-tile-category { font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: .24em; color: var(--ice-ink3); font-size: clamp(10px, 1vw, 12px); }
+html.ui-ice .splash-tile-title { font-family: 'Montserrat', 'Arial Black', sans-serif; color: var(--ice-ink); text-shadow: none; letter-spacing: -.01em; }
+html.ui-ice .splash-tile-sub { font-family: 'Oswald', sans-serif; font-weight: 500; color: var(--ice-ink2); letter-spacing: .08em; font-size: clamp(11px, 1.05vw, 14px); }
+html.ui-ice .splash-tile:hover .splash-tile-label, html.ui-ice .splash-tile.active .splash-tile-label { background: var(--ice-yellow); }
+html.ui-ice .splash-tile:hover .splash-tile-label::before, html.ui-ice .splash-tile.active .splash-tile-label::before { background: var(--ice-black); }
+html.ui-ice .splash-tile:hover .splash-tile-category, html.ui-ice .splash-tile.active .splash-tile-category { color: var(--ice-ink); }
+html.ui-ice .splash-tile:hover .splash-tile-sub, html.ui-ice .splash-tile.active .splash-tile-sub { color: var(--ice-ink); }
+html.ui-ice .splash-tile.uk-focus::after, html.ui-ice .splash-tile:focus-visible::after { border-color: var(--ice-yellow); box-shadow: inset 0 0 0 2px var(--ice-black); }
+html.ui-ice .splash-tile.is-disabled .splash-tile-title { color: var(--ice-ink3); }
+html.ui-ice .splash-tile.is-disabled .splash-tile-sub, html.ui-ice .splash-tile.is-disabled .splash-tile-category { color: #9aa2ae; }
+
+/* piè di pagina chiaro */
+html.ui-ice #title-splash-screen .ts-foot { background: rgba(255,255,255,.62) !important; border-top: 1px solid var(--ice-line); backdrop-filter: blur(6px); }
+html.ui-ice #title-splash-screen .ts-foot > div:first-child { color: var(--ice-ink2); }
+/* la scritta resta su una riga; dove non ci sta rimane solo la bandiera */
+html.ui-ice #title-splash-screen .ts-foot > div:first-child { white-space: nowrap; }
+@media (orientation: portrait) and (max-width: 820px) {
+    html.ui-ice { --ts-bar: 64px; }
+    html.ui-ice .splash-tile-label { padding: 8px 12px; }
+    html.ui-ice .splash-tile-sub { display: none; }
+}
+@media (max-height: 520px) {
+    html.ui-ice { --ts-bar: 66px; }
+    html.ui-ice #splash-menu { padding: 8px 12px; }
+    html.ui-ice .splash-tile-label { padding: 6px 12px; }
+    html.ui-ice .splash-tile-sub { display: none; }
+}
+
+/* =====================================================================================================
+   2. PRE-PARTITA: cornice, scelta squadre, maglie, palazzetto
+   ===================================================================================================== */
+html.ui-ice #start-screen:not(.bg-transparent) { background: var(--ice-bg) !important; }
+html.ui-ice #prematch-modal-box:not(.h-full) { border: 0 !important; border-radius: 4px !important; box-shadow: 0 24px 60px rgba(20,28,40,.3) !important; background: transparent !important; }
+/* intestazione: barra nera col titolo, schede dei passi in giallo */
+html.ui-ice .pm-head { border-bottom: 0 !important; background: var(--ice-black); }
+html.ui-ice .pm-head-top { background: var(--ice-black) !important; border-bottom: 0 !important; }
+html.ui-ice .pm-head-top h1 { color: #fff !important; filter: none !important; font-family: 'Montserrat', sans-serif; letter-spacing: .02em !important; }
+html.ui-ice .pm-head-top h1 span { color: var(--ice-yellow) !important; }
+html.ui-ice #prematch-step-badge { background: transparent !important; border-color: rgba(255,255,255,.3) !important; color: #fff !important; border-radius: 3px !important; font-family: 'Oswald', sans-serif; font-weight: 600 !important; }
+html.ui-ice .pm-head-sub { background: #fff !important; border-bottom: 1px solid var(--ice-line); }
+html.ui-ice #prematch-subtitle { color: var(--ice-ink) !important; font-family: 'Oswald', sans-serif; font-weight: 600 !important; letter-spacing: .14em !important; text-transform: uppercase; }
+html.ui-ice .step-tab-btn { background: transparent !important; color: var(--ice-ink2) !important; border: 0 !important; border-radius: 2px !important; font-family: 'Oswald', sans-serif; font-weight: 600 !important; letter-spacing: .12em !important; }
+html.ui-ice .step-tab-btn:hover { background: rgba(0,0,0,.06) !important; }
+html.ui-ice .step-tab-btn.bg-slate-950 { background: var(--ice-yellow) !important; color: var(--ice-ink) !important; }
+html.ui-ice #back-to-splash-btn { background: var(--ice-yellow) !important; border-color: var(--ice-black) !important; }
+html.ui-ice #back-to-splash-btn:hover { background: var(--ice-yellow2) !important; }
+
+/* pulsanti delle barre in basso: nero pieno, quello per andare avanti giallo */
+html.ui-ice #to-step2-btn, html.ui-ice .ks-btn.is-primary, html.ui-ice .as-go {
+    background: var(--ice-yellow) !important; color: var(--ice-ink) !important; border: 0 !important; border-radius: 3px !important;
+    box-shadow: 0 6px 16px rgba(20,28,40,.2) !important; font-family: 'Oswald', sans-serif; font-weight: 700; letter-spacing: .14em; }
+html.ui-ice #to-step2-btn:hover, html.ui-ice .ks-btn.is-primary:hover, html.ui-ice .as-go:hover { background: var(--ice-yellow2) !important; }
+html.ui-ice #swap-teams-btn, html.ui-ice .ks-btn:not(.is-primary), html.ui-ice .as-bar-btn, html.ui-ice #prematch-step-1.is-single[data-pick="guest"] .s1-back-btn {
+    background: var(--ice-black) !important; color: #fff !important; border: 0 !important; border-radius: 3px !important; font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: .12em; }
+html.ui-ice #swap-teams-btn:hover, html.ui-ice .ks-btn:not(.is-primary):hover, html.ui-ice .as-bar-btn:hover { background: #2a2f38 !important; }
+
+/* step 1: ghiaccio al posto della foto sfocata */
+html.ui-ice #prematch-step-1 { background: var(--ice-bg); }
+html.ui-ice #prematch-step-1 > img, html.ui-ice #prematch-step-1 > img + div { display: none; }
+html.ui-ice #prematch-step-1 .nhl-pick-label { color: var(--ice-ink3) !important; text-shadow: none; font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: .24em; }
+html.ui-ice #prematch-step-1 .absolute.top-3.left-4 > div:nth-child(2) { color: var(--ice-ink) !important; text-shadow: none !important; font-family: 'Montserrat', sans-serif !important; }
+html.ui-ice #prematch-step-1 .s1-col > .nhl-pick-label { background: var(--ice-black); color: #fff !important; padding: 5px 22px; clip-path: var(--ice-brush); letter-spacing: .2em; }
+html.ui-ice #prematch-step-1 .nhl-crest-disc { background: #fff; box-shadow: var(--ice-shadow), 0 0 0 1px var(--ice-line); }
+html.ui-ice #prematch-step-1 .nhl-crest-disc-active { box-shadow: 0 0 0 6px var(--ice-yellow), 0 0 0 8px var(--ice-black), 0 16px 36px rgba(20,28,40,.25); }
+html.ui-ice .nhl-arrow-btn { background: var(--ice-black) !important; border: 0; color: #fff; box-shadow: 0 6px 14px rgba(20,28,40,.25); }
+html.ui-ice .nhl-arrow-btn:hover { background: var(--ice-yellow) !important; color: var(--ice-ink); }
+html.ui-ice #prematch-step-1 .nhl-team-label-box { background: #fff; border: 0; border-radius: 3px !important; box-shadow: var(--ice-shadow); backdrop-filter: none; }
+html.ui-ice #prematch-step-1 .nhl-team-label-box span { color: var(--ice-ink3) !important; font-family: 'Oswald', sans-serif; font-weight: 600 !important; letter-spacing: .2em !important; }
+html.ui-ice #prematch-step-1 .cycle-league-btn { color: var(--ice-ink3) !important; }
+html.ui-ice #prematch-step-1 .cycle-league-btn:hover { color: var(--ice-ink) !important; }
+html.ui-ice #prematch-step-1 .nhl-team-name { color: var(--ice-ink) !important; font-family: 'Montserrat', sans-serif; }
+html.ui-ice #prematch-step-1 .nhl-vs-badge { color: var(--ice-red) !important; font-family: 'Montserrat', sans-serif; font-style: italic; }
+html.ui-ice #prematch-step-1 .nhl-rating-pill { background: #fff !important; border: 0 !important; border-radius: 3px; box-shadow: var(--ice-shadow); color: var(--ice-ink) !important; border-top: 4px solid var(--ice-black) !important; }
+html.ui-ice #prematch-step-1 .nhl-rating-pill span:last-child { color: var(--ice-ink3) !important; }
+html.ui-ice .s1-ctrl { color: var(--ice-ink2); background: rgba(255,255,255,.7); border: 1.5px dashed rgba(13,16,21,.3); border-radius: 3px; }
+html.ui-ice .s1-ctrl:hover { color: var(--ice-ink); border-color: var(--ice-ink); }
+html.ui-ice .s1-ctrl .s1-ctrl-ico { background: rgba(0,0,0,.08); border-radius: 2px; }
+html.ui-ice .s1-ctrl.is-user { color: var(--ice-ink); background: var(--ice-yellow); border: 0; box-shadow: 0 8px 20px rgba(20,28,40,.2); animation: none; }
+html.ui-ice .s1-ctrl.is-user .s1-ctrl-ico { background: var(--ice-black); color: var(--ice-yellow); }
+html.ui-ice #step1-home-league, html.ui-ice [data-s1-arena] { background: var(--ice-black) !important; color: #fff !important; border: 0 !important; border-radius: 3px !important; backdrop-filter: none !important; }
+html.ui-ice .s1-other-chip { background: #fff !important; color: var(--ice-ink) !important; border: 1px solid var(--ice-line) !important; }
+html.ui-ice #prematch-step-1.is-single .s1-pick-step { color: var(--ice-red); }
+html.ui-ice #prematch-step-1 > .absolute.bottom-0 { background: rgba(255,255,255,.72) !important; border-top: 1px solid var(--ice-line) !important; }
+html.ui-ice #prematch-step-1 > .absolute.bottom-0 .text-white\/60 { color: var(--ice-ink3) !important; }
+
+/* step 2: maglie su due riquadri bianchi con la barra nera del club */
+html.ui-ice #prematch-step-2.ks-stage { background: var(--ice-bg); color: var(--ice-ink); }
+html.ui-ice .ks-row { gap: clamp(10px, 1.4vw, 18px); padding: clamp(10px, 1.6vh, 18px) clamp(10px, 1.4vw, 18px) 0; }
+html.ui-ice .ks-side { background: var(--ice-panel); border: 0 !important; border-radius: 3px; box-shadow: var(--ice-shadow); padding-top: 0; }
+html.ui-ice .ks-side::before { background: radial-gradient(ellipse 60% 48% at 50% 52%, color-mix(in srgb, var(--c1) 22%, transparent) 0%, transparent 72%); }
+html.ui-ice .ks-side::after { display: none; }
+html.ui-ice .ks-watermark { opacity: .06; filter: grayscale(1) brightness(.2); }
+html.ui-ice .ks-head { background: var(--ice-black); margin: 0 calc(-1 * clamp(10px, 2vw, 28px)) clamp(6px, 1vh, 12px); padding: 8px 14px; justify-content: flex-start; }
+html.ui-ice .ks-logo { border-color: #fff; box-shadow: none; }
+html.ui-ice .ks-chip { background: var(--ice-yellow); border-radius: 2px; }
+html.ui-ice .ks-club { color: #fff; text-shadow: none; }
+html.ui-ice .ks-spot { background: radial-gradient(ellipse 50% 46% at 50% 50%, rgba(255,255,255,.9), transparent 70%); }
+html.ui-ice .ks-floor { background: radial-gradient(ellipse at center, rgba(20,28,40,.35), transparent 70%); }
+html.ui-ice .ks-jersey { filter: drop-shadow(0 18px 20px rgba(20,28,40,.35)); -webkit-box-reflect: unset; }
+html.ui-ice .ks-arrow { color: #fff; background: var(--ice-black); border: 0; border-radius: 3px; backdrop-filter: none; }
+html.ui-ice .ks-arrow:hover { background: var(--ice-yellow); color: var(--ice-ink); }
+html.ui-ice .ks-kitname { color: var(--ice-ink); font-weight: 700; }
+html.ui-ice .ks-thumb { background: #fff; border: 2px solid var(--ice-line); border-radius: 3px; }
+html.ui-ice .ks-thumb:hover { background: #fff; border-color: var(--ice-ink3); }
+html.ui-ice .ks-thumb.is-active { border-color: var(--ice-black); background: var(--ice-yellow); box-shadow: 0 6px 14px rgba(20,28,40,.2); }
+html.ui-ice .ks-vs { color: #fff; background: var(--ice-red); border: 3px solid #fff; box-shadow: 0 6px 18px rgba(20,28,40,.3); }
+html.ui-ice .ks-clash { background: var(--ice-red); border: 0; border-radius: 3px; }
+html.ui-ice .ks-foot { background: rgba(255,255,255,.72); border-top: 1px solid var(--ice-line); margin-top: clamp(10px, 1.6vh, 18px); }
+html.ui-ice .ks-hint { color: var(--ice-ink3); }
+html.ui-ice .ks-step { color: var(--ice-red); }
+html.ui-ice .ks-loader::before { background: conic-gradient(from 0deg, transparent 0 45%, rgba(13,16,21,.2) 60%, var(--ice-black) 92%, var(--ice-yellow) 100%); }
+html.ui-ice .ks-loader-badge { box-shadow: 0 10px 26px rgba(20,28,40,.3); }
+@media (max-width: 640px) { html.ui-ice .ks-row { padding: 8px 8px 0; } }
+
+/* step 3: la vista 3D resta scura, ma intestazione, riquadro del nome e barra seguono il tema */
+html.ui-ice .as-top-title { background: var(--ice-black); padding: 6px 18px 8px; clip-path: var(--ice-brush); }
+html.ui-ice .as-top .nhl-pick-label { color: rgba(255,255,255,.6); text-shadow: none; font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: .24em; }
+html.ui-ice .as-top-h { text-shadow: none; font-family: 'Montserrat', sans-serif; }
+html.ui-ice .as-live, html.ui-ice .as-views { background: rgba(255,255,255,.88); border: 0; border-radius: 3px; color: var(--ice-ink); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+html.ui-ice .as-views .arena-view-btn, html.ui-ice .as-views .arena-time-btn { color: var(--ice-ink2); border-radius: 2px; }
+html.ui-ice .as-views .arena-view-btn:hover, html.ui-ice .as-views .arena-time-btn:hover:not(:disabled) { color: var(--ice-ink); }
+html.ui-ice .as-views .arena-view-btn.is-active, html.ui-ice .as-views .arena-time-btn.is-active { background: var(--ice-yellow); color: var(--ice-ink); }
+html.ui-ice .as-count { background: var(--ice-black); color: #fff !important; padding: 4px 18px; clip-path: var(--ice-brush); }
+html.ui-ice .as-count b { color: var(--ice-yellow); }
+html.ui-ice .as-namebox { background: rgba(255,255,255,.94) !important; border: 0 !important; border-radius: 3px; box-shadow: 0 14px 34px rgba(0,0,0,.35); border-top: 4px solid var(--ice-black) !important; }
+html.ui-ice .as-photo { border: 0; border-radius: 2px; box-shadow: none; }
+html.ui-ice .as-kicker { color: var(--ice-red); }
+html.ui-ice #prematch-step-3 .as-name { color: var(--ice-ink); text-shadow: none; font-family: 'Montserrat', sans-serif; }
+html.ui-ice .as-loc { color: var(--ice-ink2); }
+html.ui-ice .as-lower-logos .as-mini-logo { border-color: var(--ice-black); }
+html.ui-ice .as-pill { background: rgba(255,255,255,.94); border: 0; border-radius: 3px; border-top: 3px solid var(--ice-black); box-shadow: 0 8px 20px rgba(0,0,0,.25); }
+html.ui-ice .as-pill-val { color: var(--ice-ink); font-family: 'Oswald', sans-serif; font-weight: 700; font-size: clamp(12px, 1.2vw, 16px); }
+html.ui-ice .as-pill-label { color: var(--ice-ink3); font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: .18em; }
+html.ui-ice .as-bar { background: rgba(255,255,255,.88); border-top: 0; box-shadow: 0 -6px 20px rgba(0,0,0,.18); }
+html.ui-ice .as-bar-hint { color: var(--ice-ink3); font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: .12em; }
+html.ui-ice .as-view-fade { background: var(--ice-bg); }
+html.ui-ice .as-view-fade .as-fade-inner > span { color: var(--ice-ink2); }
+
+/* =====================================================================================================
+   3. COMPETIZIONE e HOCKEY MANAGER (classi cp-* condivise, mg-* del manager)
+   ===================================================================================================== */
+html.ui-ice #comp-root, html.ui-ice #mgr-root {
+    background: var(--ice-bg) !important; color: var(--ice-ink);
+    --bx-gold: #b7791f; --mg-gold: #a16207; --mg-pos: #15803d; --mg-neg: #c8102e; --mg-in: #1d5fbf; --mg-out: #c2410c;
+    --mg-ink2: var(--ice-ink2); --mg-ink3: var(--ice-ink3); --mg-line: var(--ice-line); }
+html.ui-ice #comp-root::before { display: none; }
+/* barra nera in alto a tutta larghezza, come la barra dell'hub */
+html.ui-ice #comp-root .cp-screen, html.ui-ice #mgr-root .cp-screen { padding-top: 0; }
+html.ui-ice #comp-root .cp-head, html.ui-ice #mgr-root .cp-head {
+    background: var(--ice-black); color: #fff; margin: 0 calc(-1 * clamp(14px, 3vw, 44px)); padding: clamp(8px, 1.4vh, 14px) clamp(14px, 3vw, 44px);
+    position: relative; box-shadow: 0 4px 18px rgba(0,0,0,.2); }
+html.ui-ice #comp-root .cp-head::after, html.ui-ice #mgr-root .cp-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: var(--ice-yellow); }
+html.ui-ice #comp-root .cp-head .cp-kicker, html.ui-ice #mgr-root .cp-head .cp-kicker { color: var(--ice-yellow); }
+html.ui-ice #comp-root .cp-title, html.ui-ice #mgr-root .cp-title { color: #fff; }
+html.ui-ice #comp-root .cp-head-logo, html.ui-ice #mgr-root .cp-head-logo { border-radius: 3px; filter: none; }
+html.ui-ice #comp-root .cp-head .cp-pill, html.ui-ice #mgr-root .cp-head .cp-pill { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.22); color: #fff; border-radius: 3px; }
+html.ui-ice #mgr-root .mg-pill-btn:hover { background: var(--ice-yellow); color: var(--ice-ink); }
+html.ui-ice #mgr-root .mg-fans span b { color: inherit; }
+html.ui-ice #mgr-root .cp-head .mg-fans span { color: rgba(255,255,255,.8); }
+html.ui-ice #mgr-root .mg-crest { filter: none; background: #fff; border-radius: 3px; padding: 3px; }
+
+/* testo fuori dai riquadri */
+html.ui-ice #comp-root .cp-kicker, html.ui-ice #mgr-root .cp-kicker { color: var(--ice-red); }
+html.ui-ice #comp-root .cp-hint, html.ui-ice #mgr-root .cp-hint { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-car-desc { color: var(--ice-ink2); }
+
+/* pulsanti */
+html.ui-ice #comp-root .cp-btn, html.ui-ice #mgr-root .cp-btn, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-btn {
+    color: #fff; background: var(--ice-black); border: 0; border-radius: 3px; box-shadow: 0 4px 12px rgba(20,28,40,.18); }
+html.ui-ice #comp-root .cp-btn:hover:not(:disabled), html.ui-ice #comp-root .cp-btn:focus-visible,
+html.ui-ice #mgr-root .cp-btn:hover:not(:disabled), html.ui-ice #mgr-root .cp-btn:focus-visible,
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-btn:hover:not(:disabled), html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-btn:focus-visible { background: #2a2f38; }
+html.ui-ice #comp-root .cp-btn.is-primary, html.ui-ice #mgr-root .cp-btn.is-primary, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-btn.is-primary { background: var(--ice-yellow); color: var(--ice-ink); box-shadow: 0 6px 16px rgba(20,28,40,.2); }
+html.ui-ice #comp-root .cp-btn.is-primary:hover:not(:disabled), html.ui-ice #mgr-root .cp-btn.is-primary:hover:not(:disabled), html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-btn.is-primary:hover:not(:disabled) { background: var(--ice-yellow2); }
+html.ui-ice #comp-root .cp-btn.is-danger, html.ui-ice #mgr-root .cp-btn.is-danger, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-btn.is-danger { background: #fff; color: var(--ice-red); box-shadow: inset 0 0 0 1.5px var(--ice-red); }
+html.ui-ice #comp-root .cp-head .cp-btn, html.ui-ice #mgr-root .cp-head .cp-btn { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); }
+html.ui-ice #comp-root .cp-head .cp-btn:hover, html.ui-ice #mgr-root .cp-head .cp-btn:hover { background: var(--ice-yellow); color: var(--ice-ink); box-shadow: none; }
+
+/* riquadri: bianchi, titolo in una barra nera "a pennello" */
+html.ui-ice #comp-root .cp-panel, html.ui-ice #mgr-root .cp-panel {
+    background: var(--ice-panel); border: 0; border-radius: 3px; box-shadow: var(--ice-shadow); backdrop-filter: blur(3px); color: var(--ice-ink); }
+html.ui-ice #comp-root .cp-panel-title, html.ui-ice #mgr-root .cp-panel-title {
+    background: var(--ice-black); color: #fff; border-bottom: 0; justify-content: center; text-align: center; font-weight: 600; letter-spacing: .2em;
+    clip-path: var(--ice-brush); margin: 0; border-radius: 3px 3px 0 0; position: relative; }
+html.ui-ice #comp-root .cp-panel-title:has(> :nth-child(2)), html.ui-ice #mgr-root .cp-panel-title:has(> :nth-child(2)) { justify-content: space-between; }
+html.ui-ice #comp-root .cp-panel-title b, html.ui-ice #mgr-root .cp-panel-title b { color: var(--ice-yellow); }
+html.ui-ice #comp-root .cp-panel-title .cp-pill, html.ui-ice #mgr-root .cp-panel-title .cp-pill { color: #fff; }
+html.ui-ice #comp-root .cp-tab, html.ui-ice #mgr-root .cp-tab { color: rgba(255,255,255,.6); border-radius: 2px; }
+html.ui-ice #comp-root .cp-tab:hover, html.ui-ice #mgr-root .cp-tab:hover { color: #fff; }
+html.ui-ice #comp-root .cp-tab.is-active, html.ui-ice #mgr-root .cp-tab.is-active { background: var(--ice-yellow); color: var(--ice-ink); }
+html.ui-ice #comp-root .cp-legend, html.ui-ice #mgr-root .cp-legend { color: var(--ice-ink3); border-top-color: var(--ice-line); }
+html.ui-ice #comp-root .cp-legend b, html.ui-ice #mgr-root .cp-legend b { color: var(--ice-green); }
+html.ui-ice #comp-root .cp-legend b.rel, html.ui-ice #mgr-root .cp-legend b.rel { color: var(--ice-red); }
+html.ui-ice #comp-root .cp-empty, html.ui-ice #mgr-root .cp-empty { color: var(--ice-ink3); }
+
+/* scelta competizione */
+html.ui-ice #comp-root .cp-arrow, html.ui-ice #mgr-root .cp-arrow { background: var(--ice-black); border: 0; color: #fff; box-shadow: 0 6px 14px rgba(20,28,40,.25); }
+html.ui-ice #comp-root .cp-arrow:hover, html.ui-ice #comp-root .cp-arrow:focus-visible, html.ui-ice #mgr-root .cp-arrow:hover { background: var(--ice-yellow); color: var(--ice-ink); }
+html.ui-ice #comp-root .cp-car-disc { background: #fff; box-shadow: 0 0 0 6px var(--ice-yellow), 0 0 0 8px var(--ice-black), 0 16px 36px rgba(20,28,40,.25); }
+html.ui-ice #comp-root .cp-car-disc:hover, html.ui-ice #comp-root .cp-car-disc:focus-visible { box-shadow: 0 0 0 8px var(--ice-yellow), 0 0 0 10px var(--ice-black), 0 18px 40px rgba(20,28,40,.3); }
+html.ui-ice #comp-root .cp-car-label { background: #fff; border: 0; border-radius: 3px; border-top: 4px solid var(--ice-black); box-shadow: var(--ice-shadow); backdrop-filter: none; }
+html.ui-ice #comp-root .cp-car-label small { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-car-label b { color: var(--ice-ink); }
+html.ui-ice #comp-root .cp-mini-arrow { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-mini-arrow:hover { color: var(--ice-ink); }
+html.ui-ice #comp-root .cp-fact { background: #fff; border: 0; border-radius: 3px; border-top: 4px solid var(--ice-black); box-shadow: var(--ice-shadow); aspect-ratio: auto; height: auto; padding: 8px 4px; width: clamp(70px, 7vw, 96px); }
+html.ui-ice #comp-root .cp-fact b { color: var(--ice-ink); white-space: nowrap; }
+html.ui-ice #comp-root .cp-fact small { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-car-dots i { background: rgba(13,16,21,.2); }
+html.ui-ice #comp-root .cp-car-dots i.on { background: var(--ice-black); }
+html.ui-ice #comp-root .cp-lock { background: var(--ice-black); color: #fff; border: 0; border-radius: 2px; }
+html.ui-ice #comp-root .cp-save-row, html.ui-ice #mgr-root .cp-save-row { background: #fff; border: 1px solid var(--ice-line); border-radius: 3px; }
+html.ui-ice #comp-root .cp-save-row .s, html.ui-ice #mgr-root .cp-save-row .s { color: var(--ice-ink3); }
+
+/* scelta squadra (competizione e manager) */
+html.ui-ice #comp-root .cp-team-tile, html.ui-ice #mgr-root .cp-team-tile { color: var(--ice-ink); background: #fff; border: 0; border-radius: 3px; box-shadow: 0 1px 3px rgba(20,28,40,.12); }
+html.ui-ice #comp-root .cp-team-tile:hover, html.ui-ice #comp-root .cp-team-tile:focus-visible,
+html.ui-ice #mgr-root .cp-team-tile:hover, html.ui-ice #mgr-root .cp-team-tile:focus-visible { background: #f2f4f7; }
+html.ui-ice #comp-root .cp-team-tile.is-active, html.ui-ice #mgr-root .cp-team-tile.is-active { background: var(--ice-yellow); box-shadow: inset 4px 0 0 var(--ice-black), 0 8px 18px rgba(20,28,40,.18); }
+html.ui-ice #comp-root .cp-team-side .crest, html.ui-ice #mgr-root .mg-start-side .crest { filter: drop-shadow(0 12px 20px rgba(20,28,40,.3)); }
+html.ui-ice #comp-root .cp-team-side .arena, html.ui-ice #mgr-root .mg-start-side .arena { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-ratings small, html.ui-ice #mgr-root .cp-ratings small { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-stars, html.ui-ice #mgr-root .cp-stars { color: #e0a800; }
+html.ui-ice #comp-root .cp-stars i, html.ui-ice #mgr-root .cp-stars i { color: rgba(13,16,21,.15); }
+html.ui-ice #mgr-root .mg-diff { background: var(--ice-black); border-radius: 3px; }
+html.ui-ice #mgr-root .mg-diff b { color: var(--ice-yellow); }
+html.ui-ice #mgr-root .mg-diff span { color: rgba(255,255,255,.85); }
+html.ui-ice #mgr-root .mg-div-label { color: var(--ice-red); }
+
+/* tabelle */
+html.ui-ice #comp-root .cp-table th, html.ui-ice #mgr-root .cp-table th { background: #eef0f3; color: var(--ice-ink3); border-bottom: 1px solid var(--ice-line); }
+html.ui-ice #comp-root .cp-table td, html.ui-ice #mgr-root .cp-table td { border-bottom-color: var(--ice-line); }
+html.ui-ice #comp-root .cp-table td.pos, html.ui-ice #mgr-root .cp-table td.pos { color: var(--ice-ink2); }
+html.ui-ice #comp-root .cp-table td.pts, html.ui-ice #mgr-root .cp-table td.pts { color: var(--ice-ink); }
+html.ui-ice #comp-root .cp-table tr.is-user td, html.ui-ice #mgr-root .cp-table tr.is-user td { background: var(--ice-yellow); }
+html.ui-ice #comp-root .cp-table tr.is-user td:first-child, html.ui-ice #mgr-root .cp-table tr.is-user td:first-child { box-shadow: inset 4px 0 0 var(--ice-black); }
+html.ui-ice #comp-root .cp-table tr.is-po td.pos, html.ui-ice #mgr-root .cp-table tr.is-po td.pos { color: var(--ice-green); }
+html.ui-ice #comp-root .cp-table tr.cut td, html.ui-ice #mgr-root .cp-table tr.cut td { border-bottom: 2px dashed rgba(21,128,61,.5); }
+html.ui-ice #comp-root .cp-table tr.is-rel td, html.ui-ice #mgr-root .cp-table tr.is-rel td { background: rgba(200,16,46,.07); }
+html.ui-ice #comp-root .cp-table tr.is-rel td.pos, html.ui-ice #mgr-root .cp-table tr.is-rel td.pos { color: var(--ice-red); }
+html.ui-ice #comp-root .wse-table th { background: #eef0f3; }
+
+/* prossima partita, risultati */
+html.ui-ice #comp-root .cp-next-meta, html.ui-ice #mgr-root .cp-next-meta { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-versus .side img, html.ui-ice #mgr-root .cp-versus .side img { filter: drop-shadow(0 8px 14px rgba(20,28,40,.25)); }
+html.ui-ice #comp-root .cp-versus .side span, html.ui-ice #mgr-root .cp-versus .side span { font-family: 'Montserrat', sans-serif; font-weight: 900; color: var(--ice-ink); }
+html.ui-ice #comp-root .cp-versus .side small, html.ui-ice #mgr-root .cp-versus .side small { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-versus .side.is-user span, html.ui-ice #mgr-root .cp-versus .side.is-user span { color: var(--ice-ink); box-shadow: inset 0 -4px 0 var(--ice-yellow); }
+html.ui-ice #comp-root .cp-vs, html.ui-ice #mgr-root .cp-vs { color: var(--ice-red); font-style: italic; }
+html.ui-ice #comp-root .cp-next-arena, html.ui-ice #mgr-root .cp-next-arena { color: var(--ice-ink2); }
+html.ui-ice #comp-root .cp-rest, html.ui-ice #mgr-root .cp-rest { color: var(--ice-ink2); }
+html.ui-ice #comp-root .cp-rest b, html.ui-ice #mgr-root .cp-rest b { color: var(--ice-ink); }
+html.ui-ice #comp-root .cp-res, html.ui-ice #mgr-root .cp-res { background: #fff; border-radius: 2px; box-shadow: 0 1px 2px rgba(20,28,40,.08); }
+html.ui-ice #comp-root .cp-res.is-user, html.ui-ice #mgr-root .cp-res.is-user { background: #fff6c2; box-shadow: inset 4px 0 0 var(--ice-yellow); }
+html.ui-ice #comp-root .cp-res .win, html.ui-ice #mgr-root .cp-res .win { color: var(--ice-ink); }
+html.ui-ice #comp-root .cp-res .lose, html.ui-ice #mgr-root .cp-res .lose { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-res .sc, html.ui-ice #mgr-root .cp-res .sc { background: var(--ice-black); color: #fff; border-radius: 2px; }
+html.ui-ice #comp-root .cp-res .sc em, html.ui-ice #mgr-root .cp-res .sc em { color: var(--ice-yellow); }
+html.ui-ice #comp-root .cp-res .sc.tbd, html.ui-ice #mgr-root .cp-res .sc.tbd { background: #e6e9ed; color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-res-rest, html.ui-ice #mgr-root .cp-res-rest { color: var(--ice-ink3); }
+
+/* tabelloni */
+html.ui-ice #comp-root .cp-round h4, html.ui-ice #mgr-root .cp-round h4 { color: #fff; background: var(--ice-black); padding: 4px 8px; clip-path: var(--ice-brush); }
+html.ui-ice #comp-root .cp-playout h4, html.ui-ice #mgr-root .cp-playout h4 { background: var(--ice-red); }
+html.ui-ice #comp-root .cp-series, html.ui-ice #mgr-root .cp-series { background: #fff; border: 1px solid var(--ice-line); border-radius: 3px; }
+html.ui-ice #comp-root .cp-series.is-user, html.ui-ice #mgr-root .cp-series.is-user { border-color: var(--ice-black); box-shadow: inset 4px 0 0 var(--ice-yellow); }
+html.ui-ice #comp-root .cp-series .row + .row, html.ui-ice #mgr-root .cp-series .row + .row { border-top-color: var(--ice-line); }
+html.ui-ice #comp-root .cp-series .row .seed, html.ui-ice #mgr-root .cp-series .row .seed { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-series .row.won b, html.ui-ice #mgr-root .cp-series .row.won b { color: var(--ice-green); }
+html.ui-ice #comp-root .cp-series .tbd, html.ui-ice #mgr-root .cp-series .tbd { color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-tag, html.ui-ice #mgr-root .cp-tag { color: var(--mg-gold); border-top-color: var(--ice-line); }
+html.ui-ice #comp-root .cp-cup-trophy img, html.ui-ice #mgr-root .cp-cup-trophy img { box-shadow: var(--ice-shadow); }
+html.ui-ice #comp-root .cp-cup-podium div, html.ui-ice #mgr-root .cp-cup-podium div { background: #fff; border-radius: 3px; }
+html.ui-ice #comp-root .cp-cup-podium div:first-child, html.ui-ice #mgr-root .cp-cup-podium div:first-child { background: var(--ice-yellow); border: 0; }
+html.ui-ice #comp-root .cp-cup-podium span, html.ui-ice #mgr-root .cp-cup-podium span { color: var(--ice-ink); }
+html.ui-ice #comp-root .wse-group, html.ui-ice #mgr-root .wse-group { background: #fff; border: 1px solid var(--ice-line); border-radius: 3px; }
+html.ui-ice #comp-root .wse-group h5, html.ui-ice #mgr-root .wse-group h5 { background: var(--ice-black); color: #fff; border-bottom: 0; }
+html.ui-ice #comp-root .wse-group h5 small { color: rgba(255,255,255,.6); }
+html.ui-ice #comp-root .wse-gl, html.ui-ice #mgr-root .wse-gl { background: #eef0f3; color: var(--ice-ink3); }
+html.ui-ice #comp-root .cp-series.wse-final { border-color: var(--ice-black); box-shadow: inset 0 4px 0 var(--ice-yellow); }
+html.ui-ice #comp-root .cp-series.wse-final .wse-gl { color: var(--ice-ink); }
+html.ui-ice #comp-root .cup-chip, html.ui-ice #mgr-root .cup-chip { background: #fff; border: 1px solid var(--ice-line); border-radius: 3px; }
+html.ui-ice #comp-root .cup-chip.is-user, html.ui-ice #mgr-root .cup-chip.is-user { background: var(--ice-yellow); border-color: var(--ice-black); box-shadow: none; }
+html.ui-ice #comp-root .cup-cat, html.ui-ice #mgr-root .cup-cat { background: var(--ice-black); color: var(--ice-yellow); }
+html.ui-ice #comp-root .cup-pending p, html.ui-ice #mgr-root .cup-pending p { color: var(--ice-ink2); }
+html.ui-ice #comp-root .cup-when, html.ui-ice #mgr-root .cup-when { color: var(--ice-red); }
+
+/* selettore dei riquadri (schermi piccoli) e impaginazione */
+html.ui-ice #comp-root .cp-switch-label i, html.ui-ice #mgr-root .cp-switch-label i { background: rgba(13,16,21,.2); }
+html.ui-ice #comp-root .cp-switch-label i.on, html.ui-ice #mgr-root .cp-switch-label i.on { background: var(--ice-black); }
+html.ui-ice #comp-root .uk-pager, html.ui-ice #mgr-root .uk-pager { color: var(--ice-ink2); }
+html.ui-ice #comp-root .uk-pg-btn, html.ui-ice #mgr-root .uk-pg-btn { color: #fff; background: var(--ice-black); border: 0; border-radius: 3px; }
+html.ui-ice #comp-root .uk-pg-btn:hover:not(:disabled), html.ui-ice #mgr-root .uk-pg-btn:hover:not(:disabled) { background: var(--ice-yellow); color: var(--ice-ink); }
+
+/* --- Hockey Manager --- */
+html.ui-ice #mgr-root .mg-nav { gap: 2px; background: var(--ice-black); padding: 6px; border-radius: 3px; box-shadow: var(--ice-shadow); align-self: start; }
+html.ui-ice #mgr-root .mg-nav-btn { color: rgba(255,255,255,.78); background: transparent; border: 0; border-radius: 2px; }
+html.ui-ice #mgr-root .mg-nav-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+html.ui-ice #mgr-root .mg-nav-btn.is-active { background: var(--ice-yellow); color: var(--ice-ink); }
+html.ui-ice #mgr-root .mg-nav-btn em { background: var(--ice-red); color: #fff; }
+html.ui-ice #mgr-root .mg-nav-btn.is-active em { background: var(--ice-black); }
+html.ui-ice #mgr-root .mg-nav-btn em.is-open { background: transparent; color: #4ade80; }
+html.ui-ice #mgr-root .mg-fans-bar, html.ui-ice #mgr-root .mg-inj-bar { background: rgba(13,16,21,.12); }
+html.ui-ice #mgr-root .cp-head .mg-fans-bar { background: rgba(255,255,255,.18); }
+html.ui-ice #mgr-root .mg-kpis > div, html.ui-ice #mgr-root .mg-facts > div, html.ui-ice #mgr-root .mg-avail > div,
+html.ui-ice #mgr-root .mg-offer, html.ui-ice #mgr-root .mg-sp { background: #fff; border: 1px solid var(--ice-line); border-radius: 3px; }
+html.ui-ice #mgr-root .mg-kpis b, html.ui-ice #mgr-root .mg-facts b { color: var(--ice-ink); }
+html.ui-ice #mgr-root .mg-sp:first-child { border-color: var(--ice-black); background: #fffbe0; }
+html.ui-ice #mgr-root .mg-sp-logo { border: 1px solid var(--ice-line); border-radius: 3px; }
+html.ui-ice #mgr-root .mg-avail > div.is-ok { border-color: rgba(21,128,61,.5); }
+html.ui-ice #mgr-root .mg-avail > div.is-bad { border-color: rgba(200,16,46,.5); background: #fff1f2; }
+html.ui-ice #mgr-root .mg-inj { background: #fff1f2; border-color: rgba(200,16,46,.3); border-radius: 3px; }
+html.ui-ice #mgr-root .mg-form i.w { background: #dcfce7; color: #166534; }
+html.ui-ice #mgr-root .mg-form i.l { background: #ffe4e6; color: #9f1239; }
+html.ui-ice #mgr-root .mg-alert { color: var(--ice-ink); background: #fff8d6; border: 0; border-left: 4px solid #e0a800; border-radius: 3px; }
+html.ui-ice #mgr-root .mg-alert.is-info { background: #e8f0fc; border-left-color: var(--mg-in); }
+html.ui-ice #mgr-root .mg-alert.is-warn { background: #fdece3; border-left-color: var(--mg-out); }
+html.ui-ice #mgr-root .mg-alert.is-bad { background: #ffe9ec; border-left-color: var(--ice-red); }
+html.ui-ice #mgr-root .mg-alert:hover { filter: brightness(.97); }
+html.ui-ice #mgr-root .mg-table tr.is-inj td { color: var(--ice-red); }
+html.ui-ice #mgr-root .mg-ovr.is-elite { background: var(--ice-yellow); color: var(--ice-ink); }
+html.ui-ice #mgr-root .mg-ovr.is-good { background: #dcfce7; color: #166534; }
+html.ui-ice #mgr-root .mg-ovr.is-mid { background: #dbeafe; color: #1e40af; }
+html.ui-ice #mgr-root .mg-ovr.is-low { background: #eceef1; color: var(--ice-ink2); }
+html.ui-ice #mgr-root .mg-tag { background: #eceef1; color: var(--ice-ink2); }
+html.ui-ice #mgr-root .mg-tag.is-bad { background: #ffe4e6; color: #9f1239; }
+html.ui-ice #mgr-root .mg-tag.is-warn { background: #fef3c7; color: #92400e; }
+html.ui-ice #mgr-root .mg-chip { color: var(--ice-ink); background: #fff; border: 1px solid var(--ice-line); border-radius: 3px; }
+html.ui-ice #mgr-root .mg-chip:hover { background: var(--ice-yellow); }
+html.ui-ice #mgr-root .mg-chip i { color: var(--ice-red); }
+html.ui-ice #mgr-root .mg-msg { color: var(--ice-ink2); background: #fff; border-radius: 3px; }
+html.ui-ice #mgr-root .mg-msg:hover { background: #f2f4f7; }
+html.ui-ice #mgr-root .mg-msg.is-active { border-color: var(--ice-black); background: #fff8d6; }
+html.ui-ice #mgr-root .mg-msg.is-unread { color: var(--ice-ink); }
+html.ui-ice #mgr-root .mg-msg.is-unread .ic::after { background: var(--ice-red); }
+html.ui-ice #mgr-root .mg-chart .grid { stroke: rgba(13,16,21,.08); }
+html.ui-ice #mgr-root .mg-chart .dot { stroke: #fff; }
+html.ui-ice #mgr-root .mg-chart .cross { stroke: rgba(13,16,21,.3); }
+html.ui-ice #mgr-root .mg-tip { background: var(--ice-black); color: #fff; border: 0; border-radius: 3px; }
+html.ui-ice #mgr-root .mg-tip small { color: rgba(255,255,255,.65); }
+html.ui-ice #mgr-root .mg-bar > div { background: rgba(13,16,21,.07); }
+html.ui-ice #mgr-root .mg-stepper input { background: #fff; color: var(--ice-ink); border: 1px solid rgba(13,16,21,.25); border-radius: 3px; }
+html.ui-ice #mgr-root .mg-warnbox { background: #fdece3; border-color: rgba(194,65,12,.45); border-radius: 3px; }
+html.ui-ice #mgr-root .mg-dim { color: #8b93a0; }
+html.ui-ice #mgr-root .mg-start-side .name { font-family: 'Montserrat', sans-serif; font-weight: 900; }
+
+/* =====================================================================================================
+   4. FINESTRE: dialoghi di Competizione/Manager e crediti (tattiche, livello e presentazione della partita restano scuri)
+   ===================================================================================================== */
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) { background: rgba(214, 219, 226, .72); color: var(--ice-ink); backdrop-filter: blur(8px); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-panel, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-dialog { background: #fff; border: 0; border-radius: 3px; color: var(--ice-ink);
+    box-shadow: 0 30px 80px rgba(20,28,40,.35); border-top: 6px solid var(--ice-black); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-dialog h2 { color: var(--ice-ink); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-dialog p, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-msg-modal p { color: var(--ice-ink2); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-kicker { color: var(--ice-red); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-versus .side span { color: var(--ice-ink); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-versus .side small, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-next-meta { color: var(--ice-ink3); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-vs { color: var(--ice-red); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-champ-crest { filter: drop-shadow(0 0 30px rgba(255,210,0,.75)); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .cp-so-kicks i { border-color: rgba(13,16,21,.25); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-score.is-win b { color: var(--ice-green); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-score.is-loss b { color: var(--ice-red); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-score-tag, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-report small, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-sumlist li span,
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-compare, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-offer-form label span, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-player-card small, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-sp-preview small { color: var(--ice-ink3); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-sumlist li { border-bottom-color: var(--ice-line); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-compare b { color: var(--ice-ink); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-stepper input { background: #fff; color: var(--ice-ink); border: 1px solid rgba(13,16,21,.25); border-radius: 3px; }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-warnbox { background: #fdece3; border: 1px solid rgba(194,65,12,.45); border-radius: 3px; color: var(--ice-ink); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-sp-logo { border: 1px solid var(--ice-line); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-ovr.is-elite { background: var(--ice-yellow); color: var(--ice-ink); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-ovr.is-good { background: #dcfce7; color: #166534; }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-ovr.is-mid { background: #dbeafe; color: #1e40af; }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-ovr.is-low { background: #eceef1; color: var(--ice-ink2); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-tag { background: #eceef1; color: var(--ice-ink2); }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .mg-dim { color: #8b93a0; }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .uk-pg-btn { color: #fff; background: var(--ice-black); border: 0; }
+html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .uk-pager { color: var(--ice-ink2); }
+html.ui-ice .cp-toast { background: var(--ice-black); color: #fff; border-left-color: var(--ice-yellow); border-radius: 3px; }
+
+/* crediti */
+html.ui-ice #credits-screen { background: rgba(214, 219, 226, .72); }
+html.ui-ice #credits-screen .cr-panel { background: #fff; border: 0; border-radius: 3px; border-top: 6px solid var(--ice-black); box-shadow: 0 30px 80px rgba(20,28,40,.35); }
+html.ui-ice #credits-screen .cr-head { border-bottom-color: var(--ice-line); }
+html.ui-ice #credits-screen .cr-kicker, html.ui-ice #credits-screen .cr-lic { color: var(--ice-red); }
+html.ui-ice #credits-screen .cr-title, html.ui-ice #credits-screen .cr-name { color: var(--ice-ink); }
+html.ui-ice #credits-screen .cr-body { color: var(--ice-ink2); scrollbar-color: rgba(13,16,21,.35) transparent; }
+html.ui-ice #credits-screen .cr-sec h3 { color: #fff; background: var(--ice-black); display: inline-block; padding: 3px 14px; clip-path: var(--ice-brush); }
+html.ui-ice #credits-screen .cr-sec p, html.ui-ice #credits-screen .cr-who { color: var(--ice-ink3); }
+html.ui-ice #credits-screen .cr-item { border-top-color: var(--ice-line); }
+html.ui-ice #credits-screen .cr-name a { border-bottom-color: var(--ice-red); }
+html.ui-ice #credits-screen .cr-name a:hover, html.ui-ice #credits-screen .cr-name a:focus { color: var(--ice-red); }
+
+/* selezione da tastiera sui fondi chiari: anello nero e giallo */
+html.ui-ice #comp-root .uk-focus, html.ui-ice #mgr-root .uk-focus, html.ui-ice #start-screen .uk-focus, html.ui-ice .cp-overlay:not(.tc-overlay):not(.mi-screen):not(.mi-levels) .uk-focus, html.ui-ice #credits-screen .uk-focus {
+    outline: 3px solid var(--ice-black) !important; outline-offset: 2px !important; box-shadow: 0 0 0 7px var(--ice-yellow) !important; }
+
+@media (prefers-reduced-motion: reduce) { html.ui-ice .splash-tile-label { transition: none; } }

@@ -321,3 +321,18 @@
 .mg-move { font-size: 18px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
 .mg-move.is-up { color: var(--mg-pos); }
 .mg-move.is-down { color: var(--mg-neg); }
+/* telefono in orizzontale: scelta del club su tre colonne (su due il riquadro centrale non ci stava in altezza) */
+@media (max-height: 560px) and (min-width: 700px) {
+    .mg-start { grid-template-columns: minmax(0, 1.2fr) minmax(210px, .9fr) minmax(0, .9fr); }
+    .mg-start-saves { grid-column: auto; }
+    .mg-start-side { gap: 4px; padding: 8px 10px; }
+    .mg-start-side .crest { width: 48px; height: 48px; }
+    .mg-start-side .name { font-size: 16px; }
+    .mg-start-side .arena, .mg-diff span { display: none; }
+    .mg-start-side .cp-ratings b { font-size: 20px; }
+    .mg-start-side .mg-facts { flex-wrap: nowrap; margin: 2px 0; gap: 6px; }
+    .mg-start-side .mg-facts > div { padding: 3px 8px; }
+    .mg-start-side .mg-facts small { font-size: 9px; letter-spacing: .08em; }
+    .mg-start-side .mg-facts b { font-size: 14px; }
+    .mg-start-side .cp-btn { padding: 6px 12px; }
+}
