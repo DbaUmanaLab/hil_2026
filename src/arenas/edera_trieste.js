@@ -32,19 +32,108 @@
         const wallMat = texMat('wall_blue.jpg', 1, 1);
         // lato panchine (+x): intonaco, fascia di finestre a nastro, intonaco
         plane(texMat('wall_blue.jpg', 2 * HL / 4, 5.6 / 4), 2 * HL, 5.6, XE, 2.8, 0, -Math.PI / 2);
-        const winTex = texMat('ribbon_window.jpg', 2 * HL / 2.4, 1, { emissive: 0xe6f2fa, emissiveIntensity: 0.55 });
-        winTex.emissiveMap = winTex.map;
-        winTex.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
-        plane(winTex, 2 * HL, 1.8, XE, 6.5, 0, -Math.PI / 2);
+        // vetro vero (trasparente) col telaio verde: fuori si vedono gli alberi in 3D (sezione 1b)
+        const glassWinMat = new THREE.MeshBasicMaterial({ color: 0xd6e8f4, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
+        glassWinMat.userData.sunWindow = true;       // finestra verso l'esterno: di giorno ci entra il sole (index.html)
+        const winFrameMat = new THREE.MeshStandardMaterial({ color: 0x24563c, roughness: 0.55, metalness: 0.3 });
+        const winFrames = [];
+        const glassPane = (x, y0, y1, rotY, step, transoms) => {
+            plane(glassWinMat, 2 * HL, y1 - y0, x, (y0 + y1) / 2, 0, rotY).renderOrder = 3;
+            const fx = x + Math.sign(x) * 0.06;      // telaio appena fuori dal vetro
+            for (let z = -HL, i = 0; z <= HL + 0.01; z += step, i++) winFrames.push([V(fx, y0, z), V(fx, y1, z), step > 3 ? 0.09 : i % 2 ? 0.05 : 0.07]);
+            transoms.forEach(y => winFrames.push([V(fx, y, -HL), V(fx, y, HL), 0.07]));
+        };
+        glassPane(XE, 5.6, 7.4, -Math.PI / 2, 2.4, [5.6, 7.4]);
         plane(texMat('wall_blue.jpg', 2 * HL / 4, 0.6 / 4), 2 * HL, 0.6, XE, 7.7, 0, -Math.PI / 2);
-        // lato tribuna (-x): vetrata a tutta altezza sugli alberi
-        const facade = texMat('facade_glass.jpg', 2 * HL / 3, WALL_H / 3, { emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.25 });
-        facade.emissiveMap = facade.map;
-        facade.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
-        plane(facade, 2 * HL, WALL_H, XW, WALL_H / 2, 0, Math.PI / 2);
+        // lato tribuna (-x): vetrata a tutta altezza sugli alberi, moduli larghi con il traverso in alto (come nella foto)
+        glassPane(XW, 0, WALL_H, Math.PI / 2, 2 * HL / 18, [0.05, WALL_H * 0.82, WALL_H - 0.05]);
+        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(winFrames), winFrameMat));
         // testate in intonaco azzurro
         [-1, 1].forEach(dir => plane(texMat('wall_blue.jpg', LX / 4, WALL_H / 4), LX, WALL_H, CX, WALL_H / 2, dir * HL, dir > 0 ? Math.PI : 0));
         void wallMat;
+
+        // ---------- 1b. fuori dalle vetrate: prato, alberi in 3D e il fondale della collina
+        // userData.arenaOutside: il giorno generico (index.html) non li conta nell'ingombro del palazzetto.
+        // Dietro la tribuna (-x) il bosco è fitto e vicino al vetro; oltre le finestre alte (+x) più rado.
+        const outside = new THREE.Group();
+        targetGroup.add(outside);
+        const oStd = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+        const grassM = oStd(0x5f7d45), crownM = oStd(0x3d6b3a), crown2M = oStd(0x547c3e), trunkM = oStd(0x5a4632);
+        const backM = new THREE.MeshBasicMaterial({ map: loadFileTexture('assets/textures/zlin/outside.jpg'), fog: false });
+        const mark = m => { m.userData.arenaOutside = true; outside.add(m); return m; };
+        const rnd = (() => { let a = 7331; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+        const sides = [{ s: -1, x: XW, n: lowQ ? 18 : 46, d0: 2.5 }, { s: 1, x: XE, n: lowQ ? 8 : 22, d0: 5 }];
+        const NT = sides.reduce((a, sd) => a + sd.n, 0);
+        // chioma bitorzoluta: icosaedro coi vertici spostati a caso (stessa forma per tutti, varia la scala)
+        const crownGeo = new THREE.IcosahedronGeometry(1, lowQ ? 1 : 2);
+        { const cp = crownGeo.attributes.position, vv = new THREE.Vector3(), seen = new Map();
+          for (let i = 0; i < cp.count; i++) {
+              vv.fromBufferAttribute(cp, i);
+              const key = vv.toArray().map(c => c.toFixed(3)).join();          // stesso spostamento sui vertici doppi
+              if (!seen.has(key)) seen.set(key, 0.82 + rnd() * 0.32);
+              vv.multiplyScalar(seen.get(key)); cp.setXYZ(i, vv.x, vv.y, vv.z);
+          }
+          crownGeo.computeVertexNormals(); }
+        const crowns = [crownM, crown2M].map(m => new THREE.InstancedMesh(crownGeo, m, 2 * NT));   // due verdi, due chiome per albero
+        const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.3, 1, 6), trunkM, NT);
+        // dietro la vetrata grande, verso la testata -z: casa a due piani col tetto in coppi e il comignolo,
+        // e accanto un capannone basso col tetto in lamiera verde (come nella foto dalla pista)
+        const plasterM = oStd(0xe6d9bf), tileM = oStd(0xb85c3c), sheetM = oStd(0x6fa392), winDarkM = oStd(0x3a3530);
+        const HX = XW - 13, HZ = -16, HW = 10, HD = 13, HH = 6.2, HR = 3.6;      // casa: centro, larghezza (x), profondità (z), gronda, colmo sopra la gronda
+        const box = (mat, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return mark(m); };
+        box(plasterM, HW, HH, HD, HX, HH / 2, HZ);
+        const gableSh = new THREE.Shape();
+        gableSh.moveTo(-HW / 2, 0); gableSh.lineTo(HW / 2, 0); gableSh.lineTo(0, HR); gableSh.lineTo(-HW / 2, 0);
+        const gableGeo = new THREE.ShapeGeometry(gableSh);
+        [-1, 1].forEach(e => { const gm = mark(new THREE.Mesh(gableGeo, plasterM)); gm.position.set(HX, HH, HZ + e * HD / 2); if (e < 0) gm.rotation.y = Math.PI; });
+        const slopeW = Math.hypot(HW / 2 + 0.7, HR + 0.7 * HR / (HW / 2)), slopeA = Math.atan2(HR, HW / 2);
+        [-1, 1].forEach(e => {                       // falde: colmo lungo z, una falda guarda la vetrata
+            const sl = box(tileM, slopeW, 0.22, HD + 1.2, HX + e * (HW / 4 + 0.35), HH + HR / 2 - 0.25, HZ);
+            sl.rotation.z = -e * slopeA;
+        });
+        box(tileM, 0.9, 2.2, 0.9, HX + 1.6, HH + HR + 0.2, HZ - 3);                // comignolo
+        box(winDarkM, 1.0, 0.3, 1.1, HX + 1.6, HH + HR + 1.35, HZ - 3);
+        // finestre scure sulla facciata verso il palazzetto (due piani)
+        for (let f = 0; f < 2; f++) for (let w = 0; w < 4; w++) box(winDarkM, 0.1, 1.3, 1.1, HX + HW / 2 + 0.02, 1.4 + f * 2.9, HZ - HD / 2 + 2 + w * (HD - 4) / 3);
+        // capannone col tetto in lamiera verde, a una falda che scende verso il palazzetto
+        const SX = XW - 12, SZ = -1, SW = 14, SD = 14, SH = 4.2;
+        box(plasterM, SW, SH, SD, SX, SH / 2, SZ);
+        const shRoof = box(sheetM, SW + 1.4, 0.15, SD + 1.0, SX, SH + 1.0, SZ);
+        shRoof.rotation.z = -Math.atan2(2.0, SW);
+        const keepOut = [[HX - HW / 2, HX + HW / 2, HZ - HD / 2, HZ + HD / 2], [SX - SW / 2, SX + SW / 2, SZ - SD / 2, SZ + SD / 2]];
+        const blocked = (x, z, m) => keepOut.some(([x0, x1, z0, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m);
+        const dm = new THREE.Object3D();
+        const nc = [0, 0];
+        let nt = 0;
+        sides.forEach(({ s, x: wx, n, d0 }) => {
+            const g = mark(new THREE.Mesh(new THREE.PlaneGeometry(60, 2 * HL + 90), grassM));
+            g.rotation.x = -Math.PI / 2; g.position.set(wx + s * 30, -0.03, 0);
+            const b = mark(new THREE.Mesh(new THREE.PlaneGeometry(2 * HL + 110, 34), backM));
+            b.rotation.y = -s * Math.PI / 2; b.position.set(wx + s * 58, 12, 0);
+            for (let i = 0; i < n; i++) {
+                // prima fila a pochi metri dal vetro, poi più radi e più lontani
+                const h = 8 + rnd() * 9, r = 2.2 + rnd() * 2.8, k = rnd() < 0.5 ? 0 : 1;
+                // ingombro della chioma: la principale arriva a 1,14 r, la seconda (spostata) a circa 1,35 r
+                const reach = 1.4 * r + 0.6;
+                let x, z, tries = 0;
+                do { x = wx + s * (Math.max(d0, reach) + Math.pow(rnd(), 1.6) * 34); z = -HL - 15 + rnd() * (2 * HL + 30); } while (blocked(x, z, reach) && ++tries < 8);
+                if (blocked(x, z, reach)) continue;
+                dm.rotation.set(0, 0, 0);
+                dm.position.set(x, h * 0.3, z); dm.scale.set(1, h * 0.6, 1); dm.updateMatrix(); trunks.setMatrixAt(nt++, dm.matrix);
+                dm.position.set(x, h * 0.66, z); dm.scale.set(r, h * 0.42, r); dm.updateMatrix(); crowns[k].setMatrixAt(nc[k]++, dm.matrix);
+                // seconda chioma più piccola, spostata di lato e un po' più in alto: sagome meno regolari
+                const ang = rnd() * Math.PI * 2;
+                dm.position.set(x + Math.cos(ang) * r * 0.55, h * 0.76, z + Math.sin(ang) * r * 0.55); dm.rotation.set(0, ang, 0); dm.scale.set(r * 0.7, h * 0.3, r * 0.7); dm.updateMatrix(); crowns[k].setMatrixAt(nc[k]++, dm.matrix);
+            }
+        });
+        // solo le istanze piazzate: una lasciata vuota resterebbe nell'origine, cioè a centro pista
+        crowns.forEach((m, k) => { m.count = nc[k]; m.instanceMatrix.needsUpdate = true; mark(m); });
+        trunks.count = nt; trunks.instanceMatrix.needsUpdate = true; mark(trunks);
+        // di sera fuori è buio: prato, alberi e fondale quasi neri
+        const outCols = [grassM, crownM, crown2M, trunkM, backM, plasterM, tileM, sheetM, winDarkM].map(m => [m, m.color.getHex()]);
+        registerArenaNightHook(isNight => {
+            outCols.forEach(([m, c]) => { m.color.setHex(c); if (isNight) m.color.multiplyScalar(m === backM ? 0.1 : 0.16).lerp(new THREE.Color(0x0b1424), 0.25); });
+        });
 
         // porte d'uscita con il cartello verde, estintori
         const doorMat = new THREE.MeshStandardMaterial({ color: 0x2f5b45, roughness: 0.5, metalness: 0.3 });
