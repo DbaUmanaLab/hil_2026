@@ -1248,7 +1248,8 @@
             background: rgba(20,20,20,.72); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .06em; }
         .as-live i { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; animation: asPulse 1.4s ease-in-out infinite; }
         @keyframes asPulse { 50% { opacity: .35; } }
-        .as-view-fade { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #1c1c1c; opacity: 0; transition: opacity .35s ease; display: grid; place-items: center; }
+        .as-view-fade { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+            background: linear-gradient(rgba(24,24,24,.6), rgba(24,24,24,.78)), var(--as-thumb, none) center / cover no-repeat, #1c1c1c; opacity: 0; transition: opacity .35s ease; display: grid; place-items: center; }
         .as-view-fade.is-on { opacity: 1; transition-duration: .18s; }
         .as-fade-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; }
         .as-view-fade .as-fade-inner > span { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #a6a6a6; }
@@ -2349,7 +2350,6 @@
                                 <span id="step3-arena-selected-pill" class="as-row-v">Impianto di casa</span>
                             </div>
                         </div>
-                        <img id="step3-arena-thumb" class="hidden" src="" alt="" draggable="false">
                     </div>
                 </div>
 
@@ -17099,10 +17099,10 @@
             document.getElementById('step3-arena-cap').textContent = info.capacity;
             document.getElementById('step3-arena-surf').textContent = info.surface;
             document.getElementById('step3-arena-roof').textContent = info.roof;
-            const thumb = document.getElementById('step3-arena-thumb');
+            // la foto del palazzetto, scurita, sotto la scritta di caricamento mentre si costruisce la scena
             const thumbSrc = 'assets/arenas/thumbs/' + matchConfig.arena + '.jpg';
-            if (thumb.getAttribute('src') !== thumbSrc) thumb.setAttribute('src', thumbSrc);
-            thumb.alt = info.shortTitle;
+            const fadeEl = document.getElementById('arena-view-fade');
+            if (fadeEl) fadeEl.style.setProperty('--as-thumb', `url("${thumbSrc}")`);
             document.getElementById('step3-arena-index').textContent = SELECTABLE_ARENA_IDS.indexOf(matchConfig.arena) + 1;
             document.getElementById('step3-arena-total').textContent = SELECTABLE_ARENA_IDS.length;
 
