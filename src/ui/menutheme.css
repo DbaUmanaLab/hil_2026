@@ -171,29 +171,7 @@ html.ui-console .ks-loader::before { background: conic-gradient(from 0deg, trans
 html.ui-console .ks-loader-badge { box-shadow: var(--c-card); }
 @media (max-width: 640px) { html.ui-console .ks-row { padding: 8px 8px 0; } }
 
-/* step 3: la vista 3D resta dietro; titolo, riquadro del nome e barra come i riquadri della schermata iniziale */
-html.ui-console .as-top-title { background: var(--c-bar); padding: 6px 18px 8px; border-radius: 2px; box-shadow: var(--c-soft); }
-html.ui-console .as-top .nhl-pick-label { color: rgba(255,255,255,.6); text-shadow: none; font-weight: 500; letter-spacing: .1em; }
-html.ui-console .as-top-h { text-shadow: none; font-weight: 500; letter-spacing: .01em; }
-html.ui-console .as-live, html.ui-console .as-views { background: var(--c-panel); border: 0; border-radius: 2px; color: var(--c-ink); box-shadow: var(--c-card); }
-html.ui-console .as-views .arena-view-btn, html.ui-console .as-views .arena-time-btn { color: var(--c-ink2); border-radius: 2px; font-weight: 600; letter-spacing: .03em; text-transform: none; }
-html.ui-console .as-views .arena-view-btn:hover, html.ui-console .as-views .arena-time-btn:hover:not(:disabled) { color: var(--c-ink); background: var(--c-item); }
-html.ui-console .as-views .arena-view-btn.is-active, html.ui-console .as-views .arena-time-btn.is-active { background: var(--c-acc); color: #fff; }
-html.ui-console .as-count { background: var(--c-bar); color: #fff !important; padding: 4px 16px; border-radius: 2px; letter-spacing: .06em !important; }
-html.ui-console .as-count b { color: var(--c-acc-h); }
-html.ui-console .as-namebox { background: var(--c-panel) !important; border: 0 !important; border-radius: 4px; box-shadow: var(--c-card); }
-html.ui-console .as-photo { border: 0; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
-html.ui-console .as-kicker { color: var(--c-acc-ink); letter-spacing: .08em; }
-html.ui-console #prematch-step-3 .as-name { color: var(--c-ink); text-shadow: none; font-weight: 700; }
-html.ui-console .as-loc { color: var(--c-ink2); letter-spacing: .03em; }
-html.ui-console .as-lower-logos .as-mini-logo { border-color: var(--c-acc); }
-html.ui-console .as-pill { background: var(--c-panel); border: 0; border-radius: 4px; box-shadow: var(--c-card); }
-html.ui-console .as-pill-val { color: var(--c-ink); font-weight: 600; font-size: clamp(12px, 1.2vw, 15px); }
-html.ui-console .as-pill-label { color: var(--c-ink3); font-weight: 500; letter-spacing: .06em; }
-html.ui-console .as-bar { background: var(--c-panel); border-top: 1px solid rgba(0,0,0,.35); backdrop-filter: none; }
-html.ui-console .as-bar-hint { color: var(--c-ink3); font-weight: 400; letter-spacing: 0; text-transform: none; }
-html.ui-console .as-view-fade { background: var(--c-bg); }
-html.ui-console .as-view-fade .as-fade-inner > span { color: var(--c-ink2); }
+/* step 3 (scelta del palazzetto): ha già il suo riquadro scuro in index.html, nello stile del tema */
 
 /* =====================================================================================================
    3. COMPETIZIONE e HOCKEY MANAGER (classi cp-* condivise, mg-* del manager)

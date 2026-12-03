@@ -1215,89 +1215,115 @@
             .sbc-name { font-size: 12px; max-width: 60vw; }
         }
 
-        /* --- STEP 3: SCELTA PALAZZETTO (stile della scelta squadre, anteprima 3D a tutto schermo) --- */
+        /* --- STEP 3: SCELTA PALAZZETTO — riquadro scuro con l'anteprima 3D dal vivo in una finestra ---
+           Il riquadro è trasparente: il fondo scuro lo disegna l'ombra (enorme) della finestra, ritagliata dal
+           riquadro, e fuori dal riquadro l'ombra del riquadro stesso vela il palazzetto. Così la finestra resta un
+           buco sulla scena 3D, che syncArenaViewOffset proietta proprio lì dentro. */
         .as-stage:not(.hidden) { display: flex; }
-        .as-stage { position: relative; font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; color: #fff; }
-        /* la proiezione 3D è centrata nella parte alta, sopra il riquadro col nome */
-        .as-view { position: absolute; left: 0; right: 0; top: 0; bottom: 38%; pointer-events: none; }
-        .as-view-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 40%, transparent 50%, rgba(2,6,23,.55) 100%), linear-gradient(0deg, rgba(8,16,36,.86) 0%, rgba(8,16,36,.55) 30%, transparent 58%); }
-        .as-view-fade { position: absolute; inset: 0; pointer-events: none; background: #040b1f; opacity: 0; transition: opacity .35s ease; display: grid; place-items: center; z-index: 1; }
-        .as-view-fade.is-on { opacity: 1; transition-duration: .18s; }
-        .as-view-fade .as-fade-inner > span { font-weight: 600; letter-spacing: .3em; text-transform: uppercase; font-size: 13px; color: #93c5fd; }
-        .as-fade-inner { display: flex; flex-direction: column; align-items: center; gap: 26px; }
-        .as-view-fade .ks-loader { position: relative; left: auto; top: auto; transform: scale(.8); }
-        /* loader e scritta nella parte libera della vista 3D, sopra il riquadro col nome del palazzetto */
-        .as-view-fade .as-fade-inner { transform: translateY(clamp(-150px, -19vh, -50px)); }
-        .as-view-fade.is-on .ks-loader { opacity: 1; transform: scale(1); }
-        .as-ui { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; pointer-events: none; }
-        .as-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: clamp(10px, 2vh, 18px) clamp(14px, 2vw, 24px); }
-        .as-top .nhl-pick-label { font-size: clamp(10px, 1.1vw, 14px); color: rgba(255,255,255,.75); text-shadow: 0 1px 4px rgba(0,0,0,.8); }
-        .as-top-h { font-family: 'Arial Black', Impact, system-ui, sans-serif; font-weight: 900; font-size: clamp(16px, 2.6vw, 30px); color: #f1f5f9; letter-spacing: .03em; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
-        .as-topbar { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
-        .as-live { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; font-size: 11px; padding: 5px 10px; border-radius: 999px; background: rgba(2,8,28,.75); border: 1px solid rgba(255,255,255,.15); }
-        .as-live i { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: asPulse 1.4s ease-in-out infinite; }
+        .as-stage { position: relative; flex-direction: column; overflow: hidden; color: #ececec;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; --as-acc: #e8742a; --as-acc-h: #f0843c; --as-panel: #262626; }
+        .as-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: clamp(10px, 2.2vh, 26px) clamp(10px, 3vw, 48px); }
+        .as-card { position: relative; isolation: isolate; width: min(1400px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden;
+            border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 0 300vmax rgba(14,14,14,.72); }
+        /* la finestra (z 0) e il resto (z 1) nello stesso contesto del riquadro: .as-main non deve crearne uno suo */
+        .as-card > :not(.as-main), .as-main > .as-info { position: relative; z-index: 1; }
+        .as-card, .as-bar { pointer-events: auto; }
+        .as-card-head { flex: none; text-align: center; padding: 9px 16px; background: linear-gradient(180deg, #4a4a4a 0%, #333 100%); color: var(--as-acc-h);
+            font-weight: 700; letter-spacing: .06em; font-size: clamp(14px, 1.5vw, 18px); box-shadow: 0 1px 0 rgba(0,0,0,.6); }
+        .as-hero { flex: none; display: flex; align-items: center; gap: clamp(12px, 1.6vw, 20px); padding: clamp(12px, 2.2vh, 22px) clamp(14px, 2.6vw, 36px) 0; min-width: 0; }
+        .as-crests { display: flex; flex: none; }
+        .as-crests:empty { display: none; }
+        .as-crests .as-mini-logo { width: clamp(46px, 5.6vw, 72px); height: clamp(46px, 5.6vw, 72px); border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.6), 0 6px 16px rgba(0,0,0,.45); }
+        .as-crests .as-mini-logo img { width: 78%; height: 78%; object-fit: contain; }
+        .as-crests .as-mini-logo + .as-mini-logo { margin-left: -14px; }
+        .as-hero-txt { min-width: 0; }
+        .as-hero-name { font-weight: 700; font-size: clamp(18px, 2.4vw, 30px); line-height: 1.1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .as-hero-sub { margin-top: 3px; font-size: clamp(11px, 1.1vw, 14px); color: #a6a6a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .as-main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(210px, 1fr); gap: clamp(14px, 2.4vw, 36px); align-items: start;
+            padding: clamp(10px, 2vh, 20px) clamp(14px, 2.6vw, 36px) clamp(12px, 2.2vh, 22px); }
+        /* la finestra sul palazzetto: il suo bordo e l'ombra che fa da fondo al riquadro */
+        .as-view { position: relative; z-index: 0; width: 100%; aspect-ratio: 16 / 9; max-height: clamp(150px, calc(100dvh - 450px), 620px); pointer-events: none;
+            box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 0 0 300vmax var(--as-panel); }
+        .as-live { position: absolute; left: 10px; top: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 2px;
+            background: rgba(20,20,20,.72); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+        .as-live i { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; animation: asPulse 1.4s ease-in-out infinite; }
         @keyframes asPulse { 50% { opacity: .35; } }
-        .as-views { display: flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(2,8,28,.8); border: 1px solid rgba(255,255,255,.15); backdrop-filter: blur(6px); }
-        .as-views .arena-view-btn { font-family: 'Oswald', sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; padding: 5px 12px; border-radius: 999px; color: #cbd5e1; transition: background .2s, color .2s; }
-        .as-views .arena-view-btn:hover { color: #fff; }
-        .as-views .arena-view-btn.is-active { background: #f6b511; color: #111827; }
-        .as-views .arena-time-btn { font-family: 'Oswald', sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; padding: 5px 12px; border-radius: 999px; color: #cbd5e1; transition: background .2s, color .2s; }
-        .as-views .arena-time-btn:hover:not(:disabled) { color: #fff; }
-        .as-views .arena-time-btn.is-active { background: #f6b511; color: #111827; }
-        .as-views .arena-time-btn:disabled { opacity: .4; cursor: not-allowed; }
-        .as-center { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vh, 14px); padding: 0 clamp(10px, 2vw, 24px) clamp(10px, 2vh, 18px); }
-        .as-count { font-size: clamp(11px, 1.1vw, 15px) !important; color: rgba(255,255,255,.65) !important; }
-        .as-count b { color: #f6b511; }
-        .as-pick-row { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 1.6vw, 22px); width: 100%; max-width: 980px; }
-        #prematch-step-3 .nhl-arrow-btn { pointer-events: auto; width: clamp(44px, 4.4vw, 60px); height: clamp(44px, 4.4vw, 60px); font-size: clamp(20px, 2vw, 28px); backdrop-filter: blur(4px); background: rgba(0,0,0,.4); }
-        #prematch-step-3 .nhl-arrow-btn:hover { background: rgba(0,0,0,.62); }
-        .as-namebox { flex: 1 1 auto; min-width: 0; max-width: 760px; display: flex; align-items: center; gap: clamp(10px, 1.4vw, 18px); padding: clamp(8px, 1.2vh, 12px) clamp(10px, 1.4vw, 18px); border-radius: 12px; background: rgba(10,18,40,.5) !important; }
-        .as-photo { flex: 0 0 auto; width: clamp(92px, 11vw, 168px); aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 2px solid rgba(255,255,255,.55); box-shadow: 0 6px 18px rgba(0,0,0,.45); background: #0b1736; }
-        .as-namebox-txt { min-width: 0; flex: 1 1 auto; text-align: left; }
-        .as-kicker { font-weight: 600; letter-spacing: .22em; text-transform: uppercase; font-size: clamp(10px, 1vw, 13px); color: #f6b511; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        #prematch-step-3 .as-name { text-align: left; color: #f1f5f9; font-size: clamp(18px, min(2.6vw, 4.4vh), 34px); line-height: 1.05; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,.5); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-        .as-loc-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; min-width: 0; }
-        .as-loc { font-weight: 500; letter-spacing: .1em; text-transform: uppercase; font-size: clamp(10px, 1vw, 14px); color: #bfdbfe; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .as-mini-logo { width: clamp(18px, 2.4vh, 24px); height: clamp(18px, 2.4vh, 24px); border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.4); flex: 0 0 auto; }
-        .as-mini-logo img { width: 80%; height: 80%; object-fit: contain; }
-        .as-lower-logos { display: flex; flex: 0 0 auto; }
-        .as-lower-logos:empty { display: none; }
-        .as-lower-logos .as-mini-logo { width: clamp(26px, 2.4vw, 34px); height: clamp(26px, 2.4vw, 34px); border: 2px solid #f6b511; }
-        .as-lower-logos .as-mini-logo + .as-mini-logo { margin-left: -10px; }
-        .as-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 1vw, 14px); }
-        .as-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: clamp(120px, 13vw, 190px); max-width: 240px; padding: 6px 14px; border-radius: 999px; border: 3px solid #4ade80; background: rgba(0,0,0,.45); text-align: center; }
-        .as-pill-val { font-family: 'Arial Black', Impact, system-ui, sans-serif; font-weight: 900; font-size: clamp(11px, 1.1vw, 15px); line-height: 1.1; color: #86efac; }
-        .as-pill-label { font-family: 'Arial Black', Impact, system-ui, sans-serif; font-weight: 900; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-top: 2px; }
-        .as-desc { max-width: 820px; text-align: center; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: clamp(11px, 1.55vh, 13.5px); line-height: 1.45; color: rgba(226,232,240,.85); text-shadow: 0 1px 4px rgba(0,0,0,.8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .as-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px clamp(12px, 1.6vw, 16px) calc(8px + env(safe-area-inset-bottom, 0px)); background: rgba(0,0,0,.3); backdrop-filter: blur(4px); border-top: 1px solid rgba(255,255,255,.2); pointer-events: auto; }
+        .as-view-fade { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #1c1c1c; opacity: 0; transition: opacity .35s ease; display: grid; place-items: center; }
+        .as-view-fade.is-on { opacity: 1; transition-duration: .18s; }
+        .as-fade-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+        .as-view-fade .as-fade-inner > span { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #a6a6a6; }
+        .as-view-fade .ks-loader { position: relative; left: auto; top: auto; transform: scale(.62); margin: -24px 0; }
+        .as-view-fade.is-on .ks-loader { opacity: 1; }
+        /* colonna destra: orario e dati */
+        .as-info { min-width: 0; display: flex; flex-direction: column; gap: clamp(8px, 1.5vh, 14px); }
+        .as-info-h { font-weight: 700; font-size: clamp(13px, 1.3vw, 17px); color: #fff; }
+        .as-times { display: flex; gap: 14px; pointer-events: auto; }
+        .arena-time-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #d6d6d6; font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+        .arena-time-btn svg { width: clamp(42px, 4.6vw, 56px); height: clamp(42px, 4.6vw, 56px); padding: 11px; border-radius: 50%; box-sizing: border-box;
+            fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); background: rgba(255,255,255,.04); transition: background .2s, box-shadow .2s, color .2s; }
+        .arena-time-btn[data-time="night"] svg path { fill: currentColor; stroke: none; }
+        .arena-time-btn[data-time="day"] svg circle { fill: currentColor; }
+        .arena-time-btn:hover:not(:disabled) svg { box-shadow: inset 0 0 0 2px var(--as-acc); }
+        .arena-time-btn.is-active { color: #fff; }
+        .arena-time-btn.is-active svg { background: var(--as-acc); box-shadow: inset 0 0 0 2px var(--as-acc); color: #fff; }
+        .arena-time-btn:disabled { opacity: .3; cursor: not-allowed; }
+        .as-facts { display: grid; gap: 4px; margin: 4px 0 0; }
+        .as-facts > div { display: flex; gap: 6px; font-size: clamp(13px, 1.3vw, 16px); font-weight: 700; color: #fff; min-width: 0; }
+        .as-facts dt::after { content: ':'; }
+        .as-facts dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .as-facts dd b { color: var(--as-acc-h); }
+        .as-desc { font-size: clamp(11px, 1.5vh, 13px); line-height: 1.45; color: #9d9d9d; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+        /* righe di scelta in basso, come nell'elenco della foto: quella attiva arancione */
+        .as-rows { flex: none; padding-bottom: clamp(8px, 1.6vh, 16px); }
+        .as-row { display: grid; grid-template-columns: minmax(90px, 1fr) auto minmax(0, 1.4fr); align-items: center; gap: 14px; min-height: 30px;
+            padding: 0 clamp(14px, 2.6vw, 36px); font-size: clamp(13px, 1.25vw, 15px); color: #e6e6e6; }
+        .as-row.is-sel { background: var(--as-acc); color: #fff; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
+        .as-row-l { white-space: nowrap; }
+        .as-row:not(.is-sel) .as-row-l { color: #a6a6a6; }
+        .as-row-ctl { display: flex; gap: 2px; min-width: 52px; pointer-events: auto; }
+        .as-arr { width: 26px; height: 26px; display: grid; place-items: center; font-size: 13px; color: #fff; border-radius: 2px; transition: background .15s; }
+        .as-arr:hover { background: rgba(0,0,0,.2); }
+        .as-row-v { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* barra inferiore */
+        .as-bar { position: relative; z-index: 2; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 8px clamp(12px, 1.6vw, 16px) calc(8px + env(safe-area-inset-bottom, 0px)); background: #161616; border-top: 1px solid rgba(255,255,255,.08); }
         .as-bar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-        .as-bar-btn { font-family: 'Arial Black', Impact, system-ui, sans-serif; font-weight: 900; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3); padding: 7px 12px; border-radius: 8px; transition: background .2s; white-space: nowrap; }
-        .as-bar-btn:hover { background: rgba(255,255,255,.3); }
-        .as-bar-hint { font-family: 'Arial Black', Impact, system-ui, sans-serif; font-weight: 900; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .as-go { font-family: 'Arial Black', Impact, system-ui, sans-serif; font-weight: 900; font-size: clamp(12px, 1.1vw, 14px); letter-spacing: .08em; text-transform: uppercase; color: #0f172a; background: #fbbf24; border: 2px solid #fde68a; padding: 8px 20px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.4); transition: background .2s, transform .2s; white-space: nowrap; }
-        .as-go:hover { background: #fcd34d; transform: scale(1.03); }
-        .as-anim .as-namebox, .as-anim .as-pills { animation: asPickIn .35s cubic-bezier(.2,.8,.2,1) both; }
-        .as-anim.is-back .as-namebox, .as-anim.is-back .as-pills { animation-name: asPickInBack; }
-        .as-anim .as-pills { animation-delay: .06s; }
-        @keyframes asPickIn { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
-        @keyframes asPickInBack { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
-        @media (max-height: 700px) and (orientation: landscape) { .as-desc { display: none; } }
-        @media (max-height: 520px) and (orientation: landscape) { .as-pills, .as-live { display: none; } .as-photo { width: 84px; } }
-        @media (max-width: 760px) {
-            .as-bar-hint, .as-live { display: none; }
-            .as-photo { display: none; }
-            .as-namebox-txt { text-align: center; }
-            #prematch-step-3 .as-name { text-align: center; font-size: 18px; }
-            .as-loc-row { justify-content: center; }
-            .as-pill { min-width: 0; flex: 1 1 0; padding: 5px 8px; }
-            .as-pills { flex-wrap: nowrap; width: 100%; }
-            .as-pill-val { font-size: 11px; }
-            .as-desc { display: none; }
-            .as-views .arena-view-btn { padding: 4px 9px; font-size: 11px; }
-            .as-top-title { display: none; }
-            .as-top { justify-content: flex-end; }
+        .as-bar-btn { font-size: 13px; font-weight: 600; letter-spacing: .04em; color: #fff; background: #3a3a3a; padding: 7px 14px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.5); transition: background .2s; white-space: nowrap; }
+        .as-bar-btn:hover { background: #4a4a4a; }
+        .as-bar-hint { font-size: 12px; color: rgba(255,255,255,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .as-go { font-size: clamp(13px, 1.2vw, 15px); font-weight: 700; letter-spacing: .04em; color: #fff; background: var(--as-acc); padding: 8px 22px; border-radius: 2px;
+            text-shadow: 0 1px 1px rgba(0,0,0,.25); box-shadow: 0 0 0 1px rgba(0,0,0,.5); transition: background .2s; white-space: nowrap; }
+        .as-go:hover { background: var(--as-acc-h); }
+        .as-anim .as-hero, .as-anim .as-facts, .as-anim .as-row.is-sel .as-row-v { animation: asPickIn .35s cubic-bezier(.2,.8,.2,1) both; }
+        .as-anim.is-back .as-hero, .as-anim.is-back .as-facts, .as-anim.is-back .as-row.is-sel .as-row-v { animation-name: asPickInBack; }
+        @keyframes asPickIn { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+        @keyframes asPickInBack { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+        /* schermi bassi (telefono in orizzontale): via l'intestazione con gli stemmi, la descrizione e la seconda riga */
+        @media (max-height: 700px) { .as-desc { -webkit-line-clamp: 2; } }
+        @media (max-height: 560px) {
+            .as-wrap { padding: 6px 10px; }
+            .as-card-head { padding: 5px 12px; font-size: 13px; }
+            .as-hero, .as-desc, .as-row:not(.is-sel), .as-info-h { display: none; }
+            .as-main { padding: 8px 14px; gap: 14px; }
+            .as-view { max-height: max(100px, calc(100dvh - 236px)); }
+            .as-times { gap: 10px; }
+            .arena-time-btn { flex-direction: row; }
+            .arena-time-btn svg { width: 36px; height: 36px; padding: 8px; }
+            .as-facts > div { font-size: 12px; }
+            .as-bar { padding-top: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px)); }
+            .as-bar-hint { display: none; }
         }
-        @media (prefers-reduced-motion: reduce) { .as-live i { animation: none; } .as-anim .as-namebox, .as-anim .as-pills { animation-duration: .01ms; } }
+        /* telefono in verticale: tutto in colonna */
+        @media (max-width: 640px) {
+            .as-wrap { padding: 8px; align-items: flex-start; }
+            .as-main { grid-template-columns: minmax(0, 1fr); }
+            .as-view { max-height: none; }
+            .as-desc { display: none; }
+            .as-crests .as-mini-logo { width: 44px; height: 44px; }
+            .as-row { grid-template-columns: auto auto minmax(0, 1fr); padding: 0 14px; }
+            .as-bar-hint { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { .as-live i { animation: none; } .as-anim .as-hero, .as-anim .as-facts, .as-anim .as-row.is-sel .as-row-v { animation-duration: .01ms; } }
 
         /* --- SCHERMATA ROSTER (stile broadcast: fascia squadra + elenco) --- */
         #prematch-lineup-screen {
@@ -2274,67 +2300,66 @@
             </div>
 
             <!-- STEP 3: SCELTA PALAZZETTO — stile della scelta squadre, con l'anteprima 3D a tutto schermo dietro -->
-            <div id="prematch-step-3" class="hidden as-stage flex-1 min-h-0 pointer-events-none">
-                <!-- area della proiezione 3D (la parte alta, sopra il riquadro col nome): la usa syncArenaViewOffset -->
-                <section id="arena-3d-view" class="as-view" aria-hidden="true"></section>
-                <div class="as-view-vignette"></div>
-                <div id="arena-view-fade" class="as-view-fade"><div class="as-fade-inner"><div class="ks-loader" aria-hidden="true"><span class="ks-loader-badge"><img src="assets/logos/game%20badge.png" alt="" draggable="false"></span></div><span>Caricamento palazzetto…</span></div></div>
-
-                <div class="as-ui">
-                    <!-- Titolo in alto a sinistra (come SELECT TEAM) e vista 3D in alto a destra -->
-                    <div class="as-top">
-                        <div class="as-top-title">
-                            <div class="nhl-pick-label">PLAY NOW</div>
-                            <div class="as-top-h">SELECT ARENA</div>
-                        </div>
-                        <div class="as-topbar">
-                            <span class="as-live"><i></i>Anteprima 3D</span>
-                            <div class="as-views">
-                                <button type="button" data-arena-view="overview" class="arena-view-btn">Panoramica</button>
-                                <button type="button" data-arena-view="interior" class="arena-view-btn">Centro pista</button>
-                                <button type="button" data-arena-view="roof" class="arena-view-btn">Tetto</button>
-                            </div>
-                            <div class="as-views as-time" role="group" aria-label="Orario della partita">
-                                <button type="button" data-time="day" class="arena-time-btn">&#9728; Giorno</button>
-                                <button type="button" data-time="night" class="arena-time-btn">&#9790; Sera</button>
+            <div id="prematch-step-3" class="hidden as-stage flex-1 min-h-0">
+                <!-- Scelta del palazzetto: riquadro scuro con l'anteprima 3D dal vivo in una finestra (la regia gira da
+                     sola, updateStep3ArenaCamera). Il riquadro è trasparente: il colore lo dà l'ombra della finestra, così
+                     la finestra resta un buco sulla scena 3D disegnata sotto (syncArenaViewOffset la fa combaciare). -->
+                <div class="as-wrap">
+                    <div class="as-card">
+                        <div class="as-card-head">Palazzetti</div>
+                        <div class="as-hero">
+                            <div id="step3-arena-logos" class="as-crests"></div>
+                            <div class="as-hero-txt">
+                                <div id="step3-arena-clubs" class="as-hero-name">Cittadella HP</div>
+                                <div id="step3-arena-location" class="as-hero-sub">Cittadella (PD) • Veneto, Italia</div>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Scelta: frecce ai lati del riquadro col nome, come le squadre -->
-                    <div class="as-center">
-                        <div class="nhl-pick-label as-count">Palazzetto <b id="step3-arena-index">1</b> / <span id="step3-arena-total">1</span></div>
-                        <div class="as-pick-row">
-                            <button type="button" id="prev-arena-btn" class="nhl-arrow-btn" aria-label="Palazzetto precedente">&#9664;</button>
-                            <div class="nhl-team-label-box as-namebox">
-                                <img id="step3-arena-thumb" class="as-photo" src="" alt="" draggable="false">
-                                <div class="as-namebox-txt">
-                                    <div id="step3-arena-selected-pill" class="as-kicker">Impianto di casa</div>
-                                    <div id="step3-arena-name" class="nhl-team-name as-name">PalaHockey Cittadella</div>
-                                    <div class="as-loc-row">
-                                        <div id="step3-arena-logos" class="as-lower-logos"></div>
-                                        <span id="step3-arena-location" class="as-loc">Cittadella (PD) • Veneto, Italia</span>
-                                    </div>
+                        <div class="as-main">
+                            <section id="arena-3d-view" class="as-view" aria-hidden="true">
+                                <span class="as-live"><i></i>In diretta</span>
+                                <div id="arena-view-fade" class="as-view-fade"><div class="as-fade-inner"><div class="ks-loader" aria-hidden="true"><span class="ks-loader-badge"><img src="assets/logos/game%20badge.png" alt="" draggable="false"></span></div><span>Caricamento palazzetto…</span></div></div>
+                            </section>
+                            <div class="as-info">
+                                <div class="as-info-h">Orario della partita</div>
+                                <div class="as-times" role="group" aria-label="Orario della partita">
+                                    <button type="button" data-time="day" class="arena-time-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><span>Giorno</span></button>
+                                    <button type="button" data-time="night" class="arena-time-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg><span>Sera</span></button>
                                 </div>
+                                <dl class="as-facts">
+                                    <div><dt>Palazzetto</dt><dd><b id="step3-arena-index">1</b>/<span id="step3-arena-total">1</span></dd></div>
+                                    <div><dt>Capienza</dt><dd id="step3-arena-cap">—</dd></div>
+                                    <div><dt>Superficie</dt><dd id="step3-arena-surf">—</dd></div>
+                                    <div><dt>Copertura</dt><dd id="step3-arena-roof">—</dd></div>
+                                </dl>
+                                <p id="step3-arena-desc" class="as-desc"></p>
                             </div>
-                            <button type="button" id="next-arena-btn" class="nhl-arrow-btn" aria-label="Palazzetto successivo">&#9654;</button>
                         </div>
-                        <div class="as-pills">
-                            <div class="as-pill"><span class="as-pill-val" id="step3-arena-cap">—</span><span class="as-pill-label">Capienza</span></div>
-                            <div class="as-pill"><span class="as-pill-val" id="step3-arena-surf">—</span><span class="as-pill-label">Superficie</span></div>
-                            <div class="as-pill"><span class="as-pill-val" id="step3-arena-roof">—</span><span class="as-pill-label">Copertura</span></div>
+                        <div class="as-rows">
+                            <div class="as-row is-sel">
+                                <span class="as-row-l">Palazzetto</span>
+                                <span class="as-row-ctl">
+                                    <button type="button" id="prev-arena-btn" class="as-arr" aria-label="Palazzetto precedente">&#9664;</button>
+                                    <button type="button" id="next-arena-btn" class="as-arr" aria-label="Palazzetto successivo">&#9654;</button>
+                                </span>
+                                <span id="step3-arena-name" class="as-row-v">PalaHockey Cittadella</span>
+                            </div>
+                            <div class="as-row">
+                                <span class="as-row-l">Utilizzo</span>
+                                <span class="as-row-ctl"></span>
+                                <span id="step3-arena-selected-pill" class="as-row-v">Impianto di casa</span>
+                            </div>
                         </div>
-                        <p id="step3-arena-desc" class="as-desc"></p>
+                        <img id="step3-arena-thumb" class="hidden" src="" alt="" draggable="false">
                     </div>
+                </div>
 
-                    <!-- Barra inferiore, come nello step 1 -->
-                    <div class="as-bar">
-                        <div class="as-bar-left">
-                            <button type="button" id="back-to-step2-btn" data-keyback class="as-bar-btn">◀ Maglie</button>
-                            <span class="as-bar-hint">◀ ▶ per cambiare palazzetto • trascina per ruotare la vista</span>
-                        </div>
-                        <button type="button" id="start-btn" data-focus class="as-go">Scendi in pista ▶</button>
+                <!-- Barra inferiore, come nello step 1 -->
+                <div class="as-bar">
+                    <div class="as-bar-left">
+                        <button type="button" id="back-to-step2-btn" data-keyback class="as-bar-btn">◀ Maglie</button>
+                        <span class="as-bar-hint">◀ ▶ per cambiare palazzetto</span>
                     </div>
+                    <button type="button" id="start-btn" data-focus class="as-go">Scendi in pista ▶</button>
                 </div>
             </div>
         </div>
@@ -16733,6 +16758,7 @@
                 badge.textContent = 'Step 3 di 3';
                 sub.textContent = 'Scelta Palazzetto 3D';
                 renderStep3Arena();
+                if (prevStep !== 3) resetArenaPanorama();
                 if (prevStep !== 3 && startVisible) beginArenaWarmup();
             }
             if (startWasHidden) startScreen.classList.add('hidden');
@@ -17065,6 +17091,9 @@
                 ? _t('Impianto di casa • {0}', CLUB_ROSTERS[matchConfig.homeClub].shortName || CLUB_ROSTERS[matchConfig.homeClub].name)
                 : _t('Campo neutro • Casa {0}', info.clubBadge.replace(/^Casa:\s*/, ''));
             document.getElementById('step3-arena-name').textContent = info.shortTitle;
+            // intestazione del riquadro: le squadre che giocano in casa qui (come il club nella foto di riferimento)
+            const clubNames = homeClubs.map(id => CLUB_ROSTERS[id] && (CLUB_ROSTERS[id].shortName || CLUB_ROSTERS[id].name)).filter(Boolean);
+            document.getElementById('step3-arena-clubs').textContent = clubNames.length ? clubNames.join(' • ') : info.shortTitle;
             document.getElementById('step3-arena-location').textContent = info.location;
             document.getElementById('step3-arena-desc').textContent = info.desc;
             document.getElementById('step3-arena-cap').textContent = info.capacity;
@@ -17077,9 +17106,6 @@
             document.getElementById('step3-arena-index').textContent = SELECTABLE_ARENA_IDS.indexOf(matchConfig.arena) + 1;
             document.getElementById('step3-arena-total').textContent = SELECTABLE_ARENA_IDS.length;
 
-            document.querySelectorAll('.arena-view-btn').forEach(btn => {
-                btn.classList.toggle('is-active', btn.dataset.arenaView === arenaPreviewState.view);
-            });
             renderTimeOfDayButtons();
 
             if (animate) {
@@ -17134,7 +17160,9 @@
             }, 220);
         }
 
-        // Sposta il centro della proiezione 3D al centro dell'area di anteprima (a destra del pannello)
+        // La scena 3D si proietta dentro la finestra dell'anteprima (#arena-3d-view): la camera inquadra esattamente
+        // la finestra (stesso aspetto, centro nella finestra) e il resto dello schermo ne è il prolungamento, velato
+        // dal riquadro scuro. Fuori dallo step 3 la proiezione torna a tutto schermo.
         let arenaViewOffsetKey = '';
         function syncArenaViewOffset() {
             if (!camera) return;
@@ -17142,64 +17170,56 @@
             const active = gameState === 'menu' && currentPreMatchStep === 3 && viewEl &&
                 !startScreen.classList.contains('hidden') && !document.getElementById('prematch-step-3').classList.contains('hidden');
             const W = window.innerWidth, H = window.innerHeight;
-            let ox = 0, oy = 0;
+            let r = null;
             if (active) {
-                const r = viewEl.getBoundingClientRect();
-                if (r.width > 0 && r.height > 0) {
-                    ox = Math.round(W / 2 - (r.left + r.width / 2));
-                    oy = Math.round(H / 2 - (r.top + r.height / 2));
-                }
+                const b = viewEl.getBoundingClientRect();
+                if (b.width > 8 && b.height > 8) r = b;
             }
-            const key = (ox || oy) ? `${ox},${oy},${W},${H}` : 'off';
+            const key = r ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)},${W},${H}` : 'off';
             if (key === arenaViewOffsetKey) return;
             arenaViewOffsetKey = key;
-            if (key === 'off') camera.clearViewOffset();
-            else camera.setViewOffset(W, H, ox, oy, W, H);
+            if (!r) { camera.aspect = W / H; camera.clearViewOffset(); return; }
+            camera.aspect = r.width / r.height;
+            camera.setViewOffset(r.width, r.height, -r.left, -r.top, W, H);
         }
 
+        // Regia automatica dell'anteprima del palazzetto: inquadrature che si alternano da sole (niente pulsanti
+        // per la telecamera). La camera insegue posizione e punto di mira dell'inquadratura corrente, così al
+        // cambio passa da una all'altra con un volo morbido. Le misure valgono per tutte le piste (circa 40 x 20 m).
+        const ARENA_PANO_SHOT = 8.5;                    // secondi per inquadratura
+        const ARENA_PANO_SHOTS = [
+            // 1. giro alto attorno alla pista, sotto il tetto
+            (u, st) => [Math.sin(st.yaw) * 15.5, 8.4, Math.cos(st.yaw) * 30, 0, 2.0, 0],
+            // 2. carrello basso lungo la balaustra
+            (u) => [-8.6, 1.9, -15 + u * 30, 2, 1.4, -6 + u * 12],
+            // 3. gru dietro la porta: sale e si apre su tutta la pista
+            (u) => [-6 + u * 12, 2.6 + u * 6.4, 18.5, 0, 1.2, -2],
+            // 4. dal centro pista, sguardo che gira sulle tribune
+            (u) => { const a = 0.7 + u * 2.4; return [0, 2.5, 0, Math.sin(a) * 22, 3.6, Math.cos(a) * 22]; },
+            // 5. campo lungo dall'angolo opposto, in alto
+            (u) => [10.5 - u * 4, 11.5, -26 + u * 3, -1, 0.6, 2],
+        ];
+        const arenaPano = { t: 0, look: null, tmpP: null, tmpL: null };
+        function resetArenaPanorama() { arenaPano.t = 0; arenaPano.look = null; }
+
         function updateStep3ArenaCamera(dt) {
-            if (!arenaPreviewState.dragging) {
-                arenaPreviewState.yaw += dt * 0.22;
+            if (!arenaPano.tmpP) { arenaPano.tmpP = new THREE.Vector3(); arenaPano.tmpL = new THREE.Vector3(); }
+            arenaPreviewState.yaw += dt * 0.22;
+            arenaPano.t += dt;
+            const n = ARENA_PANO_SHOTS.length;
+            const idx = Math.floor(arenaPano.t / ARENA_PANO_SHOT) % n;
+            const u = (arenaPano.t % ARENA_PANO_SHOT) / ARENA_PANO_SHOT;
+            const v = ARENA_PANO_SHOTS[idx](u, arenaPreviewState);
+            arenaPano.tmpP.set(v[0], v[1], v[2]);
+            arenaPano.tmpL.set(v[3], v[4], v[5]);
+            if (!arenaPano.look) {                      // primo fotogramma: la camera parte già in posizione
+                arenaPano.look = arenaPano.tmpL.clone();
+                camera.position.copy(arenaPano.tmpP);
             }
-
-            if (arenaPreviewState.view === 'interior') {
-                const centerEyeY = 2.45;
-                camera.position.lerp(new THREE.Vector3(0, centerEyeY, 0), 0.14);
-                const lookRadius = 24;
-                const pitchOffset = (arenaPreviewState.pitch - 0.32) * 16;
-                const lookX = Math.sin(arenaPreviewState.yaw) * lookRadius;
-                const lookZ = Math.cos(arenaPreviewState.yaw) * lookRadius;
-                const lookY = Math.max(0.6, Math.min(13.5, centerEyeY + pitchOffset));
-                camera.lookAt(lookX, lookY, lookZ);
-                return;
-            }
-
-            let targetY = 2.5;
-            let dist = arenaPreviewState.dist;
-            let pitch = arenaPreviewState.pitch;
-
-            if (arenaPreviewState.view === 'overview') {
-                // Orbita ellittica DENTRO il palazzetto (sotto il tetto): larga lungo la pista,
-                // stretta sui lati per non entrare nelle tribune
-                const ov = arenaPreviewState.yaw;
-                // (anteprima a tutto schermo: orbita un po' più larga e più alta, per vedere tutta la pista)
-                const ovH = 7.6 + (Math.max(0.12, Math.min(1.1, arenaPreviewState.pitch)) - 0.12) * 6;
-                const ovK = 1 - Math.pow(0.92, dt * 60);
-                camera.position.lerp(new THREE.Vector3(Math.sin(ov) * 15.5, ovH, Math.cos(ov) * 30), ovK);
-                camera.lookAt(0, 2.0, 0);
-                return;
-            } else if (arenaPreviewState.view === 'roof') {
-                dist = 24;
-                pitch = 0.14;
-                targetY = 8.5;
-            }
-
-            const camX = Math.sin(arenaPreviewState.yaw) * Math.cos(pitch) * dist;
-            const camY = Math.max(2.2, Math.sin(pitch) * dist + 3.0);
-            const camZ = Math.cos(arenaPreviewState.yaw) * Math.cos(pitch) * dist;
-
-            camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.1);
-            camera.lookAt(0, targetY, 0);
+            const k = 1 - Math.pow(0.955, dt * 60);
+            camera.position.lerp(arenaPano.tmpP, k);
+            arenaPano.look.lerp(arenaPano.tmpL, k);
+            camera.lookAt(arenaPano.look);
         }
 
         // Cambio palazzetto con dissolvenza: la ricostruzione dell'arena avviene "al buio",
@@ -17223,6 +17243,7 @@
                     updateScoreboardVisuals();
                     if (inStep3) {
                         arenaPreviewState.yaw += 0.9;
+                        resetArenaPanorama();
                         requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.remove('is-on')));
                     }
                 });
@@ -18917,12 +18938,6 @@
                 selectArena(SELECTABLE_ARENA_IDS[idx], 1);
             });
 
-            document.querySelectorAll('.arena-view-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    arenaPreviewState.view = btn.dataset.arenaView;
-                    renderStep3Arena();
-                });
-            });
             document.querySelectorAll('.arena-time-btn').forEach(btn => {
                 btn.addEventListener('click', () => { if (!btn.disabled) setTimeOfDay(btn.dataset.time); });
             });
