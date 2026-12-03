@@ -1490,18 +1490,11 @@
         #logo-intro-overlay.is-open .li2-seam { animation: li2Seam .55s ease-out both; }
         @keyframes li2Seam { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; width: 40px; } }
 
+        /* fondo: le piastrelle modulari delle piste in-line (tools/generate_inline_tiles.py), schiarite al centro
+           dove stanno stemmi e logo e appena scurite ai bordi */
         .li2-bg { position: absolute; inset: 0; overflow: hidden;
-            background: radial-gradient(120% 95% at 50% 38%, #fbfdff 0%, #eaf1f8 46%, #d2e0ed 100%); }
-        .li2-shape { position: absolute; width: 86vmax; height: 24vmax; border-radius: 3.4vmax; transform: rotate(-24deg);
-            background: linear-gradient(160deg, #ffffff 0%, #eaf1f8 55%, #d5e2ee 100%);
-            box-shadow: 0 2.6vmax 5vmax rgba(70, 104, 150, .17), inset 0 .35vmax .5vmax rgba(255,255,255,.95), inset 0 -.5vmax 1.1vmax rgba(110,145,190,.2); }
-        .li2-shape.s1 { left: -36vmax; top: -9vmax; }
-        .li2-shape.s2 { right: -40vmax; top: 4vmax; height: 20vmax; }
-        .li2-shape.s3 { left: -22vmax; bottom: -15vmax; height: 28vmax; }
-        .li2-shape.s4 { right: -30vmax; bottom: -6vmax; height: 16vmax; }
-        #logo-intro-overlay.is-play .li2-shape { animation: li2Drift 7s ease-in-out both; }
-        #logo-intro-overlay.is-play .li2-shape.s2, #logo-intro-overlay.is-play .li2-shape.s4 { animation-direction: reverse; }
-        @keyframes li2Drift { from { translate: -1.5vmax .8vmax; } to { translate: 1.5vmax -.8vmax; } }
+            background: radial-gradient(120% 95% at 50% 40%, rgba(255,255,255,.62) 0%, rgba(255,255,255,.3) 48%, rgba(30,60,110,.14) 100%),
+                url('assets/backgrounds/inline_tiles.jpg') center / clamp(150px, 22vmin, 260px) repeat, #c8ddf2; }
 
         .li2-content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
             gap: clamp(14px, 3.2vh, 38px); padding: 4vh 4vw; }
@@ -1536,7 +1529,7 @@
             .li2-logo { width: 86vw; }
         }
         @media (prefers-reduced-motion: reduce) {
-            #logo-intro-overlay.is-play .li2-shape, #logo-intro-overlay.is-play .li2-shine { animation: none; }
+            #logo-intro-overlay.is-play .li2-shine { animation: none; }
             #logo-intro-overlay.is-play .li2-team, #logo-intro-overlay.is-play .li2-vs, #logo-intro-overlay.is-play .li2-logo, #logo-intro-overlay.is-play .li2-arena { animation-duration: .01ms; animation-delay: 0ms; }
         }
 
@@ -2450,7 +2443,7 @@
         <div class="li2-door is-right"><div class="li2-face"></div></div>
         <div class="li2-seam"></div>
         <template id="li2-cover">
-            <div class="li2-bg"><i class="li2-shape s1"></i><i class="li2-shape s2"></i><i class="li2-shape s3"></i><i class="li2-shape s4"></i></div>
+            <div class="li2-bg"></div>
             <div class="li2-content">
                 <div class="li2-teams">
                     <div class="li2-team is-home"><span class="li2-badge"><img data-li="home-logo" alt="" draggable="false"></span><b data-li="home-name" translate="no"></b></div>
@@ -11935,7 +11928,7 @@
         }
 
         // --- INTRO PARTITA: COPERTINA CHIARA CHE SI APRE IN DUE ANTE ---
-        // Copertina in HTML/CSS (niente renderer dedicato): fondo chiaro "di ghiaccio" a forme smussate, gli stemmi
+        // Copertina in HTML/CSS (niente renderer dedicato): fondo chiaro a piastrelle da pista in-line, gli stemmi
         // delle due squadre col VS, il logo esteso del gioco e il nome del palazzetto. Dopo LOGO_INTRO_OPEN_AT secondi
         // si divide a metà: le due ante scorrono ai lati e dietro è già partita la panoramica del palazzetto (di sera
         // coi fari che si accendono, src/game/LightsUp.js). "Salta" apre subito le ante.

@@ -64,7 +64,6 @@ html.ui-console .splash-tile-sub { font-weight: 400; color: var(--c-ink2); lette
 html.ui-console .splash-tile:hover .splash-tile-label, html.ui-console .splash-tile.active .splash-tile-label { background: var(--c-acc); }
 html.ui-console .splash-tile:hover :is(.splash-tile-category, .splash-tile-title, .splash-tile-sub),
 html.ui-console .splash-tile.active :is(.splash-tile-category, .splash-tile-title, .splash-tile-sub) { color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
-html.ui-console .splash-tile.uk-focus::after, html.ui-console .splash-tile:focus-visible::after { border-color: var(--c-acc); box-shadow: inset 0 0 0 1px rgba(0,0,0,.4); }
 html.ui-console .splash-tile.is-disabled .splash-tile-title { color: var(--c-ink3); }
 html.ui-console .splash-tile.is-disabled .splash-tile-sub, html.ui-console .splash-tile.is-disabled .splash-tile-category { color: #8a8a8a; }
 html.ui-console .splash-tile-lock { border-radius: 2px; background: rgba(38,38,38,.85); }
@@ -660,8 +659,15 @@ html.ui-console .mi-tactics:hover, html.ui-console .mi-tactics:focus-visible, ht
 html.ui-console .tc-chip { background: var(--c-item); border-color: var(--c-line); color: var(--c-ink); border-radius: 2px; }
 html.ui-console .tc-chip small { color: var(--c-acc-ink); }
 
-/* selezione da tastiera: anello arancione, come le caselle della schermata iniziale */
-html.ui-console :is(#comp-root, #mgr-root, #start-screen, .cp-overlay, #credits-screen, #pause-menu) .uk-focus {
-    outline: 2px solid var(--c-acc) !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px rgba(232,116,42,.25) !important; }
+/* selezione da tastiera: anello arancione staccato da un filo bianco e chiuso da un filo scuro, così si vede
+   anche attorno ai pulsanti arancioni (prima l'arancione sull'arancione spariva) */
+html.ui-console .uk-focus, html.ui-console .uk-focus:focus, html.ui-console .uk-focus:focus-visible {
+    outline: 3px solid var(--c-acc) !important; outline-offset: 2px !important;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 6px #1f1f1f !important; }
+/* le schede del menu principale usano lo stesso anello esterno, senza la cornice interna di prima */
+html.ui-console .splash-tile.uk-focus::after, html.ui-console .splash-tile:focus-visible::after { display: none; }
+html.ui-console .splash-tile:focus-visible { outline: 3px solid var(--c-acc) !important; outline-offset: 2px !important; box-shadow: 0 0 0 2px #fff, 0 0 0 6px #1f1f1f !important; }
+/* menu di pausa: la voce scelta da tastiera ha il suo segno; su "Riprendi" (arancione) un filo bianco interno */
+html.ui-console .pz-item.is-primary.is-focus, html.ui-console .pz-item.is-primary:focus-visible { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgba(0,0,0,.3); outline: none; }
 
 @media (prefers-reduced-motion: reduce) { html.ui-console .splash-tile-label { transition: none; } }
