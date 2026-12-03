@@ -1473,24 +1473,71 @@
             .rs-anim-in .rs-row, .rs-anim-in .rs-badge-wrap, .rs-anim-in .rs-team-name, .rs-anim-in .rs-league, .rs-anim-in .rs-title, .rs-anim-in .rs-sub { animation-duration: .01ms; animation-delay: 0ms; }
         }
 
-        /* --- INTRO PARTITA: LOGHI 3D --- */
-        #logo-intro-bg {
-            background:
-                radial-gradient(ellipse 70% 55% at 50% 45%, rgba(59,130,246,0.38) 0%, rgba(30,58,138,0.18) 45%, transparent 75%),
-                linear-gradient(180deg, #050a18 0%, #0b1736 50%, #03060f 100%);
+        /* --- INTRO PARTITA: copertina chiara (logo esteso del gioco e stemmi delle squadre) che si apre in due ante --- */
+        #logo-intro-overlay { --li2-navy: #13234a; background: transparent; }
+        .li2-door { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; will-change: transform;
+            transition: transform 1.05s cubic-bezier(.72, 0, .18, 1), box-shadow 1.05s ease; }
+        .li2-door.is-left { left: 0; }
+        .li2-door.is-right { left: 50%; }
+        /* ogni anta mostra la sua metà della stessa copertina, larga quanto lo schermo */
+        .li2-face { position: absolute; top: 0; bottom: 0; width: 200%; }
+        .li2-door.is-left .li2-face { left: 0; }
+        .li2-door.is-right .li2-face { left: -100%; }
+        #logo-intro-overlay.is-open .li2-door.is-left { transform: translateX(-101%); box-shadow: 24px 0 60px rgba(0,0,0,.45); }
+        #logo-intro-overlay.is-open .li2-door.is-right { transform: translateX(101%); box-shadow: -24px 0 60px rgba(0,0,0,.45); }
+        .li2-seam { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%); pointer-events: none; opacity: 0;
+            background: linear-gradient(180deg, transparent, #fff 20%, #dbeafe 50%, #fff 80%, transparent); box-shadow: 0 0 24px 8px rgba(219,234,254,.8); }
+        #logo-intro-overlay.is-open .li2-seam { animation: li2Seam .55s ease-out both; }
+        @keyframes li2Seam { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; width: 40px; } }
+
+        .li2-bg { position: absolute; inset: 0; overflow: hidden;
+            background: radial-gradient(120% 95% at 50% 38%, #fbfdff 0%, #eaf1f8 46%, #d2e0ed 100%); }
+        .li2-shape { position: absolute; width: 86vmax; height: 24vmax; border-radius: 3.4vmax; transform: rotate(-24deg);
+            background: linear-gradient(160deg, #ffffff 0%, #eaf1f8 55%, #d5e2ee 100%);
+            box-shadow: 0 2.6vmax 5vmax rgba(70, 104, 150, .17), inset 0 .35vmax .5vmax rgba(255,255,255,.95), inset 0 -.5vmax 1.1vmax rgba(110,145,190,.2); }
+        .li2-shape.s1 { left: -36vmax; top: -9vmax; }
+        .li2-shape.s2 { right: -40vmax; top: 4vmax; height: 20vmax; }
+        .li2-shape.s3 { left: -22vmax; bottom: -15vmax; height: 28vmax; }
+        .li2-shape.s4 { right: -30vmax; bottom: -6vmax; height: 16vmax; }
+        #logo-intro-overlay.is-play .li2-shape { animation: li2Drift 7s ease-in-out both; }
+        #logo-intro-overlay.is-play .li2-shape.s2, #logo-intro-overlay.is-play .li2-shape.s4 { animation-direction: reverse; }
+        @keyframes li2Drift { from { translate: -1.5vmax .8vmax; } to { translate: 1.5vmax -.8vmax; } }
+
+        .li2-content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: clamp(14px, 3.2vh, 38px); padding: 4vh 4vw; }
+        .li2-teams { display: flex; align-items: center; gap: clamp(16px, 5vw, 84px); }
+        .li2-team { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.2vh, 12px); }
+        .li2-badge { width: clamp(78px, 15vmin, 168px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+            background: radial-gradient(circle at 35% 28%, #ffffff 0%, #f2f6fa 62%, #dae4ee 100%);
+            box-shadow: 0 0 0 clamp(3px, .5vmin, 6px) var(--ring, var(--li2-navy)), 0 14px 32px rgba(25, 45, 85, .28); }
+        .li2-badge img { width: 74%; height: 74%; object-fit: contain; }
+        .li2-team b { font: 900 clamp(11px, 1.5vw, 19px)/1.15 'Montserrat', sans-serif; text-transform: uppercase; letter-spacing: .04em;
+            color: var(--li2-navy); max-width: 28vw; text-align: center; }
+        .li2-vs { font: 900 italic clamp(18px, 2.6vw, 36px)/1 'Montserrat', sans-serif; color: #c8102e; }
+        .li2-logo { width: min(76vw, 840px); height: auto; filter: drop-shadow(0 12px 22px rgba(20, 35, 74, .22)); }
+        .li2-arena { font: 700 clamp(10px, 1.05vw, 14px)/1.3 'Oswald', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #4b6385; text-align: center; }
+        .li2-shine { position: absolute; top: -10%; bottom: -10%; left: 0; width: 26vw; pointer-events: none; opacity: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); mix-blend-mode: soft-light; transform: skewX(-18deg); }
+
+        #logo-intro-overlay.is-play .li2-team.is-home { animation: li2InL .75s cubic-bezier(.2, 1.15, .3, 1) .12s both; }
+        #logo-intro-overlay.is-play .li2-team.is-guest { animation: li2InR .75s cubic-bezier(.2, 1.15, .3, 1) .26s both; }
+        #logo-intro-overlay.is-play .li2-vs { animation: li2Pop .5s cubic-bezier(.2, 1.5, .4, 1) .6s both; }
+        #logo-intro-overlay.is-play .li2-logo { animation: li2Rise .85s cubic-bezier(.2, 1, .3, 1) .42s both; }
+        #logo-intro-overlay.is-play .li2-arena { animation: li2Fade .6s ease 1.1s both; }
+        #logo-intro-overlay.is-play .li2-shine { animation: li2Shine 1.2s ease-in-out 1.45s both; }
+        @keyframes li2InL { from { opacity: 0; transform: translateX(-34vw) scale(.85); } to { opacity: 1; transform: none; } }
+        @keyframes li2InR { from { opacity: 0; transform: translateX(34vw) scale(.85); } to { opacity: 1; transform: none; } }
+        @keyframes li2Pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+        @keyframes li2Rise { from { opacity: 0; transform: translateY(34px) scale(.9); } to { opacity: 1; transform: none; } }
+        @keyframes li2Fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes li2Shine { 0% { opacity: 0; left: -30vw; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; left: 110vw; } }
+        @media (orientation: portrait) {
+            .li2-teams { gap: clamp(12px, 6vw, 40px); }
+            .li2-logo { width: 86vw; }
         }
-        .logo-intro-rays {
-            position: absolute; left: 50%; top: 45%; width: 220vmax; height: 220vmax;
-            transform: translate(-50%, -50%);
-            background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.055) 0deg 5deg, transparent 5deg 15deg);
-            -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 42%);
-                    mask-image: radial-gradient(circle, #000 0%, transparent 42%);
-            animation: logoRaysSpin 40s linear infinite;
-        }
-        @keyframes logoRaysSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-        .logo-intro-floor {
-            position: absolute; left: 0; right: 0; bottom: 0; height: 38%;
-            background: linear-gradient(180deg, transparent 0%, rgba(220,38,38,0.10) 60%, rgba(220,38,38,0.22) 100%);
+        @media (prefers-reduced-motion: reduce) {
+            #logo-intro-overlay.is-play .li2-shape, #logo-intro-overlay.is-play .li2-shine { animation: none; }
+            #logo-intro-overlay.is-play .li2-team, #logo-intro-overlay.is-play .li2-vs, #logo-intro-overlay.is-play .li2-logo, #logo-intro-overlay.is-play .li2-arena { animation-duration: .01ms; animation-delay: 0ms; }
         }
 
         /* ---------- Caricamento "Lo sapevi che?" ---------- */
@@ -2410,22 +2457,25 @@
         </div>
     </div>
 
-    <!-- INTRO PARTITA — loghi 3D delle squadre e del gioco -->
+    <!-- INTRO PARTITA — copertina chiara con il logo esteso del gioco e gli stemmi delle squadre; poi si apre
+         in due ante laterali e dietro compare il palazzetto (startLogoIntro / openLogoIntro) -->
     <div id="logo-intro-overlay" class="hidden fixed inset-0 z-[50] pointer-events-auto overflow-hidden select-none">
-        <div id="logo-intro-bg" class="absolute inset-0">
-            <div class="logo-intro-rays"></div>
-            <div class="logo-intro-floor"></div>
-        </div>
-        <canvas id="logo-intro-canvas" class="absolute inset-0 w-full h-full block"></canvas>
-        <div id="logo-intro-flash" class="absolute inset-0 bg-white pointer-events-none" style="opacity:0;"></div>
-        <div id="logo-intro-caption" class="absolute left-0 right-0 bottom-[6%] flex flex-col items-center px-4 pointer-events-none" style="opacity:0;">
-            <div class="flex items-center gap-3 sm:gap-6 text-center">
-                <span id="logo-intro-home" class="text-lg sm:text-3xl font-black uppercase tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">CASA</span>
-                <span class="text-base sm:text-2xl font-black italic text-amber-400">VS</span>
-                <span id="logo-intro-guest" class="text-lg sm:text-3xl font-black uppercase tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">OSPITE</span>
+        <div class="li2-door is-left"><div class="li2-face"></div></div>
+        <div class="li2-door is-right"><div class="li2-face"></div></div>
+        <div class="li2-seam"></div>
+        <template id="li2-cover">
+            <div class="li2-bg"><i class="li2-shape s1"></i><i class="li2-shape s2"></i><i class="li2-shape s3"></i><i class="li2-shape s4"></i></div>
+            <div class="li2-content">
+                <div class="li2-teams">
+                    <div class="li2-team is-home"><span class="li2-badge"><img data-li="home-logo" alt="" draggable="false"></span><b data-li="home-name" translate="no"></b></div>
+                    <span class="li2-vs">VS</span>
+                    <div class="li2-team is-guest"><span class="li2-badge"><img data-li="guest-logo" alt="" draggable="false"></span><b data-li="guest-name" translate="no"></b></div>
+                </div>
+                <img class="li2-logo" src="assets/logos/game%20extended.png" alt="HIL 2026 - Hockey in line" draggable="false">
+                <div class="li2-arena" data-li="arena"></div>
             </div>
-            <div id="logo-intro-arena" class="mt-1 text-[10px] sm:text-xs font-black uppercase tracking-[0.25em] text-sky-300">PalaHockey</div>
-        </div>
+            <div class="li2-shine"></div>
+        </template>
         <button type="button" id="skip-logo-intro-btn" class="absolute right-4 sm:right-8 bg-slate-950/85 hover:bg-slate-900 text-slate-200 text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-full border border-slate-600 shadow-lg transition" style="top:calc(env(safe-area-inset-top, 0px) + 1rem);">
             Salta ▶▶
         </button>
@@ -11897,124 +11947,27 @@
             }
         }
 
-        // --- INTRO PARTITA: LOGHI 3D DELLE SQUADRE AFFIANCATI AL LOGO DEL GIOCO ---
-        // Overlay con un renderer Three.js dedicato (trasparente) sopra la scena principale.
-        // I loghi entrano, restano sospesi qualche istante, poi escono dallo schermo
-        // e lasciano spazio alla panoramica dell'arena e alla presentazione delle squadre.
-        const LOGO_INTRO_DURATION = 4.6;
+        // --- INTRO PARTITA: COPERTINA CHIARA CHE SI APRE IN DUE ANTE ---
+        // Copertina in HTML/CSS (niente renderer dedicato): fondo chiaro "di ghiaccio" a forme smussate, gli stemmi
+        // delle due squadre col VS, il logo esteso del gioco e il nome del palazzetto. Dopo LOGO_INTRO_OPEN_AT secondi
+        // si divide a metà: le due ante scorrono ai lati e dietro è già partita la panoramica del palazzetto (di sera
+        // coi fari che si accendono, src/game/LightsUp.js). "Salta" apre subito le ante.
+        const LOGO_INTRO_OPEN_AT = 3.0, LOGO_INTRO_OPEN_MS = 1100;
         const GAME_BADGE_SRC = 'assets/logos/game%20badge.png';
-        const logoIntro = {
-            renderer: null, scene: null, camera: null, sweepLight: null,
-            items: [], disposables: [], timer: 0, camDist: 12, halfW: 6, landed: false, exited: false
-        };
-
-        function logoIntroClamp01(t) { return Math.max(0, Math.min(1, t)); }
-        function logoIntroEaseOutBack(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
-        function logoIntroEaseOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-        function logoIntroEaseInCubic(t) { return t * t * t; }
-
-        // Faccia della medaglia: disco chiaro (contrasto per i loghi scuri) + logo centrato.
-        function makeLogoFaceTexture(src, fit, ringColor) {
-            const size = 512;
-            const c = document.createElement('canvas');
-            c.width = c.height = size;
-            const ctx = c.getContext('2d');
-            const tex = new THREE.CanvasTexture(c);
-            const paintBase = () => {
-                ctx.clearRect(0, 0, size, size);
-                const g = ctx.createRadialGradient(size * 0.38, size * 0.32, size * 0.04, size / 2, size / 2, size / 2);
-                g.addColorStop(0, '#ffffff');
-                g.addColorStop(0.72, '#f1f5f9');
-                g.addColorStop(1, '#cbd5e1');
-                ctx.fillStyle = g;
-                ctx.beginPath();
-                ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.lineWidth = size * 0.016;
-                ctx.strokeStyle = ringColor;
-                ctx.beginPath();
-                ctx.arc(size / 2, size / 2, size * 0.455, 0, Math.PI * 2);
-                ctx.stroke();
-            };
-            paintBase();
-            const img = new Image();
-            img.onload = () => {
-                paintBase();
-                const box = size * fit;
-                const k = Math.min(box / img.width, box / img.height);
-                const w = img.width * k, h = img.height * k;
-                ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
-                tex.needsUpdate = true;
-            };
-            img.src = src;
-            tex.anisotropy = 4;
-            logoIntro.disposables.push(tex);
-            return tex;
-        }
-
-        // Medaglia 3D: due facce con il logo, bordo cilindrico metallico e cornici smussate.
-        function buildLogoMedallion(tex, radius, rimColor) {
-            const group = new THREE.Group();
-            const depth = radius * 0.2;
-            const faceGeo = new THREE.CircleGeometry(radius, 64);
-            const rimGeo = new THREE.CylinderGeometry(radius, radius, depth, 64, 1, true);
-            const bevelGeo = new THREE.TorusGeometry(radius, depth * 0.3, 12, 64);
-            const faceMat = new THREE.MeshPhongMaterial({ map: tex, shininess: 40, specular: 0x1a1a1a });
-            const rimMat = new THREE.MeshPhongMaterial({ color: rimColor, shininess: 90, specular: 0x9a9a9a });
-
-            const front = new THREE.Mesh(faceGeo, faceMat);
-            front.position.z = depth / 2;
-            const back = new THREE.Mesh(faceGeo, faceMat);
-            back.position.z = -depth / 2;
-            back.rotation.y = Math.PI;
-            const rim = new THREE.Mesh(rimGeo, rimMat);
-            rim.rotation.x = Math.PI / 2;
-            const bevelFront = new THREE.Mesh(bevelGeo, rimMat);
-            bevelFront.position.z = depth / 2;
-            const bevelBack = new THREE.Mesh(bevelGeo, rimMat);
-            bevelBack.position.z = -depth / 2;
-
-            group.add(front, back, rim, bevelFront, bevelBack);
-            logoIntro.disposables.push(faceGeo, rimGeo, bevelGeo, faceMat, rimMat);
-            return group;
-        }
+        const logoIntro = { t0: 0, opened: false, timer: null };
 
         function getClubLogoSrc(clubId) {
             const m = getClubLogoSVG(clubId).match(/src="([^"]+)"/);
             return m ? m[1] : GAME_BADGE_SRC;
         }
 
-        function layoutLogoIntro() {
-            const L = logoIntro;
-            const w = window.innerWidth, h = window.innerHeight;
-            const aspect = w / h;
-            L.renderer.setSize(w, h, false);
-            L.camera.aspect = aspect;
-
-            // Orizzontale: tre loghi in fila. Verticale: logo del gioco sopra, club sotto.
-            const portrait = aspect < 0.95;
-            const targets = portrait
-                ? { home: [-1.45, -1.15], game: [0, 1.75], guest: [1.45, -1.15] }
-                : { home: [-3.5, 0.35], game: [0, 0.4], guest: [3.5, 0.35] };
-            const needW = portrait ? 6.0 : 11.0;
-            const needH = portrait ? 7.4 : 5.8;
-            const tanHalf = Math.tan(THREE.MathUtils.degToRad(L.camera.fov / 2));
-            L.camDist = Math.max(needH / (2 * tanHalf), needW / (2 * tanHalf * aspect));
-            L.halfW = L.camDist * tanHalf * aspect;
-            L.camera.position.set(0, 0, L.camDist);
-            L.camera.lookAt(0, 0, 0);
-            L.camera.updateProjectionMatrix();
-            L.items.forEach(it => it.target.set(targets[it.key][0], targets[it.key][1], 0));
-        }
-
         function startLogoIntro() {
-            const L = logoIntro;
             const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
             const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
             const arenaInfo = ARENA_CATALOG[matchConfig.arena];
 
             // Prepara la scena principale con la stessa inquadratura d'inizio panoramica,
-            // così quando i loghi escono l'arena è già pronta sotto l'overlay.
+            // così quando le ante si aprono l'arena è già pronta dietro.
             arenaTourOverlay.classList.add('hidden');
             introOverlay.classList.add('hidden');
             faceoffOverlay.classList.add('hidden');
@@ -12028,158 +11981,56 @@
             // di sera il palazzetto aspetta a luci basse: i fari si accendono con la prima inquadratura (src/game/LightsUp.js)
             if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.dim();
 
-            if (!L.renderer) {
-                try {
-                    L.renderer = new THREE.WebGLRenderer({
-                        canvas: document.getElementById('logo-intro-canvas'),
-                        antialias: true,
-                        alpha: true
-                    });
-                    L.renderer.setClearColor(0x000000, 0);
-                    L.renderer.outputColorSpace = window.HIL_OUTPUT_COLORSPACE || THREE.LinearSRGBColorSpace;
-                } catch (e) {
-                    L.renderer = null;
-                }
-            }
-            if (!L.renderer) {
-                startArenaTour();
-                return;
-            }
-            L.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
-            L.scene = new THREE.Scene();
-            L.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
-            L.scene.add(new THREE.AmbientLight(0xffffff, 0.5 * LEGACY_LIGHT_SCALE));
-            const key = new THREE.DirectionalLight(0xffffff, 0.5 * LEGACY_LIGHT_SCALE);
-            key.position.set(-3, 4, 8);
-            L.scene.add(key);
-            const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.45 * LEGACY_LIGHT_SCALE);
-            rimLight.position.set(4, -2, -6);
-            L.scene.add(rimLight);
-            L.sweepLight = new THREE.PointLight(0xfff7e0, 0, 14, 1);
-            L.scene.add(L.sweepLight);
-
-            const defs = [
-                { key: 'home', src: getClubLogoSrc(homeClub.id), fit: 0.68, ring: '#94a3b8', rim: 0xcbd5e1, r: 1.15, inAt: 0.1, inDur: 0.85, outAt: 3.25 },
-                { key: 'guest', src: getClubLogoSrc(guestClub.id), fit: 0.68, ring: '#94a3b8', rim: 0xcbd5e1, r: 1.15, inAt: 0.3, inDur: 0.85, outAt: 3.25 },
-                { key: 'game', src: GAME_BADGE_SRC, fit: 0.9, ring: '#dc2626', rim: 0xa87b1e, r: 1.5, inAt: 0.55, inDur: 1.0, outAt: 3.5 }
-            ];
-            L.items = defs.map(d => {
-                const mesh = buildLogoMedallion(makeLogoFaceTexture(d.src, d.fit, d.ring), d.r, d.rim);
-                mesh.visible = false;
-                L.scene.add(mesh);
-                return { ...d, mesh, target: new THREE.Vector3() };
+            // le due ante: ognuna con la sua copia della copertina (si vede la metà che le spetta)
+            const ov = document.getElementById('logo-intro-overlay');
+            const tpl = document.getElementById('li2-cover');
+            const ring = id => (ROSTER_THEMES[id] && ROSTER_THEMES[id].primary) || '#13234a';
+            ov.querySelectorAll('.li2-face').forEach(face => {
+                face.replaceChildren(tpl.content.cloneNode(true));
+                const set = (key, fn) => face.querySelectorAll('[data-li="' + key + '"]').forEach(fn);
+                set('home-logo', el => { el.src = getClubLogoSrc(homeClub.id); el.alt = homeClub.name; });
+                set('guest-logo', el => { el.src = getClubLogoSrc(guestClub.id); el.alt = guestClub.name; });
+                set('home-name', el => { el.textContent = homeClub.shortName || homeClub.name; });
+                set('guest-name', el => { el.textContent = guestClub.shortName || guestClub.name; });
+                set('arena', el => { el.textContent = arenaInfo.name + ' • ' + _t(arenaInfo.location); });
+                face.querySelector('.li2-team.is-home .li2-badge').style.setProperty('--ring', ring(homeClub.id));
+                face.querySelector('.li2-team.is-guest .li2-badge').style.setProperty('--ring', ring(guestClub.id));
             });
+            clearTimeout(logoIntro.timer);
+            ov.classList.remove('is-open', 'is-play');
+            ov.classList.remove('hidden');
+            void ov.offsetWidth;                         // riparte l'animazione d'entrata
+            ov.classList.add('is-play');
 
-            layoutLogoIntro();
-
-            document.getElementById('logo-intro-home').textContent = homeClub.name;
-            document.getElementById('logo-intro-guest').textContent = guestClub.name;
-            document.getElementById('logo-intro-arena').textContent = arenaInfo.name;
-            document.getElementById('logo-intro-bg').style.opacity = '1';
-            document.getElementById('logo-intro-caption').style.opacity = '0';
-            document.getElementById('logo-intro-flash').style.opacity = '0';
-            document.getElementById('logo-intro-overlay').classList.remove('hidden');
-
-            L.timer = 0;
-            L.landed = false;
-            L.exited = false;
+            logoIntro.t0 = performance.now();
+            logoIntro.opened = false;
             gameState = 'logo_intro';
             if (window.gameAudio) window.gameAudio.playSkateSwish(1.4);
         }
 
-        function updateLogoIntro(dt) {
-            const L = logoIntro;
-            if (!L.renderer || !L.scene) return;
-            L.timer += dt;
-            const T = L.timer;
-
-            L.items.forEach((it, i) => {
-                const m = it.mesh;
-                if (T < it.inAt) { m.visible = false; return; }
-                m.visible = true;
-                const eIn = logoIntroClamp01((T - it.inAt) / it.inDur);
-                const eOut = logoIntroClamp01((T - it.outAt) / 0.85);
-                const kIn = logoIntroEaseOutBack(eIn);
-                const spinIn = 1 - logoIntroEaseOutCubic(eIn);
-                const bob = Math.sin(T * 2.1 + i * 1.7) * 0.09 * eIn;
-                let x = it.target.x, y = it.target.y + bob, z = 0, rotY = 0;
-
-                if (it.key === 'game') {
-                    // Arriva dal fondo ruotando e "atterra" con un leggero rimbalzo verso la camera
-                    z = -40 * (1 - kIn);
-                    rotY = spinIn * Math.PI * 4;
-                } else {
-                    const side = it.key === 'home' ? -1 : 1;
-                    x += side * (L.halfW + 3) * (1 - kIn);
-                    rotY = -side * spinIn * Math.PI * 3;
-                }
-                rotY += Math.sin(T * 1.25 + i) * 0.22 * eIn;
-                const rotX = Math.sin(T * 0.9 + i * 2) * 0.08 * eIn;
-
-                if (eOut > 0) {
-                    const k = logoIntroEaseInCubic(eOut);
-                    if (it.key === 'game') {
-                        // Vola verso lo spettatore e oltrepassa la camera
-                        z += (L.camDist + 2) * k;
-                        rotY += k * Math.PI * 0.6;
-                    } else {
-                        const side = it.key === 'home' ? -1 : 1;
-                        x += side * (L.halfW + 4) * k;
-                        y += 1.2 * k;
-                        z += L.camDist * 0.45 * k;
-                        rotY += side * k * Math.PI * 2.5;
-                    }
-                }
-                m.position.set(x, y, z);
-                m.rotation.set(rotX, rotY, 0);
-            });
-
-            // Impatto del logo del gioco: flash, scossa e suono
-            const game = L.items.find(it => it.key === 'game');
-            const landT = game.inAt + game.inDur * 0.6;
-            if (!L.landed && T >= landT) {
-                L.landed = true;
-                if (window.gameAudio) window.gameAudio.playBodycheck();
-            }
-            const flash = Math.max(0, 1 - Math.abs(T - landT) / 0.22) * 0.5;
-            document.getElementById('logo-intro-flash').style.opacity = flash.toFixed(3);
-            const shake = T >= landT ? Math.max(0, 1 - (T - landT) / 0.35) * 0.07 : 0;
-            L.camera.position.x = Math.sin(T * 70) * shake;
-            L.camera.position.y = Math.cos(T * 55) * shake;
-
-            if (!L.exited && T >= 3.25) {
-                L.exited = true;
-                if (window.gameAudio) window.gameAudio.playSkateSwish(1.6);
-            }
-
-            // Riflesso che scorre sulle medaglie
-            const sweep = logoIntroClamp01((T - 1.6) / 1.4);
-            L.sweepLight.position.set(-L.halfW + sweep * L.halfW * 2, 2.2, 3.5);
-            L.sweepLight.intensity = Math.sin(sweep * Math.PI) * 0.55 * LEGACY_LIGHT_SCALE;
-
-            const capIn = logoIntroClamp01((T - 1.4) / 0.4);
-            const capOut = logoIntroClamp01((T - 3.05) / 0.3);
-            const caption = document.getElementById('logo-intro-caption');
-            caption.style.opacity = (capIn * (1 - capOut)).toFixed(3);
-            caption.style.transform = 'translateY(' + ((1 - capIn) * 14).toFixed(1) + 'px)';
-            document.getElementById('logo-intro-bg').style.opacity = (1 - logoIntroClamp01((T - 3.5) / 0.8)).toFixed(3);
-
-            L.renderer.render(L.scene, L.camera);
-
-            if (T >= LOGO_INTRO_DURATION) finishLogoIntro();
+        // tempo reale: le animazioni CSS non rallentano con i fotogrammi, l'apertura deve andare con loro
+        function updateLogoIntro() {
+            if (!logoIntro.opened && performance.now() - logoIntro.t0 >= LOGO_INTRO_OPEN_AT * 1000) openLogoIntro();
         }
 
-        function finishLogoIntro() {
-            const L = logoIntro;
-            document.getElementById('logo-intro-overlay').classList.add('hidden');
-            L.disposables.forEach(d => d.dispose());
-            L.disposables = [];
-            L.items = [];
-            L.scene = null;
-            if (L.renderer) L.renderer.clear();
+        // le ante si aprono ai lati; dietro parte subito la panoramica del palazzetto
+        function openLogoIntro() {
+            if (logoIntro.opened) return;
+            logoIntro.opened = true;
+            const ov = document.getElementById('logo-intro-overlay');
+            ov.classList.add('is-open');
+            if (window.gameAudio) window.gameAudio.playSkateSwish(1.6);
             startArenaTour();
+            clearTimeout(logoIntro.timer);
+            logoIntro.timer = setTimeout(() => {
+                ov.classList.add('hidden');
+                ov.classList.remove('is-open', 'is-play');
+                ov.querySelectorAll('.li2-face').forEach(f => f.replaceChildren());
+            }, LOGO_INTRO_OPEN_MS + 100);
         }
+
+        // "Salta" (pulsante, tasto o tocco): si aprono subito le ante
+        function finishLogoIntro() { openLogoIntro(); }
 
         // --- PANORAMICA INIZIALE DELL'ARENA SELEZIONATA ---
         // durata della panoramica; se il palazzetto ha una mascotte segue il suo primo piano
@@ -18835,7 +18686,6 @@
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
                 renderer.setSize(window.innerWidth, window.innerHeight);
-                if (gameState === 'logo_intro' && logoIntro.renderer && logoIntro.camera) layoutLogoIntro();
             });
 
             const gfxBtn = document.getElementById('gfx-quality-btn');
