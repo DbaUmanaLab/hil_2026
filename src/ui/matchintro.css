@@ -80,6 +80,40 @@
     .mi-roster { grid-template-columns: 1fr; }
     .mi-rats { grid-template-columns: 1fr; }
 }
+/* telefono in verticale: le due squadre restano affiancate ma con testi leggibili (niente VS in mezzo, che
+   rubava larghezza alle colonne) e la schermata scorre se non sta tutta nell'altezza */
+@media (max-width: 640px) {
+    .cp-overlay.mi-screen { align-items: flex-start; overflow-y: auto; }
+    .mi-wrap { padding: 14px 10px calc(18px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
+    .mi-kicker { font-size: 13px; }
+    .mi-arena b { font-size: 20px; }
+    .mi-arena small { font-size: 12px; }
+    .mi-time { font-size: 12px; }
+    .mi-match { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .mi-vs { display: none; }
+    .mi-logo { width: 76px; height: 76px; }
+    .mi-badge h3 { font-size: 16px; }
+    .mi-who, .mi-league { font-size: 12px; letter-spacing: .06em; }
+    .mi-rats { gap: 6px; }
+    .mi-rat small { font-size: 12px; letter-spacing: .04em; }
+    .mi-rat b { font-size: 15px; }
+    .mi-rat-bar { height: 6px; }
+    .mi-roster { padding: 10px 8px; gap: 8px; }
+    .mi-line h5 { font-size: 12px; letter-spacing: .06em; margin-bottom: 4px; }
+    .mi-line li { grid-template-columns: 1.6em 1.9em minmax(0, 1fr); font-size: 14px; line-height: 1.5; }
+    .mi-num { padding-right: 4px; }
+    .mi-pos { font-size: .78em; }
+    .mi-name { letter-spacing: 0; }
+    .mi-coach { flex-wrap: wrap; gap: 2px 8px; font-size: 13px; }
+    .mi-coach small { font-size: 11px; letter-spacing: .06em; }
+    .mi-tactics { padding: 8px; }
+    .mi-tactics > small { font-size: 12px; letter-spacing: .06em; }
+    .mi-tactics .tc-chip { font-size: 12.5px; padding: 3px 7px; }
+    .mi-tactics .tc-chip small { font-size: 10px; }
+    .mi-actions { gap: 10px; }
+    .mi-btn { font-size: 14px; padding: 11px 16px; }
+    .mi-btn.is-go { width: 100%; padding: 14px 20px; font-size: 17px; }
+}
 
 /* ------------------------------------------------------------------ scelta del livello */
 .cp-overlay.mi-levels { z-index: 9550; opacity: 0; transition: opacity .18s ease; }

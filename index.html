@@ -1750,6 +1750,7 @@
     </style>
     <!-- tema "console" dei menu (html.ui-console), come la schermata iniziale: dopo gli stili della pagina, così li ritocca -->
     <link rel="stylesheet" href="src/ui/menutheme.css">
+    <link rel="preload" href="assets/backgrounds/inline_tiles.jpg" as="image">
 </head>
 <body>
 
@@ -11967,6 +11968,11 @@
         // coi fari che si accendono, src/game/LightsUp.js). "Salta" apre subito le ante.
         const LOGO_INTRO_OPEN_AT = 3.0, LOGO_INTRO_OPEN_MS = 1100;
         const GAME_BADGE_SRC = 'assets/logos/game%20badge.png';
+        // fondo a piastrelle della copertina: scaricato e decodificato subito all'avvio (e tenuto in memoria), così
+        // quando la copertina si apre il fondo è già pronto invece di comparire un attimo dopo
+        const LI2_TILES_IMG = new Image();
+        LI2_TILES_IMG.src = 'assets/backgrounds/inline_tiles.jpg';
+        if (LI2_TILES_IMG.decode) LI2_TILES_IMG.decode().catch(() => {});
         const logoIntro = { t0: 0, opened: false, timer: null };
 
         function getClubLogoSrc(clubId) {
