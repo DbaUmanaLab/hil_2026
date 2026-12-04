@@ -7024,7 +7024,9 @@
         }
 
         // --- COSTRUZIONE ARENA SELEZIONATA ---
+        let builtArenaId = null;            // palazzetto attualmente costruito in scena
         function buildSelectedArena(arenaId) {
+            builtArenaId = arenaId;
             if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.abort();      // accensione dei fari in corso: valori originali
             const oldArenaGroup = arenaGroup;
             if (arenaGroup) {
@@ -17731,7 +17733,25 @@
 
         // Cambio palazzetto con dissolvenza: la ricostruzione dell'arena avviene "al buio",
         // poi la camera rientra in volo verso la nuova inquadratura.
-        let arenaSwitchTimer = null;
+        // Si può andare avanti ("Scendi in pista") anche col palazzetto non ancora pronto: la costruzione
+        // dell'anteprima in sospeso si annulla (cancelArenaPreview) e la partita costruisce comunque il suo.
+        let arenaSwitchTimer = null, arenaSwitchToken = 0;
+        function cancelArenaPreview() {
+            clearTimeout(arenaSwitchTimer);
+            arenaSwitchTimer = null;
+            arenaSwitchToken++;
+            cancelArenaWarmup();
+            const fade = document.getElementById('arena-view-fade');
+            if (fade) fade.classList.remove('is-on');
+        }
+        // ritorno allo step 3 (es. "Indietro" dalla presentazione): ricostruisce l'anteprima se era stata saltata
+        function ensureArenaPreview() {
+            if (builtArenaId === matchConfig.arena) return;
+            const id = matchConfig.arena;
+            builtArenaId = null;
+            matchConfig.arena = null;
+            selectArena(id, 1);
+        }
         function selectArena(arenaId, dir = 1) {
             if (!ARENA_CATALOG[arenaId] || DISABLED_ARENAS.has(arenaId) || matchConfig.arena === arenaId) return;
             matchConfig.arena = arenaId;
@@ -17741,20 +17761,23 @@
             const inStep3 = currentPreMatchStep === 3 && fade;
             if (inStep3) fade.classList.add('is-on');
             clearTimeout(arenaSwitchTimer);
+            const token = ++arenaSwitchToken;
+            // la costruzione blocca il thread per un attimo: parte solo quando si smette di sfogliare
             arenaSwitchTimer = setTimeout(() => {
+                arenaSwitchTimer = null;
                 const id = matchConfig.arena;
                 // aspetta il file del palazzetto (on demand) per non mostrare la pista "nuda" sotto la dissolvenza
                 loadArenaModule(id).catch(() => {}).then(() => {
-                    if (matchConfig.arena !== id) return;
+                    if (matchConfig.arena !== id || token !== arenaSwitchToken) return;
                     buildSelectedArena(id);
                     updateScoreboardVisuals();
                     if (inStep3) {
                         arenaPreviewState.yaw += 0.9;
                         resetArenaPanorama();
-                        requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.remove('is-on')));
+                        requestAnimationFrame(() => requestAnimationFrame(() => { if (token === arenaSwitchToken) fade.classList.remove('is-on'); }));
                     }
                 });
-            }, inStep3 ? 200 : 0);
+            }, inStep3 ? 380 : 0);
         }
 
         function applyMatchConfigToHUD() {
@@ -18241,8 +18264,14 @@
         // la partita parte quando la fisica è pronta (Rapier: `await RAPIER.init()` in src/game/Physics.js;
         // senza WebAssembly o se il caricamento non riesce si gioca con la fisica di riserva)
         function launchMatchFromCurrentConfig() {
-            if (window.HIL_PHYSICS && !window.HIL_PHYSICS.available) window.HIL_PHYSICS.whenReady(launchMatchNow);
-            else launchMatchNow();
+            const go = () => {
+                if (window.HIL_PHYSICS && !window.HIL_PHYSICS.available) window.HIL_PHYSICS.whenReady(launchMatchNow);
+                else launchMatchNow();
+            };
+            // palazzetto scelto senza aspettarne l'anteprima: prima il suo file, poi la partita
+            const id = matchConfig.arena;
+            if (typeof arenaBuilders !== 'undefined' && ARENA_MODULE_FILES[id] && !arenaBuilders[id]) loadArenaModule(id).catch(() => {}).then(go);
+            else go();
         }
         function buildMatchPhysics() {
             const P = window.HIL_PHYSICS;
@@ -19473,7 +19502,8 @@
             if (startBtn) {
                 startBtn.addEventListener('click', () => {
                     // amichevole: presentazione della partita, da lì il livello della CPU (proposto l'ultimo usato)
-                    openMatchIntro('friendly', () => { if (window.UIKit) window.UIKit.focus(startBtn); });
+                    cancelArenaPreview();
+                    openMatchIntro('friendly', () => { ensureArenaPreview(); if (window.UIKit) window.UIKit.focus(startBtn); });
                 });
             }
 
