@@ -5176,10 +5176,10 @@
         const ONE_TIMER_WINDOW = 1.6;
         const ONE_TIMER_HEIGHT = 1.35 / 2;
         let lastPassInfo = null;        // { from, team, time }
-        function notePass(from) {
+        function notePass(from, to) {
             lastPassInfo = { from, team: from.team, time: clock ? clock.getElapsed() : 0 };
             if (window.HIL_TACTICS) window.HIL_TACTICS.onPass(from);      // dai e vai: chi passa taglia verso la porta
-            commentaryEvent('pass', { from });
+            commentaryEvent('pass', { from, to: to || null });      // to: chi riceve (racconto dei passaggi)
         }
         // telecronaca (src/audio/Commentary.js): eventi puntuali del gioco
         function commentaryEvent(type, data) { if (window.Commentary) window.Commentary.event(type, data); }
@@ -14506,7 +14506,7 @@
                 carrierHoldTimer = 0;
                 puckReleaseCooldown = 0.25;             // il centro non lo riprende subito
                 lastScoringSkater = winC;               // per il portiere è il passaggio di un compagno, non un tiro
-                notePass(winC);
+                notePass(winC, mate);
                 if (window.gameAudio) window.gameAudio.playPass();
                 // il giocatore controlla subito chi riceve
                 if (winnerTeam === getUserTeam()) { setControlledPlayer(mate); autoSwitchCooldown = 0.9; }
@@ -15127,7 +15127,7 @@
             puckPhysics.velocity.set(passDir.x * passSpeed, 0.4, passDir.z * passSpeed);
             puckReleaseCooldown = 0.22;
             s.shootAnim = 0.75;
-            notePass(s);
+            notePass(s, mate);
             if (window.gameAudio) window.gameAudio.playPass();
             spawnSparkParticles(puck.position, 0x38bdf8, 5, 3.0, false);
         }
@@ -16172,7 +16172,7 @@
                 puckPhysics.velocity.set(passDir.x * passSpeed, 0.4, passDir.z * passSpeed);
                 puckReleaseCooldown = 0.22;
                 player.shootAnim = 0.75;
-                notePass(player);
+                notePass(player, bestTeammate);
                 if (window.gameAudio) window.gameAudio.playPass();
                 spawnSparkParticles(puck.position, 0x38bdf8, 6, 3.2, false);
 

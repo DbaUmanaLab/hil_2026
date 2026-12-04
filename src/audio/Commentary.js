@@ -60,11 +60,18 @@
         return all.find(p => String(p.num) === String(sk.jerseyNum) && p.name === sk.playerName) || null;
     }
     const isFemale = sk => { const r = rosterInfo(sk); return !!(r && String(r.gender || '').toUpperCase() === 'F'); };
-    function playerVars(sk, prefix = '') {
+    // opts.vary: nelle azioni il giocatore non è sempre "Cognome": a volte nome e cognome, a volte il numero
+    // ("il numero 10"), come fa un telecronista vero per non ripetere lo stesso nome a raffica
+    function playerVars(sk, prefix = '', opts) {
         if (!sk) return {};
         const f = isFemale(sk);
         const v = {};
         v[prefix + 'p'] = nice(sk.playerName);
+        if (opts && opts.vary) {
+            const r = Math.random();
+            if (r < 0.14 && sk.jerseyNum !== undefined && sk.jerseyNum !== '') v[prefix + 'p'] = settings.lang === 'it' ? `il numero ${sk.jerseyNum}` : `number ${sk.jerseyNum}`;
+            else if (r < 0.28 && sk.firstName) v[prefix + 'p'] = nice([sk.firstName, sk.playerName].join(' '));
+        }
         v[prefix + 'pf'] = nice([sk.firstName, sk.playerName].filter(Boolean).join(' '));
         v[prefix + 'n'] = sk.jerseyNum;
         if (!prefix) {
@@ -87,10 +94,14 @@
     }
     // "1 reti" -> "1 rete", "1 goals" -> "1 goal": le frasi sono scritte al plurale
     const SINGULAR = { reti: 'rete', punti: 'punto', parate: 'parata', vittorie: 'vittoria', sconfitte: 'sconfitta', minuti: 'minuto', goals: 'goal', points: 'point', saves: 'save', shots: 'shot', minutes: 'minute', wins: 'win', faceoffs: 'faceoff', games: 'game' };
+    // "di il numero 10" -> "del numero 10" (preposizioni articolate davanti ai riferimenti col numero)
+    const ARTIC = { di: 'del', a: 'al', da: 'dal', su: 'sul', in: 'nel' };
     function fill(tpl, vars) {
-        return tpl.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : ''))
+        const s = tpl.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : ''))
             .replace(/(^|[^\d])1 (\w+)/g, (m, pre, w) => pre + '1 ' + (SINGULAR[w] || w))
+            .replace(/\b(di|a|da|su|in) il (?=numero )/gi, (m, pr) => { const a = ARTIC[pr.toLowerCase()]; return (pr[0] === pr[0].toUpperCase() ? a[0].toUpperCase() + a.slice(1) : a) + ' '; })
             .replace(/\s+([,.!?:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+        return s.charAt(0).toUpperCase() + s.slice(1);          // "il numero 10 al tiro" a inizio frase
     }
     // un segnaposto con valore null esclude le varianti che lo usano (es. la città se è già nel nome del palazzetto)
     function usable(tpl, vars) {
@@ -224,7 +235,7 @@
 
     function enqueue(text, opts = {}) {
         if (!settings.enabled || !text) return null;
-        const item = { text, prio: opts.prio || 0, ttl: opts.ttl === undefined ? 3 : opts.ttl, tag: opts.tag || '', mood: opts.mood || '', t: now() };
+        const item = { text, prio: opts.prio || 0, ttl: opts.ttl === undefined ? 3 : opts.ttl, tag: opts.tag || '', mood: opts.mood || '', t: now(), energy: opts.energy == null ? matchEnergy() : opts.energy };
         if (item.prio >= 3) {                                   // gol e fine partita: si interrompe tutto
             for (let i = queue.length - 1; i >= 0; i--) if (queue[i].prio < 3) queue.splice(i, 1);
             if (current && current.prio < 3) interrupt();
@@ -269,7 +280,10 @@
         const done = () => { if (current && current.id === id) finish(); };
         // durata stimata: rete di sicurezza se il motore non avvisa la fine (succede su alcuni browser)
         item.maxEnd = t + 1.2 + item.text.length / (13 * (MOOD[item.mood] || MOOD['']).rate);
-        const m = MOOD[item.mood] || MOOD[''];
+        // ogni frase un po' diversa (velocità e tono), e più concitata nei momenti caldi della partita
+        const base = MOOD[item.mood] || MOOD[''];
+        const e = item.energy || 0;
+        const m = { rate: base.rate * (1 + (Math.random() - 0.5) * 0.08 + e * 0.07), pitch: base.pitch * (1 + (Math.random() - 0.5) * 0.06 + e * 0.05) };
         const nat = native();
         if (nat) {
             try {
@@ -311,6 +325,25 @@
         if (!current || String(current.id) !== String(id)) return;
         if (kind === 'end') finish();
         else if (kind === 'error') current.captionOnly = true;     // resta il sottotitolo per il tempo di lettura
+    }
+
+    // tensione del momento (0-1): finale di partita col punteggio in bilico, supplementari, disco vicino a una
+    // porta, superiorità numerica
+    function matchEnergy() {
+        try {
+            const st = G('gameState');
+            if (st !== 'playing' && st !== 'goal_celebration') return 0;
+            let e = 0;
+            const per = G('currentPeriod') || 1, tot = G('TOTAL_PERIODS') || 2, gt = G('gameTime') || 999;
+            const h = G('scoreHome') || 0, g = G('scoreGuest') || 0;
+            if (per >= tot && gt < 180 && Math.abs(h - g) <= 1) e += 0.5;
+            if (per > tot) e += 0.4;
+            const pk = G('puck'), goalZ = G('goalOffsetZ') || 31;
+            if (pk && Math.abs(pk.position.z) > goalZ - 9) e += 0.3;
+            const pens = G('penalties');
+            if (pens && pens.length) e += 0.15;
+            return Math.min(1, e);
+        } catch (err) { return 0; }
     }
 
     // ================================================================== dati della partita
@@ -558,6 +591,13 @@
     const ready = (k, sec) => { const t = now(); if (cool[k] && t - cool[k] < sec) return false; cool[k] = t; return true; };
     let lastShot = null;          // { s, team, t, power }
     let passChain = { team: null, n: 0, t: 0 };
+    let lastPass = null;          // { from, team, t }: per "X per Y... tira!"
+    const shotTimes = { home: [], guest: [] };   // tiri recenti per squadra: la pressione
+    const saveMilestone = {};     // squadra del portiere → ultima soglia di parate annunciata
+    function inAttack(sk) {
+        const goalZ = G('goalOffsetZ') || 31, dir = sk.team === 'home' ? -1 : 1;
+        return dir * sk.mesh.position.z > goalZ * 0.2;
+    }
     let lastRelease = 0;          // tiro o passaggio appena partito (per non scambiarlo per un recupero)
     const chatterK = () => [1.8, 1, 0.65][settings.chatter];
 
@@ -569,34 +609,56 @@
             case 'shot': {
                 const s = d.shooter;
                 if (!s) return;
-                lastShot = { s, team: s.team, t, power: d.power || 0 };
+                lastShot = { s, team: s.team, t, power: d.power || 0, close: (d.dist || 99) < 7 };
                 lastRelease = t;
                 passChain = { team: null, n: 0, t: 0 };
+                // pressione: quanti tiri ha fatto questa squadra negli ultimi 30 secondi
+                const list = shotTimes[s.team];
+                list.push(t);
+                while (list.length && t - list[0] > 30) list.shift();
                 if (!ready('shot', 1.1)) return;
                 let key = 'shot.generic';
                 const lp = G('lastPassInfo');
+                const fromMate = lastPass && lastPass.team === s.team && lastPass.from !== s && t - lastPass.t < 2.5;
                 if (d.oneTimer && lp && lp.from && lp.from.team === s.team && lp.from !== s) key = 'shot.onetimer';
                 else if ((d.power || 0) > 0.78) key = 'shot.power';
+                else if (fromMate && Math.random() < 0.6) key = 'shot.fromPass';       // il filo dell'azione: chi l'ha servito
                 else if (d.dist > 17) key = 'shot.long';
                 else if (d.dist < 6.5) key = 'shot.close';
-                const v = playerVars(s);
+                const v = playerVars(s, '', { vary: key !== 'shot.fromPass' });
                 if (key === 'shot.onetimer') v.p2 = nice(lp.from.playerName);
+                if (key === 'shot.fromPass') v.p2 = nice(lastPass.from.playerName);
+                lastPass = null;
                 // non si accodano tiri dietro altri tiri: o si dice subito, o niente
                 if (current && current.tag === 'shot') return;
-                dropTag('poss');
+                dropTag('poss'); dropTag('pbp');
                 enqueue(phrase(key, v), { prio: 2, ttl: 0.9, tag: 'shot', mood: key === 'shot.power' || key === 'shot.onetimer' ? 'hot' : '' });
+                // terzo tiro in mezzo minuto: il telecronista sottolinea la pressione (dopo il tiro, se c'è spazio)
+                if (list.length >= 3 && settings.chatter >= 1 && ready('pressure', 40 * chatterK())) {
+                    enqueue(phrase('pressure', { t: teamName(s.team), opp: teamName(other(s.team)) }), { prio: 1, ttl: 3.5, tag: 'pressure' });
+                }
                 break;
             }
             case 'pass': {
                 const s = d.from;
                 if (!s) return;
                 lastRelease = t;
+                lastPass = { from: s, team: s.team, t };
                 if (passChain.team === s.team && t - passChain.t < 5) passChain.n++;
                 else passChain = { team: s.team, n: 1, t };
                 passChain.t = t;
                 if (passChain.n >= 4 && !isBusy() && ready('combo', 22 * chatterK())) {
                     enqueue(phrase('pass.combo', { t: teamName(s.team) }), { prio: 1, ttl: 1.5, tag: 'combo' });
                     passChain.n = 0;
+                    break;
+                }
+                // racconto dei passaggi in zona d'attacco ("Rossi per Bianchi."), ogni tanto e solo se c'è silenzio
+                const to = d.to || null;
+                if (to && to.team === s.team && settings.chatter >= 1 && inAttack(s) && !isBusy() && t - lastEnd > 1.5
+                    && Math.random() < 0.3 * settings.chatter && ready('pbp', 7 / settings.chatter)) {
+                    const v = playerVars(s, '', { vary: true });
+                    v.p2 = nice(to.playerName);
+                    enqueue(phrase('pass.pbp', v), { prio: 0.5, ttl: 0.7, tag: 'pbp' });
                 }
                 break;
             }
@@ -605,16 +667,30 @@
                 if (!g || !lastShot || lastShot.team === g.team || t - lastShot.t > 2.2) return;
                 const v = Object.assign(playerVars(g), { g: nice(g.playerName) });
                 const big = (d.speed || 0) > 24 || lastShot.power > 0.8 || Math.random() < 0.18;
+                const shooterTeam = lastShot.team, wasClose = lastShot.close;
                 lastShot = null;
                 if (!ready('save', 1.0)) return;
                 enqueue(phrase(big ? 'save.big' : 'save.generic', v), { prio: 2, ttl: 2.2, tag: 'save', mood: big ? 'hot' : '' });
+                // dopo la parata: il conto delle parate a 5, 10, 15, 20, oppure una reazione sull'occasione o sul portiere
+                const st2 = G('matchStats') || {};
+                const saves = (g.team === 'home' ? st2.homeSaves : st2.guestSaves) || 0;
+                const ms = [5, 10, 15, 20].filter(k => saves >= k).pop();
+                if (ms && saveMilestone[g.team] !== ms && settings.chatter >= 1) {
+                    saveMilestone[g.team] = ms;
+                    enqueue(phrase('save.streak', Object.assign({}, v, { k: saves })), { prio: 1, ttl: 4, tag: 'react', mood: 'calm' });
+                } else if ((big || wasClose) && Math.random() < 0.5 && ready('react', 9 * chatterK())) {
+                    const key = Math.random() < 0.5 ? 'react.chance' : 'react.save';
+                    enqueue(phrase(key, Object.assign({}, v, { t: teamName(shooterTeam), opp: teamName(other(shooterTeam)), gt: teamName(g.team) })), { prio: 1, ttl: 3, tag: 'react', mood: key === 'react.chance' ? 'hot' : '' });
+                }
                 break;
             }
             case 'post': {
                 if (!lastShot || t - lastShot.t > 2.5 || !ready('post', 2.5)) return;
                 const g = goalieOf(d.side > 0 ? 'home' : 'guest');      // porta a z positiva: quella di casa
                 dropTag('shot');
+                const shooterTeam = lastShot.team;
                 enqueue(phrase('post', { g: g ? nice(g.playerName) : '' }), { prio: 2.5, ttl: 1.4, tag: 'post', mood: 'hot', cut: true });
+                if (Math.random() < 0.6 && ready('react', 6)) enqueue(phrase('react.chance', { t: teamName(shooterTeam), opp: teamName(other(shooterTeam)) }), { prio: 1, ttl: 3, tag: 'react', mood: 'hot' });
                 break;
             }
             case 'goal': goalCall(d); break;
@@ -810,7 +886,7 @@
                 // cambio di squadra senza un tiro/passaggio appena partito: recupero
                 if (poss.team && poss.team !== carrier.team && t - poss.lastSeen < 1.2 && t - lastRelease > 0.7 && t - poss.t > 0.8) {
                     passChain = { team: null, n: 0, t: 0 };
-                    if (!isBusy() && ready('steal', 10 * chatterK())) enqueue(phrase('steal', playerVars(carrier)), { prio: 1, ttl: 1.1, tag: 'steal' });
+                    if (!isBusy() && ready('steal', 10 * chatterK())) enqueue(phrase('steal', playerVars(carrier, '', { vary: true })), { prio: 1, ttl: 1.1, tag: 'steal' });
                 }
                 poss = { s: carrier, team: carrier.team, t, lastSeen: t, said: poss.s && poss.s.team === carrier.team ? poss.said : 0 };
             }
@@ -837,7 +913,12 @@
                 const attacking = dir * z > goalZ * 0.25;
                 const defending = dir * z < -goalZ * 0.35;
                 const key = attacking ? 'possession.attack' : (defending ? 'possession.defense' : 'possession.carry');
-                enqueue(phrase(key, playerVars(carrier)), { prio: 0, ttl: 0.8, tag: 'poss' });
+                // in superiorità numerica, ogni tanto, si parla del power play invece del possesso
+                const pens = G('penalties') || [];
+                const ppTeam = pens.length ? other(pens[0].team) : null;
+                if (ppTeam === carrier.team && attacking && ready('pplive', 25)) {
+                    enqueue(phrase('pp.live', { t: teamName(ppTeam), opp: teamName(other(ppTeam)) }), { prio: 0, ttl: 1.5, tag: 'poss' });
+                } else enqueue(phrase(key, playerVars(carrier, '', { vary: true })), { prio: 0, ttl: 0.8, tag: 'poss' });
             }
         } else if (carrier && carrier.isGoalie) {
             // il portiere ha il disco: chi lo raccoglie dopo è un compagno, non un "recupero"

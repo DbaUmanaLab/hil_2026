@@ -417,7 +417,7 @@
             'Recupero di {p}!',
             'Disco rubato da {p}!',
             '{p} intercetta!',
-            'Palla persa e {t} riparte!',
+            'Disco perso e {t} riparte!',
             'Gran recupero di {p}!',
             '{p} ruba il disco!',
             'Interviene {p}, cambio di fronte!'
@@ -433,7 +433,7 @@
         ],
         'pass.combo': [
             'Bella circolazione di disco per {t}!',
-            'Che giro palla di {t}!',
+            'Che giro di disco di {t}!',
             'Tic-tac di passaggi di {t}!',
             '{t} fa girare il disco con pazienza.',
             'Manovra ragionata di {t}, passaggio dopo passaggio.',
@@ -1295,6 +1295,129 @@
             comp: { 'SERIE A': 'Italian Serie A', 'SERIE B': 'Italian Serie B', 'RFEP': 'Spanish Liga Élite', 'LIGUE ELITE': 'French Ligue Élite' }
         }
     };
+
+    // ------------------------------------------------------------ azione concatenata e reazioni
+    // Il telecronista lega un'azione all'altra (chi ha passato, chi spinge da un minuto), reagisce dopo le
+    // occasioni e ogni tanto racconta i passaggi in zona d'attacco. {gt}: squadra del portiere.
+    Object.assign(it, {
+        'shot.fromPass': [
+            '{p2} per {p}... tira!',
+            'Servito da {p2}, {p} calcia!',
+            '{p2} trova {p}, conclusione!',
+            'Scarico di {p2}, botta di {p}!',
+            '{p2}... {p}... al tiro!',
+            'Passaggio di {p2} e {p} ci prova!',
+            'Assist di {p2} per {p}, tiro!'
+        ],
+        'pass.pbp': [
+            '{p} per {p2}.',
+            '{p}... a {p2}.',
+            'Scarico su {p2}.',
+            '{p} allarga per {p2}.',
+            'Disco a {p2}.',
+            '{p} cerca {p2}.',
+            'Ora {p2}.',
+            '{p} serve {p2}.'
+        ],
+        'react.chance': [
+            'Che occasione per {t}!',
+            'Ci era andata vicinissima {t}!',
+            'Per un soffio!',
+            'Ma come ha fatto a non entrare?',
+            'Brivido per {opp}!',
+            'Occasionissima sprecata da {t}!',
+            'Ci è mancato davvero poco!',
+            'Il pubblico ci aveva già creduto!'
+        ],
+        'react.save': [
+            'Che riflessi, {g}!',
+            '{g} sta tenendo in piedi {gt}!',
+            'Insuperabile, stasera, {g}!',
+            'Un muro, {g}!',
+            'Ancora lui, {g}: attentissimo.',
+            'Che intervento di {g}, applausi!',
+            '{g} in giornata di grazia.'
+        ],
+        'save.streak': [
+            'Già {k} parate per {g} in questa partita.',
+            '{k} interventi per {g}, e la porta resta inviolata... o quasi!',
+            'Sono {k} le parate di {g}: serata di lavoro.',
+            'Contatore delle parate di {g}: siamo a {k}.'
+        ],
+        'pressure': [
+            '{t} sta schiacciando {opp} nella sua metà!',
+            'Assedio di {t}!',
+            'Ancora {t}, che pressione!',
+            '{opp} non riesce più a uscire dalla sua zona!',
+            'È un monologo di {t} in questa fase.',
+            'Tiro dopo tiro, {t} ci crede!',
+            '{t} spinge forte, {opp} soffre.'
+        ],
+        'pp.live': [
+            '{t} in superiorità numerica, cerca il varco giusto.',
+            "Power play per {t}: il disco gira in zona d'attacco.",
+            '{opp} con un uomo in meno si difende come può.',
+            'Superiorità per {t}, bisogna sfruttarla.',
+            'Il tempo della penalità scorre: {t} deve accelerare.'
+        ]
+    });
+    Object.assign(en, {
+        'shot.fromPass': [
+            '{p2} to {p}... shoots!',
+            'Fed by {p2}, {p} lets it go!',
+            "{p2} finds {p}, here's the shot!",
+            '{p2} drops it to {p}, blast!',
+            '{p2}... {p}... shot!',
+            'Pass from {p2} and {p} tries his luck!'
+        ],
+        'pass.pbp': [
+            '{p} to {p2}.',
+            '{p}... over to {p2}.',
+            'Back to {p2}.',
+            '{p} spreads it wide for {p2}.',
+            'Now {p2}.',
+            '{p} looks for {p2}.',
+            '{p} feeds {p2}.'
+        ],
+        'react.chance': [
+            'What a chance for {t}!',
+            'So close for {t}!',
+            'Inches away!',
+            'How did that stay out?',
+            'A real scare for {opp}!',
+            'That was a golden opportunity for {t}!',
+            'The crowd thought that was in!'
+        ],
+        'react.save': [
+            'What reflexes from {g}!',
+            '{g} is keeping {gt} in this one!',
+            '{g} is unbeatable tonight!',
+            'A brick wall, {g}!',
+            'Him again, {g}: so sharp.',
+            'Great stop by {g}, the crowd loves it!'
+        ],
+        'save.streak': [
+            "That's {k} saves already for {g} tonight.",
+            '{k} stops for {g}, and counting.',
+            '{g} is busy: {k} saves so far.',
+            'Save number {k} for {g}.'
+        ],
+        'pressure': [
+            '{t} are pinning {opp} back in their own end!',
+            'Wave after wave from {t}!',
+            '{t} again, what pressure!',
+            "{opp} just can't get out of their zone!",
+            "It's all {t} at the moment.",
+            'Shot after shot, {t} are pushing hard!'
+        ],
+        'pp.live': [
+            '{t} on the power play, looking for the gap.',
+            "Power play for {t}: they're working it around the zone.",
+            '{opp} a man down, holding on.',
+            'Man advantage for {t}, they need to make it count.',
+            'The penalty clock is ticking: {t} need to hurry.'
+        ]
+    });
 
     window.COMMENTARY_PHRASES = { it, en, terms };
 })();
