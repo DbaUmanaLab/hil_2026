@@ -235,6 +235,7 @@
     // L'attesa dipende dalla difficoltà della CPU; il pressing dura finché il portatore non riparte deciso.
     const idleState = { home: { c: null, t: 0, at: 0, d: 0 }, guest: { c: null, t: 0, at: 0, d: 0 } };
     const IDLE_PATIENCE = { easy: 2.4, normal: 1.4, hard: 0.8 };
+    const NET_FRONT_DEPTH = 17;                                          // metri dalla nostra porta: zona di difesa
     function carrierIdle(team, c, cd) {
         const st = idleState[team], now = T.time;
         const dt = Math.min(0.5, Math.max(0, now - st.at));
@@ -382,15 +383,34 @@
                 chaser = nearest(bots);
                 if (chaser) spots = spots.filter(sp => sp !== spots.find(s2 => s2.press || s2.r === 'C'));
             } else if (chaser) carrierIdle(team, c, cd);
+            // difesa della porta, qualunque schema: col portatore nella nostra zona il più vicino gli va addosso
+            // e un secondo si mette fra lui e la porta (senza, gli schemi a zona aspettavano al loro posto e chi
+            // puntava dritto al portiere arrivava al tiro indisturbato)
+            const own = defendPoint(team, 0, 0);
+            const inZone = cd < NET_FRONT_DEPTH;
+            if (inZone && !chaser && !humanOnIt) chaser = nearest(bots);
+            let blocker = null, blockAt = null;
+            if (inZone) {
+                const toGoal = own.clone().sub(cp).setY(0);
+                const dg = toGoal.length();
+                if (dg > 2.2) {
+                    // sulla linea portatore-porta, 2-3,5 m davanti a lui ma mai dentro l'area del portiere
+                    blockAt = cp.clone().setY(0).addScaledVector(toGoal, Math.min(3.5, Math.max(2, dg * 0.35)) / dg);
+                    const pool = bots.filter(b => b !== chaser);
+                    let bd = Infinity;
+                    pool.forEach(b => { const d = flat(b.mesh.position, blockAt); if (d < bd) { bd = d; blocker = b; } });
+                }
+            }
             if (humanOnIt) chaser = null;
             plan.chaser = chaser;
             plan.marks = new Map();                                      // difesa a zona: niente marcature
             const fixed = [];
             if (ctx.human) fixed.push(ctx.human);
-            const map = assign(spots, bots.filter(b => b !== chaser), fixed);
+            const map = assign(spots, bots.filter(b => b !== chaser && b !== blocker), fixed);
             plan.tac = { kind: id, spots: map };
             const w = transitionWeight(team, id, cd);
             if (w > 0) counterPress(team, plan, ctx, assign(spots, bots, fixed), w, c, humanOnIt);
+            if (blocker && blockAt && blocker !== plan.chaser) plan.tac.spots.set(blocker, { v: blockAt, speed: 1.12 });
         }
     }
 

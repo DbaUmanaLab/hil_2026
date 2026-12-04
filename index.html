@@ -14486,9 +14486,33 @@
             if (winnerTeam === 'home') matchStats.homeFaceoffs = (matchStats.homeFaceoffs || 0) + 1;
             else matchStats.guestFaceoffs = (matchStats.guestFaceoffs || 0) + 1;
             commentaryEvent('faceoff', { team: winnerTeam, skater: winnerTeam === 'home' ? homeC : guestC });
-            // il disco va indietro verso la difesa di chi vince l'ingaggio
+            // chi vince l'ingaggio non tiene il disco: il centro lo tira indietro con un passaggio a un compagno
             const winC = winnerTeam === 'home' ? homeC : guestC;
             const backZ = -aiAttackDir(winnerTeam);
+            const mate = winC ? faceoffDrawTarget(winC, winnerTeam, backZ) : null;
+            puck.position.set(faceoffSpot.x, puckPhysics.height / 2, faceoffSpot.z);
+            puckPrevPos.copy(puck.position);
+            if (winC && mate) {
+                const lead = mate.mesh.position.clone().addScaledVector(mate.velocity, 0.25);
+                const dir = new THREE.Vector3(lead.x - puck.position.x, 0, lead.z - puck.position.z);
+                const dist = Math.max(1, dir.length());
+                dir.normalize();
+                rotY(dir, pSpread(winC, 'passing', 0.05));
+                const speed = Math.max(9, Math.min(15, dist * 0.8 + 6)) * pEff(winC, 'passing', 0.1);    // passaggio morbido, come un ingaggio tirato indietro
+                puck.position.x += dir.x * 0.3;
+                puck.position.z += dir.z * 0.3;
+                puckPhysics.velocity.set(dir.x * speed, 0.15, dir.z * speed);
+                currentPuckCarrier = null;
+                carrierHoldTimer = 0;
+                puckReleaseCooldown = 0.25;             // il centro non lo riprende subito
+                lastScoringSkater = winC;               // per il portiere è il passaggio di un compagno, non un tiro
+                notePass(winC);
+                if (window.gameAudio) window.gameAudio.playPass();
+                // il giocatore controlla subito chi riceve
+                if (winnerTeam === getUserTeam()) { setControlledPlayer(mate); autoSwitchCooldown = 0.9; }
+                return;
+            }
+            // nessun compagno libero (caso raro): disco indietro come prima
             if (winC) {
                 if (winnerTeam === getUserTeam()) setControlledPlayer(winC);
                 currentPuckCarrier = winC;
@@ -14497,6 +14521,25 @@
             const pz = Math.max(-(rinkLength / 2 - 2), Math.min(rinkLength / 2 - 2, faceoffSpot.z + backZ * 2.2));
             puck.position.set(faceoffSpot.x, puckPhysics.height / 2, pz);
             puckPhysics.velocity.set((Math.random() - 0.5) * 3, 0, backZ * 7.5);
+        }
+
+        // compagno a cui il centro passa il disco vinto all'ingaggio: preferibilmente dietro di lui (il difensore),
+        // a 3-18 m, con la linea di passaggio libera; altrimenti il più adatto fra le ali
+        function faceoffDrawTarget(winC, team, backZ) {
+            const opps = aiOnIce(aiOtherTeam(team));
+            const mates = skaters.filter(k => k.team === team && k !== winC && k.onIce && !k.isGoalie && !k.penaltyBox && k.stunTimer <= 0);
+            let best = null, bestScore = -Infinity;
+            mates.forEach(m => {
+                const dx = m.mesh.position.x - faceoffSpot.x, dz = m.mesh.position.z - faceoffSpot.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist < 3 || dist > 18) return;
+                const behind = (dz * backZ) / dist;                       // 1 = dritto dietro il centro
+                let score = behind * 10 - Math.abs(dist - 8) * 0.4;
+                if ((m.fillRole || m.role) === 'D') score += 3;
+                if (aiLaneBlocked(puck.position, m.mesh.position, opps, 0.8)) score -= 12;
+                if (score > bestScore) { bestScore = score; best = m; }
+            });
+            return best;
         }
 
         // --- SISTEMA REPLAY GOAL INTERATTIVO ---
@@ -15182,6 +15225,17 @@
                 s.hitCooldown = Math.max(0, (s.hitCooldown || 0) - dt);
                 if (!c || c.team === s.team) return;
                 const tune = aiTune(s.team);
+                // portatore nella nostra zona (a meno di 17 m dalla nostra porta): si difende più deciso
+                const ownGoalZ = -aiOppGoalZ(s.team);
+                const inOwnZone = Math.abs(c.mesh.position.z - ownGoalZ) < 17;
+                // difensore piazzato davanti al portatore: il portatore ci sbatte contro e rallenta (non lo attraversa)
+                const cdx = s.mesh.position.x - c.mesh.position.x, cdz = s.mesh.position.z - c.mesh.position.z;
+                const cdist = Math.hypot(cdx, cdz);
+                const cspd = c.velocity.length();
+                if (cdist < 1.25 && cspd > 1.5) {
+                    const ahead = (c.velocity.x * cdx + c.velocity.z * cdz) / (cspd * Math.max(cdist, 0.01));
+                    if (ahead > 0.45) c.velocity.multiplyScalar(Math.exp(-dt * 4.5 * ahead * pEff(s, 'strength', 0.3) / pEff(c, 'strength', 0.3)));
+                }
 
                 if (s.hitCooldown <= 0 && tune.hitChance > 0 &&
                     aiFlatDist(s.mesh.position, c.mesh.position) < 1.25 && s.velocity.length() > 6) {
@@ -15204,9 +15258,10 @@
                     }
                 }
 
-                if (s.pokeCooldown <= 0 && aiFlatDist(s.mesh.position, puck.position) < 1.35) {
-                    s.pokeCooldown = 0.9 + Math.random() * 0.6;
-                    if (Math.random() < tune.pokeChance * pEff(s, 'defense', 0.45) / pEff(c, 'strength', 0.2)) {
+                if (s.pokeCooldown <= 0 && aiFlatDist(s.mesh.position, puck.position) < (inOwnZone ? 1.5 : 1.35)) {
+                    // vicino alla propria porta i tentativi sono più frequenti e un po' più efficaci
+                    s.pokeCooldown = inOwnZone ? 0.55 + Math.random() * 0.35 : 0.9 + Math.random() * 0.6;
+                    if (Math.random() < tune.pokeChance * (inOwnZone ? 1.35 : 1) * pEff(s, 'defense', 0.45) / pEff(c, 'strength', 0.2)) {
                         const dir = aiAttackDir(s.team);
                         puckPhysics.velocity.set((Math.random() - 0.5) * 7, 0.3, dir * (3 + Math.random() * 3));
                         puckReleaseCooldown = 0.18;
@@ -15988,7 +16043,13 @@
                         puckPhysics.velocity.z = s.velocity.z * 1.05 + forward.z * 2.0;
                     }
                 } else {
-                    if (distPuck < 0.95 && puck.position.y < 0.75) {
+                    // disco sul bastone di un avversario: non basta arrivarci con la lama, è un contrasto. Lo si vince
+                    // con una probabilità che cresce col tempo di contatto (difficoltà, difesa contro forza): chi
+                    // scarta il difensore tiene il disco, chi gli va addosso dritto lo perde in circa mezzo secondo
+                    const oc = currentPuckCarrier;
+                    const contested = oc && oc !== s && !oc.isGoalie && oc.team !== s.team && carrierHoldTimer > 0;
+                    const winsContest = !contested || Math.random() < 1 - Math.exp(-dt * (1 + 4 * aiTune(s.team).pokeChance) * pEff(s, 'defense', 0.4) / pEff(oc, 'strength', 0.3));
+                    if (distPuck < 0.95 && puck.position.y < 0.75 && winsContest) {
                         lastScoringSkater = s;
                         currentPuckCarrier = s;
                         carrierHoldTimer = 0.45;
