@@ -2030,8 +2030,8 @@
         "assets/jerseys/cittadella_pike_1.png"
       ],
       "ratings": {
-        "off": 72,
-        "def": 70,
+        "off": 65,
+        "def": 68,
         "goa": 71
       },
       "colors": {
@@ -2274,25 +2274,25 @@
         },
         {
           "id": "ceccato",
-          "num": "12",
-          "first": "",
-          "name": "CECCATO",
-          "pos": "LW",
+          "num": "44",
+          "first": "ANDREA",
+          "name": "BERTUZZO",
+          "pos": "RW",
           "nat": "IT",
           "gender": "M",
-          "height": 181,
-          "weight": 82,
-          "facialHair": "beard",
-          "face": "m_cau_y3",
-          "hairColor": "#7a5532",
+          "height": 183,
+          "weight": 68,
+          "facialHair": "full",
+          "face": "m_cau_m2",
+          "hairColor": "#2a1d14",
           "stats": {
-            "speed": 72,
-            "strength": 64,
-            "shotPower": 65,
-            "accuracy": 71,
-            "passing": 73,
+            "speed": 36,
+            "strength": 35,
+            "shotPower": 35,
+            "accuracy": 25,
+            "passing": 39,
             "defense": 60,
-            "stamina": 65
+            "stamina": 42
           }
         },
         {
@@ -2349,7 +2349,7 @@
           {
             "C": "pike",
             "LW": "zanella",
-            "RW": "baggio",
+            "RW": "ceccato",
             "D": "guidolin"
           },
           {
@@ -22490,9 +22490,9 @@
         "assets/jerseys/beroun_2.png"
       ],
       "ratings": {
-        "off": 77,
-        "def": 77,
-        "goa": 77
+        "off": 78,
+        "def": 78,
+        "goa": 79
       },
       "colors": {
         "primary": "#d9262e",
@@ -23167,9 +23167,9 @@
         "assets/jerseys/prague_rats_2.png"
       ],
       "ratings": {
-        "off": 75,
-        "def": 75,
-        "goa": 76
+        "off": 76,
+        "def": 77,
+        "goa": 78
       },
       "colors": {
         "primary": "#1c1c20",
@@ -23963,8 +23963,8 @@
         "assets/jerseys/roller_storm_prague_2.png"
       ],
       "ratings": {
-        "off": 73,
-        "def": 73,
+        "off": 74,
+        "def": 74,
         "goa": 74
       },
       "colors": {
@@ -24665,9 +24665,9 @@
         "assets/jerseys/zlin_2.png"
       ],
       "ratings": {
-        "off": 75,
-        "def": 75,
-        "goa": 75
+        "off": 76,
+        "def": 76,
+        "goa": 77
       },
       "colors": {
         "primary": "#1d2f7a",

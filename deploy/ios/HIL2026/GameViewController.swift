@@ -50,12 +50,15 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     /// src/data/teams.json già nella pagina (window.HIL_TEAMS_DATA): teams-loader.js lo legge con un
     /// XMLHttpRequest sincrono, che non passa dai gestori di schema personalizzati di WKWebView.
+    /// Lo stesso per src/data/arenas.json (window.HIL_ARENAS_DATA, letto da arenas-loader.js).
     private func teamsDataScript() -> WKUserScript {
-        let url = webRoot.appendingPathComponent("src/data/teams.json")
         var source = ""
-        if let data = try? Data(contentsOf: url), let json = String(data: data, encoding: .utf8),
-           (try? JSONSerialization.jsonObject(with: data)) != nil {
-            source = "window.HIL_TEAMS_DATA = \(json);"
+        for (file, global) in [("src/data/teams.json", "HIL_TEAMS_DATA"), ("src/data/arenas.json", "HIL_ARENAS_DATA")] {
+            let url = webRoot.appendingPathComponent(file)
+            if let data = try? Data(contentsOf: url), let json = String(data: data, encoding: .utf8),
+               (try? JSONSerialization.jsonObject(with: data)) != nil {
+                source += "window.\(global) = \(json);\n"
+            }
         }
         return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }

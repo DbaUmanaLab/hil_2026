@@ -11,17 +11,23 @@
  * Phaser gestisce l'unlock del AudioContext su mobile (tap-to-unlock).
  */
 
-import { StadiumOrgan } from './StadiumOrgan.js';
-
 const AUDIO_PREFS_KEY = 'hil_audio_prefs';
 const T = n => `assets/audio/track_${n}.mp3`;
+const IG = n => `assets/audio/ingame_track_${n}.mp3`;
 
-/** Colonna sonora per contesto. track_5 non è usata: è identica a track_3. */
+/** Colonna sonora per contesto. track_5 non è usata: è identica a track_3; track_6 non è più usata. */
 const BG_PLAYLISTS = {
     menu:        [T(1), T(2), T(3)],   // titoli, scelte squadre/maglie/palazzetto, caricamenti
     competition: [T(4)],               // schermate di Serie A e Coppa Italia
-    match:       [T(6)]                // presentazione, riprese cinematiche, replay, pausa, statistiche
+    // partita, solo nei tempi morti (presentazione, ingaggi, presa del portiere, penalità, gol, replay,
+    // pausa, intervallo, fine partita): in ordine casuale, ognuna una volta prima di ripeterle
+    match:       [IG(1), IG(2), IG(3), IG(4)]
 };
+const BG_SHUFFLE = new Set(['match']);
+/** Volume per contesto (rispetto a _bgVolume): in partita la musica sta sotto al pubblico */
+const BG_CONTEXT_GAIN = { match: 0.55 };
+/** Pareggio del volume fra i brani (misurato: RMS da -10 a -13 dBFS) */
+const BG_TRACK_TRIM = { [IG(1)]: 0.93, [IG(2)]: 1.2, [IG(3)]: 0.84, [IG(4)]: 1.06 };
 
 export class AudioManager {
     constructor() {
@@ -55,7 +61,7 @@ export class AudioManager {
         };
         this._fileBuffers = {};
         /** Brusio di fondo del pubblico: molto basso e filtrato, non deve disturbare */
-        this._crowdBedLevel = 0.065;
+        this._crowdBedLevel = 0.6;      // il file è già basso (RMS -29,5 dBFS): così il brusio sta a circa -34 dBFS
         this._crowdAttendance = 1;    // volume del tifo di fondo secondo l'affluenza (setCrowdAttendance): 0,5x vuoto – 1,4x tutto esaurito
         this._crowdBedNode = null;
         this._crowdGoalNode = null;
@@ -264,11 +270,29 @@ export class AudioManager {
     _bgLoad(ctxName, autoplay, advance = false) {
         if (!this._bgEl) return;
         const list = BG_PLAYLISTS[ctxName];
-        if (this._bgIdx[ctxName] == null) this._bgIdx[ctxName] = Math.floor(Math.random() * list.length);
-        else if (advance || this._bgPlaying === ctxName) this._bgIdx[ctxName] = (this._bgIdx[ctxName] + 1) % list.length;
-        this._bgEl.src = list[this._bgIdx[ctxName]];
+        if (BG_SHUFFLE.has(ctxName)) {
+            // a rotazione in ordine casuale: un giro mescolato, e il giro dopo non riparte col brano appena sentito
+            this._bgBag = this._bgBag || {};
+            const bag = this._bgBag[ctxName] || (this._bgBag[ctxName] = { order: [], pos: 0 });
+            const reshuffle = () => {
+                const last = bag.order[bag.order.length - 1];
+                bag.order = list.slice().sort(() => Math.random() - 0.5);
+                if (bag.order.length > 1 && bag.order[0] === last) bag.order.push(bag.order.shift());
+                bag.pos = 0;
+            };
+            if (!bag.order.length) reshuffle();
+            else if (advance || this._bgPlaying === ctxName) { bag.pos++; if (bag.pos >= bag.order.length) reshuffle(); }
+            this._bgEl.src = bag.order[bag.pos];
+        } else {
+            if (this._bgIdx[ctxName] == null) this._bgIdx[ctxName] = Math.floor(Math.random() * list.length);
+            else if (advance || this._bgPlaying === ctxName) this._bgIdx[ctxName] = (this._bgIdx[ctxName] + 1) % list.length;
+            this._bgEl.src = list[this._bgIdx[ctxName]];
+        }
         this._bgPlaying = ctxName;
-        if (autoplay && this._bgWant) this._bgPlay();
+        if (autoplay && this._bgWant) {
+            this._bgPlay();
+            if (this._bgGain) this._bgGain.gain.setTargetAtTime(this._bgLevel(), this._ctx.currentTime, 0.3);   // volume del brano nuovo
+        }
     }
 
     _bgPlay() {
@@ -276,6 +300,13 @@ export class AudioManager {
         if (p && p.catch) p.catch(() => {
             this._onUserGesture(() => { if (this._bgWant && this._bgEl.paused) this._bgPlay(); });
         });
+    }
+
+    /** Volume del brano caricato: contesto (in partita più basso) e pareggio fra i brani */
+    _bgLevel() {
+        const src = this._bgEl ? decodeURI(this._bgEl.src || '') : '';
+        const key = Object.keys(BG_TRACK_TRIM).find(k => src.endsWith(k));
+        return this._bgVolume * (BG_CONTEXT_GAIN[this._bgPlaying] || 1) * (key ? BG_TRACK_TRIM[key] : 1);
     }
 
     _bgApply() {
@@ -288,7 +319,7 @@ export class AudioManager {
         g.setValueAtTime(g.value, t);
         if (this._bgWant) {
             if (this._bgEl.paused) this._bgPlay();
-            g.linearRampToValueAtTime(this._bgVolume, t + 1.4);
+            g.linearRampToValueAtTime(this._bgLevel(), t + 1.4);
         } else {
             g.linearRampToValueAtTime(0, t + 1.2);
             this._bgPauseT = setTimeout(() => { if (!this._bgWant) this._bgEl.pause(); }, 1300);
@@ -369,10 +400,14 @@ export class AudioManager {
         });
     }
 
-    /** Fine periodo: fischio lungo dell'arbitro */
+    /** Sirena del palazzetto della partita (src/audio/Sirens.js: 'classic', 'deep', 'brass', 'bright', 'electronic') */
+    setArenaSiren(type) { this._sirenType = type; }
+
+    /** Fine periodo e fine partita: la sirena del palazzetto, un tono solo per 3,6 secondi */
     playPeriodBuzzer() {
         this._whenReady(() => {
-            this._playFile('whistle', 0.75, 0.96);
+            if (window.HIL_SIRENS) window.HIL_SIRENS.play(this._ctx, this._sfxGain, this._sirenType || 'classic', { duration: 3.6, gain: 0.3 });
+            else this._playFile('whistle', 0.75, 0.96);
             this._setCrowdIntensity(0.8, 0.3);
         });
     }
@@ -570,7 +605,7 @@ export class AudioManager {
         src.loop = true;
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
-        lp.frequency.value = 1500;       // ovattato: niente voci in primo piano
+        lp.frequency.value = 3000;       // appena ovattato: niente voci in primo piano
         lp.Q.value = 0.5;
         src.connect(lp).connect(this._crowdGain);
         src.start(ctx.currentTime, Math.random() * Math.max(0, src.buffer.duration - 1));
@@ -637,7 +672,7 @@ export class AudioManager {
     /** Affluenza della partita (riempimento 0-1 del palazzetto): il tifo di fondo è più forte col pienone */
     setCrowdAttendance(fill) {
         const f = Math.max(0, Math.min(1, +fill || 0));
-        this._crowdAttendance = 0.5 + 0.9 * f;             // metà palazzetto ≈ volume di sempre
+        this._crowdAttendance = 0.7 + 0.6 * f;             // anche a palazzetto mezzo vuoto il brusio si sente
         if (this._ctx && this._crowdGain && this._crowdIntensity != null) this._setCrowdIntensity(this._crowdIntensity, 0.4);
     }
 
@@ -645,28 +680,7 @@ export class AudioManager {
         this._whenReady(() => this._setCrowdIntensity(targetGain, rampTime));
     }
 
-    // ─────────────────────────────────────────────────────────
-    // ORGANO DEL PALAZZETTO (src/audio/StadiumOrgan.js): in partita, passa dal volume della musica
-    // ─────────────────────────────────────────────────────────
-
-    /** 'off' (menu, riprese, pausa) | 'play' (gioco in corso) | 'break' (gioco fermo) */
-    setOrganMode(mode) {
-        this._organWant = mode;
-        if (!this._ready) return;
-        if (!this._organ) {
-            if (mode === 'off') return;
-            this._organ = new StadiumOrgan(this._ctx, this._musicGain);
-        }
-        this._organ.setMode(mode);
-    }
-
-    /** Riff per un evento: 'goal', 'penalty', 'charge' */
-    playOrganCue(name) {
-        if (this._organ && this._ready) this._organ.cue(name);
-    }
-
     stopAll() {
-        if (this._organ) this._organ.setMode('off');
         this.stopCrowd();
         if (this._ctx) this._ctx.suspend();
     }

@@ -229,6 +229,29 @@
         const w = since <= hold ? 1 : 1 - (since - hold) / (dur - hold);
         return w * clamp((cd - 8) / 10, 0, 1);
     }
+    // ---------- portatore fermo o che tergiversa: qualunque sia lo schema, dopo un po' il più vicino va a pressarlo.
+    // Gli schemi a zona aspettano il portatore in posizione e senza questa regola chi resta fermo col disco nella sua
+    // difesa non veniva mai attaccato. "Fermo" = lento (sotto 2,2 m/s) o senza guadagnare terreno verso la nostra porta.
+    // L'attesa dipende dalla difficoltà della CPU; il pressing dura finché il portatore non riparte deciso.
+    const idleState = { home: { c: null, t: 0, at: 0, d: 0 }, guest: { c: null, t: 0, at: 0, d: 0 } };
+    const IDLE_PATIENCE = { easy: 2.4, normal: 1.4, hard: 0.8 };
+    function carrierIdle(team, c, cd) {
+        const st = idleState[team], now = T.time;
+        const dt = Math.min(0.5, Math.max(0, now - st.at));
+        st.at = now;
+        if (st.c !== c) { st.c = c; st.t = 0; st.d = cd; return 0; }
+        const slow = c.velocity ? c.velocity.length() < 2.2 : false;
+        const advancing = st.d - cd > dt * 2.5;                         // si avvicina alla nostra porta ad almeno 2,5 m/s
+        st.d = cd;
+        st.t = slow || !advancing ? st.t + dt : Math.max(0, st.t - dt * 2);
+        return st.t;
+    }
+    function idlePatience(team) {
+        const cpuFn = G('getCpuTeam'), mc = G('matchConfig');
+        const isCpu = typeof cpuFn === 'function' && cpuFn() === team;
+        return (isCpu && mc && IDLE_PATIENCE[mc.difficulty]) || IDLE_PATIENCE.normal;
+    }
+
     function counterPress(team, plan, ctx, map, w, c, humanOnIt) {
         const cp = c.mesh.position;
         const own = defendPoint(team, 0, 0);
@@ -354,6 +377,11 @@
                 else if (corner) chaser = nearest(bots);
                 if (chaser && vtx && id === 'triangle_aggressive') spots = spots.filter(sp => sp !== vtx);
             }
+            // portatore fermo da troppo: pressing comunque (il vertice o il centro lasciano il loro posto)
+            if (!chaser && carrierIdle(team, c, cd) > idlePatience(team)) {
+                chaser = nearest(bots);
+                if (chaser) spots = spots.filter(sp => sp !== spots.find(s2 => s2.press || s2.r === 'C'));
+            } else if (chaser) carrierIdle(team, c, cd);
             if (humanOnIt) chaser = null;
             plan.chaser = chaser;
             plan.marks = new Map();                                      // difesa a zona: niente marcature

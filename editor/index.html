@@ -12,6 +12,7 @@
     <script src="/src/game/HeadModels.js"></script>
     <script src="/src/game/Heads.js"></script>
     <script src="/src/data/player-stats.js"></script>
+    <script src="/src/audio/Sirens.js"></script>
     <script src="/preview3d.js"></script>
 </head>
 <body>
@@ -23,15 +24,19 @@
                 <span>HIL 2026 · giocatori e formazioni</span>
             </div>
         </div>
+        <nav class="mode-switch" aria-label="Cosa modificare">
+            <button type="button" class="is-on" data-mode="teams">👥 Squadre</button>
+            <button type="button" data-mode="arenas">🏟️ Palazzetti</button>
+        </nav>
         <div id="save-state" class="save-state" role="status" aria-live="polite"></div>
-        <div class="top-actions">
+        <div class="top-actions" id="team-actions">
             <button id="btn-revert" class="btn ghost" type="button" title="Torna all'ultima versione salvata">↶ Annulla modifiche</button>
             <button id="btn-game" class="btn ghost" type="button" title="Apre il gioco in una nuova scheda con i dati salvati">🏒 Prova nel gioco</button>
             <button id="btn-save" class="btn primary" type="button" title="Salva (Ctrl+S)">💾 Salva</button>
         </div>
     </header>
 
-    <div class="layout">
+    <div class="layout" id="team-layout">
         <aside class="sidebar">
             <input id="team-search" class="search" type="search" placeholder="Cerca squadra…" aria-label="Cerca squadra">
             <select id="league-filter" class="select" aria-label="Campionato"></select>
@@ -84,6 +89,26 @@
         </main>
     </div>
 
+    <!-- PALAZZETTI: src/data/arenas.json (editor/arenas.js) -->
+    <div class="layout" id="arena-layout" hidden>
+        <aside class="sidebar">
+            <input id="arena-search" class="search" type="search" placeholder="Cerca palazzetto…" aria-label="Cerca palazzetto">
+            <ul id="arena-list" class="team-list"></ul>
+            <p class="sidebar-note">I palazzetti non si possono aggiungere né togliere: se ne modificano i dati e la sirena.</p>
+        </aside>
+        <main class="main">
+            <div class="arena-top">
+                <div id="arena-head" class="team-head"></div>
+                <div class="arena-actions">
+                    <span id="arena-save-state" class="save-state"></span>
+                    <button id="arena-revert" class="btn ghost" type="button">↶ Annulla modifiche</button>
+                    <button id="arena-save" class="btn primary" type="button" title="Salva (Ctrl+S)">💾 Salva palazzetti</button>
+                </div>
+            </div>
+            <div id="arena-form"></div>
+        </main>
+    </div>
+
     <dialog id="dialog" class="dialog">
         <form method="dialog">
             <h3 id="dialog-title"></h3>
@@ -95,5 +120,6 @@
     <div id="loading" class="loading">Caricamento dei dati…</div>
 
     <script src="/app.js"></script>
+    <script src="/arenas.js"></script>
 </body>
 </html>

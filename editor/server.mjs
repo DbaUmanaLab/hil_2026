@@ -12,6 +12,8 @@
 //  - GET  /api/db      → src/data/teams.json
 //  - PUT  /api/db      → controlla e salva src/data/teams.json (copia di sicurezza in editor/backups/)
 //  - GET  /api/arenas  → palazzetti disponibili (src/arenas/*.js)
+//  - GET  /api/arenas-data → src/data/arenas.json (nomi, descrizioni, dati e sirena dei palazzetti)
+//  - PUT  /api/arenas-data → controlla e salva src/data/arenas.json (copia di sicurezza in editor/backups/)
 //  - /gioco/           → il gioco stesso, per provare subito le modifiche.
 // Nessuna dipendenza: solo Node.js.
 // =====================================================================
@@ -25,6 +27,7 @@ import { exec } from 'node:child_process';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const DB_FILE = path.join(ROOT, 'src', 'data', 'teams.json');
+const ARENAS_FILE = path.join(ROOT, 'src', 'data', 'arenas.json');
 const BACKUP_DIR = path.join(HERE, 'backups');
 const MAX_BACKUPS = 30;
 const PORT = +process.env.EDITOR_PORT || 5174;
@@ -98,27 +101,64 @@ function validate(next, current) {
     return errors;
 }
 
-function backup() {
+function backup(file = DB_FILE, prefix = 'teams') {
     fs.mkdirSync(BACKUP_DIR, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    fs.copyFileSync(DB_FILE, path.join(BACKUP_DIR, `teams-${stamp}.json`));
-    const old = fs.readdirSync(BACKUP_DIR).filter(f => /^teams-.*\.json$/.test(f)).sort();
+    fs.copyFileSync(file, path.join(BACKUP_DIR, `${prefix}-${stamp}.json`));
+    const re = new RegExp('^' + prefix + '-.*\\.json$');
+    const old = fs.readdirSync(BACKUP_DIR).filter(f => re.test(f)).sort();
     old.slice(0, Math.max(0, old.length - MAX_BACKUPS)).forEach(f => fs.unlinkSync(path.join(BACKUP_DIR, f)));
 }
 
 // scrittura sicura: file temporaneo e sostituzione. Su Windows la sostituzione fallisce (EPERM/EBUSY) se un
-// altro programma tiene aperto teams.json (editor di testo, antivirus): si riprova e poi si scrive sul posto.
-function writeDb(text) {
-    const tmp = DB_FILE + '.tmp';
+// altro programma tiene aperto il file (editor di testo, antivirus): si riprova e poi si scrive sul posto.
+function writeDb(text, file = DB_FILE) {
+    const tmp = file + '.tmp';
     fs.writeFileSync(tmp, text);
     for (let i = 0; i < 6; i++) {
-        try { fs.renameSync(tmp, DB_FILE); return; } catch (e) {
+        try { fs.renameSync(tmp, file); return; } catch (e) {
             if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
             Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 80);
         }
     }
-    fs.writeFileSync(DB_FILE, text);
+    fs.writeFileSync(file, text);
     try { fs.unlinkSync(tmp); } catch (e) { /* niente */ }
+}
+
+// ---------- palazzetti (src/data/arenas.json): si modificano i dati, non si aggiungono né tolgono palazzetti
+const ARENA_FIELDS = { name: 80, shortTitle: 80, location: 120, clubBadge: 160, capacity: 60, surface: 80, roof: 80, desc: 1200 };
+const DEFAULT_SIRENS = ['classic', 'deep', 'brass', 'bright', 'electronic'];
+function validateArenas(next, current) {
+    const errors = [];
+    if (!next || typeof next.arenas !== 'object' || !next.arenas) return ['Il file non ha la struttura attesa (arenas)'];
+    const ids = o => Object.keys(o).sort().join('|');
+    if (ids(next.arenas) !== ids(current.arenas)) errors.push('I palazzetti non si possono aggiungere né togliere');
+    const sirens = Array.isArray(current.sirens) ? current.sirens : DEFAULT_SIRENS;
+    Object.entries(next.arenas).forEach(([id, a]) => {
+        Object.entries(ARENA_FIELDS).forEach(([k, max]) => {
+            const v = a[k];
+            if (v == null) return;
+            if (typeof v !== 'string') errors.push(`${id}: "${k}" deve essere un testo`);
+            else if (v.length > max) errors.push(`${id}: "${k}" è troppo lungo (massimo ${max} caratteri)`);
+        });
+        if (!String(a.name || '').trim()) errors.push(`${id}: manca il nome`);
+        if (!String(a.shortTitle || '').trim()) errors.push(`${id}: manca il titolo breve`);
+        if (!sirens.includes(a.siren)) errors.push(`${id}: sirena "${a.siren}" sconosciuta`);
+        Object.keys(a).forEach(k => { if (!(k in ARENA_FIELDS) && k !== 'siren') errors.push(`${id}: campo "${k}" non previsto`); });
+    });
+    return errors;
+}
+async function saveArenas(req, res) {
+    let next;
+    try { next = JSON.parse(await readBody(req)); } catch (e) { return send(res, 400, { errors: ['Dati non leggibili: ' + e.message] }); }
+    const current = JSON.parse(fs.readFileSync(ARENAS_FILE, 'utf8'));
+    const errors = validateArenas(next, current);
+    if (errors.length) return send(res, 422, { errors });
+    const out = Object.assign({}, current, { arenas: next.arenas });
+    backup(ARENAS_FILE, 'arenas');
+    writeDb(JSON.stringify(out, null, 2).replace(/\n/g, '\r\n') + '\r\n', ARENAS_FILE);
+    console.log(`[editor] salvato src/data/arenas.json (${new Date().toLocaleTimeString('it-IT')})`);
+    send(res, 200, { ok: true, data: out });
 }
 
 async function saveDb(req, res) {
@@ -150,6 +190,8 @@ const server = http.createServer(async (req, res) => {
     try {
         if (p === '/api/db' && req.method === 'GET') return send(res, 200, fs.readFileSync(DB_FILE, 'utf8'));
         if (p === '/api/db' && req.method === 'PUT') return await saveDb(req, res);
+        if (p === '/api/arenas-data' && req.method === 'GET') return send(res, 200, fs.readFileSync(ARENAS_FILE, 'utf8'));
+        if (p === '/api/arenas-data' && req.method === 'PUT') return await saveArenas(req, res);
         if (p === '/api/arenas') {
             const list = fs.readdirSync(path.join(ROOT, 'src', 'arenas')).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
             return send(res, 200, list);
@@ -159,7 +201,7 @@ const server = http.createServer(async (req, res) => {
         if (p.startsWith('/gioco/')) return serveFile(res, ROOT, p.slice('/gioco/'.length) || 'index.html');
         if (p.startsWith('/src/') || p.startsWith('/assets/')) return serveFile(res, ROOT, p.slice(1));
         if (p === '/' || p === '/index.html') return serveFile(res, HERE, 'index.html');
-        if (/^\/(app|preview3d)\.js$|^\/style\.css$/.test(p)) return serveFile(res, HERE, p.slice(1));
+        if (/^\/(app|preview3d|arenas)\.js$|^\/style\.css$/.test(p)) return serveFile(res, HERE, p.slice(1));
         send(res, 404, { error: 'non trovato' });
     } catch (e) {
         console.error('[editor]', e);
