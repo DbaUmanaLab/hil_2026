@@ -193,7 +193,8 @@
         whiteWall.position.set(X0, FRONT_H / 2, 0);
         targetGroup.add(whiteWall);
         const concrete = new THREE.MeshStandardMaterial({ color: 0xb6b4ae, roughness: 0.9 });
-        const seatGeo = new THREE.BoxGeometry(0.42, 0.32, 0.44);
+        // seggiolini a guscio rivolti verso la pista (+x), seduta a 38 cm dal gradino (makeStadiumSeatGeometry, index.html)
+        const seatGeo = makeStadiumSeatGeometry({ seatH: 0.38, width: 0.44, facing: '+x' });
         const seatMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.5 });
         const seatPos = [];
         for (let k = 0; k < TIERS; k++) {
@@ -202,7 +203,7 @@
             const step = new THREE.Mesh(new THREE.BoxGeometry(STEP_D, h, SL), concrete);
             step.position.set(xa - STEP_D / 2, h / 2, 0);
             targetGroup.add(step);
-            for (let z = ZS0 + 0.5; z < ZS1 - 0.4; z += 0.56) seatPos.push([xa - STEP_D * 0.55, h + 0.16, z]);
+            for (let z = ZS0 + 0.5; z < ZS1 - 0.4; z += 0.56) seatPos.push([xa - 0.56, h, z]);      // in fondo al gradino: davanti c'è posto per chi sta in piedi
         }
         const backX = X0 - 0.12 - TIERS * STEP_D;
         const back = new THREE.Mesh(new THREE.BoxGeometry(backX - XW, FRONT_H + TIERS * STEP_H, SL), concrete);
@@ -245,7 +246,7 @@
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         for (let k = 0; k < TIERS; k++) {
-            const h = FRONT_H + k * STEP_H, x = X0 - 0.12 - k * STEP_D - STEP_D * 0.3;
+            const h = FRONT_H + k * STEP_H, x = X0 - 0.12 - k * STEP_D - 0.17;      // sul bordo del gradino, davanti al seggiolino
             for (let z = ZS0 + 0.6; z <= ZS1 - 0.6; z += 0.75) if (Math.random() < keep * 0.5) fan(x + (Math.random() - 0.5) * 0.15, h, z + (Math.random() - 0.5) * 0.2, Math.atan2(z, 30) * 0.3);
         }
     }

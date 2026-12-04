@@ -866,8 +866,9 @@
         .pz-tag { position: absolute; top: 10px; right: 12px; font-size: 10px; letter-spacing: .2em; padding: 2px 8px; border-radius: 3px; background: rgba(255,255,255,.1); color: #cbd5e1; }
         .pz-line.is-active .pz-tag { background: #16a34a; color: #fff; }
         .pz-goalie .pz-line-players b { min-width: 74px; }
-        .pz-goalie.is-pending { border-color: #fbbf24; }
-        .pz-goalie.is-pending .pz-tag { background: #fbbf24; color: #1c1917; }
+        .pz-goalie.is-pending, .pz-line.is-pending { border-color: #fbbf24; }
+        .pz-goalie.is-pending .pz-tag, .pz-line.is-pending .pz-tag { background: #fbbf24; color: #1c1917; }
+        .pz-line-note { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; color: #fcd34d; }
         /* comandi */
         .pz-keys { display: grid; gap: 4px; }
         @media (min-width: 1000px) and (min-height: 600px) { #pz-content:has(.pz-page[data-page="controls"]:not(.hidden)) { width: min(720px, 100%); } .pz-keys { grid-template-columns: 1fr 1fr; gap: 4px 8px; } }
@@ -7916,6 +7917,56 @@
             return fileCornerMatCache[fa.dir];
         }
 
+        // Seggiolino da stadio a guscio, per le tribune dei palazzetti (moduli in src/arenas/ e index.html):
+        // seduta e schienale in un pezzo solo, estruso da un profilo laterale con le curve (bordo anteriore
+        // arrotondato, raccordo seduta-schienale, schienale inclinato all'indietro), più il piedistallo con la piastra.
+        // Tutto in una geometria sola: con un InstancedMesh l'intera tribuna resta una draw call.
+        // opts: seatH = altezza del piano di seduta dal gradino (m), width (lungo z), facing: verso cui guarda la
+        // seduta ('+x' default, '-x', '+z', '-z'). L'origine è sul gradino, al centro del seggiolino.
+        const stadiumSeatGeoCache = {};
+        function makeStadiumSeatGeometry(opts = {}) {
+            const H = opts.seatH || 0.42, W = opts.width || 0.43, facing = opts.facing || '+x';
+            const lowQ = getActiveQualityPreset().id === 'low';
+            const key = [H, W, facing, lowQ ? 'lo' : 'hi'].join('|');
+            if (stadiumSeatGeoCache[key]) return stadiumSeatGeoCache[key];
+            const t = 0.035;                                         // spessore del guscio
+            // profilo nel piano x (avanti) / y (su)
+            const sh = new THREE.Shape();
+            sh.moveTo(0.20, H - 0.065);                              // sotto il bordo anteriore
+            sh.quadraticCurveTo(0.215, H, 0.17, H);                  // bordo anteriore arrotondato
+            sh.lineTo(-0.12, H - 0.012);                             // piano di seduta, appena inclinato indietro
+            sh.quadraticCurveTo(-0.185, H - 0.012, -0.19, H + 0.07); // raccordo con lo schienale
+            sh.lineTo(-0.245, H + 0.40);                             // schienale inclinato all'indietro
+            sh.quadraticCurveTo(-0.258, H + 0.43, -0.282, H + 0.405); // bordo superiore arrotondato
+            sh.lineTo(-0.226, H + 0.065);                            // retro dello schienale
+            sh.quadraticCurveTo(-0.215, H - 0.012 - t, -0.12, H - 0.012 - t);
+            sh.lineTo(0.15, H - t);                                  // sotto la seduta
+            sh.quadraticCurveTo(0.178, H - t, 0.172, H - 0.065);
+            sh.lineTo(0.20, H - 0.065);
+            const shell = new THREE.ExtrudeGeometry(sh, lowQ
+                ? { depth: W, bevelEnabled: false, curveSegments: 3 }
+                : { depth: W, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.008, bevelSegments: 2, curveSegments: 6 });
+            shell.translate(0, 0, -W / 2);
+            const stem = new THREE.BoxGeometry(0.06, H - t - 0.02, 0.12).translate(-0.03, (H - t - 0.02) / 2 + 0.02, 0);
+            const foot = new THREE.BoxGeometry(0.2, 0.02, 0.16).translate(-0.03, 0.01, 0);
+            // unione: tutte non indicizzate, posizioni e normali in fila
+            const parts = [shell, stem, foot].map(g => (g.index ? g.toNonIndexed() : g));
+            const count = parts.reduce((a, g) => a + g.attributes.position.count, 0);
+            const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3);
+            let o = 0;
+            parts.forEach(g => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; });
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+            if (facing === '-x') geo.rotateY(Math.PI);
+            else if (facing === '+z') geo.rotateY(-Math.PI / 2);
+            else if (facing === '-z') geo.rotateY(Math.PI / 2);
+            geo.computeBoundingSphere();
+            [shell, stem, foot].forEach(g => g.dispose());
+            stadiumSeatGeoCache[key] = geo;
+            return geo;
+        }
+
         // Unisce travi a sezione quadrata (da punto a punto) in un'unica geometria
         function mergeBeamGeometry(beams) {
             const box = new THREE.BoxGeometry(1, 1, 1);
@@ -12183,6 +12234,9 @@
             puck.position.set(0, puckPhysics.height / 2, 0);
             puckPhysics.velocity.set(0, 0, 0);
             placeBenchSkatersImmediate();
+            // i titolari (portieri e prima linea) non hanno posto in panchina e restavano tutti a centro pista, uno
+            // dentro l'altro, in mezzo al riscaldamento: restano nascosti finché la presentazione non li fa entrare
+            skaters.forEach(s => { if ((s.onIce || s.isGoalie) && s.mesh.visible) { s.mesh.visible = false; s.hiddenForWarmup = true; } });
 
             camera.position.set(0, 12.2, 31);
             camera.lookAt(0, 5.5, -10);
@@ -12373,7 +12427,13 @@
         }
 
         // --- INTRODUZIONE SQUADRE DALLE PANCHINE ---
+        // fine del riscaldamento: tornano visibili i titolari nascosti in startArenaTour
+        function showWarmupHiddenSkaters() {
+            skaters.forEach(s => { if (s.hiddenForWarmup) { s.mesh.visible = true; s.hiddenForWarmup = false; } });
+        }
+
         function startTeamIntro() {
+            showWarmupHiddenSkaters();
             gameState = 'intro';
             introTimer = 0;
             introPhase = 'guest_enter';
@@ -13064,6 +13124,7 @@
         }
 
         function positionPlayersForFaceoff() {
+            showWarmupHiddenSkaters();          // presentazione saltata: i titolari non restano nascosti
             flushFlyingChanges();
             applyPendingGoalieSwaps();
             skaters.forEach(k => { k.mesh.rotation.z = 0; k.leanZ = 0; });
@@ -15064,6 +15125,14 @@
                     const gs = ownGoal.clone().sub(pred).setY(0).normalize();
                     out.target.copy(pred).addScaledVector(gs, 0.6);
                     out.speed = 1.12;
+                    // portatore quasi fermo che protegge il disco col corpo: girargli attorno e andare dove sta il
+                    // disco (dal lato del disco, non addosso al portatore), così la lama ci arriva
+                    if (c.velocity.length() < 3 && aiFlatDist(pos, c.mesh.position) < 6) {
+                        const away = new THREE.Vector3(P.x - c.mesh.position.x, 0, P.z - c.mesh.position.z);
+                        const al = away.length() || 1;
+                        out.target.set(P.x + away.x / al * 0.55, 0, P.z + away.z / al * 0.55);
+                        out.speed = 1.0;
+                    }
                 } else if (plan.marks.get(s)) {
                     // 4. Marcatura lato porta e chiusura della linea di passaggio
                     const o = plan.marks.get(s);
@@ -15258,10 +15327,13 @@
                     }
                 }
 
-                if (s.pokeCooldown <= 0 && aiFlatDist(s.mesh.position, puck.position) < (inOwnZone ? 1.5 : 1.35)) {
-                    // vicino alla propria porta i tentativi sono più frequenti e un po' più efficaci
-                    s.pokeCooldown = inOwnZone ? 0.55 + Math.random() * 0.35 : 0.9 + Math.random() * 0.6;
-                    if (Math.random() < tune.pokeChance * (inOwnZone ? 1.35 : 1) * pEff(s, 'defense', 0.45) / pEff(c, 'strength', 0.2)) {
+                // portatore fermo (o quasi) che si limita a proteggere il disco: tentativi più frequenti ed efficaci
+                const idleCarrier = cspd < 2.5;
+                const eager = inOwnZone || idleCarrier;
+                if (s.pokeCooldown <= 0 && aiFlatDist(s.mesh.position, puck.position) < (eager ? 1.5 : 1.35)) {
+                    // vicino alla propria porta, o col portatore fermo, i tentativi sono più frequenti e più efficaci
+                    s.pokeCooldown = eager ? 0.55 + Math.random() * 0.35 : 0.9 + Math.random() * 0.6;
+                    if (Math.random() < tune.pokeChance * (idleCarrier ? 1.6 : inOwnZone ? 1.35 : 1) * pEff(s, 'defense', 0.45) / pEff(c, 'strength', 0.2)) {
                         const dir = aiAttackDir(s.team);
                         puckPhysics.velocity.set((Math.random() - 0.5) * 7, 0.3, dir * (3 + Math.random() * 3));
                         puckReleaseCooldown = 0.18;
@@ -15337,6 +15409,8 @@
         //  - face: direzione da guardare diversa da quella del moto (difensore che arretra): pattinata all'indietro,
         //    più lenta (backMax).
         const _skF = new THREE.Vector3(), _skP = new THREE.Vector3(), _skL = new THREE.Vector3();
+        // velocità di base dei giocatori della CPU (l'umano ha 14,2) e frenata di chi porta il disco (umano e CPU)
+        const BOT_BASE_SPEED = 12.4, CARRY_SPEED_K = 0.93;
         function skateStep(s, dir, throttle, vmax, dt, o = {}) {
             const v = s.velocity;
             const speed = v.length();
@@ -15644,7 +15718,8 @@
 
                         // pattinata con inerzia (skateStep): spinta che cresce nei primi passi, sterzata più lenta
                         // ad alta velocità, filo dei pattini in curva, hockey stop invertendo la direzione
-                        const maxSpd = 14.2 * staminaMult * (0.45 + 0.55 * mag) * pEff(s, 'speed', 0.14);
+                        const carrying = currentPuckCarrier === s && carrierHoldTimer > 0;
+                        const maxSpd = 14.2 * staminaMult * (0.45 + 0.55 * mag) * pEff(s, 'speed', 0.14) * (carrying ? CARRY_SPEED_K : 1);
                         skateStep(s, moveDir, mag, maxSpd, dt, { accel: 15 * staminaMult * pEff(s, 'speed', 0.18), turnLow: 18, turnHigh: 7.5, grip: 7.5, steer: 0.45 });
                     } else {
                         skateCoast(s, dt, 1.5);
@@ -15733,9 +15808,12 @@
                             const dp = tp.length();
                             if (dp > 1.5 && dp < 16) { tp.divideScalar(dp); if (tp.dot(desired) < -0.3) face = tp; }
                         }
-                        // velocità massima come prima a 60 FPS (lo smorzamento per fotogramma limitava la corsa)
-                        const maxBotSpd = 12.2 * 0.72 * stamFactor * speedFactor * aiSpeed;
-                        skateStep(s, desired, speedFactor, maxBotSpd, dt, { accel: 11 * stamFactor * aiSpeed, face, backMax: 5.5, turnLow: 13, turnHigh: 6, grip: 6.5, steer: 0.4 });
+                        // velocità vicina a quella del giocatore umano (14,2): prima era 12,2 x 0,72 = 8,8 m/s, un terzo
+                        // più lenti, e si saltavano senza fatica. Chi pressa (piano x1,12) a "normale" arriva a ~15 m/s
+                        // come l'umano lanciato; il portatore del disco va un po' più piano (CARRY_SPEED_K)
+                        const carrying = currentPuckCarrier === s && carrierHoldTimer > 0;
+                        const maxBotSpd = BOT_BASE_SPEED * stamFactor * speedFactor * aiSpeed * (carrying ? CARRY_SPEED_K : 1);
+                        skateStep(s, desired, speedFactor, maxBotSpd, dt, { accel: 14 * stamFactor * aiSpeed, face, backMax: 6.0, turnLow: 16, turnHigh: 7, grip: 7.2, steer: 0.42 });
                     } else {
                         skateCoast(s, dt, 3.2);
                         // fermo: si gira verso il disco senza scatti
@@ -18328,6 +18406,8 @@
             const linesChanged = pauseLineSnapshot && (pauseLineSnapshot[0] !== activeHomeLine || pauseLineSnapshot[1] !== activeGuestLine);
             if (linesChanged && (gameState === 'faceoff' || gameState === 'cutaway')) positionPlayersForFaceoff();
             snapGameplayCamera();
+            const ufc = flyingChange[getUserTeam()];
+            if (ufc && ufc.phase === 'wait' && gameState === 'playing') showHudToast(_t('CAMBIO IN LINEA {0}: SERVE IL DISCO IN DIFESA', ufc.newLine + 1));
             if (clock) clock.update();   // scarta il tempo trascorso in pausa
             if (window.gameAudio) window.gameAudio.setCrowdIntensity(0.42, 1.0);
         }
@@ -18534,15 +18614,24 @@
             const club = CLUB_ROSTERS[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
             const act = getActiveLine(team);
             const stam = getLineStamina(team);
+            // cambio chiesto in gioco: non è immediato (cambio volante), la scheda lo dice e spiega quando avviene
+            const fc = flyingChange[team];
+            const waitLine = fc && fc.phase === 'wait' ? fc.newLine : -1;
+            const goingLine = fc && fc.phase !== 'wait' ? fc.newLine : -1;
             document.getElementById('pz-lines').innerHTML = club.lines.slice(0, 3).map((line, i) => {
                 const st = Math.round(stam[i]);
                 const c = st > 55 ? '#34d399' : (st > 25 ? '#fbbf24' : '#ef4444');
                 const players = line.map(p => `<span><b>${PZ_ROLE_SHORT[p.role] || p.role}</b>#${rosterEsc(p.num)} ${rosterEsc(p.name)}</span>`).join('');
-                return `<button type="button" class="pz-line${i === act ? ' is-active' : ''}" data-line="${i}">
+                const pending = i === waitLine || i === goingLine;
+                const tag = i === waitLine ? _t('IN ATTESA') : i === goingLine ? _t('IN CAMBIO') : (i === act ? 'IN PISTA' : 'IN PANCHINA');
+                const note = i === waitLine ? `<div class="pz-line-note">${_t('Entra appena avete il disco nella vostra metà, o alla prossima interruzione. Scegli di nuovo per annullare.')}</div>`
+                    : i === goingLine ? `<div class="pz-line-note">${_t('Cambio volante in corso.')}</div>` : '';
+                return `<button type="button" class="pz-line${i === act && !pending ? ' is-active' : ''}${pending ? ' is-pending' : ''}" data-line="${i}">
                     <div class="pz-line-n"><small>LINEA</small>${i + 1}</div>
                     <div class="pz-line-players">${players}</div>
                     <div class="pz-stam">Energia<div><i style="width:${st}%;background:${c}"></i></div>${st}%</div>
-                    <span class="pz-tag">${i === act ? 'IN PISTA' : 'IN PANCHINA'}</span>
+                    ${note}
+                    <span class="pz-tag">${tag}</span>
                 </button>`;
             }).join('') + pauseGoalieCard(team);
         }
@@ -18942,7 +19031,13 @@
                 if (e.target.closest('[data-goalie]')) { requestGoalieSwap(getUserTeam()); renderPauseLines(); return; }
                 const b = e.target.closest('[data-line]');
                 if (!b) return;
-                requestLineChange(getUserTeam(), parseInt(b.dataset.line, 10));
+                const team = getUserTeam(), idx = parseInt(b.dataset.line, 10), fc = flyingChange[team];
+                if (fc && fc.phase === 'wait' && fc.newLine === idx) { flyingChange[team] = null; updateLineHUD(); }   // annulla
+                else {
+                    // un'altra linea mentre una è in attesa: vale l'ultima scelta
+                    if (fc && fc.phase === 'wait') flyingChange[team] = null;
+                    requestLineChange(team, idx);
+                }
                 renderPauseLines();
             });
             document.getElementById('pz-keys').addEventListener('click', e => {

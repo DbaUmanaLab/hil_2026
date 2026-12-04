@@ -132,8 +132,9 @@
                 for (let z = z0 + 0.4; z < z1 - 0.2; z += 0.55) seatPos.push(V(x + 0.1, y, z));
             }
         });
-        const seats = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.4, 0.44), seatMat, seatPos.length);
-        seatPos.forEach((p, i) => { tmpM.makeTranslation(p.x, p.y + 0.2, p.z); seats.setMatrixAt(i, tmpM); });
+        // seggiolini a guscio rivolti verso la pista (+x), seduta a 40 cm dal gradino (makeStadiumSeatGeometry, index.html)
+        const seats = new THREE.InstancedMesh(makeStadiumSeatGeometry({ seatH: 0.4, width: 0.44, facing: '+x' }), seatMat, seatPos.length);
+        seatPos.forEach((p, i) => { tmpM.makeTranslation(p.x, p.y, p.z); seats.setMatrixAt(i, tmpM); });
         seats.instanceMatrix.needsUpdate = true;
         targetGroup.add(seats);
         // galleria superiore: soletta, ringhiera blu e finestre
@@ -235,7 +236,8 @@
             crowdMembers.push({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, baseY: y + childLift, phase: Math.random() * Math.PI * 2, standing: true });
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
-        seatPos.forEach(p => { if (Math.random() < keep * 0.32) fan(p.x - 0.1, p.y, p.z); });
+        // in piedi davanti al proprio seggiolino (non dentro: il guscio sporge di 20 cm verso la pista)
+        seatPos.forEach(p => { if (Math.random() < keep * 0.32) fan(p.x + 0.32, p.y, p.z); });
         for (let z = -40; z <= 40; z += 0.9) if (Math.random() < keep * 0.12) fan(-XW + 2.6, 4.58, z);
     }
 
