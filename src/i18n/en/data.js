@@ -403,6 +403,16 @@ I18N.add('en', {
     "Liga Élite • Spagna": "Liga Élite • Spain",
     "Extraliga • Repubblica Ceca": "Extraliga • Czech Republic",
     "Serie A Vintage • Amichevoli": "Serie A Vintage • Friendlies",
+    "Nazionali • Amichevoli": "National teams • Friendlies",
+    "NAZIONALE": "NATIONAL TEAM",
+    // PalaRobean di Roana (ARENA_CATALOG in index.html, src/data/arenas.json)
+    "Roana (VI) • Veneto, Italia": "Roana (VI) • Veneto, Italy",
+    "Casa: Nazionale Italiana": "Home: Italian national team",
+    "Tribuna con Panche di Legno": "Stand with Wooden Benches",
+    "Piastrelle Azzurre Modulari": "Blue Modular Tiles",
+    "Reticolare Spaziale Gialla": "Yellow Space Frame",
+    "Il palazzetto del ghiaccio dell'Altopiano dei Sette Comuni con la pista per l'in-line: grande copertura reticolare spaziale gialla con le file di lampade tonde, pareti color crema in basso e pannelli di legno chiaro con le bandiere delle nazioni, fascia di finestre col tricolore, pista di piastrelle azzurre con la scritta ROANA '25 e la bandiera italiana sulla linea centrale, balaustre bianche, tribuna con le panche di legno, i seggiolini gialli e la ringhiera gialla. Casa della nazionale italiana.":
+        "The ice arena of the Sette Comuni plateau, set up for inline hockey: a large yellow space-frame roof with rows of round lamps, cream lower walls and light wooden panels hung with the flags of the nations, a band of windows with the Italian tricolour, a rink of blue tiles with ROANA '25 and the Italian flag on the centre line, white boards, and a stand with wooden benches, yellow seats and a yellow railing. Home of the Italian national team.",
     "Amichevoli": "Friendlies",
     // allenatori: ruolo e nota (src/data/teams.json)
     "Primo allenatore": "Head coach",

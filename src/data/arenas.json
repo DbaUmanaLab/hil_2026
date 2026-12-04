@@ -536,6 +536,17 @@
       "surface": "Piastrelle Azzurre",
       "roof": "Travi Curve in Legno Lamellare",
       "siren": "brass"
+    },
+    "roana": {
+      "name": "PALAROBEAN",
+      "shortTitle": "PalaRobean Roana",
+      "location": "Roana (VI) • Veneto, Italia",
+      "clubBadge": "Casa: Nazionale Italiana",
+      "desc": "Il palazzetto del ghiaccio dell'Altopiano dei Sette Comuni con la pista per l'in-line: grande copertura reticolare spaziale gialla con le file di lampade tonde, pareti color crema in basso e pannelli di legno chiaro con le bandiere delle nazioni, fascia di finestre col tricolore, pista di piastrelle azzurre con la scritta ROANA '25 e la bandiera italiana sulla linea centrale, balaustre bianche, tribuna con le panche di legno, i seggiolini gialli e la ringhiera gialla. Casa della nazionale italiana.",
+      "capacity": "Tribuna con Panche di Legno",
+      "surface": "Piastrelle Azzurre Modulari",
+      "roof": "Reticolare Spaziale Gialla",
+      "siren": "deep"
     }
   }
 }
