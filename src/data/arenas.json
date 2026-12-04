@@ -547,6 +547,17 @@
       "surface": "Piastrelle Azzurre Modulari",
       "roof": "Reticolare Spaziale Gialla",
       "siren": "deep"
+    },
+    "irvine": {
+      "name": "THE RINKS - IRVINE INLINE",
+      "shortTitle": "The Rinks Irvine Inline",
+      "location": "Irvine • California, Stati Uniti",
+      "clubBadge": "Casa: Nazionale USA",
+      "desc": "Un grande capannone che copre due piste affiancate: copertura alta e quasi piana con l'intradosso bianco, travi reticolari grigie e grandi travi nere sui pilastri rossi del corridoio centrale, lampade tonde e striscioni dei giocatori appesi, reti nere attorno alle piste, vetro verso il corridoio con le gradinate in alluminio, il bar col tendone arancione e il negozio con le lucine, pista di piastrelle chiare con le linee rosse e balaustre bianche con lo zoccolo bordeaux. Casa della nazionale USA.",
+      "capacity": "Gradinata in Alluminio",
+      "surface": "Piastrelle Sportive Chiare",
+      "roof": "Travi Reticolari su Pilastri",
+      "siren": "electronic"
     }
   }
 }

@@ -483,6 +483,14 @@ html.ui-console .pz-page h3::before { display: none; }
 html.ui-console .pz-page h3.pz-h3-gap { margin-top: 18px; background: transparent; color: var(--c-ink); padding: 0 0 4px; margin-left: 0; margin-right: 0; border-bottom: 2px solid var(--c-acc); }
 html.ui-console .pz-sub { color: var(--c-ink3); letter-spacing: 0; margin-top: 10px; }
 html.ui-console .pz-back { color: var(--c-acc-h); text-transform: none; letter-spacing: .02em; }
+/* telefono in verticale: "Indietro" è la prima riga della barra antracite del titolo, alta 44 px */
+@media (max-width: 760px) and (min-height: 461px) {
+    html.ui-console .pz-back { margin: 0 calc(-1 * clamp(16px, 2vw, 24px)); padding: 0 clamp(16px, 2vw, 24px); border-radius: 0; background: var(--c-bar); color: var(--c-acc); border-bottom: 1px solid rgba(255,255,255,.1); }
+    html.ui-console .pz-back:active { background: #3a3a3a; }
+}
+@media (max-height: 460px) {
+    html.ui-console #pause-menu.has-page .pz-back { background: rgba(255,255,255,.12); color: #fff; border-radius: 2px; }
+}
 html.ui-console .pz-close { top: 9px; color: #e6e6e6; background: rgba(255,255,255,.08); border-radius: 2px; }
 html.ui-console .pz-close:hover { color: #fff; background: var(--c-acc); }
 /* linee */

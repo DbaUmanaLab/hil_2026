@@ -25757,6 +25757,401 @@
           "socks": "#f8fafc"
         }
       }
+    },
+    {
+      "id": "usa",
+      "league": "NAZIONALI",
+      "country": "US",
+      "name": "USA",
+      "shortName": "USA",
+      "abbr": "USA",
+      "jerseyClubId": "usa",
+      "homeArena": "irvine",
+      "logo": "usa.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/usa_1.png",
+        "assets/jerseys/usa_2.png"
+      ],
+      "ratings": {
+        "off": 81,
+        "def": 80,
+        "goa": 83
+      },
+      "colors": {
+        "primary": "#1c2554",
+        "secondary": "#c8102e",
+        "staffJacket": "#1c2554",
+        "coachJacket": "#c8102e"
+      },
+      "rosterScreen": {
+        "photo": "usa.jpg",
+        "focus": "50% 40%"
+      },
+      "coach": {
+        "first": "Tim",
+        "last": "McManus",
+        "role": "Head Coach",
+        "note": "Con lui in panchina Greg Thompson"
+      },
+      "players": [
+        {
+          "id": "hodge-corey",
+          "num": "9",
+          "first": "Corey",
+          "name": "HODGE",
+          "pos": "C",
+          "nat": "US",
+          "gender": "M",
+          "height": 187,
+          "weight": 83,
+          "facialHair": "none",
+          "face": "m_cau_y1",
+          "hairColor": "#4a3020",
+          "stats": {
+            "speed": 74,
+            "strength": 81,
+            "shotPower": 85,
+            "accuracy": 83,
+            "passing": 80,
+            "defense": 84,
+            "stamina": 80
+          }
+        },
+        {
+          "id": "halvorsen-max",
+          "num": "17",
+          "first": "Max",
+          "name": "HALVORSEN",
+          "pos": "LW",
+          "nat": "US",
+          "gender": "M",
+          "height": 187,
+          "weight": 83,
+          "facialHair": "full",
+          "face": "m_cau_y1",
+          "hairColor": "#4a3020",
+          "stats": {
+            "speed": 87,
+            "strength": 78,
+            "shotPower": 86,
+            "accuracy": 82,
+            "passing": 85,
+            "defense": 81,
+            "stamina": 84
+          }
+        },
+        {
+          "id": "novak-kyle",
+          "num": "22",
+          "first": "Kyle",
+          "name": "NOVAK",
+          "pos": "RW",
+          "nat": "US",
+          "gender": "M",
+          "height": 187,
+          "weight": 78,
+          "facialHair": "none",
+          "face": "m_cau_y3",
+          "hairColor": "#8e3b1c",
+          "stats": {
+            "speed": 86,
+            "strength": 83,
+            "shotPower": 78,
+            "accuracy": 81,
+            "passing": 83,
+            "defense": 77,
+            "stamina": 82
+          }
+        },
+        {
+          "id": "sigmund-nathan",
+          "num": "4",
+          "first": "Nathan",
+          "name": "SIGMUND",
+          "pos": "D",
+          "nat": "US",
+          "gender": "M",
+          "height": 191,
+          "weight": 78,
+          "facialHair": "none",
+          "face": "m_afr_y",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "speed": 78,
+            "strength": 82,
+            "shotPower": 75,
+            "accuracy": 83,
+            "passing": 82,
+            "defense": 80,
+            "stamina": 79
+          }
+        },
+        {
+          "id": "chavira-itan",
+          "num": "11",
+          "first": "Itan",
+          "name": "CHAVIRA",
+          "pos": "C",
+          "nat": "US",
+          "gender": "M",
+          "height": 187,
+          "weight": 77,
+          "facialHair": "none",
+          "face": "m_afr_y",
+          "hairColor": "#7a5532",
+          "stats": {
+            "speed": 78,
+            "strength": 75,
+            "shotPower": 77,
+            "accuracy": 82,
+            "passing": 81,
+            "defense": 77,
+            "stamina": 75
+          }
+        },
+        {
+          "id": "dellamorte-nicholas",
+          "num": "19",
+          "first": "Nicholas",
+          "name": "DELLAMORTE",
+          "pos": "LW",
+          "nat": "US",
+          "gender": "M",
+          "height": 178,
+          "weight": 80,
+          "facialHair": "mustache",
+          "face": "m_cau_y3",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "speed": 85,
+            "strength": 74,
+            "shotPower": 86,
+            "accuracy": 81,
+            "passing": 77,
+            "defense": 77,
+            "stamina": 81
+          }
+        },
+        {
+          "id": "pascalli-billy",
+          "num": "27",
+          "first": "Billy",
+          "name": "PASCALLI",
+          "pos": "RW",
+          "nat": "US",
+          "gender": "M",
+          "height": 190,
+          "weight": 79,
+          "facialHair": "beard",
+          "face": "m_cau_y2",
+          "hairColor": "#c9a464",
+          "stats": {
+            "speed": 78,
+            "strength": 84,
+            "shotPower": 83,
+            "accuracy": 86,
+            "passing": 76,
+            "defense": 84,
+            "stamina": 79
+          }
+        },
+        {
+          "id": "savage-scott",
+          "num": "5",
+          "first": "Scott",
+          "name": "SAVAGE",
+          "pos": "D",
+          "nat": "US",
+          "gender": "M",
+          "height": 176,
+          "weight": 82,
+          "facialHair": "beard",
+          "face": "m_afr_y",
+          "hairColor": "#4a3020",
+          "stats": {
+            "speed": 72,
+            "strength": 79,
+            "shotPower": 80,
+            "accuracy": 78,
+            "passing": 74,
+            "defense": 81,
+            "stamina": 76
+          }
+        },
+        {
+          "id": "mooney-kevin",
+          "num": "12",
+          "first": "Kevin",
+          "name": "MOONEY",
+          "pos": "C",
+          "nat": "US",
+          "gender": "M",
+          "height": 187,
+          "weight": 76,
+          "facialHair": "none",
+          "face": "m_cau_y1",
+          "hairColor": "#c9a464",
+          "stats": {
+            "speed": 83,
+            "strength": 80,
+            "shotPower": 77,
+            "accuracy": 85,
+            "passing": 81,
+            "defense": 74,
+            "stamina": 75
+          }
+        },
+        {
+          "id": "kraft-tyler",
+          "num": "21",
+          "first": "Tyler",
+          "name": "KRAFT",
+          "pos": "LW",
+          "nat": "US",
+          "gender": "M",
+          "height": 183,
+          "weight": 88,
+          "facialHair": "mustache",
+          "face": "m_cau_y3",
+          "hairColor": "#7a5532",
+          "stats": {
+            "speed": 80,
+            "strength": 77,
+            "shotPower": 84,
+            "accuracy": 85,
+            "passing": 84,
+            "defense": 84,
+            "stamina": 82
+          }
+        },
+        {
+          "id": "mooney-kyle",
+          "num": "14",
+          "first": "Kyle",
+          "name": "MOONEY",
+          "pos": "RW",
+          "nat": "US",
+          "gender": "M",
+          "height": 177,
+          "weight": 80,
+          "facialHair": "mustache",
+          "face": "m_cau_y3",
+          "hairColor": "#15100d",
+          "stats": {
+            "speed": 84,
+            "strength": 81,
+            "shotPower": 78,
+            "accuracy": 86,
+            "passing": 82,
+            "defense": 81,
+            "stamina": 82
+          }
+        },
+        {
+          "id": "vaughan-scooter",
+          "num": "3",
+          "first": "Scooter",
+          "name": "VAUGHAN",
+          "pos": "D",
+          "nat": "US",
+          "gender": "M",
+          "height": 188,
+          "weight": 77,
+          "facialHair": "full",
+          "face": "m_cau_m2",
+          "hairColor": "#15100d",
+          "stats": {
+            "speed": 83,
+            "strength": 79,
+            "shotPower": 76,
+            "accuracy": 81,
+            "passing": 80,
+            "defense": 80,
+            "stamina": 83
+          }
+        },
+        {
+          "id": "maczynski-mike",
+          "num": "30",
+          "first": "Mike",
+          "name": "MACZYNSKI",
+          "pos": "G",
+          "nat": "US",
+          "gender": "M",
+          "height": 180,
+          "weight": 88,
+          "facialHair": "beard",
+          "face": "m_cau_y1",
+          "hairColor": "#8e3b1c",
+          "stats": {
+            "reflexes": 80,
+            "positioning": 85,
+            "agility": 84
+          }
+        },
+        {
+          "id": "johnson-keith",
+          "num": "31",
+          "first": "Keith",
+          "name": "JOHNSON",
+          "pos": "G",
+          "nat": "US",
+          "gender": "M",
+          "height": 185,
+          "weight": 77,
+          "facialHair": "beard",
+          "face": "m_cau_y1",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "reflexes": 84,
+            "positioning": 83,
+            "agility": 85
+          }
+        }
+      ],
+      "lineup": {
+        "goalie": "maczynski-mike",
+        "backupGoalie": "johnson-keith",
+        "lines": [
+          {
+            "C": "hodge-corey",
+            "LW": "halvorsen-max",
+            "RW": "novak-kyle",
+            "D": "sigmund-nathan"
+          },
+          {
+            "C": "chavira-itan",
+            "LW": "dellamorte-nicholas",
+            "RW": "pascalli-billy",
+            "D": "savage-scott"
+          },
+          {
+            "C": "mooney-kevin",
+            "LW": "kraft-tyler",
+            "RW": "mooney-kyle",
+            "D": "vaughan-scooter"
+          }
+        ]
+      },
+      "kits": {
+        "navy": {
+          "label": "Schema Blu Notte",
+          "primary": "#1c2554",
+          "pants": "#1c2554",
+          "helmet": "#1c2554",
+          "glove": "#c8102e",
+          "socks": "#1c2554"
+        },
+        "white": {
+          "label": "Schema Bianco",
+          "primary": "#f8fafc",
+          "pants": "#1c2554",
+          "helmet": "#1c2554",
+          "glove": "#1c2554",
+          "socks": "#f8fafc"
+        }
+      }
     }
   ]
 }

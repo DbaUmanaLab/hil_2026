@@ -213,6 +213,7 @@ I18N.add('en', {
     'Schema Arancio': 'Orange Scheme',
     'Schema Bianco': 'White Scheme',
     'Schema Azzurro': 'Azure Scheme',
+    'Schema Blu Notte': 'Navy Scheme',
     'Schema Blu Navy': 'Navy Blue Scheme',
     'Schema Nero': 'Black Scheme',
     'Schema Rosso': 'Red Scheme',

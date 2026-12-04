@@ -411,6 +411,15 @@ I18N.add('en', {
     "Tribuna con Panche di Legno": "Stand with Wooden Benches",
     "Piastrelle Azzurre Modulari": "Blue Modular Tiles",
     "Reticolare Spaziale Gialla": "Yellow Space Frame",
+    // The Rinks - Irvine Inline (ARENA_CATALOG in index.html, src/data/arenas.json)
+    "Irvine • California, Stati Uniti": "Irvine • California, United States",
+    "Casa: Nazionale USA": "Home: USA national team",
+    "Gradinata in Alluminio": "Aluminium Bleachers",
+    "Piastrelle Sportive Chiare": "Light Sport Tiles",
+    "Travi Reticolari su Pilastri": "Truss Joists on Columns",
+    "Un grande capannone che copre due piste affiancate: copertura alta e quasi piana con l'intradosso bianco, travi reticolari grigie e grandi travi nere sui pilastri rossi del corridoio centrale, lampade tonde e striscioni dei giocatori appesi, reti nere attorno alle piste, vetro verso il corridoio con le gradinate in alluminio, il bar col tendone arancione e il negozio con le lucine, pista di piastrelle chiare con le linee rosse e balaustre bianche con lo zoccolo bordeaux. Casa della nazionale USA.":
+        "A large hall covering two rinks side by side: a high, almost flat roof with a white underside, grey truss joists and big black girders on the red columns of the central concourse, round lamps and hanging player banners, black netting around the rinks, glass towards the concourse with aluminium bleachers, the snack bar with the orange awning and the shop with string lights, a rink of light tiles with red lines and white boards with a maroon kick plate. Home of the USA national team.",
+    "Con lui in panchina Greg Thompson": "With Greg Thompson alongside him on the bench",
     "Il palazzetto del ghiaccio dell'Altopiano dei Sette Comuni con la pista per l'in-line: grande copertura reticolare spaziale gialla con le file di lampade tonde, pareti color crema in basso e pannelli di legno chiaro con le bandiere delle nazioni, fascia di finestre col tricolore, pista di piastrelle azzurre con la scritta ROANA '25 e la bandiera italiana sulla linea centrale, balaustre bianche, tribuna con le panche di legno, i seggiolini gialli e la ringhiera gialla. Casa della nazionale italiana.":
         "The ice arena of the Sette Comuni plateau, set up for inline hockey: a large yellow space-frame roof with rows of round lamps, cream lower walls and light wooden panels hung with the flags of the nations, a band of windows with the Italian tricolour, a rink of blue tiles with ROANA '25 and the Italian flag on the centre line, white boards, and a stand with wooden benches, yellow seats and a yellow railing. Home of the Italian national team.",
     "Amichevoli": "Friendlies",

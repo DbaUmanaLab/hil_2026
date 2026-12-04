@@ -923,7 +923,7 @@
             .pz-back { display: inline-block; }
             .pz-close { display: none; }
             #pz-audio-tabs.pz-tabs { margin: 4px 0 6px; }
-            #pause-menu.has-page .pz-back { position: absolute; top: 12px; right: 16px; margin: 0; z-index: 1; }
+            #pause-menu.has-page .pz-back { position: absolute; top: 6px; right: 10px; margin: 0; z-index: 1; display: flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; background: rgba(255,255,255,.1); touch-action: manipulation; }
             /* righe su una sola linea: nome | cursore | interruttore o pulsanti */
             .pz-audio-sec .pz-aud { grid-template-columns: minmax(96px, auto) minmax(0, 1fr) auto; }
             .pz-audio-sec .pz-aud > :nth-child(2) { grid-column: 3; grid-row: 1; }
@@ -984,7 +984,9 @@
             .pz-panel { width: 100%; }
             .pz-content { position: absolute; inset: 10px 12px; width: auto; }
             #pause-menu.has-page .pz-panel { visibility: hidden; }
-            .pz-back { display: inline-block; }
+            /* "Indietro" a tutta larghezza e alto almeno 44 px: col dito si prende facilmente */
+            .pz-back { display: flex; align-items: center; gap: 8px; flex: none; min-height: 44px; margin: 0 0 10px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 15px; font-weight: 700; letter-spacing: .1em; text-align: left; touch-action: manipulation; }
+            .pz-back:active { background: rgba(255,255,255,.18); }
             .pz-close { display: none; }
             .pz-shot { display: none; }
             .pz-line-players { grid-template-columns: 1fr; padding-right: 0; }
@@ -3523,6 +3525,17 @@
                 capacity: 'Tribuna con Panche di Legno',
                 surface: 'Piastrelle Azzurre Modulari',
                 roof: 'Reticolare Spaziale Gialla'
+            },
+            irvine: {
+                id: 'irvine',
+                name: 'THE RINKS - IRVINE INLINE',
+                shortTitle: 'The Rinks Irvine Inline',
+                location: 'Irvine • California, Stati Uniti',
+                clubBadge: 'Casa: Nazionale USA',
+                desc: 'Un grande capannone che copre due piste affiancate: copertura alta e quasi piana con l\'intradosso bianco, travi reticolari grigie e grandi travi nere sui pilastri rossi del corridoio centrale, lampade tonde e striscioni dei giocatori appesi, reti nere attorno alle piste, vetro verso il corridoio con le gradinate in alluminio, il bar col tendone arancione e il negozio con le lucine, pista di piastrelle chiare con le linee rosse e balaustre bianche con lo zoccolo bordeaux. Casa della nazionale USA.',
+                capacity: 'Gradinata in Alluminio',
+                surface: 'Piastrelle Sportive Chiare',
+                roof: 'Travi Reticolari su Pilastri'
             }
         };
 
@@ -3536,7 +3549,7 @@
             return (a && a.siren) || (window.HIL_SIRENS ? window.HIL_SIRENS.defaultFor(id) : 'classic');
         }
 
-        const ARENA_IDS = ['cittadella', 'vicenza', 'milano', 'cus_verona', 'forli', 'asiago', 'roana', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin'];
+        const ARENA_IDS = ['cittadella', 'vicenza', 'milano', 'cus_verona', 'forli', 'asiago', 'roana', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin', 'irvine'];
         // Palazzetti presenti nel menu ma non selezionabili (al momento nessuno)
         const DISABLED_ARENAS = new Set();
         const SELECTABLE_ARENA_IDS = ARENA_IDS.filter(id => !DISABLED_ARENAS.has(id));
@@ -5176,7 +5189,7 @@
             cus_verona: 'polished', treviso: 'polished', time42: 'polished', riccione: 'polished',
             empoli: 'resin', molina: 'resin', piacenza: 'resin', villeneuve: 'resin', forli: 'resin', fox_legnaro: 'resin', rubi: 'resin', palermo: 'resin', samb: 'resin', prague_rats: 'resin',
             kraken_camaiore: 'parquet', roma: 'parquet',
-            roana: 'tiles',
+            roana: 'tiles', irvine: 'tiles',
             kemarin: 'concrete', torre_pellice: 'concrete', parma: 'concrete'
         };
         const PUCK_AIR_DRAG = 0.12;     // 1/s, disco in volo
@@ -6748,7 +6761,7 @@
             const n = arenaScoreboards.north;
             if (!n) return;
             n.rotation.y = 0;
-            if (arenaScoreboards.south) arenaScoreboards.south.visible = !['forli', 'asiago', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin', 'roana'].includes(matchConfig.arena);
+            if (arenaScoreboards.south) arenaScoreboards.south.visible = !['forli', 'asiago', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin', 'roana', 'irvine'].includes(matchConfig.arena);
             if (matchConfig.arena === 'zlin') {
                 // tabellone sulla testata sud (parete bianca), rivolto verso la pista
                 n.position.set(-4, 8.6, 41.6);
@@ -6888,6 +6901,10 @@
                 // tabellone sulla testata nord, tra gli striscioni del club
                 n.position.set(0, 9.6, -43.6);
                 n.scale.setScalar(0.42);
+            } else if (matchConfig.arena === 'irvine') {
+                // tabellone sulla parete della testata nord, a sinistra degli striscioni (come nella foto)
+                n.position.set(-12, 7.6, -46.2);
+                n.scale.setScalar(0.5);
             } else if (matchConfig.arena === 'roana') {
                 // tabellone sulla testata nord, sui pannelli di legno sotto la fascia del tricolore
                 n.position.set(-2.2, 6.0, -41.6);
@@ -7247,7 +7264,7 @@
                 roughness: 0.55
             });
             const benchBackMat = isAsiago ? new THREE.MeshStandardMaterial({ map: pbr.woodDiffuse, bumpMap: preset.usePhysicalMat ? pbr.woodBump : null, bumpScale: 0.015, color: 0xc8955a, roughness: 0.6 }) : new THREE.MeshStandardMaterial({
-                color: arenaId === 'roana' ? 0x1f4fa8 : arenaId === 'zlin' ? 0x1d2f7a : arenaId === 'prague_rats' ? 0x1c1c20 : arenaId === 'beroun' ? 0x1c2a5e : arenaId === 'samb' ? 0x1b2a5c : arenaId === 'bari' ? 0x8a2a24 : arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x14284d : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c))),
+                color: arenaId === 'irvine' ? 0x5c1a24 : arenaId === 'roana' ? 0x1f4fa8 : arenaId === 'zlin' ? 0x1d2f7a : arenaId === 'prague_rats' ? 0x1c1c20 : arenaId === 'beroun' ? 0x1c2a5e : arenaId === 'samb' ? 0x1b2a5c : arenaId === 'bari' ? 0x8a2a24 : arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x14284d : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c))),
                 roughness: 0.8
             });
 
@@ -7402,6 +7419,7 @@
             empoli: 'src/arenas/empoli.js',
             time42: 'src/arenas/time42.js',
             roana: 'src/arenas/roana.js',
+            irvine: 'src/arenas/irvine.js',
             molina: 'src/arenas/molina.js',
             ferrara: 'src/arenas/ferrara.js',
             piacenza: 'src/arenas/piacenza.js',
@@ -7848,6 +7866,8 @@
             novi: { dir: 'assets/textures/novi/', normal: 'assets/textures/novi/rink_normal.jpg', floorTint: 0xb4bcbb, floorTintLow: 0xa4acab, noGlass: true },
             // Palaramini: resina chiara, pannelli trasparenti sopra le balaustre (telaio metallico nel modulo)
             empoli: { dir: 'assets/textures/empoli/', normal: 'assets/textures/empoli/rink_normal.jpg', floorTint: 0xa6a49e, floorTintLow: 0x9a9893 },
+            // The Rinks Irvine: piastrelle chiare, vetro solo sul lato del pubblico e reti nere (nel modulo)
+            irvine: { dir: 'assets/textures/irvine/', normal: 'assets/textures/irvine/rink_normal.jpg', floorTint: 0xb8bcc0, floorTintLow: 0xaaaeb2, noGlass: true },
             // PalaRobean Roana: piastrelle azzurre, vetro solo dietro le porte (nel modulo)
             roana: { dir: 'assets/textures/roana/', normal: 'assets/textures/roana/rink_normal.jpg', floorTint: 0xb6c0c8, floorTintLow: 0xa8b2ba, noGlass: true },
             // 2Skate Arena: cemento lucidato, niente vetro sopra le balaustre (rete bianca in fondo, nel modulo)
@@ -8300,7 +8320,7 @@
                             { jacket: 0xf8fafc, shirt: 0xdc2626, isJersey: true }
                         ]))));
 
-            if (arenaId === 'milano' || arenaId === 'forli' || arenaId === 'asiago' || arenaId === 'fox_legnaro' || arenaId === 'edera_trieste' || arenaId === 'kraken_camaiore' || arenaId === 'villeneuve' || arenaId === 'rethel' || arenaId === 'valladolid' || arenaId === 'roma' || arenaId === 'treviso' || arenaId === 'novi' || arenaId === 'empoli' || arenaId === 'time42' || arenaId === 'molina' || arenaId === 'ferrara' || arenaId === 'piacenza' || arenaId === 'kemarin' || arenaId === 'torre_pellice' || arenaId === 'parma' || arenaId === 'padova' || arenaId === 'monleale' || arenaId === 'tres_cantos' || arenaId === 'arona' || arenaId === 'espanya' || arenaId === 'sagunto' || arenaId === 'metropolitano' || arenaId === 'castellon' || arenaId === 'aranda' || arenaId === 'rubi' || arenaId === 'anglet' || arenaId === 'angers' || arenaId === 'grenoble' || arenaId === 'caen' || arenaId === 'epernay' || arenaId === 'vierzon' || arenaId === 'metz' || arenaId === 'valence' || arenaId === 'palermo' || arenaId === 'riccione' || arenaId === 'bari' || arenaId === 'samb' || arenaId === 'beroun' || arenaId === 'prague_rats' || arenaId === 'zlin' || arenaId === 'roana') return;   // pubblico costruito dall'architettura del palazzetto
+            if (arenaId === 'milano' || arenaId === 'forli' || arenaId === 'asiago' || arenaId === 'fox_legnaro' || arenaId === 'edera_trieste' || arenaId === 'kraken_camaiore' || arenaId === 'villeneuve' || arenaId === 'rethel' || arenaId === 'valladolid' || arenaId === 'roma' || arenaId === 'treviso' || arenaId === 'novi' || arenaId === 'empoli' || arenaId === 'time42' || arenaId === 'molina' || arenaId === 'ferrara' || arenaId === 'piacenza' || arenaId === 'kemarin' || arenaId === 'torre_pellice' || arenaId === 'parma' || arenaId === 'padova' || arenaId === 'monleale' || arenaId === 'tres_cantos' || arenaId === 'arona' || arenaId === 'espanya' || arenaId === 'sagunto' || arenaId === 'metropolitano' || arenaId === 'castellon' || arenaId === 'aranda' || arenaId === 'rubi' || arenaId === 'anglet' || arenaId === 'angers' || arenaId === 'grenoble' || arenaId === 'caen' || arenaId === 'epernay' || arenaId === 'vierzon' || arenaId === 'metz' || arenaId === 'valence' || arenaId === 'palermo' || arenaId === 'riccione' || arenaId === 'bari' || arenaId === 'samb' || arenaId === 'beroun' || arenaId === 'prague_rats' || arenaId === 'zlin' || arenaId === 'roana' || arenaId === 'irvine') return;   // pubblico costruito dall'architettura del palazzetto
 
             // Spalti laterali dietro il tavolo cronometristi (con spazio sull'angolo destro per la casetta bar a Cittadella)
             for (let row = 0; row < 4; row++) {
@@ -16433,6 +16453,46 @@
                 }
             }
         }
+        // Disco fuori dal gioco: oltre le balaustre (sopra il vetro, dentro un angolo, spinto fuori), sotto il
+        // pavimento o con valori non validi. Dopo un attimo l'arbitro fischia e si riparte con l'ingaggio nel punto
+        // più vicino a dove è uscito (in zona neutra quello a centro pista): il gioco non resta mai bloccato.
+        let puckOutTimer = 0;
+        function puckOutsideRink(p, M = 0.35) {
+            if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) return true;
+            if (p.y < -0.3) return true;
+            const hw = rinkWidth / 2, hl = rinkLength / 2;
+            const ax = Math.abs(p.x), az = Math.abs(p.z);
+            if (ax > hw + M || az > hl + M) return true;
+            const cx = hw - cornerRadius, cz = hl - cornerRadius;          // angoli arrotondati
+            if (ax > cx && az > cz) return Math.hypot(ax - cx, az - cz) > cornerRadius + M;
+            return false;
+        }
+        function checkPuckOutOfPlay(dt) {
+            if (gameState !== 'playing' || goalCooldown) { puckOutTimer = 0; return; }
+            const p = puck.position;
+            const carried = !!(currentPuckCarrier && carrierHoldTimer > 0);
+            // disco in alto ma ancora sopra la pista: ricade, si aspetta; molto in alto o fermo fuori: fuori gioco
+            // sul bastone di chi lo porta il disco può sporgere un poco oltre la balaustra: conta solo se è ben fuori
+            const outside = puckOutsideRink(p, carried ? 2.5 : 0.35);
+            const out = outside || p.y > 30 || (!carried && p.y > 0.5 && puckPhysics.velocity.lengthSq() < 0.01);
+            puckOutTimer = out ? puckOutTimer + dt : 0;
+            if (puckOutTimer < (outside ? 0.35 : 1.5)) return;
+            puckOutTimer = 0;
+            const ox = Number.isFinite(p.x) ? p.x : 0, oz = Number.isFinite(p.z) ? p.z : 0;
+            currentPuckCarrier = null;
+            carrierHoldTimer = 0;
+            puckPhysics.velocity.set(0, 0, 0);
+            puck.rotation.set(0, 0, 0);
+            puck.position.set(0, puckPhysics.height / 2, 0);
+            puckPrevPos.copy(puck.position);
+            if (puck.userData) puck.userData.spin = 0;
+            faceoffSpot = Math.abs(oz) < FACEOFF_DOT_Z - 6
+                ? { x: 0, z: 0 }
+                : { x: (ox >= 0 ? 1 : -1) * FACEOFF_DOT_X, z: Math.sign(oz) * FACEOFF_DOT_Z };
+            if (window.gameAudio && window.gameAudio.playCrowdOoh) window.gameAudio.playCrowdOoh(0.35);
+            startFaceoffNow();
+        }
+
         // fisica di riserva (senza WebAssembly/Rapier): stessa taratura dei fondi
         function updatePuckLegacy(dt, surf) {
             const v = puckPhysics.velocity;
@@ -16960,6 +17020,7 @@
                 updateBenchStaff(dt);
                 checkInteractions(dt);
                 updatePuck(dt);
+                checkPuckOutOfPlay(dt);
                 updateBroadcastOverlays();
                 updateCrowd(dt);
                 blendAllPoses(dt);
