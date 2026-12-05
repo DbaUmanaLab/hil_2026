@@ -26152,6 +26152,404 @@
           "socks": "#f8fafc"
         }
       }
+    },
+    {
+      "id": "czech",
+      "league": "NAZIONALI",
+      "country": "CZ",
+      "name": "Cechia",
+      "shortName": "Cechia",
+      "abbr": "CZE",
+      "jerseyClubId": "czech",
+      "homeArena": "prague_rats",
+      "logo": "czech.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/czech_1.png",
+        "assets/jerseys/czech_2.png"
+      ],
+      "ratings": {
+        "off": 80,
+        "def": 79,
+        "goa": 79
+      },
+      "colors": {
+        "primary": "#2f5bb7",
+        "secondary": "#d7141a",
+        "staffJacket": "#1b2a5e",
+        "coachJacket": "#2f5bb7"
+      },
+      "rosterScreen": {
+        "photo": "czech.jpg",
+        "focus": "50% 40%"
+      },
+      "coach": {
+        "first": "Martin",
+        "last": "Mecera",
+        "role": "Head Coach"
+      },
+      "players": [
+        {
+          "id": "brabec-daniel",
+          "num": "29",
+          "first": "Daniel",
+          "name": "BRABEC",
+          "pos": "G",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 181,
+          "weight": 82,
+          "facialHair": "none",
+          "face": "m_cau_y4",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "reflexes": 77,
+            "positioning": 74,
+            "agility": 76
+          },
+          "club": "GUANCHES"
+        },
+        {
+          "id": "frodl-dominik",
+          "num": "30",
+          "first": "Dominik",
+          "name": "FRODL",
+          "pos": "G",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 189,
+          "weight": 82,
+          "facialHair": "beard",
+          "face": "m_cau_y1",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "reflexes": 75,
+            "positioning": 78,
+            "agility": 78
+          }
+        },
+        {
+          "id": "bernad-jakub",
+          "num": "14",
+          "first": "Jakub",
+          "name": "BERNAD",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 187,
+          "weight": 81,
+          "facialHair": "stubble",
+          "face": "m_cau_y3",
+          "hairColor": "#15100d",
+          "stats": {
+            "speed": 67,
+            "strength": 82,
+            "shotPower": 72,
+            "accuracy": 68,
+            "passing": 72,
+            "defense": 75,
+            "stamina": 73
+          },
+          "club": "BOMBARDIERS"
+        },
+        {
+          "id": "vyoral-jan",
+          "num": "74",
+          "first": "Jan",
+          "name": "VYORAL",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 175,
+          "weight": 75,
+          "facialHair": "beard",
+          "face": "m_cau_y2",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "speed": 63,
+            "strength": 72,
+            "shotPower": 70,
+            "accuracy": 63,
+            "passing": 70,
+            "defense": 72,
+            "stamina": 71
+          },
+          "club": "PRÉDATEURS"
+        },
+        {
+          "id": "sebek-patrik",
+          "num": "21",
+          "first": "Patrik",
+          "name": "ŠEBEK",
+          "pos": "C",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 178,
+          "weight": 86,
+          "facialHair": "full",
+          "face": "m_cau_y3",
+          "hairColor": "#15100d",
+          "stats": {
+            "speed": 79,
+            "strength": 87,
+            "shotPower": 81,
+            "accuracy": 89,
+            "passing": 79,
+            "defense": 85,
+            "stamina": 82
+          }
+        },
+        {
+          "id": "zboril-mikulas",
+          "num": "5",
+          "first": "Mikuláš",
+          "name": "ZBOŘIL",
+          "pos": "D",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 174,
+          "weight": 80,
+          "facialHair": "full",
+          "face": "m_cau_y2",
+          "hairColor": "#8a6a48",
+          "stats": {
+            "speed": 73,
+            "strength": 86,
+            "shotPower": 74,
+            "accuracy": 73,
+            "passing": 72,
+            "defense": 81,
+            "stamina": 75
+          }
+        },
+        {
+          "id": "cik-lukas",
+          "num": "17",
+          "first": "Lukáš",
+          "name": "CIK",
+          "pos": "RW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 188,
+          "weight": 82,
+          "facialHair": "full",
+          "face": "m_cau_m1",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "speed": 80,
+            "strength": 76,
+            "shotPower": 83,
+            "accuracy": 83,
+            "passing": 80,
+            "defense": 74,
+            "stamina": 85
+          }
+        },
+        {
+          "id": "loskot-marek",
+          "num": "78",
+          "first": "Marek",
+          "name": "LOSKOT",
+          "pos": "LW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 171,
+          "weight": 75,
+          "facialHair": "full",
+          "face": "m_cau_y3",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "speed": 78,
+            "strength": 75,
+            "shotPower": 78,
+            "accuracy": 83,
+            "passing": 84,
+            "defense": 71,
+            "stamina": 80
+          },
+          "club": "GUANCHES"
+        },
+        {
+          "id": "kutak-filip",
+          "num": "91",
+          "first": "Filip",
+          "name": "KUŤÁK",
+          "pos": "C",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 185,
+          "weight": 85,
+          "facialHair": "none",
+          "face": "m_cau_y1",
+          "hairColor": "#15100d",
+          "stats": {
+            "speed": 79,
+            "strength": 77,
+            "shotPower": 88,
+            "accuracy": 86,
+            "passing": 81,
+            "defense": 74,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "cik-jakub",
+          "num": "18",
+          "first": "Jakub",
+          "name": "CIK",
+          "pos": "LW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 191,
+          "weight": 90,
+          "facialHair": "stubble",
+          "face": "m_cau_y3",
+          "hairColor": "#15100d",
+          "stats": {
+            "speed": 82,
+            "strength": 76,
+            "shotPower": 76,
+            "accuracy": 83,
+            "passing": 79,
+            "defense": 73,
+            "stamina": 82
+          }
+        },
+        {
+          "id": "strycek-pavel",
+          "num": "23",
+          "first": "Pavel",
+          "name": "STRÝČEK",
+          "pos": "RW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 188,
+          "weight": 87,
+          "facialHair": "none",
+          "face": "m_cau_y3",
+          "hairColor": "#8a6a48",
+          "stats": {
+            "speed": 79,
+            "strength": 74,
+            "shotPower": 83,
+            "accuracy": 83,
+            "passing": 74,
+            "defense": 81,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "senkerik-petr",
+          "num": "12",
+          "first": "Petr",
+          "name": "ŠENKEŘÍK",
+          "pos": "C",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 179,
+          "weight": 85,
+          "facialHair": "beard",
+          "face": "m_cau_y4",
+          "hairColor": "#7a5532",
+          "stats": {
+            "speed": 74,
+            "strength": 74,
+            "shotPower": 80,
+            "accuracy": 82,
+            "passing": 75,
+            "defense": 81,
+            "stamina": 76
+          }
+        },
+        {
+          "id": "muller-jakub",
+          "num": "9",
+          "first": "Jakub",
+          "name": "MÜLLER",
+          "pos": "LW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 185,
+          "weight": 90,
+          "facialHair": "stubble",
+          "face": "m_cau_y1",
+          "hairColor": "#7a5532",
+          "stats": {
+            "speed": 83,
+            "strength": 78,
+            "shotPower": 83,
+            "accuracy": 80,
+            "passing": 72,
+            "defense": 82,
+            "stamina": 82
+          }
+        },
+        {
+          "id": "polak-vojtech",
+          "num": "27",
+          "first": "Vojtěch",
+          "name": "POLÁK",
+          "pos": "RW",
+          "nat": "CZ",
+          "gender": "M",
+          "height": 185,
+          "weight": 82,
+          "facialHair": "beard",
+          "face": "m_cau_y1",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "speed": 80,
+            "strength": 74,
+            "shotPower": 83,
+            "accuracy": 81,
+            "passing": 75,
+            "defense": 82,
+            "stamina": 71
+          }
+        }
+      ],
+      "lineup": {
+        "goalie": "brabec-daniel",
+        "backupGoalie": "frodl-dominik",
+        "lines": [
+          {
+            "C": "sebek-patrik",
+            "LW": "loskot-marek",
+            "RW": "cik-lukas",
+            "D": "bernad-jakub"
+          },
+          {
+            "C": "kutak-filip",
+            "LW": "cik-jakub",
+            "RW": "strycek-pavel",
+            "D": "vyoral-jan"
+          },
+          {
+            "C": "senkerik-petr",
+            "LW": "muller-jakub",
+            "RW": "polak-vojtech",
+            "D": "zboril-mikulas"
+          }
+        ]
+      },
+      "kits": {
+        "blue": {
+          "label": "Schema Blu",
+          "primary": "#2f5bb7",
+          "pants": "#1b2a5e",
+          "helmet": "#1b2a5e",
+          "glove": "#d7141a",
+          "socks": "#2f5bb7"
+        },
+        "white": {
+          "label": "Schema Bianco",
+          "primary": "#f8fafc",
+          "pants": "#1b2a5e",
+          "helmet": "#1b2a5e",
+          "glove": "#d7141a",
+          "socks": "#f8fafc"
+        }
+      }
     }
   ]
 }

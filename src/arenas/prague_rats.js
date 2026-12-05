@@ -141,7 +141,12 @@
         const gbMat = winLit(tex('glassblock.jpg'), 0.2);                  // un riquadro intero per pannello
         for (let z = -36; z <= 26; z += 7.2) flat(6, 4.6, gbMat, XW + 0.03, 6.5, z + 3, Math.PI / 2);
         // nord (dietro la curva): fila di finestroni sopra la tribuna
-        flat(XE - XW - 4, 4.2, winLit(loadFileTexture(T + 'windows.jpg', { repeat: [(XE - XW - 4) / 12, 1] }), 0.5), (XW + XE) / 2, 7.4, ZN + 0.04, 0);
+        const nwMat = winLit(loadFileTexture(T + 'windows.jpg', { repeat: [(XE - XW - 4) / 12, 1] }), 0.5);
+        flat(XE - XW - 4, 4.2, nwMat, (XW + XE) / 2, 7.4, ZN + 0.04, 0);
+        // di sera fuori è buio: vetrocemento e finestroni non brillano più
+        registerArenaNightHook(isNight => {
+            [[gbMat, 0.2], [nwMat, 0.5]].forEach(([m, k]) => { m.emissiveIntensity = isNight ? 0.015 : k; m.color.setHex(isNight ? 0x46505e : 0xffffff); });
+        });
         // sud: portone dei mezzi e striscione del club
         flat(6, 4.5, std(0x5a5e64, 0.7, { side: THREE.DoubleSide }), 12, 2.25, ZS - 0.04, Math.PI);
         flat(7.0, 4.0, lit(tex('banner_club.jpg'), 0.12), -4, 9.5, ZS - 0.06, Math.PI);

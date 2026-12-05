@@ -215,6 +215,7 @@ I18N.add('en', {
     'Schema Azzurro': 'Azure Scheme',
     'Schema Blu Notte': 'Navy Scheme',
     'Schema Blu Navy': 'Navy Blue Scheme',
+    'Schema Blu': 'Blue Scheme',
     'Schema Nero': 'Black Scheme',
     'Schema Rosso': 'Red Scheme',
     'Impianto di casa • {0}': 'Home arena • {0}',

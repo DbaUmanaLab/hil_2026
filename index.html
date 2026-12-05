@@ -1440,7 +1440,6 @@
             align-items: baseline; line-height: 1.32; font-weight: 600; text-transform: uppercase; white-space: nowrap;
         }
         .rs-row > span { overflow: hidden; text-overflow: ellipsis; }
-        .rs-club { font-size: .72em; font-weight: 500; letter-spacing: .02em; opacity: .62; text-transform: none; }      /* nazionali: club di appartenenza */
         .rs-first { font-weight: 400; opacity: .82; }
         .rs-extras { margin-top: .55em; font-size: .5em; line-height: 1.45; letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.72); }
         .rs-extras b { color: var(--rs-gold); font-weight: 600; margin-right: .35em; }
@@ -3498,7 +3497,7 @@
                 name: 'NIKOLAJKA STADION',
                 shortTitle: 'Nikolajka stadion',
                 location: 'Praga 5 (Smíchov) • Repubblica Ceca',
-                clubBadge: 'Casa: IHC Prague Rats • Roller Storm Praha',
+                clubBadge: 'Casa: IHC Prague Rats • Roller Storm Praha • Nazionale Ceca',
                 desc: 'Vecchio stadio del ghiaccio di Smíchov: soffitto in lastre di cemento a due falde col lucernario vetrato lungo il colmo, travi trasversali bianche col ventre curvo e i fari appesi. Una sola tribuna in tubolare rosso, lungo il lato e poi come curva dietro la porta, con dietro le finestre: i grandi riquadri di vetrocemento e la fila di finestroni; dietro la curva i due grossi puntoni inclinati. Sull\'altro lato la facciata degli spogliatoi con le porte verdi. Pavimento liscio grigio chiaro con le righe rosse, balaustre bianche col piede giallo e i vetri.',
                 capacity: 'Tribuna con Curva',
                 surface: 'Resina Grigia',
@@ -4107,6 +4106,9 @@
         }
         // esposizione della telecamera: con il colore lineare (grafica alta, src/graphics/three-compat.js)
         // le stesse luci rendono un'immagine un po' più scura nei toni medi, compensata qui
+        // palazzetti tutti bianchi (pareti, copertura e pista chiare): di sera con le stesse luci degli altri
+        // l'immagine risultava bruciata, si abbassa l'esposizione
+        const ARENA_NIGHT_EXPOSURE = { prague_rats: 0.78 };
         function sceneExposure(v) {
             return v * (window.HIL_LINEAR && window.HIL_LINEAR_TUNE ? window.HIL_LINEAR_TUNE.exposure : 1);
         }
@@ -4171,7 +4173,7 @@
                 const c = mainDirLight.shadow.camera;
                 Object.assign(c, N.cam);
                 c.updateProjectionMatrix();
-                if (renderer) renderer.toneMappingExposure = sceneExposure(0.7);
+                if (renderer) renderer.toneMappingExposure = sceneExposure(0.7 * (ARENA_NIGHT_EXPOSURE[matchConfig.arena] || 1));
                 if (currentArenaOutdoor) applyOutdoorSky(true);
                 else if (dayLightingOn) {
                     if (scene.background && scene.background.isColor) scene.background.setHex(0x090f1d);
@@ -7933,7 +7935,7 @@
             // Zimní stadion di Beroun: piastrelle grigie con la zona centrale azzurra, balaustre bianche col piede giallo e vetri
             beroun: { dir: 'assets/textures/beroun/', normal: 'assets/textures/beroun/rink_normal.jpg', floorTint: 0xf0f2f4, floorTintLow: 0xe2e4e8 },
             // Nikolajka stadion di Praga: grigio chiaro liscio con le righe rosse, balaustre bianche col piede giallo e vetri
-            prague_rats: { dir: 'assets/textures/prague_rats/', normal: 'assets/textures/prague_rats/rink_normal.jpg', floorTint: 0xeef0f2, floorTintLow: 0xe0e2e4 },
+            prague_rats: { dir: 'assets/textures/prague_rats/', normal: 'assets/textures/prague_rats/rink_normal.jpg', floorTint: 0xa8abae, floorTintLow: 0x9a9da0 },   // più chiaro di sera bruciava
             // PSG Aréna di Zlín: piastrelle azzurre con la riga centrale rossa, balaustre bianche col piede giallo e vetri
             zlin: { dir: 'assets/textures/zlin/', normal: 'assets/textures/zlin/rink_normal.jpg', floorTint: 0xf2f4f6, floorTintLow: 0xe4e6ea }
         };
@@ -17920,7 +17922,7 @@
             return groups.map((g, gi) => (gi > 0 ? '<div class="rs-gap"></div>' : '') + g.map(pl => `
                 <div class="rs-row${pl.gold ? ' is-gold' : ''}" role="listitem" style="--i:${i++}">
                     <span class="rs-num">#${rosterEsc(pl.num)}</span>
-                    <span class="rs-name">${playerFlagHTML(club.id, pl.src)} ${pl.first ? `<span class="rs-first">${rosterEsc(pl.first)}</span> ` : ''}${rosterEsc(pl.name)}${pl.src && pl.src.club ? ` <small class="rs-club">${rosterEsc(pl.src.club)}</small>` : ''}</span>
+                    <span class="rs-name">${playerFlagHTML(club.id, pl.src)} ${pl.first ? `<span class="rs-first">${rosterEsc(pl.first)}</span> ` : ''}${rosterEsc(pl.name)}</span>
                     <span class="rs-role">${ROSTER_ROLE_LABELS[pl.role] || pl.role}</span>
                     <span class="rs-line">${pl.line}</span>
                 </div>`).join('')).join('') + renderRosterExtrasHTML(club, i);
