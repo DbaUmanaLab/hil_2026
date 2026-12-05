@@ -591,6 +591,17 @@
       "surface": "Stilmat Azzurro",
       "roof": "Tetto Piano su Travi Reticolari Nere",
       "siren": "brass"
+    },
+    "biwi": {
+      "name": "FORUM BIWI",
+      "shortTitle": "Forum Biwi",
+      "location": "Rossemaison • Giura, Svizzera",
+      "clubBadge": "Casa: Nazionale Svizzera",
+      "desc": "Il Forum Biwi di Rossemaison, nel Giura: un capannone tutto in legno, con gli archi in legno lamellare chiaro, i travetti e il soffitto a doghe, i cubi in legno e le bandiere appesi sopra la pista. Sul lato delle panchine le finestre basse sul prato, i pannelli pubblicitari gialli e la fascia di policarbonato; di fronte la parete a perline e, sopra, la galleria coi gradoni in legno dietro il parapetto di vetro. Parquet col campo blu. Casa della nazionale svizzera.",
+      "capacity": "Galleria con Gradoni in Legno",
+      "surface": "Parquet e Campo Blu",
+      "roof": "Archi in Legno Lamellare",
+      "siren": "bright"
     }
   }
 }

@@ -27695,6 +27695,415 @@
           "socks": "#f8fafc"
         }
       }
+    },
+    {
+      "id": "switzerland",
+      "league": "NAZIONALI",
+      "country": "CH",
+      "name": "Svizzera",
+      "shortName": "Svizzera",
+      "abbr": "SUI",
+      "jerseyClubId": "switzerland",
+      "homeArena": "biwi",
+      "logo": "switzerland.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/switzerland_1.png",
+        "assets/jerseys/switzerland_2.png"
+      ],
+      "ratings": {
+        "off": 79,
+        "def": 79,
+        "goa": 80
+      },
+      "colors": {
+        "primary": "#d52b1e",
+        "secondary": "#ffffff",
+        "staffJacket": "#b0221a",
+        "coachJacket": "#d52b1e"
+      },
+      "rosterScreen": {
+        "photo": "switzerland.jpg",
+        "focus": "50% 40%"
+      },
+      "coach": {
+        "first": "Stéphane",
+        "last": "Rithner",
+        "role": "Head Coach",
+        "note": "Federazione Svizzera (FSIH)"
+      },
+      "players": [
+        {
+          "id": "muller-loris",
+          "num": "1",
+          "first": "Loris",
+          "name": "MÜLLER",
+          "pos": "G",
+          "nat": "CH",
+          "gender": "M",
+          "height": 187,
+          "weight": 90,
+          "facialHair": "none",
+          "face": "m_cau_y4",
+          "hairColor": "#4a3020",
+          "club": "SHC Rossemaison",
+          "stats": {
+            "reflexes": 81,
+            "positioning": 86,
+            "agility": 84
+          }
+        },
+        {
+          "id": "vuilleumier-joel",
+          "num": "30",
+          "first": "Joël",
+          "name": "VUILLEUMIER",
+          "pos": "G",
+          "nat": "CH",
+          "gender": "M",
+          "height": 189,
+          "weight": 73,
+          "facialHair": "full",
+          "face": "m_cau_y4",
+          "hairColor": "#2a1d14",
+          "club": "SHC Bienne Seelanders",
+          "stats": {
+            "reflexes": 76,
+            "positioning": 80,
+            "agility": 75
+          }
+        },
+        {
+          "id": "maier-fabien",
+          "num": "9",
+          "first": "Fabien",
+          "name": "MAIER",
+          "pos": "C",
+          "nat": "CH",
+          "gender": "M",
+          "height": 188,
+          "weight": 86,
+          "facialHair": "none",
+          "face": "m_cau_m2",
+          "hairColor": "#c9a464",
+          "club": "SHC Rossemaison",
+          "stats": {
+            "speed": 75,
+            "strength": 76,
+            "shotPower": 79,
+            "accuracy": 88,
+            "passing": 86,
+            "defense": 79,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "collaud-corentin",
+          "num": "17",
+          "first": "Corentin",
+          "name": "COLLAUD",
+          "pos": "LW",
+          "nat": "CH",
+          "gender": "M",
+          "height": 181,
+          "weight": 85,
+          "facialHair": "none",
+          "face": "m_cau_y2",
+          "hairColor": "#c9a464",
+          "club": "SHC Rossemaison",
+          "stats": {
+            "speed": 85,
+            "strength": 82,
+            "shotPower": 88,
+            "accuracy": 84,
+            "passing": 85,
+            "defense": 85,
+            "stamina": 86
+          }
+        },
+        {
+          "id": "page-lionel",
+          "num": "21",
+          "first": "Lionel",
+          "name": "PAGE",
+          "pos": "RW",
+          "nat": "CH",
+          "gender": "M",
+          "height": 178,
+          "weight": 79,
+          "facialHair": "stubble",
+          "face": "m_cau_m1",
+          "hairColor": "#4a3020",
+          "club": "SHC Rossemaison",
+          "stats": {
+            "speed": 79,
+            "strength": 86,
+            "shotPower": 86,
+            "accuracy": 77,
+            "passing": 83,
+            "defense": 74,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "frossard-lukas",
+          "num": "4",
+          "first": "Lukas",
+          "name": "FROSSARD",
+          "pos": "D",
+          "nat": "CH",
+          "gender": "M",
+          "height": 183,
+          "weight": 76,
+          "facialHair": "beard",
+          "face": "m_cau_y3",
+          "hairColor": "#8a6a48",
+          "club": "SHC Rossemaison",
+          "stats": {
+            "speed": 77,
+            "strength": 87,
+            "shotPower": 82,
+            "accuracy": 79,
+            "passing": 82,
+            "defense": 83,
+            "stamina": 79
+          }
+        },
+        {
+          "id": "pouilly-bastien",
+          "num": "14",
+          "first": "Bastien",
+          "name": "POUILLY",
+          "pos": "C",
+          "nat": "CH",
+          "gender": "M",
+          "height": 182,
+          "weight": 75,
+          "facialHair": "beard",
+          "face": "m_cau_m1",
+          "hairColor": "#c9a464",
+          "club": "SHC Rossemaison",
+          "stats": {
+            "speed": 76,
+            "strength": 84,
+            "shotPower": 75,
+            "accuracy": 82,
+            "passing": 75,
+            "defense": 75,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "chuard-dylan",
+          "num": "11",
+          "first": "Dylan",
+          "name": "CHUARD",
+          "pos": "LW",
+          "nat": "CH",
+          "gender": "M",
+          "height": 175,
+          "weight": 75,
+          "facialHair": "full",
+          "face": "m_cau_y4",
+          "hairColor": "#8a6a48",
+          "club": "SHC Rossemaison",
+          "stats": {
+            "speed": 78,
+            "strength": 78,
+            "shotPower": 79,
+            "accuracy": 81,
+            "passing": 84,
+            "defense": 79,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "jolidon-teo",
+          "num": "27",
+          "first": "Téo",
+          "name": "JOLIDON",
+          "pos": "RW",
+          "nat": "CH",
+          "gender": "M",
+          "height": 189,
+          "weight": 86,
+          "facialHair": "full",
+          "face": "m_cau_y2",
+          "hairColor": "#7a5532",
+          "club": "SHC Rossemaison",
+          "stats": {
+            "speed": 82,
+            "strength": 81,
+            "shotPower": 85,
+            "accuracy": 80,
+            "passing": 79,
+            "defense": 80,
+            "stamina": 75
+          }
+        },
+        {
+          "id": "berset-bryan",
+          "num": "5",
+          "first": "Bryan",
+          "name": "BERSET",
+          "pos": "D",
+          "nat": "CH",
+          "gender": "M",
+          "height": 181,
+          "weight": 88,
+          "facialHair": "stubble",
+          "face": "m_cau_y3",
+          "hairColor": "#7a5532",
+          "club": "IHC La Tour",
+          "stats": {
+            "speed": 75,
+            "strength": 84,
+            "shotPower": 81,
+            "accuracy": 85,
+            "passing": 80,
+            "defense": 87,
+            "stamina": 81
+          }
+        },
+        {
+          "id": "boillat-maxime",
+          "num": "19",
+          "first": "Maxime",
+          "name": "BOILLAT",
+          "pos": "C",
+          "nat": "CH",
+          "gender": "M",
+          "height": 182,
+          "weight": 89,
+          "facialHair": "none",
+          "face": "m_cau_m2",
+          "hairColor": "#4a3020",
+          "club": "SHC Bassecourt Eagles",
+          "stats": {
+            "speed": 72,
+            "strength": 75,
+            "shotPower": 86,
+            "accuracy": 83,
+            "passing": 81,
+            "defense": 76,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "hasler-gaetan",
+          "num": "88",
+          "first": "Gaëtan",
+          "name": "HASLER",
+          "pos": "LW",
+          "nat": "CH",
+          "gender": "M",
+          "height": 187,
+          "weight": 82,
+          "facialHair": "beard",
+          "face": "m_cau_y3",
+          "hairColor": "#4a3020",
+          "club": "SHC Bienne Seelanders",
+          "stats": {
+            "speed": 81,
+            "strength": 79,
+            "shotPower": 78,
+            "accuracy": 77,
+            "passing": 83,
+            "defense": 75,
+            "stamina": 73
+          }
+        },
+        {
+          "id": "bieri-yannick",
+          "num": "23",
+          "first": "Yannick",
+          "name": "BIERI",
+          "pos": "RW",
+          "nat": "CH",
+          "gender": "M",
+          "height": 185,
+          "weight": 87,
+          "facialHair": "beard",
+          "face": "m_cau_y3",
+          "hairColor": "#c9a464",
+          "club": "IHC Rothrist",
+          "stats": {
+            "speed": 76,
+            "strength": 73,
+            "shotPower": 77,
+            "accuracy": 85,
+            "passing": 73,
+            "defense": 82,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "christe-julien",
+          "num": "7",
+          "first": "Julien",
+          "name": "CHRISTE",
+          "pos": "D",
+          "nat": "CH",
+          "gender": "M",
+          "height": 187,
+          "weight": 82,
+          "facialHair": "stubble",
+          "face": "m_cau_y4",
+          "hairColor": "#2a1d14",
+          "club": "SHC Buix",
+          "stats": {
+            "speed": 74,
+            "strength": 84,
+            "shotPower": 73,
+            "accuracy": 74,
+            "passing": 77,
+            "defense": 79,
+            "stamina": 78
+          }
+        }
+      ],
+      "lineup": {
+        "goalie": "muller-loris",
+        "backupGoalie": "vuilleumier-joel",
+        "lines": [
+          {
+            "C": "maier-fabien",
+            "LW": "collaud-corentin",
+            "RW": "page-lionel",
+            "D": "frossard-lukas"
+          },
+          {
+            "C": "pouilly-bastien",
+            "LW": "chuard-dylan",
+            "RW": "jolidon-teo",
+            "D": "berset-bryan"
+          },
+          {
+            "C": "boillat-maxime",
+            "LW": "hasler-gaetan",
+            "RW": "bieri-yannick",
+            "D": "christe-julien"
+          }
+        ]
+      },
+      "kits": {
+        "red": {
+          "label": "Schema Rosso",
+          "primary": "#d52b1e",
+          "pants": "#141414",
+          "helmet": "#d52b1e",
+          "glove": "#d52b1e",
+          "socks": "#d52b1e"
+        },
+        "white": {
+          "label": "Schema Bianco",
+          "primary": "#f8fafc",
+          "pants": "#141414",
+          "helmet": "#f8fafc",
+          "glove": "#d52b1e",
+          "socks": "#f8fafc"
+        }
+      }
     }
   ]
 }
