@@ -558,6 +558,17 @@
       "surface": "Piastrelle Sportive Chiare",
       "roof": "Travi Reticolari su Pilastri",
       "siren": "electronic"
+    },
+    "montague": {
+      "name": "CAVENDISH FARMS WELLNESS CENTRE",
+      "shortTitle": "Cavendish Farms Wellness Centre",
+      "location": "Montague • Isola del Principe Edoardo, Canada",
+      "clubBadge": "Casa: Nazionale Canadese",
+      "desc": "Il palazzetto di Montague sull'Isola del Principe Edoardo: capannone in acciaio a due falde con i portali grigio chiaro, file fitte di lampade lineari e il grappolo di altoparlanti al centro, parete bianca a blocchi piena di cartelloni degli sponsor locali con le targhe ovali nere, tribuna rialzata di seggiolini blu dietro la ringhiera, stendardi dei titoli, lo striscione bordeaux dei Marauders e le bandiere sulla testata. Il ghiaccio lascia il posto a uno stilmat azzurro con la linea rossa a scaletta e la scritta di benvenuto. Casa della nazionale canadese.",
+      "capacity": "Tribuna di Seggiolini Blu",
+      "surface": "Stilmat Azzurro",
+      "roof": "Capannone in Acciaio a Due Falde",
+      "siren": "deep"
     }
   }
 }

@@ -84,6 +84,25 @@ def czech(d):
     d.polygon([(0, 0), (FW * 0.5, FH / 2), (0, FH)], fill=(17, 69, 126))
 
 
+# foglia d'acero (11 punte) in coordinate 0..1, y verso il basso; metà destra, la sinistra è speculare
+LEAF_R = [(0.50, 0.00), (0.57, 0.13), (0.645, 0.10), (0.615, 0.36), (0.70, 0.27), (0.73, 0.33), (0.86, 0.30), (0.82, 0.43),
+          (0.885, 0.47), (0.70, 0.615), (0.735, 0.69), (0.535, 0.66), (0.54, 0.92)]
+
+
+def canada(d, w=FW, h=FH):
+    red = (213, 43, 30)
+    d.rectangle([0, 0, w, h], fill=W)
+    b = w * 0.19                                          # bande rosse laterali (nel quadrato del cerchio)
+    d.rectangle([0, 0, b, h], fill=red); d.rectangle([w - b, 0, w, h], fill=red)
+    sz = h * 0.56
+    x0, y0 = w / 2 - sz / 2, h / 2 - sz * 0.47
+    pts = LEAF_R + [(1 - x, y) for x, y in reversed(LEAF_R)]
+    d.polygon([(x0 + x * sz, y0 + y * sz) for x, y in pts], fill=red)
+
+
+canada.square = True
+
+
 def japan(d):
     d.rectangle([0, 0, FW, FH], fill=(255, 255, 255))
     r = FH * 0.3
@@ -106,7 +125,7 @@ FLAGS = {
     'FI': nordic(W, (0, 47, 108)),
     'DK': nordic((198, 12, 48), W),
     'NO': nordic((186, 12, 47), (0, 32, 91), W),
-    'CH': swiss, 'CZ': czech, 'US': usa, 'JP': japan,
+    'CH': swiss, 'CZ': czech, 'US': usa, 'JP': japan, 'CA': canada,
 }
 
 

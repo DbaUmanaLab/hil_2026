@@ -26550,6 +26550,367 @@
           "socks": "#f8fafc"
         }
       }
+    },
+    {
+      "id": "canada",
+      "league": "NAZIONALI",
+      "country": "CA",
+      "name": "Canada",
+      "shortName": "Canada",
+      "abbr": "CAN",
+      "jerseyClubId": "canada",
+      "homeArena": "montague",
+      "logo": "canada.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/canada_1.png",
+        "assets/jerseys/canada_2.png"
+      ],
+      "ratings": {
+        "off": 81,
+        "def": 80,
+        "goa": 81
+      },
+      "colors": {
+        "primary": "#1a1a1a",
+        "secondary": "#d52b1e",
+        "staffJacket": "#1a1a1a",
+        "coachJacket": "#d52b1e"
+      },
+      "rosterScreen": {
+        "photo": "canada.jpg",
+        "focus": "50% 40%"
+      },
+      "coach": {
+        "first": "Mark",
+        "last": "Rasko",
+        "role": "Head Coach",
+        "note": "Con lui in panchina Keith Arsenault"
+      },
+      "players": [
+        {
+          "id": "parker-noah",
+          "num": "31",
+          "first": "Noah",
+          "name": "PARKER",
+          "pos": "G",
+          "nat": "CA",
+          "gender": "M",
+          "height": 183,
+          "weight": 89,
+          "facialHair": "none",
+          "face": "m_cau_y2",
+          "hairColor": "#c9a464",
+          "region": "Alberta",
+          "stats": {
+            "reflexes": 76,
+            "positioning": 76,
+            "agility": 79
+          }
+        },
+        {
+          "id": "james-tyler",
+          "num": "35",
+          "first": "Tyler",
+          "name": "JAMES",
+          "pos": "G",
+          "nat": "CA",
+          "gender": "M",
+          "height": 176,
+          "weight": 84,
+          "facialHair": "full",
+          "face": "m_cau_m1",
+          "hairColor": "#2a1d14",
+          "region": "British Columbia",
+          "stats": {
+            "reflexes": 76,
+            "positioning": 83,
+            "agility": 84
+          }
+        },
+        {
+          "id": "conroy-aiden",
+          "num": "19",
+          "first": "Aiden",
+          "name": "CONROY",
+          "pos": "C",
+          "nat": "CA",
+          "gender": "M",
+          "height": 177,
+          "weight": 86,
+          "facialHair": "beard",
+          "face": "m_cau_y1",
+          "hairColor": "#7a5532",
+          "region": "Alberta",
+          "stats": {
+            "speed": 80,
+            "strength": 79,
+            "shotPower": 88,
+            "accuracy": 88,
+            "passing": 78,
+            "defense": 82,
+            "stamina": 87
+          }
+        },
+        {
+          "id": "mori-goodman-austin",
+          "num": "27",
+          "first": "Austin",
+          "name": "MORI-GOODMAN",
+          "pos": "C",
+          "nat": "CA",
+          "gender": "M",
+          "height": 183,
+          "weight": 85,
+          "facialHair": "none",
+          "face": "m_cau_y1",
+          "hairColor": "#8a6a48",
+          "region": "Alberta",
+          "stats": {
+            "speed": 73,
+            "strength": 84,
+            "shotPower": 82,
+            "accuracy": 81,
+            "passing": 84,
+            "defense": 80,
+            "stamina": 80
+          }
+        },
+        {
+          "id": "duncan-cam",
+          "num": "91",
+          "first": "Cam",
+          "name": "DUNCAN",
+          "pos": "C",
+          "nat": "CA",
+          "gender": "M",
+          "height": 192,
+          "weight": 83,
+          "facialHair": "beard",
+          "face": "m_cau_y2",
+          "hairColor": "#a0522d",
+          "region": "Ontario",
+          "stats": {
+            "speed": 84,
+            "strength": 87,
+            "shotPower": 78,
+            "accuracy": 89,
+            "passing": 87,
+            "defense": 85,
+            "stamina": 86
+          }
+        },
+        {
+          "id": "cousins-carter",
+          "num": "12",
+          "first": "Carter",
+          "name": "COUSINS",
+          "pos": "LW",
+          "nat": "CA",
+          "gender": "M",
+          "height": 179,
+          "weight": 90,
+          "facialHair": "beard",
+          "face": "m_cau_m1",
+          "hairColor": "#a0522d",
+          "region": "Ontario",
+          "stats": {
+            "speed": 85,
+            "strength": 75,
+            "shotPower": 76,
+            "accuracy": 85,
+            "passing": 86,
+            "defense": 80,
+            "stamina": 82
+          }
+        },
+        {
+          "id": "heide-chase",
+          "num": "22",
+          "first": "Chase",
+          "name": "HEIDE",
+          "pos": "LW",
+          "nat": "CA",
+          "gender": "M",
+          "height": 177,
+          "weight": 85,
+          "facialHair": "stubble",
+          "face": "m_cau_y3",
+          "hairColor": "#a0522d",
+          "region": "Alberta",
+          "stats": {
+            "speed": 84,
+            "strength": 81,
+            "shotPower": 89,
+            "accuracy": 84,
+            "passing": 85,
+            "defense": 86,
+            "stamina": 84
+          }
+        },
+        {
+          "id": "adams-hudson",
+          "num": "4",
+          "first": "Hudson",
+          "name": "ADAMS",
+          "pos": "D",
+          "nat": "CA",
+          "gender": "M",
+          "height": 189,
+          "weight": 91,
+          "facialHair": "beard",
+          "face": "m_cau_y2",
+          "hairColor": "#8a6a48",
+          "region": "New Brunswick",
+          "stats": {
+            "speed": 84,
+            "strength": 80,
+            "shotPower": 75,
+            "accuracy": 78,
+            "passing": 76,
+            "defense": 88,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "rasko-luc",
+          "num": "17",
+          "first": "Luc",
+          "name": "RASKO",
+          "pos": "RW",
+          "nat": "CA",
+          "gender": "M",
+          "height": 193,
+          "weight": 82,
+          "facialHair": "full",
+          "face": "m_cau_y3",
+          "hairColor": "#15100d",
+          "region": "Alberta",
+          "stats": {
+            "speed": 82,
+            "strength": 75,
+            "shotPower": 79,
+            "accuracy": 87,
+            "passing": 86,
+            "defense": 76,
+            "stamina": 80
+          }
+        },
+        {
+          "id": "normand-lucas",
+          "num": "6",
+          "first": "Lucas",
+          "name": "NORMAND",
+          "pos": "D",
+          "nat": "CA",
+          "gender": "M",
+          "height": 182,
+          "weight": 90,
+          "facialHair": "full",
+          "face": "m_cau_y1",
+          "hairColor": "#2a1d14",
+          "region": "Alberta",
+          "stats": {
+            "speed": 78,
+            "strength": 80,
+            "shotPower": 75,
+            "accuracy": 85,
+            "passing": 86,
+            "defense": 79,
+            "stamina": 85
+          }
+        },
+        {
+          "id": "blanchard-luke",
+          "num": "88",
+          "first": "Luke",
+          "name": "BLANCHARD",
+          "pos": "RW",
+          "nat": "CA",
+          "gender": "M",
+          "height": 187,
+          "weight": 76,
+          "facialHair": "none",
+          "face": "m_cau_y2",
+          "hairColor": "#4a3020",
+          "region": "British Columbia",
+          "stats": {
+            "speed": 86,
+            "strength": 83,
+            "shotPower": 80,
+            "accuracy": 80,
+            "passing": 81,
+            "defense": 81,
+            "stamina": 85
+          }
+        },
+        {
+          "id": "arsenault-xavier",
+          "num": "2",
+          "first": "Xavier",
+          "name": "ARSENAULT",
+          "pos": "D",
+          "nat": "CA",
+          "gender": "M",
+          "height": 188,
+          "weight": 85,
+          "facialHair": "none",
+          "face": "m_cau_y2",
+          "hairColor": "#8a6a48",
+          "region": "New Brunswick",
+          "stats": {
+            "speed": 84,
+            "strength": 79,
+            "shotPower": 84,
+            "accuracy": 80,
+            "passing": 73,
+            "defense": 83,
+            "stamina": 84
+          }
+        }
+      ],
+      "lineup": {
+        "goalie": "parker-noah",
+        "backupGoalie": "james-tyler",
+        "lines": [
+          {
+            "C": "conroy-aiden",
+            "LW": "heide-chase",
+            "RW": "rasko-luc",
+            "D": "normand-lucas"
+          },
+          {
+            "C": "duncan-cam",
+            "LW": "cousins-carter",
+            "RW": "blanchard-luke",
+            "D": "adams-hudson"
+          },
+          {
+            "C": "mori-goodman-austin",
+            "LW": "cousins-carter",
+            "RW": "rasko-luc",
+            "D": "arsenault-xavier"
+          }
+        ]
+      },
+      "kits": {
+        "black": {
+          "label": "Schema Nero",
+          "primary": "#1a1a1a",
+          "pants": "#1a1a1a",
+          "helmet": "#1a1a1a",
+          "glove": "#d52b1e",
+          "socks": "#1a1a1a"
+        },
+        "white": {
+          "label": "Schema Bianco",
+          "primary": "#f8fafc",
+          "pants": "#1a1a1a",
+          "helmet": "#1a1a1a",
+          "glove": "#d52b1e",
+          "socks": "#f8fafc"
+        }
+      }
     }
   ]
 }
