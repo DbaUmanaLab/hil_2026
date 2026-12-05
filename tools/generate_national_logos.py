@@ -103,6 +103,54 @@ def canada(d, w=FW, h=FH):
 canada.square = True
 
 
+def slovakia_shield(d, cx, top, H, white=(255, 255, 255)):
+    """Stemma slovacco (scudo bianco bordato, campo rosso, doppia croce bianca, tre colli blu) in d, centrato su cx."""
+    img = d._image
+    Wd = H * 0.8
+
+    def shield_pts(cx, top, w, h):
+        pts = [(cx - w / 2, top), (cx + w / 2, top), (cx + w / 2, top + h * 0.55)]
+        for i in range(1, 21):                            # fianco destro che curva fino alla punta
+            u = i / 20
+            pts.append((cx + w / 2 * math.cos(u * math.pi / 2), top + h * 0.55 + h * 0.45 * math.sin(u * math.pi / 2) ** 1.1))
+        for i in range(19, -1, -1):
+            u = i / 20
+            pts.append((cx - w / 2 * math.cos(u * math.pi / 2), top + h * 0.55 + h * 0.45 * math.sin(u * math.pi / 2) ** 1.1))
+        return pts
+    d.polygon(shield_pts(cx, top, Wd, H), fill=white)
+    b = H * 0.045
+    inner = shield_pts(cx, top + b, Wd - 2 * b, H - 2.2 * b)
+    d.polygon(inner, fill=(238, 28, 37))
+    # tre colli blu, ritagliati dentro lo scudo
+    hills = Image.new('L', img.size, 0)
+    hd = ImageDraw.Draw(hills)
+    base = top + H * 0.80
+    for hx, r in ((cx, H * 0.2), (cx - Wd * 0.34, H * 0.17), (cx + Wd * 0.34, H * 0.17)):
+        hd.ellipse([hx - r, base - r * (1.0 if hx == cx else 0.7), hx + r, base + r * 2], fill=255)
+    hd.rectangle([0, base + H * 0.05, img.size[0], img.size[1]], fill=255)
+    clip = Image.new('L', img.size, 0)
+    ImageDraw.Draw(clip).polygon(inner, fill=255)
+    from PIL import ImageChops
+    img.paste((11, 78, 162), (0, 0), ImageChops.multiply(hills, clip))
+    # doppia croce bianca sul colle centrale
+    t = H * 0.075
+    yb = top + H * 0.78
+    yt = top + H * 0.14
+    d.rectangle([cx - t / 2, yt, cx + t / 2, yb], fill=white)
+    for yy, hw in ((top + H * 0.30, H * 0.20), (top + H * 0.50, H * 0.27)):
+        d.rectangle([cx - hw, yy - t / 2, cx + hw, yy + t / 2], fill=white)
+
+
+def slovakia(d, w=FW, h=FH):
+    s = h / 3
+    for i, c in enumerate(((255, 255, 255), (11, 78, 162), (238, 28, 37))):
+        d.rectangle([0, i * s, w, (i + 1) * s + 1], fill=c)
+    slovakia_shield(d, w / 2, h * 0.19, h * 0.62)         # nel tondo lo stemma sta al centro
+
+
+slovakia.square = True
+
+
 def japan(d):
     d.rectangle([0, 0, FW, FH], fill=(255, 255, 255))
     r = FH * 0.3
@@ -125,7 +173,7 @@ FLAGS = {
     'FI': nordic(W, (0, 47, 108)),
     'DK': nordic((198, 12, 48), W),
     'NO': nordic((186, 12, 47), (0, 32, 91), W),
-    'CH': swiss, 'CZ': czech, 'US': usa, 'JP': japan, 'CA': canada,
+    'CH': swiss, 'CZ': czech, 'US': usa, 'JP': japan, 'CA': canada, 'SK': slovakia,
 }
 
 

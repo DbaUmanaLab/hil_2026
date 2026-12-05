@@ -44,7 +44,12 @@
         NO: { name: 'Norvegia', svg: () => nordic('#ba0c2f', '#ffffff', '#00205b') },
         PL: { name: 'Polonia', svg: () => horiz(['#ffffff', '#dc143c']) },
         CZ: { name: 'Repubblica Ceca', svg: () => horiz(['#ffffff', '#d7141a']) + '<polygon points="0,0 15,10 0,20" fill="#11457e"/>' },
-        SK: { name: 'Slovacchia', svg: () => horiz(['#ffffff', '#0b4ea2', '#ee1c25']) },
+        // Slovacchia: tricolore con lo stemma (scudo bordato di bianco, doppia croce bianca, colli blu) verso l'asta
+        SK: { name: 'Slovacchia', svg: () => horiz(['#ffffff', '#0b4ea2', '#ee1c25'])
+            + '<path d="M6,4H15V11Q15,15.5 10.5,17.2Q6,15.5 6,11Z" fill="#ffffff"/>'
+            + '<path d="M6.8,4.8H14.2V11Q14.2,14.9 10.5,16.3Q6.8,14.9 6.8,11Z" fill="#ee1c25"/>'
+            + '<path d="M7.2,13.2Q8.4,12 9.4,13Q10.5,11.4 11.6,13Q12.6,12 13.8,13.2Q13.4,15 10.5,16.3Q7.6,15 7.2,13.2Z" fill="#0b4ea2"/>'
+            + rect(10.05, 5.8, 0.9, 7, '#fff') + rect(8.9, 7.4, 3.2, 0.8, '#fff') + rect(8.2, 9.4, 4.6, 0.85, '#fff') },
         SI: { name: 'Slovenia', svg: () => horiz(['#ffffff', '#0000ff', '#ff0000']) },
         HR: { name: 'Croazia', svg: () => horiz(['#ff0000', '#ffffff', '#171796']) },
         HU: { name: 'Ungheria', svg: () => horiz(['#ce2939', '#ffffff', '#477050']) },

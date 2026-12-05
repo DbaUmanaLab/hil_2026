@@ -569,6 +569,17 @@
       "surface": "Stilmat Azzurro",
       "roof": "Capannone in Acciaio a Due Falde",
       "siren": "deep"
+    },
+    "dubnica": {
+      "name": "ZIMNÝ ŠTADIÓN DUBNICA",
+      "shortTitle": "Zimný štadión Dubnica",
+      "location": "Dubnica nad Váhom • Slovacchia",
+      "clubBadge": "Casa: Nazionale Slovacca",
+      "desc": "Il vecchio stadio del ghiaccio di Dubnica nad Váhom: copertura in lamiera grecata scura sulle travi reticolari ad arco con la lanterna di luce lungo il colmo, l'enorme vetrata a griglia irregolare sulla testata ovest con le maglie ritirate e le bandiere, la sala VIP vetrata dal telaio blu sull'altra testata, gradinate in cemento sui due lati con le panche blu, le scale gialle a strisce nere e le ringhiere blu col corrimano giallo, reti nere tutt'attorno alla pista. Il ghiaccio lascia il posto a uno stilmat azzurro. Casa della nazionale slovacca.",
+      "capacity": "Gradinate con Panche Blu",
+      "surface": "Stilmat Azzurro",
+      "roof": "Travi Reticolari e Lanterna di Luce",
+      "siren": "classic"
     }
   }
 }

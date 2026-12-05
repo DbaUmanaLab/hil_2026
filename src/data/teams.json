@@ -26911,6 +26911,382 @@
           "socks": "#f8fafc"
         }
       }
+    },
+    {
+      "id": "slovakia",
+      "league": "NAZIONALI",
+      "country": "SK",
+      "name": "Slovacchia",
+      "shortName": "Slovacchia",
+      "abbr": "SVK",
+      "jerseyClubId": "slovakia",
+      "homeArena": "dubnica",
+      "logo": "slovakia.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/slovakia_1.png",
+        "assets/jerseys/slovakia_2.png"
+      ],
+      "ratings": {
+        "off": 79,
+        "def": 79,
+        "goa": 80
+      },
+      "colors": {
+        "primary": "#0b4ea2",
+        "secondary": "#ee1c25",
+        "staffJacket": "#18306e",
+        "coachJacket": "#0b4ea2"
+      },
+      "rosterScreen": {
+        "photo": "slovakia.jpg",
+        "focus": "50% 40%"
+      },
+      "coach": {
+        "first": "Albín",
+        "last": "Podstavek",
+        "role": "Head Coach",
+        "note": "Team manager: Vladimír Neumann"
+      },
+      "players": [
+        {
+          "id": "kocak-radek",
+          "num": "30",
+          "first": "Radek",
+          "name": "KOCÁK",
+          "pos": "G",
+          "nat": "SK",
+          "gender": "M",
+          "height": 190,
+          "weight": 89,
+          "facialHair": "stubble",
+          "face": "m_cau_m2",
+          "hairColor": "#15100d",
+          "stats": {
+            "reflexes": 80,
+            "positioning": 84,
+            "agility": 77
+          }
+        },
+        {
+          "id": "uhnak-martin",
+          "num": "19",
+          "first": "Martin",
+          "name": "UHNÁK",
+          "pos": "C",
+          "nat": "SK",
+          "gender": "M",
+          "height": 175,
+          "weight": 85,
+          "facialHair": "stubble",
+          "face": "m_cau_y3",
+          "hairColor": "#7a5532",
+          "stats": {
+            "speed": 79,
+            "strength": 86,
+            "shotPower": 89,
+            "accuracy": 88,
+            "passing": 75,
+            "defense": 80,
+            "stamina": 84
+          }
+        },
+        {
+          "id": "simonic-adam",
+          "num": "11",
+          "first": "Adam",
+          "name": "ŠIMONIČ",
+          "pos": "LW",
+          "nat": "SK",
+          "gender": "M",
+          "height": 175,
+          "weight": 75,
+          "facialHair": "none",
+          "face": "m_cau_y4",
+          "hairColor": "#c9a464",
+          "stats": {
+            "speed": 82,
+            "strength": 82,
+            "shotPower": 87,
+            "accuracy": 84,
+            "passing": 76,
+            "defense": 82,
+            "stamina": 84
+          }
+        },
+        {
+          "id": "koncir",
+          "num": "15",
+          "first": "",
+          "name": "KONČÍR",
+          "pos": "LW",
+          "nat": "SK",
+          "gender": "M",
+          "height": 192,
+          "weight": 90,
+          "facialHair": "beard",
+          "face": "m_cau_y2",
+          "hairColor": "#4a3020",
+          "stats": {
+            "speed": 79,
+            "strength": 76,
+            "shotPower": 80,
+            "accuracy": 80,
+            "passing": 80,
+            "defense": 82,
+            "stamina": 81
+          }
+        },
+        {
+          "id": "jurik-juraj",
+          "num": "22",
+          "first": "Juraj",
+          "name": "JURÍK",
+          "pos": "RW",
+          "nat": "SK",
+          "gender": "M",
+          "height": 180,
+          "weight": 83,
+          "facialHair": "full",
+          "face": "m_cau_y1",
+          "hairColor": "#4a3020",
+          "stats": {
+            "speed": 81,
+            "strength": 77,
+            "shotPower": 79,
+            "accuracy": 77,
+            "passing": 86,
+            "defense": 86,
+            "stamina": 85
+          }
+        },
+        {
+          "id": "kristin-miroslav",
+          "num": "4",
+          "first": "Miroslav",
+          "name": "KRISTÍN",
+          "pos": "D",
+          "nat": "SK",
+          "gender": "M",
+          "height": 179,
+          "weight": 76,
+          "facialHair": "stubble",
+          "face": "m_cau_y3",
+          "hairColor": "#15100d",
+          "stats": {
+            "speed": 82,
+            "strength": 86,
+            "shotPower": 84,
+            "accuracy": 74,
+            "passing": 79,
+            "defense": 87,
+            "stamina": 74
+          }
+        },
+        {
+          "id": "repka",
+          "num": "6",
+          "first": "",
+          "name": "REPKA",
+          "pos": "D",
+          "nat": "SK",
+          "gender": "M",
+          "height": 192,
+          "weight": 76,
+          "facialHair": "none",
+          "face": "m_cau_y4",
+          "hairColor": "#c9a464",
+          "stats": {
+            "speed": 72,
+            "strength": 78,
+            "shotPower": 84,
+            "accuracy": 77,
+            "passing": 73,
+            "defense": 84,
+            "stamina": 83
+          }
+        },
+        {
+          "id": "trubac-vaclav",
+          "num": "91",
+          "first": "Václav",
+          "name": "TRUBAČ",
+          "pos": "C",
+          "nat": "SK",
+          "gender": "M",
+          "height": 176,
+          "weight": 91,
+          "facialHair": "full",
+          "face": "m_cau_y3",
+          "hairColor": "#c9a464",
+          "stats": {
+            "speed": 78,
+            "strength": 75,
+            "shotPower": 84,
+            "accuracy": 80,
+            "passing": 74,
+            "defense": 83,
+            "stamina": 81
+          }
+        },
+        {
+          "id": "buchman-roan",
+          "num": "27",
+          "first": "Roan",
+          "name": "BUCHMAN",
+          "pos": "RW",
+          "nat": "SK",
+          "gender": "M",
+          "height": 182,
+          "weight": 86,
+          "facialHair": "full",
+          "face": "m_cau_m2",
+          "hairColor": "#4a3020",
+          "stats": {
+            "speed": 83,
+            "strength": 81,
+            "shotPower": 87,
+            "accuracy": 82,
+            "passing": 73,
+            "defense": 75,
+            "stamina": 79
+          }
+        },
+        {
+          "id": "loydl",
+          "num": "17",
+          "first": "",
+          "name": "LOYDL",
+          "pos": "LW",
+          "nat": "SK",
+          "gender": "M",
+          "height": 188,
+          "weight": 84,
+          "facialHair": "full",
+          "face": "m_cau_m2",
+          "hairColor": "#15100d",
+          "stats": {
+            "speed": 77,
+            "strength": 79,
+            "shotPower": 82,
+            "accuracy": 77,
+            "passing": 71,
+            "defense": 72,
+            "stamina": 83
+          }
+        },
+        {
+          "id": "mrazik-andrej",
+          "num": "9",
+          "first": "Andrej",
+          "name": "MRÁZIK",
+          "pos": "C",
+          "nat": "SK",
+          "gender": "M",
+          "height": 186,
+          "weight": 79,
+          "facialHair": "beard",
+          "face": "m_cau_y1",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "speed": 81,
+            "strength": 75,
+            "shotPower": 81,
+            "accuracy": 76,
+            "passing": 84,
+            "defense": 76,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "bednaric-andrej",
+          "num": "88",
+          "first": "Andrej",
+          "name": "BEDNARIČ",
+          "pos": "RW",
+          "nat": "SK",
+          "gender": "M",
+          "height": 184,
+          "weight": 78,
+          "facialHair": "none",
+          "face": "m_cau_m1",
+          "hairColor": "#4a3020",
+          "stats": {
+            "speed": 82,
+            "strength": 71,
+            "shotPower": 81,
+            "accuracy": 82,
+            "passing": 78,
+            "defense": 72,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "duris",
+          "num": "2",
+          "first": "",
+          "name": "ĎURIŠ",
+          "pos": "D",
+          "nat": "SK",
+          "gender": "M",
+          "height": 190,
+          "weight": 87,
+          "facialHair": "stubble",
+          "face": "m_cau_y2",
+          "hairColor": "#8a6a48",
+          "stats": {
+            "speed": 82,
+            "strength": 75,
+            "shotPower": 78,
+            "accuracy": 73,
+            "passing": 75,
+            "defense": 76,
+            "stamina": 82
+          }
+        }
+      ],
+      "lineup": {
+        "goalie": "kocak-radek",
+        "backupGoalie": null,
+        "lines": [
+          {
+            "C": "uhnak-martin",
+            "LW": "simonic-adam",
+            "RW": "jurik-juraj",
+            "D": "kristin-miroslav"
+          },
+          {
+            "C": "trubac-vaclav",
+            "LW": "koncir",
+            "RW": "buchman-roan",
+            "D": "repka"
+          },
+          {
+            "C": "mrazik-andrej",
+            "LW": "loydl",
+            "RW": "bednaric-andrej",
+            "D": "duris"
+          }
+        ]
+      },
+      "kits": {
+        "blue": {
+          "label": "Schema Blu",
+          "primary": "#0b4ea2",
+          "pants": "#18306e",
+          "helmet": "#18306e",
+          "glove": "#0b4ea2",
+          "socks": "#0b4ea2"
+        },
+        "white": {
+          "label": "Schema Bianco",
+          "primary": "#f8fafc",
+          "pants": "#0b4ea2",
+          "helmet": "#0b4ea2",
+          "glove": "#0b4ea2",
+          "socks": "#f8fafc"
+        }
+      }
     }
   ]
 }
