@@ -580,6 +580,17 @@
       "surface": "Stilmat Azzurro",
       "roof": "Travi Reticolari e Lanterna di Luce",
       "siren": "classic"
+    },
+    "carpentier": {
+      "name": "HALLE GEORGES CARPENTIER",
+      "shortTitle": "Halle Georges Carpentier",
+      "location": "Parigi • Francia",
+      "clubBadge": "Casa: Nazionale Francese",
+      "desc": "La Halle Georges Carpentier, nel 13e arrondissement di Parigi: tetto piano sorretto da grandi travi reticolari nere, intradosso grigio coi lucernari, file di fari appesi e condotte d'aria argentate. Sopra la tribuna principale coi seggiolini rossi e il settore in legno corre la lunga vetrata con le sagome degli atleti, da cui si vedono la città e tre grattacieli; di fronte e in testata le tribune telescopiche rosse e blu, al centro l'americana con gli striscioni. In pista lo stesso stilmat azzurro di Cittadella. Casa della nazionale francese.",
+      "capacity": "Tribune Rosse, Blu e in Legno",
+      "surface": "Stilmat Azzurro",
+      "roof": "Tetto Piano su Travi Reticolari Nere",
+      "siren": "brass"
     }
   }
 }

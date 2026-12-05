@@ -27287,6 +27287,414 @@
           "socks": "#f8fafc"
         }
       }
+    },
+    {
+      "id": "france",
+      "league": "NAZIONALI",
+      "country": "FR",
+      "name": "Francia",
+      "shortName": "Francia",
+      "abbr": "FRA",
+      "jerseyClubId": "france",
+      "homeArena": "carpentier",
+      "logo": "france.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/france_1.png",
+        "assets/jerseys/france_2.png"
+      ],
+      "ratings": {
+        "off": 80,
+        "def": 79,
+        "goa": 80
+      },
+      "colors": {
+        "primary": "#1b2a5e",
+        "secondary": "#e4252e",
+        "staffJacket": "#1b2a5e",
+        "coachJacket": "#1b2a5e"
+      },
+      "rosterScreen": {
+        "photo": "france.jpg",
+        "focus": "50% 40%"
+      },
+      "coach": {
+        "first": "Geoffroy",
+        "last": "Tijou",
+        "role": "Head Coach"
+      },
+      "players": [
+        {
+          "id": "rebuffet-hugo",
+          "num": "1",
+          "first": "Hugo",
+          "name": "REBUFFET",
+          "pos": "G",
+          "nat": "FR",
+          "gender": "M",
+          "height": 176,
+          "weight": 87,
+          "facialHair": "none",
+          "face": "m_cau_y4",
+          "hairColor": "#8a6a48",
+          "club": "Yéti's Grenoble",
+          "stats": {
+            "reflexes": 87,
+            "positioning": 76,
+            "agility": 77
+          }
+        },
+        {
+          "id": "lafourcade-damien",
+          "num": "30",
+          "first": "Damien",
+          "name": "LAFOURCADE",
+          "pos": "G",
+          "nat": "FR",
+          "gender": "M",
+          "height": 190,
+          "weight": 75,
+          "facialHair": "none",
+          "face": "m_cau_m2",
+          "hairColor": "#c9a464",
+          "club": "Diables Rethelois",
+          "stats": {
+            "reflexes": 75,
+            "positioning": 73,
+            "agility": 85
+          }
+        },
+        {
+          "id": "langlois-maxime",
+          "num": "4",
+          "first": "Maxime",
+          "name": "LANGLOIS",
+          "pos": "D",
+          "nat": "FR",
+          "gender": "M",
+          "height": 182,
+          "weight": 89,
+          "facialHair": "none",
+          "face": "m_cau_m1",
+          "hairColor": "#8a6a48",
+          "club": "Diables Rethelois",
+          "stats": {
+            "speed": 80,
+            "strength": 89,
+            "shotPower": 76,
+            "accuracy": 79,
+            "passing": 77,
+            "defense": 86,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "fontanille-theo",
+          "num": "5",
+          "first": "Théo",
+          "name": "FONTANILLE",
+          "pos": "D",
+          "nat": "FR",
+          "gender": "M",
+          "height": 192,
+          "weight": 76,
+          "facialHair": "stubble",
+          "face": "m_cau_y2",
+          "hairColor": "#8a6a48",
+          "club": "Artzak d'Anglet",
+          "stats": {
+            "speed": 83,
+            "strength": 84,
+            "shotPower": 75,
+            "accuracy": 73,
+            "passing": 85,
+            "defense": 83,
+            "stamina": 75
+          }
+        },
+        {
+          "id": "gabillet-karl",
+          "num": "6",
+          "first": "Karl",
+          "name": "GABILLET",
+          "pos": "D",
+          "nat": "FR",
+          "gender": "M",
+          "height": 175,
+          "weight": 80,
+          "facialHair": "beard",
+          "face": "m_cau_m1",
+          "hairColor": "#7a5532",
+          "club": "Yéti's Grenoble",
+          "stats": {
+            "speed": 81,
+            "strength": 84,
+            "shotPower": 86,
+            "accuracy": 78,
+            "passing": 77,
+            "defense": 80,
+            "stamina": 82
+          }
+        },
+        {
+          "id": "bouchut-baptiste",
+          "num": "24",
+          "first": "Baptiste",
+          "name": "BOUCHUT",
+          "pos": "D",
+          "nat": "FR",
+          "gender": "M",
+          "height": 186,
+          "weight": 87,
+          "facialHair": "stubble",
+          "face": "m_cau_y4",
+          "hairColor": "#7a5532",
+          "club": "Diables Rethelois",
+          "stats": {
+            "speed": 82,
+            "strength": 80,
+            "shotPower": 79,
+            "accuracy": 83,
+            "passing": 73,
+            "defense": 81,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "gonzalez-valentin",
+          "num": "27",
+          "first": "Valentin",
+          "name": "GONZALEZ",
+          "pos": "D",
+          "nat": "FR",
+          "gender": "M",
+          "height": 182,
+          "weight": 90,
+          "facialHair": "none",
+          "face": "m_cau_y3",
+          "hairColor": "#c9a464",
+          "club": "Conquérants de Caen",
+          "stats": {
+            "speed": 79,
+            "strength": 87,
+            "shotPower": 75,
+            "accuracy": 76,
+            "passing": 78,
+            "defense": 81,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "kerkhove-joan",
+          "num": "9",
+          "first": "Joan",
+          "name": "KERKHOVE",
+          "pos": "C",
+          "nat": "FR",
+          "gender": "M",
+          "height": 192,
+          "weight": 95,
+          "facialHair": "beard",
+          "face": "m_cau_y2",
+          "hairColor": "#4a3020",
+          "stats": {
+            "speed": 80,
+            "strength": 79,
+            "shotPower": 78,
+            "accuracy": 84,
+            "passing": 82,
+            "defense": 75,
+            "stamina": 77
+          },
+          "club": "Yéti's Grenoble"
+        },
+        {
+          "id": "hamon-lambert",
+          "num": "8",
+          "first": "Lambert",
+          "name": "HAMON",
+          "pos": "LW",
+          "nat": "FR",
+          "gender": "M",
+          "height": 184,
+          "weight": 79,
+          "facialHair": "none",
+          "face": "m_asi_y",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "speed": 73,
+            "strength": 76,
+            "shotPower": 76,
+            "accuracy": 71,
+            "passing": 76,
+            "defense": 77,
+            "stamina": 78
+          },
+          "club": "Diables Rethelois"
+        },
+        {
+          "id": "machy-elliot",
+          "num": "63",
+          "first": "Elliot",
+          "name": "MACHY",
+          "pos": "RW",
+          "nat": "FR",
+          "gender": "M",
+          "height": 172,
+          "weight": 65,
+          "facialHair": "none",
+          "face": "m_cau_y1",
+          "hairColor": "#2a1d14",
+          "stats": {
+            "speed": 71,
+            "strength": 71,
+            "shotPower": 76,
+            "accuracy": 70,
+            "passing": 68,
+            "defense": 71,
+            "stamina": 74
+          },
+          "club": "Yéti's Grenoble"
+        },
+        {
+          "id": "godano-marius",
+          "num": "17",
+          "first": "Marius",
+          "name": "GODANO",
+          "pos": "C",
+          "nat": "FR",
+          "gender": "M",
+          "height": 186,
+          "weight": 73,
+          "facialHair": "stubble",
+          "face": "m_cau_y2",
+          "hairColor": "#2a1d14",
+          "club": "Hawk d'Angers",
+          "stats": {
+            "speed": 82,
+            "strength": 85,
+            "shotPower": 80,
+            "accuracy": 77,
+            "passing": 80,
+            "defense": 76,
+            "stamina": 84
+          }
+        },
+        {
+          "id": "ladonne-benoit",
+          "num": "21",
+          "first": "Benoît",
+          "name": "LADONNE",
+          "pos": "LW",
+          "nat": "FR",
+          "gender": "M",
+          "height": 179,
+          "weight": 78,
+          "facialHair": "full",
+          "face": "m_cau_m2",
+          "hairColor": "#8a6a48",
+          "club": "Artzak d'Anglet",
+          "stats": {
+            "speed": 78,
+            "strength": 83,
+            "shotPower": 80,
+            "accuracy": 80,
+            "passing": 81,
+            "defense": 78,
+            "stamina": 83
+          }
+        },
+        {
+          "id": "demais-valentin",
+          "num": "11",
+          "first": "Valentin",
+          "name": "DEMAIS",
+          "pos": "RW",
+          "nat": "FR",
+          "gender": "M",
+          "height": 183,
+          "weight": 78,
+          "facialHair": "none",
+          "face": "m_cau_y1",
+          "hairColor": "#c9a464",
+          "club": "Hawk d'Angers",
+          "stats": {
+            "speed": 82,
+            "strength": 85,
+            "shotPower": 87,
+            "accuracy": 85,
+            "passing": 79,
+            "defense": 80,
+            "stamina": 73
+          }
+        },
+        {
+          "id": "pasquier-sebastien",
+          "num": "35",
+          "first": "Sébastien",
+          "name": "PASQUIER",
+          "pos": "C",
+          "nat": "FR",
+          "gender": "M",
+          "height": 188,
+          "weight": 87,
+          "facialHair": "none",
+          "face": "m_cau_m2",
+          "hairColor": "#4a3020",
+          "club": "Diables Rethelois",
+          "stats": {
+            "speed": 84,
+            "strength": 79,
+            "shotPower": 83,
+            "accuracy": 80,
+            "passing": 84,
+            "defense": 79,
+            "stamina": 83
+          }
+        }
+      ],
+      "lineup": {
+        "goalie": "rebuffet-hugo",
+        "backupGoalie": "lafourcade-damien",
+        "lines": [
+          {
+            "C": "kerkhove-joan",
+            "LW": "hamon-lambert",
+            "RW": "machy-elliot",
+            "D": "langlois-maxime"
+          },
+          {
+            "C": "godano-marius",
+            "LW": "ladonne-benoit",
+            "RW": "demais-valentin",
+            "D": "fontanille-theo"
+          },
+          {
+            "C": "pasquier-sebastien",
+            "LW": "bouchut-baptiste",
+            "RW": "gonzalez-valentin",
+            "D": "gabillet-karl"
+          }
+        ]
+      },
+      "kits": {
+        "navy": {
+          "label": "Schema Blu Notte",
+          "primary": "#1b2a5e",
+          "pants": "#1b2a5e",
+          "helmet": "#1b2a5e",
+          "glove": "#e4252e",
+          "socks": "#1b2a5e"
+        },
+        "white": {
+          "label": "Schema Bianco",
+          "primary": "#f8fafc",
+          "pants": "#1b2a5e",
+          "helmet": "#1b2a5e",
+          "glove": "#1b2a5e",
+          "socks": "#f8fafc"
+        }
+      }
     }
   ]
 }
