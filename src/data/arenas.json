@@ -602,6 +602,17 @@
       "surface": "Parquet e Campo Blu",
       "roof": "Archi in Legno Lamellare",
       "siren": "bright"
+    },
+    "dome": {
+      "name": "THE DOME",
+      "shortTitle": "The Dome",
+      "location": "Swakopmund • Erongo, Namibia",
+      "clubBadge": "Casa: Nazionale Namibiana",
+      "desc": "The Dome di Swakopmund, sulla costa della Namibia: una grande tendostruttura con gli archi reticolari in acciaio zincato e il telo bianco che lascia entrare la luce, la trave scura coi fari lungo il colmo. Sul lato lungo la gradinata in alluminio, dietro una porta la galleria in legno con i cartelloni e lo striscione di benvenuto; in fondo, la palazzina a quattro piani dentro la tenda. Pista a piastrelle grigie. Casa della nazionale namibiana.",
+      "capacity": "Galleria in Legno e Gradinata",
+      "surface": "Piastrelle Grigie",
+      "roof": "Tendostruttura su Archi Reticolari",
+      "siren": "bright"
     }
   }
 }

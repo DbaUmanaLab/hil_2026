@@ -157,6 +157,31 @@ def japan(d):
     d.ellipse([FW / 2 - r, FH / 2 - r, FW / 2 + r, FH / 2 + r], fill=(188, 0, 45))
 
 
+def namibia(d, w=FW, h=FH):
+    # disegnata nel quadrato: la fascia rossa bordata di bianco va dall'angolo in basso a sinistra a quello in alto
+    # a destra, sopra il triangolo blu col sole d'oro a 12 raggi, sotto il triangolo verde
+    d.rectangle([0, 0, w, h], fill=(0, 149, 67))
+    d.polygon([(0, 0), (w, 0), (0, h)], fill=(0, 53, 128))
+    def band(half, col):
+        o = half / math.sqrt(2)                     # spostamento perpendicolare alla diagonale
+        p1, p2 = (-w, 2 * h), (2 * w, -h)
+        d.polygon([(p1[0] - o, p1[1] - o), (p2[0] - o, p2[1] - o), (p2[0] + o, p2[1] + o), (p1[0] + o, p1[1] + o)], fill=col)
+    band(w * 0.15, (255, 255, 255))
+    band(w * 0.105, (211, 17, 69))
+    cx, cy, R, r0 = w * 0.27, h * 0.27, w * 0.17, w * 0.1
+    pts = []
+    for j in range(24):
+        a = j * math.pi / 12
+        rr = R if j % 2 == 0 else r0
+        pts.append((cx + math.cos(a) * rr, cy - math.sin(a) * rr))
+    d.polygon(pts, fill=(255, 206, 0))
+    d.ellipse([cx - r0 * 0.92, cy - r0 * 0.92, cx + r0 * 0.92, cy + r0 * 0.92], fill=(0, 53, 128))
+    d.ellipse([cx - r0 * 0.78, cy - r0 * 0.78, cx + r0 * 0.78, cy + r0 * 0.78], fill=(255, 206, 0))
+
+
+namibia.square = True
+
+
 W = (255, 255, 255)
 FLAGS = {
     'IT': vstripes((0, 140, 69), W, (205, 33, 42)),
@@ -173,7 +198,7 @@ FLAGS = {
     'FI': nordic(W, (0, 47, 108)),
     'DK': nordic((198, 12, 48), W),
     'NO': nordic((186, 12, 47), (0, 32, 91), W),
-    'CH': swiss, 'CZ': czech, 'US': usa, 'JP': japan, 'CA': canada, 'SK': slovakia,
+    'CH': swiss, 'CZ': czech, 'US': usa, 'JP': japan, 'CA': canada, 'SK': slovakia, 'NA': namibia,
 }
 
 

@@ -3579,6 +3579,17 @@
                 capacity: 'Galleria con Gradoni in Legno',
                 surface: 'Parquet e Campo Blu',
                 roof: 'Archi in Legno Lamellare'
+            },
+            dome: {
+                id: 'dome',
+                name: 'THE DOME',
+                shortTitle: 'The Dome',
+                location: 'Swakopmund • Erongo, Namibia',
+                clubBadge: 'Casa: Nazionale Namibiana',
+                desc: 'The Dome di Swakopmund, sulla costa della Namibia: una grande tendostruttura con gli archi reticolari in acciaio zincato e il telo bianco che lascia entrare la luce, la trave scura coi fari lungo il colmo. Sul lato lungo la gradinata in alluminio, dietro una porta la galleria in legno con i cartelloni e lo striscione di benvenuto; in fondo, la palazzina a quattro piani dentro la tenda. Pista a piastrelle grigie. Casa della nazionale namibiana.',
+                capacity: 'Galleria in Legno e Gradinata',
+                surface: 'Piastrelle Grigie',
+                roof: 'Tendostruttura su Archi Reticolari'
             }
         };
 
@@ -3592,7 +3603,7 @@
             return (a && a.siren) || (window.HIL_SIRENS ? window.HIL_SIRENS.defaultFor(id) : 'classic');
         }
 
-        const ARENA_IDS = ['cittadella', 'vicenza', 'milano', 'cus_verona', 'forli', 'asiago', 'roana', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin', 'irvine', 'montague', 'dubnica', 'carpentier', 'biwi'];
+        const ARENA_IDS = ['cittadella', 'vicenza', 'milano', 'cus_verona', 'forli', 'asiago', 'roana', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin', 'irvine', 'montague', 'dubnica', 'carpentier', 'biwi', 'dome'];
         // Palazzetti presenti nel menu ma non selezionabili (al momento nessuno)
         const DISABLED_ARENAS = new Set();
         const SELECTABLE_ARENA_IDS = ARENA_IDS.filter(id => !DISABLED_ARENAS.has(id));
@@ -4290,7 +4301,9 @@
             // Halle Georges Carpentier: il sole entra dalla lunga vetrata sopra la tribuna principale
             carpentier: { side: '+x', elev: 34 },
             // Forum Biwi: il sole entra dalle finestre basse e dal policarbonato del lato delle panchine
-            biwi: { side: '+x', elev: 30 }
+            biwi: { side: '+x', elev: 30 },
+            // The Dome: luce diffusa dal telo bianco, sole alto
+            dome: { side: '+x', elev: 72 }
         };
         function sunBeamGradientTexture() {
             if (sunBeamGradientTexture.tex) return sunBeamGradientTexture.tex;
@@ -5241,7 +5254,7 @@
             cus_verona: 'polished', treviso: 'polished', time42: 'polished', riccione: 'polished',
             empoli: 'resin', molina: 'resin', piacenza: 'resin', villeneuve: 'resin', forli: 'resin', fox_legnaro: 'resin', rubi: 'resin', palermo: 'resin', samb: 'resin', prague_rats: 'resin',
             kraken_camaiore: 'parquet', roma: 'parquet',
-            roana: 'tiles', irvine: 'tiles', montague: 'tiles', dubnica: 'tiles', carpentier: 'tiles', biwi: 'parquet',
+            roana: 'tiles', irvine: 'tiles', montague: 'tiles', dubnica: 'tiles', carpentier: 'tiles', biwi: 'parquet', dome: 'tiles',
             kemarin: 'concrete', torre_pellice: 'concrete', parma: 'concrete'
         };
         const PUCK_AIR_DRAG = 0.12;     // 1/s, disco in volo
@@ -6813,7 +6826,7 @@
             const n = arenaScoreboards.north;
             if (!n) return;
             n.rotation.y = 0;
-            if (arenaScoreboards.south) arenaScoreboards.south.visible = !['forli', 'asiago', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin', 'roana', 'irvine', 'montague', 'dubnica', 'carpentier', 'biwi'].includes(matchConfig.arena);
+            if (arenaScoreboards.south) arenaScoreboards.south.visible = !['forli', 'asiago', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin', 'roana', 'irvine', 'montague', 'dubnica', 'carpentier', 'biwi', 'dome'].includes(matchConfig.arena);
             if (matchConfig.arena === 'zlin') {
                 // tabellone sulla testata sud (parete bianca), rivolto verso la pista
                 n.position.set(-4, 8.6, 41.6);
@@ -6957,6 +6970,11 @@
                 // tabellone sulla parete della testata nord, a sinistra degli striscioni (come nella foto)
                 n.position.set(-12, 7.6, -46.2);
                 n.scale.setScalar(0.5);
+            } else if (matchConfig.arena === 'dome') {
+                // tabellone sulla testata dietro le panchine, sopra la serranda e sotto il telo blu
+                n.position.set(26.55, 6.2, 0);
+                n.rotation.y = -Math.PI / 2;
+                n.scale.setScalar(0.42);
             } else if (matchConfig.arena === 'biwi') {
                 // tabellone al centro della parete delle finestre, nella cornice gialla sopra i pannelli pubblicitari
                 n.position.set(23.25, 7.0, 0);
@@ -7336,7 +7354,7 @@
                 roughness: 0.55
             });
             const benchBackMat = isAsiago ? new THREE.MeshStandardMaterial({ map: pbr.woodDiffuse, bumpMap: preset.usePhysicalMat ? pbr.woodBump : null, bumpScale: 0.015, color: 0xc8955a, roughness: 0.6 }) : new THREE.MeshStandardMaterial({
-                color: arenaId === 'biwi' ? 0xb0221a : arenaId === 'carpentier' ? 0x1b2a5e : arenaId === 'dubnica' ? 0x24468f : arenaId === 'montague' ? 0x1d3fa8 : arenaId === 'irvine' ? 0x5c1a24 : arenaId === 'roana' ? 0x1f4fa8 : arenaId === 'zlin' ? 0x1d2f7a : arenaId === 'prague_rats' ? 0x1c1c20 : arenaId === 'beroun' ? 0x1c2a5e : arenaId === 'samb' ? 0x1b2a5c : arenaId === 'bari' ? 0x8a2a24 : arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x14284d : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c))),
+                color: arenaId === 'dome' ? 0x22489a : arenaId === 'biwi' ? 0xb0221a : arenaId === 'carpentier' ? 0x1b2a5e : arenaId === 'dubnica' ? 0x24468f : arenaId === 'montague' ? 0x1d3fa8 : arenaId === 'irvine' ? 0x5c1a24 : arenaId === 'roana' ? 0x1f4fa8 : arenaId === 'zlin' ? 0x1d2f7a : arenaId === 'prague_rats' ? 0x1c1c20 : arenaId === 'beroun' ? 0x1c2a5e : arenaId === 'samb' ? 0x1b2a5c : arenaId === 'bari' ? 0x8a2a24 : arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x14284d : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c))),
                 roughness: 0.8
             });
 
@@ -7496,6 +7514,7 @@
             dubnica: 'src/arenas/dubnica.js',
             carpentier: 'src/arenas/carpentier.js',
             biwi: 'src/arenas/biwi.js',
+            dome: 'src/arenas/dome.js',
             molina: 'src/arenas/molina.js',
             ferrara: 'src/arenas/ferrara.js',
             piacenza: 'src/arenas/piacenza.js',
@@ -7946,6 +7965,8 @@
             irvine: { dir: 'assets/textures/irvine/', normal: 'assets/textures/irvine/rink_normal.jpg', floorTint: 0xb8bcc0, floorTintLow: 0xaaaeb2, noGlass: true },
             // Cavendish Farms Montague: stilmat azzurro come Cittadella, vetro tutt'attorno e reti dietro le porte
             // Forum Biwi: parquet col campo blu, balaustre senza vetro, reti dietro le porte
+            // The Dome: piastrelle grigio chiaro, vetro sui lati lunghi e reti dietro le porte
+            dome: { dir: 'assets/textures/dome/', normal: 'assets/textures/dome/rink_normal.jpg', floorTint: 0xc4c6c8, floorTintLow: 0xb8babc, endNets: true },
             biwi: { dir: 'assets/textures/biwi/', normal: 'assets/textures/biwi/rink_normal.jpg', floorTint: 0xbcb6ae, floorTintLow: 0xaaa49c, noGlass: true, endNets: true },
             carpentier: { dir: 'assets/textures/carpentier/', normal: 'assets/textures/carpentier/rink_normal.jpg', floorTint: 0xc8d6e8, floorTintLow: 0x93a8c4, endNets: true },
             dubnica: { dir: 'assets/textures/dubnica/', normal: 'assets/textures/dubnica/rink_normal.jpg', floorTint: 0xc8d6e8, floorTintLow: 0x93a8c4, endNets: true },
@@ -8402,7 +8423,7 @@
                             { jacket: 0xf8fafc, shirt: 0xdc2626, isJersey: true }
                         ]))));
 
-            if (arenaId === 'milano' || arenaId === 'forli' || arenaId === 'asiago' || arenaId === 'fox_legnaro' || arenaId === 'edera_trieste' || arenaId === 'kraken_camaiore' || arenaId === 'villeneuve' || arenaId === 'rethel' || arenaId === 'valladolid' || arenaId === 'roma' || arenaId === 'treviso' || arenaId === 'novi' || arenaId === 'empoli' || arenaId === 'time42' || arenaId === 'molina' || arenaId === 'ferrara' || arenaId === 'piacenza' || arenaId === 'kemarin' || arenaId === 'torre_pellice' || arenaId === 'parma' || arenaId === 'padova' || arenaId === 'monleale' || arenaId === 'tres_cantos' || arenaId === 'arona' || arenaId === 'espanya' || arenaId === 'sagunto' || arenaId === 'metropolitano' || arenaId === 'castellon' || arenaId === 'aranda' || arenaId === 'rubi' || arenaId === 'anglet' || arenaId === 'angers' || arenaId === 'grenoble' || arenaId === 'caen' || arenaId === 'epernay' || arenaId === 'vierzon' || arenaId === 'metz' || arenaId === 'valence' || arenaId === 'palermo' || arenaId === 'riccione' || arenaId === 'bari' || arenaId === 'samb' || arenaId === 'beroun' || arenaId === 'prague_rats' || arenaId === 'zlin' || arenaId === 'roana' || arenaId === 'irvine' || arenaId === 'montague' || arenaId === 'dubnica' || arenaId === 'carpentier' || arenaId === 'biwi') return;   // pubblico costruito dall'architettura del palazzetto
+            if (arenaId === 'milano' || arenaId === 'forli' || arenaId === 'asiago' || arenaId === 'fox_legnaro' || arenaId === 'edera_trieste' || arenaId === 'kraken_camaiore' || arenaId === 'villeneuve' || arenaId === 'rethel' || arenaId === 'valladolid' || arenaId === 'roma' || arenaId === 'treviso' || arenaId === 'novi' || arenaId === 'empoli' || arenaId === 'time42' || arenaId === 'molina' || arenaId === 'ferrara' || arenaId === 'piacenza' || arenaId === 'kemarin' || arenaId === 'torre_pellice' || arenaId === 'parma' || arenaId === 'padova' || arenaId === 'monleale' || arenaId === 'tres_cantos' || arenaId === 'arona' || arenaId === 'espanya' || arenaId === 'sagunto' || arenaId === 'metropolitano' || arenaId === 'castellon' || arenaId === 'aranda' || arenaId === 'rubi' || arenaId === 'anglet' || arenaId === 'angers' || arenaId === 'grenoble' || arenaId === 'caen' || arenaId === 'epernay' || arenaId === 'vierzon' || arenaId === 'metz' || arenaId === 'valence' || arenaId === 'palermo' || arenaId === 'riccione' || arenaId === 'bari' || arenaId === 'samb' || arenaId === 'beroun' || arenaId === 'prague_rats' || arenaId === 'zlin' || arenaId === 'roana' || arenaId === 'irvine' || arenaId === 'montague' || arenaId === 'dubnica' || arenaId === 'carpentier' || arenaId === 'biwi' || arenaId === 'dome') return;   // pubblico costruito dall'architettura del palazzetto
 
             // Spalti laterali dietro il tavolo cronometristi (con spazio sull'angolo destro per la casetta bar a Cittadella)
             for (let row = 0; row < 4; row++) {

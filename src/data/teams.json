@@ -28104,6 +28104,416 @@
           "socks": "#f8fafc"
         }
       }
+    },
+    {
+      "id": "namibia",
+      "league": "NAZIONALI",
+      "country": "NA",
+      "name": "Namibia",
+      "shortName": "Namibia",
+      "abbr": "NAM",
+      "jerseyClubId": "namibia",
+      "homeArena": "dome",
+      "logo": "namibia.png",
+      "logoOnScoreboard": "png",
+      "jerseys": [
+        "assets/jerseys/namibia_1.png",
+        "assets/jerseys/namibia_2.png"
+      ],
+      "ratings": {
+        "off": 72,
+        "def": 71,
+        "goa": 72
+      },
+      "colors": {
+        "primary": "#1f4fbf",
+        "secondary": "#ffffff",
+        "staffJacket": "#141416",
+        "coachJacket": "#1f4fbf"
+      },
+      "rosterScreen": {
+        "photo": "namibia.jpg",
+        "focus": "50% 40%"
+      },
+      "coach": {
+        "first": "Imanol",
+        "last": "Càrcamo",
+        "role": "Head Coach",
+        "note": "Federazione Namibiana (NIIHA)"
+      },
+      "note": "Capitano Amandus Röttcher. Vice allenatrice Nadia Schmidt (NIIHA). Vigo Bajorat e Abe van der Merwe aggregati dalla nazionale junior. Head coach Imanol Càrcamo anche agli Scorpions.",
+      "players": [
+        {
+          "id": "van-der-plas-arian",
+          "num": "1",
+          "first": "Arian",
+          "name": "VAN DER PLAS",
+          "pos": "G",
+          "nat": "NA",
+          "gender": "M",
+          "height": 174,
+          "weight": 82,
+          "facialHair": "none",
+          "face": "m_cau_y2",
+          "hairColor": "#2a1d14",
+          "club": "Coastal Pirates",
+          "stats": {
+            "reflexes": 67,
+            "positioning": 69,
+            "agility": 75
+          }
+        },
+        {
+          "id": "zeferinu-josef",
+          "num": "31",
+          "first": "Josef",
+          "name": "ZEFERINU",
+          "pos": "G",
+          "nat": "NA",
+          "gender": "M",
+          "height": 176,
+          "weight": 72,
+          "facialHair": "full",
+          "face": "m_afr_y",
+          "hairColor": "#15100d",
+          "club": "Coastal Pirates",
+          "stats": {
+            "reflexes": 68,
+            "positioning": 75,
+            "agility": 74
+          }
+        },
+        {
+          "id": "rottcher-amandus",
+          "num": "10",
+          "first": "Amandus",
+          "name": "RÖTTCHER",
+          "pos": "C",
+          "nat": "NA",
+          "gender": "M",
+          "height": 189,
+          "weight": 89,
+          "facialHair": "none",
+          "face": "m_cau_m2",
+          "hairColor": "#15100d",
+          "club": "Coastal Pirates",
+          "stats": {
+            "speed": 71,
+            "strength": 76,
+            "shotPower": 81,
+            "accuracy": 77,
+            "passing": 73,
+            "defense": 73,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "coetzee-christiaan",
+          "num": "17",
+          "first": "Christiaan",
+          "name": "COETZEE",
+          "pos": "LW",
+          "nat": "NA",
+          "gender": "M",
+          "height": 175,
+          "weight": 90,
+          "facialHair": "stubble",
+          "face": "m_cau_m2",
+          "hairColor": "#4a3020",
+          "club": "Coastal Pirates",
+          "stats": {
+            "speed": 67,
+            "strength": 76,
+            "shotPower": 81,
+            "accuracy": 79,
+            "passing": 74,
+            "defense": 70,
+            "stamina": 78
+          }
+        },
+        {
+          "id": "finkeldey-max",
+          "num": "9",
+          "first": "Max",
+          "name": "FINKELDEY",
+          "pos": "RW",
+          "nat": "NA",
+          "gender": "M",
+          "height": 192,
+          "weight": 91,
+          "facialHair": "beard",
+          "face": "m_cau_y3",
+          "hairColor": "#d8b878",
+          "club": "Coastal Pirates",
+          "stats": {
+            "speed": 79,
+            "strength": 70,
+            "shotPower": 73,
+            "accuracy": 76,
+            "passing": 78,
+            "defense": 67,
+            "stamina": 67
+          }
+        },
+        {
+          "id": "van-der-plas-wim",
+          "num": "4",
+          "first": "Wim",
+          "name": "VAN DER PLAS",
+          "pos": "D",
+          "nat": "NA",
+          "gender": "M",
+          "height": 192,
+          "weight": 76,
+          "facialHair": "stubble",
+          "face": "m_cau_y2",
+          "hairColor": "#4a3020",
+          "club": "Coastal Pirates",
+          "stats": {
+            "speed": 77,
+            "strength": 79,
+            "shotPower": 76,
+            "accuracy": 72,
+            "passing": 78,
+            "defense": 83,
+            "stamina": 69
+          }
+        },
+        {
+          "id": "kirchner-sean-oliver",
+          "num": "19",
+          "first": "Sean-Oliver",
+          "name": "KIRCHNER",
+          "pos": "C",
+          "nat": "NA",
+          "gender": "M",
+          "height": 179,
+          "weight": 81,
+          "facialHair": "stubble",
+          "face": "m_cau_y4",
+          "hairColor": "#8a6a48",
+          "club": "Coastal Pirates",
+          "stats": {
+            "speed": 73,
+            "strength": 69,
+            "shotPower": 72,
+            "accuracy": 79,
+            "passing": 72,
+            "defense": 73,
+            "stamina": 75
+          }
+        },
+        {
+          "id": "coetzee-jw",
+          "num": "21",
+          "first": "JW",
+          "name": "COETZEE",
+          "pos": "LW",
+          "nat": "NA",
+          "gender": "M",
+          "height": 179,
+          "weight": 81,
+          "facialHair": "none",
+          "face": "m_cau_y1",
+          "hairColor": "#d8b878",
+          "club": "Coastal Pirates",
+          "stats": {
+            "speed": 77,
+            "strength": 69,
+            "shotPower": 78,
+            "accuracy": 75,
+            "passing": 68,
+            "defense": 74,
+            "stamina": 74
+          }
+        },
+        {
+          "id": "liechti-sean",
+          "num": "14",
+          "first": "Sean",
+          "name": "LIECHTI",
+          "pos": "RW",
+          "nat": "NA",
+          "gender": "M",
+          "height": 186,
+          "weight": 78,
+          "facialHair": "full",
+          "face": "m_cau_m1",
+          "hairColor": "#15100d",
+          "club": "Coastal Pirates",
+          "stats": {
+            "speed": 75,
+            "strength": 70,
+            "shotPower": 72,
+            "accuracy": 77,
+            "passing": 69,
+            "defense": 71,
+            "stamina": 73
+          }
+        },
+        {
+          "id": "hilbert-valerik",
+          "num": "6",
+          "first": "Valerik",
+          "name": "HILBERT",
+          "pos": "D",
+          "nat": "NA",
+          "gender": "M",
+          "height": 187,
+          "weight": 90,
+          "facialHair": "none",
+          "face": "m_cau_y4",
+          "hairColor": "#7a5532",
+          "club": "Coastal Pirates",
+          "stats": {
+            "speed": 67,
+            "strength": 70,
+            "shotPower": 73,
+            "accuracy": 70,
+            "passing": 76,
+            "defense": 82,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "zeferinu-josua",
+          "num": "11",
+          "first": "Josua",
+          "name": "ZEFERINU",
+          "pos": "C",
+          "nat": "NA",
+          "gender": "M",
+          "height": 179,
+          "weight": 76,
+          "facialHair": "none",
+          "face": "m_afr_y",
+          "hairColor": "#15100d",
+          "club": "Coastal Pirates",
+          "stats": {
+            "speed": 68,
+            "strength": 76,
+            "shotPower": 68,
+            "accuracy": 77,
+            "passing": 67,
+            "defense": 68,
+            "stamina": 77
+          }
+        },
+        {
+          "id": "wirtz-alex",
+          "num": "27",
+          "first": "Alex",
+          "name": "WIRTZ",
+          "pos": "LW",
+          "nat": "NA",
+          "gender": "M",
+          "height": 176,
+          "weight": 90,
+          "facialHair": "none",
+          "face": "m_cau_y1",
+          "hairColor": "#c9a464",
+          "club": "Badgers",
+          "stats": {
+            "speed": 67,
+            "strength": 75,
+            "shotPower": 76,
+            "accuracy": 78,
+            "passing": 72,
+            "defense": 68,
+            "stamina": 67
+          }
+        },
+        {
+          "id": "bajorat-vigo",
+          "num": "23",
+          "first": "Vigo",
+          "name": "BAJORAT",
+          "pos": "RW",
+          "nat": "NA",
+          "gender": "M",
+          "height": 186,
+          "weight": 72,
+          "facialHair": "none",
+          "face": "m_cau_y3",
+          "hairColor": "#2a1d14",
+          "club": "NIIHA",
+          "stats": {
+            "speed": 70,
+            "strength": 65,
+            "shotPower": 65,
+            "accuracy": 67,
+            "passing": 69,
+            "defense": 70,
+            "stamina": 72
+          }
+        },
+        {
+          "id": "van-der-merwe-abe",
+          "num": "5",
+          "first": "Abe",
+          "name": "VAN DER MERWE",
+          "pos": "D",
+          "nat": "NA",
+          "gender": "M",
+          "height": 182,
+          "weight": 64,
+          "facialHair": "none",
+          "face": "m_cau_y4",
+          "hairColor": "#7a5532",
+          "club": "NIIHA",
+          "stats": {
+            "speed": 68,
+            "strength": 69,
+            "shotPower": 65,
+            "accuracy": 69,
+            "passing": 64,
+            "defense": 78,
+            "stamina": 73
+          }
+        }
+      ],
+      "lineup": {
+        "goalie": "van-der-plas-arian",
+        "backupGoalie": "zeferinu-josef",
+        "lines": [
+          {
+            "C": "rottcher-amandus",
+            "LW": "coetzee-christiaan",
+            "RW": "finkeldey-max",
+            "D": "van-der-plas-wim"
+          },
+          {
+            "C": "kirchner-sean-oliver",
+            "LW": "coetzee-jw",
+            "RW": "liechti-sean",
+            "D": "hilbert-valerik"
+          },
+          {
+            "C": "zeferinu-josua",
+            "LW": "wirtz-alex",
+            "RW": "bajorat-vigo",
+            "D": "van-der-merwe-abe"
+          }
+        ]
+      },
+      "kits": {
+        "white": {
+          "label": "Schema Bianco",
+          "primary": "#f8fafc",
+          "pants": "#141414",
+          "helmet": "#141414",
+          "glove": "#1f4fbf",
+          "socks": "#141414"
+        },
+        "blue": {
+          "label": "Schema Blu",
+          "primary": "#1f4fbf",
+          "pants": "#141414",
+          "helmet": "#141414",
+          "glove": "#141414",
+          "socks": "#141414"
+        }
+      }
     }
   ]
 }
