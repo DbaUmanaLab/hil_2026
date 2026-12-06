@@ -832,14 +832,19 @@
         const female = opts.female != null ? !!opts.female : r() < FEMALE_RATIO;
         root.userData.female = female;
 
-        // volto: testa modellata (anche anziani tra gli adulti), barba/baffi e colore dei capelli
-        const hairColor = pickHairColor(female, adult, r);
+        // volto: testa modellata (anche anziani tra gli adulti), barba/baffi e colore dei capelli;
+        // opts.look (giocatori del riscaldamento): il volto vero del giocatore, come in partita (playerTraits)
+        const look = opts.look;
+        const hairColor = look ? look.hair : pickHairColor(female, adult, r);
         let facial = 'none';
-        if (!female && adult) {
+        if (look) facial = look.facial || 'none';
+        else if (!female && adult) {
             const f = r();
             facial = f < 0.22 ? FACIAL_HAIR[Math.floor(r() * FACIAL_HAIR.length)] : f < 0.42 ? 'stubble' : 'none';
         }
-        const variant = applyHead(head, { female, age: adult ? 'any' : 'young', facial, hair: hairColor, crowd: true });
+        const variant = look
+            ? applyHead(head, { variant: look.variant, female, facial, hair: hairColor })
+            : applyHead(head, { female, age: adult ? 'any' : 'young', facial, hair: hairColor, crowd: true });
         const skinMat = variant != null ? skinMaterial(variant) : null;
         root.userData.skinMat = skinMat;
 
@@ -983,7 +988,7 @@
             return ap;
         };
         const leftArmPivot = arm(-0.24), rightArmPivot = arm(0.24);
-        decorateCrowdMember(root, headGroup, false, { female: opts.female, gear: false, shoes: opts.skates ? false : undefined });
+        decorateCrowdMember(root, headGroup, false, { female: opts.female, gear: false, shoes: opts.skates ? false : undefined, look: opts.look });
         // grembiule: telo sul davanti di busto e cosce, con il laccio in vita
         if (opts.apron != null) {
             const ts = torso.userData.torsoShape;

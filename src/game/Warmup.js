@@ -18,7 +18,8 @@
         let shorts = kit && kit.pants != null ? kit.pants : 0x111827;
         if (shorts === shirt) shorts = (shirt === 0xffffff ? 0x14235a : 0x111827);
         const gloves = kit && kit.glove != null ? kit.glove : 0x111114;
-        return { shirt, shorts, socks: shirt, gloves };
+        const socks = kit && kit.socks != null ? kit.socks : shirt;      // calzettoni della divisa, come in partita
+        return { shirt, shorts, socks, gloves };
     }
 
     // giocatori di movimento della rosa, senza doppioni (uno può comparire in due linee)
@@ -29,13 +30,29 @@
         return all.filter((p, i) => all.findIndex(q => q.num === p.num && q.name === p.name) === i);
     }
 
-    function makePlayer(team, clubId, kitId) {
+    // info: scheda del giocatore della rosa che si sta scaldando. Volto, pelle, capelli, barba, sesso, altezza e
+    // corporatura sono i suoi, gli stessi del modello in partita (HIL_PEOPLE.playerTraits / applySkaterLook)
+    function makePlayer(team, clubId, kitId, info) {
         const c = kitColors(clubId, kitId);
-        const p = window.HIL_PEOPLE.makePerson({
-            female: false, top: c.shirt, shortSleeves: true, shorts: c.shorts, socks: c.socks,
-            skates: true, stick: true, gloves: c.gloves, crestClub: clubId, crestSize: 0.22, skin: 0xd6a38a
+        const P = window.HIL_PEOPLE;
+        const t = info && P.playerTraits ? P.playerTraits(clubId, info, false) : null;
+        const look = t ? { variant: t.head, hair: t.hair, facial: t.facialHair !== 'none' ? t.facialHair : (t.stubble ? 'stubble' : 'none') } : null;
+        const p = P.makePerson({
+            female: t ? t.female : false, top: c.shirt, shortSleeves: true, shorts: c.shorts, socks: c.socks,
+            skates: true, stick: true, gloves: c.gloves, crestClub: clubId, crestSize: 0.22, skin: 0xd6a38a, look
         });
+        if (t) {
+            // altezza come in partita (tutto il modello in scala, piedi a terra); peso: busto più o meno largo
+            const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+            const h = clamp(t.height / 181, 0.86, 1.1);
+            p.mesh.scale.setScalar(h);
+            p.lift *= h;
+            const w = clamp(Math.sqrt(t.weight / Math.pow(t.height / 100, 2) / 24), 0.88, 1.15);
+            const torso = p.bodyPivot.children.find(o => o.isMesh);
+            if (torso) torso.scale.set(torso.scale.x * w, torso.scale.y, torso.scale.z * (1 + (w - 1) * 0.85));
+        }
         p.team = team;
+        p.info = info || null;
         return p;
     }
 
@@ -65,9 +82,9 @@
                 const z = side * zr + (Math.random() - 0.5) * 0.6;
                 const half = 2.7 + Math.random() * 0.8;
                 const xc = (i % 2 ? 1.2 : -1.2) + (Math.random() - 0.5) * 0.8;
-                const a = makePlayer(team, clubId, kitId), b = makePlayer(team, clubId, kitId);
-                a.info = ids[nextId++ % Math.max(1, ids.length)] || null;
-                b.info = ids[nextId++ % Math.max(1, ids.length)] || null;
+                const infoA = ids[nextId++ % Math.max(1, ids.length)] || null;
+                const infoB = ids[nextId++ % Math.max(1, ids.length)] || null;
+                const a = makePlayer(team, clubId, kitId, infoA), b = makePlayer(team, clubId, kitId, infoB);
                 if (i === 0 && a.info) featured.push({ person: a, team, clubId, info: a.info });
                 a.mesh.position.set(xc - half, a.lift, z);
                 b.mesh.position.set(xc + half, b.lift, z);
