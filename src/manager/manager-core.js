@@ -24,9 +24,12 @@
         MAIN_MULT: 1.8,
         // per divisione: biglietto e bar a spettatore, peso di stipendi / palazzetto / sponsor rispetto alla A
         DIV: {
-            A: { name: 'Serie A', league: 'SERIE A', ticket: 3.5, bar: 1.5, salary: 1, arena: 1, sponsor: 1 },
+            A: { name: 'Serie A', league: 'SERIE A', ticket: 3.5, bar: 1.5, salary: 0.8, arena: 1, sponsor: 1 },
             B: { name: 'Serie B', league: 'SERIE B', ticket: 2.5, bar: 1, salary: 0.6, arena: 0.6, sponsor: 0.6 }
         },
+        // abbonamenti: venduti all'inizio della stagione (8 settembre) a una parte dei tifosi, con lo sconto sulle gare
+        // di campionato in casa; chi ha l'abbonamento entra sempre e al botteghino si vendono solo gli altri biglietti
+        SEASON_TICKET: { base: 0.06, fans: 0.22, max: 0.35, discount: 0.25 },
         PRIZES: {
             A: { final: 2500, win: 5000, label: 'scudetto' },
             B: { final: 1200, win: 2500, label: 'promozione' },
@@ -375,7 +378,7 @@
         c.report && c.report.messages.push(m);
         return m;
     }
-    const INCOME_CATS = { biglietti: 'Biglietti', bar: 'Bar del palazzetto', sponsor: 'Sponsor', premi: 'Premi competizioni', cessioni: 'Cessioni giocatori', bonus: 'Bonus sponsor' };
+    const INCOME_CATS = { abbonamenti: 'Abbonamenti', biglietti: 'Biglietti', bar: 'Bar del palazzetto', sponsor: 'Sponsor', premi: 'Premi competizioni', cessioni: 'Cessioni giocatori', bonus: 'Bonus sponsor' };
     const EXPENSE_CATS = { stipendi: 'Stipendi giocatori', palazzetto: 'Affitto palazzetto', acquisti: 'Acquisti giocatori', buonuscite: 'Buonuscite' };
     function money(c, cat, amt, note) {
         if (!amt) return;
@@ -603,6 +606,35 @@
         p.joined = c.date;
         return from;
     }
+    // saldo previsto mese per mese con un acquisto (cartellino subito, stipendio dal mese dopo) fino alla ripresa degli
+    // incassi: in estate fino a fine settembre (abbonamenti e prime gare in casa), a gennaio fino a fine febbraio.
+    // Ritorna il punto più basso { min, d } (d = data del 1° del mese peggiore, null se il minimo è subito)
+    function cashOutlook(c, fee, extraMonthly) {
+        let bal = c.balance - (fee || 0);
+        let worst = { min: bal, d: null };
+        const until = c.stage === 'summer' ? ymd(c.seasonYear, 10, 1) : c.stage === 'winter' ? ymd(c.seasonYear + 1, 3, 1) : dAdd(c.date, 62);
+        const sponsors = sponsorMonthly(c), costs = payroll(c) + (extraMonthly || 0);
+        const weekly = arenaFee(c.user, c);
+        const startDate = c.stage === 'summer' ? dates(c.seasonYear).start : null;
+        let ticketsDone = !startDate;
+        let d = dParse(c.date), y = d.getUTCFullYear(), m = d.getUTCMonth() + 2;    // 1° del mese successivo
+        let prev = c.date;
+        for (let guard = 0; guard < 12; guard++) {
+            if (m > 12) { m = 1; y++; }
+            const first = ymd(y, m, 1);
+            if (first > until) break;
+            if (!ticketsDone && startDate <= first) {
+                bal += seasonTicketPlan(c, Math.max(0, divTeams(c, userDiv(c)).length - 1)).total;
+                ticketsDone = true;
+            }
+            bal -= weekly * Math.round(dDiff(prev, first) / 7);
+            bal += sponsors - costs;
+            if (bal < worst.min) worst = { min: bal, d: first };
+            prev = first; m++;
+        }
+        worst.min = Math.round(worst.min);
+        return worst;
+    }
     function topRank(c, team, p) { return teamPlayers(c, team).sort(byOvr).indexOf(p); }
     // offerta dell'utente: prima il club (cartellino), poi il giocatore (stipendio)
     function makeOffer(c, pid, fee, salary) {
@@ -629,6 +661,11 @@
         }
         const pask = playerAsk(c, p);
         if (salary < pask) return fail('player', ['{0} {1} rifiuta uno stipendio di {2} al mese: ne chiede almeno {3}.', p.first, p.name, { e: salary }, { e: pask }], pask);
+        // la società non firma un acquisto che manda i conti in rosso prima che tornino gli incassi (non conta come tentativo)
+        const look = cashOutlook(c, fee, salary);
+        if (look.min < 0) return { ok: false, stage: 'cash', outlook: look, msg: txt(look.d
+            ? ["La società blocca l'operazione: con questo acquisto il saldo scenderebbe a {0} a {1}, prima che tornino gli incassi.", { e: look.min }, { m: +look.d.slice(5, 7) - 1 }]
+            : ["La società blocca l'operazione: con questo acquisto il saldo scenderebbe a {0}.", { e: look.min }]) };
         // affare fatto
         transfer(c, p, c.user);
         p.salary = salary;
@@ -888,11 +925,33 @@
         const cap = arenaCapacity(c.user);
         const oppStrength = teamStrength(c, f.away);
         const fill = clamp(0.2 + 0.55 * c.fans / 100 + (big ? 0.15 : 0) + (ev.kind !== 'league' ? 0.1 : 0) + clamp((oppStrength - 70) / 100, -0.05, 0.1) + rnd(-0.05, 0.05), 0.12, 1);
-        const people = Math.round(cap * fill);
+        const holders = ev.kind === 'league' && c.season ? Math.min(cap, c.season.abbo || 0) : 0;
+        const people = Math.max(holders, Math.round(cap * fill));
         const D = CFG.DIV[userDiv(c)];
-        money(c, 'biglietti', people * D.ticket, ['{0} spettatori vs {1}', people, clubShort(f.away)]);
+        money(c, 'biglietti', (people - holders) * D.ticket, [holders ? '{0} spettatori vs {1} ({2} abbonati)' : '{0} spettatori vs {1}', people, clubShort(f.away), holders]);
         money(c, 'bar', Math.round(people * D.bar * rnd(0.85, 1.15)), ['Bar • {0}', clubShort(f.away)]);
         return people;
+    }
+    // abbonamenti: quanti tifosi li comprano e quanto pagano (stima usata anche dalle previsioni di cassa del mercato)
+    function seasonTicketPlan(c, homeGames) {
+        const S = CFG.SEASON_TICKET, cap = arenaCapacity(c.user);
+        const holders = Math.round(cap * clamp(S.base + S.fans * c.fans / 100, 0, S.max));
+        const price = CFG.DIV[userDiv(c)].ticket * homeGames * (1 - S.discount);
+        return { holders, price, total: Math.round(holders * price) };
+    }
+    function homeLeagueGames(c) {
+        const s = c.league;
+        if (!s || !s.rounds) return Math.max(0, divTeams(c, userDiv(c)).length - 1);
+        return s.rounds.reduce((n, r) => n + (r.fixtures || []).filter(f => f.home === c.user).length, 0);
+    }
+    function sellSeasonTickets(c) {
+        const games = homeLeagueGames(c);
+        if (!games) return;
+        const plan = seasonTicketPlan(c, games);
+        if (!plan.holders) return;
+        c.season.abbo = plan.holders;
+        money(c, 'abbonamenti', plan.total, ['{0} abbonati • {1} gare in casa', plan.holders, games]);
+        msg(c, 'tifosi', 'Campagna abbonamenti chiusa', ["{0} tifosi hanno sottoscritto l'abbonamento per le {1} gare di campionato in casa: incasso di {2}.", plan.holders, games, { e: plan.total }]);
     }
     function applyTurn(c, ev, userResult) {
         const s = compOf(c, ev);
@@ -1295,6 +1354,7 @@
                 c.season = {};
                 c.form = [];
                 c.stage = 'first_half';
+                sellSeasonTickets(c);
                 msg(c, 'gare', ['Al via la {0} {1}', CFG.DIV[userDiv(c)].name, seasonLabelOf(c.seasonYear)], [userDiv(c) === 'A'
                     ? "Girone all'italiana con andata e ritorno ({0} giornate), poi i play-off scudetto per le prime {1}. L'ultima retrocede in Serie B. Da ottobre a marzo la Coppa Italia."
                     : "Girone all'italiana con andata e ritorno ({0} giornate), poi i play-off promozione per le prime {1}: chi li vince sale in Serie A.",
@@ -1395,7 +1455,7 @@
         lineup, ratingsOf, teamStrength, teamPlayers, freeAgents, counts, canRemove,
         valueOf, salaryFor, clubAsk, playerAsk, marketBlock, makeOffer, releasePlayer, toggleForSale, answerIncoming,
         acceptSponsor, rejectSponsor, freeSlots, sponsorById, maxTier,
-        payroll, sponsorMonthly, arenaFee, arenaMonthly, monthlyCosts, arenaCapacity, arenaName,
+        payroll, sponsorMonthly, cashOutlook, seasonTicketPlan, arenaFee, arenaMonthly, monthlyCosts, arenaCapacity, arenaName,
         fansMood, expectedRank, currentRank, windowOpen, negotiation,
         txt, msgTitle, msgBody, ledgerNote, evLabel,
         eur, dateLabel, seasonLabelOf, dAdd, dDiff, clubName, clubShort

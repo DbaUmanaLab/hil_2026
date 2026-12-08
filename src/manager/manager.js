@@ -769,15 +769,30 @@
                 ${p.team ? `<label><span>Cartellino al club</span><div class="mg-stepper"><button type="button" class="cp-btn is-small" data-st="fee" data-d="-500">−</button><input type="number" min="0" step="500" data-in="fee" value="${fee}" data-keynav-own="y" inputmode="numeric"><button type="button" class="cp-btn is-small" data-st="fee" data-d="500">+</button></div></label>` : ''}
                 <label><span>Stipendio mensile</span><div class="mg-stepper"><button type="button" class="cp-btn is-small" data-st="salary" data-d="-20">−</button><input type="number" min="0" step="10" data-in="salary" value="${salary}" data-keynav-own="y" inputmode="numeric"><button type="button" class="cp-btn is-small" data-st="salary" data-d="20">+</button></div></label>
             </div>
-            <p class="mg-note" data-out>${esc(_t('Saldo disponibile {0} • Monte ingaggi attuale {1}/mese', eur(c.balance), eur(M.payroll(c))))}</p>`}
+            <p class="mg-note" data-out>${esc(_t('Saldo disponibile {0} • Monte ingaggi attuale {1}/mese', eur(c.balance), eur(M.payroll(c))))}</p>
+            <p class="mg-note" data-look></p>`}
             <div class="cp-next-actions"><button class="cp-btn" data-x="close" data-keyback>Chiudi</button>${block ? '' : '<button class="cp-btn is-primary" data-x="send" data-focus>Invia offerta ▶</button>'}</div>`, (o, close) => {
             o.querySelector('[data-x="close"]').onclick = close;
             if (block) return;
             const inp = k => o.querySelector(`[data-in="${k}"]`);
+            // previsione di cassa con questa offerta: punto più basso prima che tornino gli incassi
+            const outlook = () => {
+                const el = o.querySelector('[data-look]');
+                if (!el || !M.cashOutlook) return;
+                const look = M.cashOutlook(c, inp('fee') ? +inp('fee').value || 0 : 0, +inp('salary').value || 0);
+                const when = look.d ? M.dateLabel(look.d) : _t('subito');
+                el.className = look.min < 0 ? 'mg-warnbox' : 'mg-note';
+                el.textContent = look.min < 0
+                    ? _t('Con questa offerta il saldo scenderebbe a {0} ({1}): la società non la firmerebbe.', eur(look.min), when)
+                    : _t('Saldo previsto nel mese peggiore: {0} ({1})', eur(look.min), when);
+            };
             o.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
                 const i = inp(b.dataset.st);
                 i.value = Math.max(0, (+i.value || 0) + (+b.dataset.d));
+                outlook();
             });
+            o.querySelectorAll('[data-in]').forEach(i => i.addEventListener('input', outlook));
+            outlook();
             o.querySelector('[data-x="send"]').onclick = () => {
                 fee = inp('fee') ? +inp('fee').value || 0 : 0;
                 salary = +inp('salary').value || 0;
@@ -794,6 +809,7 @@
                 out.textContent = r.msg;
                 if (r.ask && r.stage === 'club' && inp('fee')) inp('fee').value = r.ask;
                 if (r.ask && r.stage === 'player') inp('salary').value = r.ask;
+                outlook();
                 const t = o.querySelector('.mg-facts-grid div:last-child b');
                 if (t) t.textContent = `${(c.market.neg[pid] || { tries: 0 }).tries} / 3`;
                 if (r.closed) { o.querySelector('[data-x="send"]').disabled = true; }
