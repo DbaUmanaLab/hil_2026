@@ -979,63 +979,6 @@
             ctx.fillStyle = tone(o.col, -0.3); ctx.fillRect(0, 0, TW, 3);
             ctx.fillStyle = tone(o.col2); ctx.fillRect(FX - 11, 0, 22, 3);
         },
-        // giacca da completo aperta sopra camicia e cravatta: revers a lancia, due bottoni, taschino col fazzoletto
-        blazer(ctx, o) {
-            shirtFabric(ctx, TW, TH, o.col2, 'solid');
-            crewNeck(ctx, o.col2, 2);
-            shirtCollar(ctx, o.col2);
-            drawTie(ctx, o.tie, 0.36);
-            const vB = TY(0.42), e = tone(o.col, -0.45);
-            // giacca: tutto tranne la V sul petto e le falde che si aprono sotto l'ultimo bottone
-            ctx.fillStyle = tone(o.col);
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(FX - 15, 0); ctx.lineTo(FX - 2, vB); ctx.lineTo(FX - 2, TY(0.2));
-            ctx.quadraticCurveTo(FX - 2, TY(0.08), FX - 7, TH); ctx.lineTo(0, TH); ctx.closePath(); ctx.fill();
-            ctx.beginPath(); ctx.moveTo(TW, 0); ctx.lineTo(FX + 15, 0); ctx.lineTo(FX + 2, vB); ctx.lineTo(FX + 2, TY(0.2));
-            ctx.quadraticCurveTo(FX + 2, TY(0.08), FX + 7, TH); ctx.lineTo(TW, TH); ctx.closePath(); ctx.fill();
-            // la camicia sotto, fra le falde, con la fibbia della cintura
-            grain(ctx, TW, TH, 0.045, 0.25);
-            // revers: fascia più chiara lungo lo scollo, con la tacca
-            [-1, 1].forEach(s => {
-                poly(ctx, [[FX + s * 15, 0], [FX + s * 24, 0], [FX + s * 23, TY(0.8)], [FX + s * 28, TY(0.78)], [FX + s * 6, vB + 2], [FX + s * 2, vB]], tone(o.col, 0.07), e, 1.2);
-                line(ctx, [[FX + s * 23, TY(0.8)], [FX + s * 19, TY(0.83)]], e, 1.2, 0);
-                // bordo davanti e falda arrotondata
-                line(ctx, [[FX + s * 2, vB], [FX + s * 2, TY(0.2)]], e, 1.4, 0);
-                // tasche a pattina sui fianchi
-                poly(ctx, [[FX + s * 18, TY(0.25)], [FX + s * 40, TY(0.25)], [FX + s * 40, TY(0.17)], [FX + s * 18, TY(0.17)]], tone(o.col, -0.04), e, 1);
-            });
-            // taschino a sinistra con il fazzoletto bianco
-            line(ctx, [[FX + 26, TY(0.7)], [FX + 42, TY(0.71)]], e, 1.6, 0);
-            poly(ctx, [[FX + 29, TY(0.7)], [FX + 33, TY(0.75)], [FX + 36, TY(0.71)], [FX + 39, TY(0.745)], [FX + 41, TY(0.705)]], '#f4f4f5');
-            buttons(ctx, FX - 1, 0.38, 0.24, 2, tone(o.col, lumHex(o.col) < 0.2 ? 0.35 : -0.5));
-            // schiena: cucitura centrale e spacco
-            ctx.fillStyle = tone(o.col, -0.3, 0.8); ctx.fillRect(FX + TW / 2 - 0.5, 0, 1, TH);
-            ctx.fillStyle = tone(o.col, -0.45); ctx.fillRect(FX + TW / 2 - 0.5, TY(0.16), 1.5, TY(0) - TY(0.16));
-            ctx.fillStyle = tone(o.col, -0.3); ctx.fillRect(0, 0, TW, 2);
-            ctx.save(); ctx.beginPath(); ctx.rect(FX - 15, 0, 30, 4); ctx.clip(); crewNeck(ctx, o.col2, 2); ctx.restore();
-        },
-        // giubbotto con la zip: collo, polsini e fondo a coste (righe del secondo colore), tasche a filetto;
-        // o.quilt: piumino trapuntato a fasce orizzontali
-        bomber(ctx, o) {
-            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, TW, TH);
-            if (o.quilt) {
-                for (let y = TY(0.9); y < TH - 10; y += 12) {
-                    const g = ctx.createLinearGradient(0, y, 0, y + 12);
-                    g.addColorStop(0, tone(o.col, -0.22)); g.addColorStop(0.35, tone(o.col, 0.1)); g.addColorStop(1, tone(o.col, -0.2));
-                    ctx.fillStyle = g; ctx.fillRect(0, y, TW, 12);
-                    ctx.fillStyle = tone(o.col, -0.45); ctx.fillRect(0, y, TW, 1);
-                }
-            }
-            grain(ctx, TW, TH, 0.03, 0.2);
-            ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, 0, TW, TY(0.955));
-            ribs(ctx, 0, 0, TW, TY(0.955), 2, tone(o.col, -0.25));
-            zipper(ctx, FX, 0, TH - 10);
-            [-1, 1].forEach(s => {
-                line(ctx, [[FX + s * 26, TY(0.42)], [FX + s * 34, TY(0.2)]], tone(o.col, -0.5), 2.2, 0);
-                line(ctx, [[FX + s * 28, TY(0.42)], [FX + s * 36, TY(0.2)]], tone(o.col, 0.15, 0.6), 1, 0);
-            });
-            hemBand(ctx, o.col, 10, true);
-            if (o.col2 != null) { ctx.fillStyle = tone(o.col2); ctx.fillRect(0, TH - 7, TW, 1.6); ctx.fillRect(0, TH - 4, TW, 1.6); ctx.fillRect(0, 1, TW, 1.4); }
-        },
         // top a fascia (spalle scoperte)
         strapless(ctx, o) {
             ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, TW, TH);
@@ -1102,24 +1045,6 @@
             [-1, 1].forEach(s => groove(ctx, [[FX + s * 30, TY(0.34)], [FX + s * 40, TY(0.14)]], 0.6, 1.6));
             this.hem(ctx, 7);
         },
-        blazer(ctx) {
-            this.common(ctx, 0.05);
-            [-1, 1].forEach(s => {
-                ridge(ctx, [[FX + s * 24, 0], [FX + s * 23, TY(0.8)], [FX + s * 28, TY(0.78)], [FX + s * 6, TY(0.42) + 2]], 0.6, 2);
-                groove(ctx, [[FX + s * 2, TY(0.42)], [FX + s * 2, TY(0.2)]], 0.6, 1.8);
-                groove(ctx, [[FX + s * 18, TY(0.25)], [FX + s * 40, TY(0.25)]], 0.5, 1.4);
-            });
-            groove(ctx, [[FX + 26, TY(0.7)], [FX + 42, TY(0.71)]], 0.5, 1.4);
-            groove(ctx, [[FX + TW / 2, 0], [FX + TW / 2, TH]], 0.4, 1);
-        },
-        bomber(ctx, quilt) {
-            this.common(ctx, 0.04);
-            if (quilt) for (let y = TY(0.9); y < TH - 10; y += 12) { groove(ctx, [[0, y], [TW, y]], 0.8, 2.5); ridge(ctx, [[0, y + 5], [TW, y + 5]], 0.35, 5); }
-            ribs(ctx, 0, 0, TW, TY(0.955), 2, 'rgba(0,0,0,.35)');
-            groove(ctx, [[FX, 0], [FX, TH]], 0.6, 2.2);
-            [-1, 1].forEach(s => groove(ctx, [[FX + s * 26, TY(0.42)], [FX + s * 34, TY(0.2)]], 0.7, 2));
-            this.hem(ctx, 10);
-        },
         jacket(ctx) {
             this.common(ctx, 0.12);
             [-1, 1].forEach(s => {
@@ -1165,27 +1090,6 @@
             wrap(AW, dx => { ctx.fillRect(dx + 1.5, 0, 3, AY(0.07)); ctx.fillRect(dx - 4.5, 0, 3, AY(0.07)); });
             ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, AY(0.07), AW, AH - AY(0.07));
             ribs(ctx, 0, AY(0.07), AW, AH, 2, tone(o.col, -0.25));
-        },
-        // manica della giacca: polsino della camicia che spunta e tre bottoni sull'esterno
-        blazer(ctx, o) {
-            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, AW, AH);
-            grain(ctx, AW, AH, 0.045, 0.25);
-            ctx.fillStyle = tone(o.col2); ctx.fillRect(0, AY(0.035), AW, AH - AY(0.035));
-            ctx.fillStyle = tone(o.col, -0.4); ctx.fillRect(0, AY(0.04), AW, 1);
-            ctx.fillStyle = tone(o.col, -0.3, 0.7); ctx.fillRect(AW / 2 - 0.5, 0, 1, AY(0.04));
-            for (let i = 0; i < 3; i++) { ctx.fillStyle = tone(o.col, lumHex(o.col) < 0.2 ? 0.3 : -0.5); ctx.beginPath(); ctx.arc(AW - 5, AY(0.075 + i * 0.03), 1.3, 0, Math.PI * 2); ctx.fill(); }
-        },
-        bomber(ctx, o) {
-            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, AW, AH);
-            if (o.quilt) for (let y = 4; y < AY(0.1); y += 12) {
-                const g = ctx.createLinearGradient(0, y, 0, y + 12);
-                g.addColorStop(0, tone(o.col, -0.22)); g.addColorStop(0.35, tone(o.col, 0.1)); g.addColorStop(1, tone(o.col, -0.2));
-                ctx.fillStyle = g; ctx.fillRect(0, y, AW, 12);
-            }
-            grain(ctx, AW, AH, 0.03, 0.2);
-            ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, AY(0.09), AW, AH - AY(0.09));
-            ribs(ctx, 0, AY(0.09), AW, AH, 2, tone(o.col, -0.25));
-            if (o.col2 != null) { ctx.fillStyle = tone(o.col2); ctx.fillRect(0, AY(0.07), AW, 1.4); }
         },
         jacket(ctx, o) {
             ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, AW, AH);
@@ -1307,16 +1211,16 @@
         const key = 'T_' + kind + '_' + okey(o) + (logo ? '_' + logo.clubId : '');
         const tex = clothTexture(key, TW, TH, ctx => TORSO_DRAW[kind](ctx, o), true,
             logo ? { img: logoImage(logo.clubId), boxes: [logo.box] } : null, logo ? 2 : 1);
-        const flag = kind === 'bomber' ? o.quilt : o.zip;
+        const flag = o.zip;
         const bump = clothTexture('bumpT_' + kind + (flag ? 'Z' : ''), TW, TH, ctx => TORSO_BUMP[kind](ctx, flag), false);
-        const rough = { track: 0.5, shirt: 0.72, vest: 0.65, strapless: 0.7, blazer: 0.72, bomber: o.quilt ? 0.42 : 0.55 }[kind] || 0.88;
+        const rough = { track: 0.5, shirt: 0.72, vest: 0.65, strapless: 0.7 }[kind] || 0.88;
         return clothMat(key, front, 1, tex, bump, rough, 0.9);
     }
     function armMaterial(kind, o, front, side) {
         const key = 'A_' + kind + '_' + okey(o);
         const tex = clothTexture(key, AW, AH, ctx => ARM_DRAW[kind](ctx, o));
-        const rough = { track: 0.5, shirt: 0.72, blazer: 0.72, bomber: o.quilt ? 0.42 : 0.55 }[kind] || 0.88;
-        const bk = { long: 'knit', blazer: 'shirt', bomber: 'track' }[kind] || kind;
+        const rough = { track: 0.5, shirt: 0.72 }[kind] || 0.88;
+        const bk = { long: 'knit' }[kind] || kind;
         return clothMat(key, front, side, tex, armBump(bk), rough, 0.9);
     }
     function legMaterial(kind, o, front, side) {
@@ -1469,10 +1373,8 @@
             B.torso.material = torsoMaterial(kind, oo, front, top[2]);
             B.sleeves.forEach(({ mesh, side }) => {
                 if (kind === 'strapless') { if (skinMat) mesh.material = skinMat; return; }
-                const ak = { tee: 'tee', sweater: 'long', hoodie: 'long', shirt: 'shirt', vest: 'shirt', track: 'track', jacket: 'jacket', blazer: 'blazer', bomber: 'bomber' }[kind];
+                const ak = { tee: 'tee', sweater: 'long', hoodie: 'long', shirt: 'shirt', vest: 'shirt', track: 'track', jacket: 'jacket' }[kind];
                 const ao = ak === 'tee' ? { col: o.col, skin: skinHex }
-                    : ak === 'blazer' ? { col: o.col, col2: o.col2 }
-                    : ak === 'bomber' ? { col: o.col, col2: o.col2, quilt: o.quilt ? 1 : 0 }
                     : ak === 'long' ? { col: o.col, ribbed: kind === 'sweater' ? 1 : 0, cuff: kind === 'hoodie' ? 0.1 : 0.08 }
                     : ak === 'shirt' ? { col: o.col, pattern: kind === 'vest' ? 'solid' : o.pattern, col2: o.col2 }
                     : ak === 'track' ? { col: o.col, col2: o.col2 != null ? o.col2 : contrastOf(o.col) }
@@ -1528,56 +1430,39 @@
         const r = opts.random || Math.random;
         const P = opts.primary, S = opts.secondary;
         const skinMat = root.userData.skinMat || null;
-        let top, pants, style;
+        let top, pants, style, garment = null;
         const extra = [];
         if (opts.role === 'coach') {
             const tie = lumHex(S) < 0.85 ? S : P;
             const stripe = lumHex(P) > 0.6 ? (lumHex(S) < 0.5 ? S : 0x1f2937) : 0xf4f4f5;
-            // tuta, giacca e cravatta, felpa e jeans (busto e maniche li sostituisce poi la giacca modellata di
-            // src/game/CoachGarments.js); giubbotto, gilet e camicia restano per chi li chiede con opts.style
+            // tuta, completo, felpa e jeans. Busto e maniche li sostituisce la giacca modellata
+            // (src/game/CoachGarments.js) con i colori di garment; qui restano gambe, pantaloni e scarpe
+            // (e un busto semplice nascosto, di riserva se mancano i modelli)
             const pick = opts.style || pickWeighted([['track', 36], ['suit', 36], ['hoodie', 28]], r());
             let dress = true;
-            if (pick === 'track') {
-                style = 'track';
-                top = ['track', { col: P, col2: stripe }];
-                pants = ['track', { col: P, col2: stripe }];
-                extra.push(['collar', P, 'stand']);
-                dress = false;
-            } else if (pick === 'suit') {
+            if (pick === 'suit') {
                 style = 'suit';
                 const suit = pickWeighted([[0x23262d, 35], [0x1b2333, 35], [0x3d424b, 20], [0x111214, 10]], r());
                 const shirt = r() < 0.65 ? 0xf5f5f4 : 0xbcd3ee;
-                top = ['blazer', { col: suit, col2: shirt, tie }];
+                garment = { col: suit, col2: shirt, tie };
+                top = ['shirt', { col: shirt, pattern: 'solid', tie }];
                 pants = ['chino', { col: suit }];
                 extra.push(['collar', shirt, 'shirt']);
             } else if (pick === 'hoodie') {
                 style = 'hoodie';
                 const col = r() < 0.6 ? P : pickWeighted([[0x1f2937, 50], [0x111214, 30], [0x6b7280, 20]], r());
-                top = ['hoodie', { col, zip: r() < 0.3 ? 1 : 0 }];
+                garment = { col };
+                top = ['hoodie', { col, zip: 0 }];
                 pants = ['jeans', { col: pickWeighted(JEANS, r()), rip: 0 }];
                 extra.push(['hood', col]);
                 dress = false;
-            } else if (pick === 'bomber') {
-                style = 'bomber';
-                const quilt = opts.quilt != null ? !!opts.quilt : r() < 0.5;
-                const col = lumHex(P) < 0.45 ? P : pickWeighted([[0x111214, 45], [0x1b2333, 35], [0x2f3a2a, 20]], r());
-                top = ['bomber', { col, col2: lumHex(S) > 0.35 || lumHex(col) > 0.3 ? S : 0xf4f4f5, quilt: quilt ? 1 : 0 }];
-                pants = r() < 0.55 ? ['jeans', { col: pickWeighted(JEANS, r()), rip: 0 }] : ['chino', { col: pickWeighted(CHINOS, r()) }];
-                extra.push(['collar', col, 'stand']);
-                dress = r() < 0.4;
-            } else if (pick === 'vest') {
-                style = 'vest';
-                const shirt = r() < 0.6 ? 0xf5f5f4 : 0xbcd3ee;
-                const vest = pickWeighted([[0x24272d, 40], [0x1d2638, 35], [0x3b3f46, 15], [0x3a2f26, 10]], r());
-                top = ['vest', { col: shirt, vest, tie }];
-                pants = ['chino', { col: vest === 0x3a2f26 ? 0x2a211b : 0x22252b }];
-                extra.push(['collar', shirt, 'shirt']);
             } else {
-                style = 'shirt';
-                const shirt = r() < 0.55 ? 0xf5f5f4 : 0xbcd3ee;
-                top = ['shirt', { col: shirt, pattern: 'solid', tie, belt: 1 }];
-                pants = ['chino', { col: pickWeighted([[0x22252b, 50], [0x1f2937, 30], [0x3a404a, 20]], r()) }];
-                extra.push(['collar', shirt, 'shirt']);
+                style = 'track';
+                garment = { col: P, col2: stripe };
+                top = ['track', { col: P, col2: stripe }];
+                pants = ['track', { col: P, col2: stripe }];
+                extra.push(['collar', P, 'stand']);
+                dress = false;
             }
             root.userData.shoeStyle = dress ? 'dress' : 'sneaker';
             setShoes(root, dress, r);
@@ -1596,7 +1481,7 @@
             }
         }
         applyOutfit(root, top, pants, skinMat);
-        root.userData.outfit = { style, top: top[0], colors: top[1] };
+        root.userData.outfit = { style, top: top[0], colors: garment || top[1] };
         extra.forEach(([what, col, kind]) => {
             if (what === 'collar') addCollar(B.torso, hoodMat(col, THREE.DoubleSide), kind);
             else addHood(B.torso, hoodMat(col), cordMatFor(col));

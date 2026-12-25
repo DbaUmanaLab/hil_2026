@@ -9450,9 +9450,12 @@
         const shoulderCapCache = {};
         // collo (sistema del gruppo testa): tornio ellittico un po' spostato in avanti, più largo alla base
         const neckGeoCache = {};
-        function neckGeometry(low) {
-            const k = low ? 'lo' : 'hi';
-            if (!neckGeoCache[k]) neckGeoCache[k] = buildEllipticLathe([
+        // full (arbitri, maglia modellata): collo più pieno, che si allarga verso le spalle e dietro sale nella nuca
+        function neckGeometry(low, full) {
+            const k = (low ? 'lo' : 'hi') + (full ? '|f' : '');
+            if (!neckGeoCache[k]) neckGeoCache[k] = buildEllipticLathe(full ? ([
+                [-0.17, 0.1, 0.1, 0.004], [-0.09, 0.096, 0.1, 0.004], [-0.04, 0.084, 0.09, 0.006], [0.02, 0.074, 0.083, 0.01], [0.08, 0.07, 0.082, 0.016], [0.13, 0.068, 0.08, 0.02], [0.17, 0.06, 0.07, 0.018]
+            ]) : [
                 [-0.09, 0.078, 0.082, -0.004], [-0.03, 0.072, 0.076, -0.008], [0.04, 0.066, 0.07, -0.012], [0.1, 0.064, 0.068, -0.012], [0.15, 0.06, 0.062, -0.006]
             ], low ? 12 : 20, 0, 1, low ? 6 : 10);
             return neckGeoCache[k];
@@ -9970,13 +9973,15 @@
             const lowQ = preset.id === 'low';       // grafica bassa: niente decalcomanie del marchio
 
             // ---------- maglia, guanti, calzettoni col nastro e pattini più grandi modellati (src/game/PlayerKit.js):
-            // solo per i giocatori di movimento; arbitri e portieri restano con il modello a primitive
+            // giocatori di movimento; maglia anche per portieri (taglio largo) e arbitri (divisa ufficiale, mani nude)
             const PK = window.HIL_PLAYER_KIT;
             if (PK) PK.init({ analyzeJerseyImage, rgbCss, rgbLum, rgbDist, getJerseyMeshNormal, buildEllipticLathe });
             const KIT = !isRef && !isGoalie && PK && PK.has() ? PK : null;
             const jerseyTucked = !!KIT && KIT.tuckedFor(playerName, jerseyNum);
             // maglia modellata: giocatori di movimento e (taglio largo) portieri
-            const JKIT = KIT || (isGoalie && PK && PK.has() && PK.GOALIE ? PK : null);      // variante: maglia dentro i pantaloncini
+            // arbitri: la stessa maglia modellata con la divisa ufficiale della federazione e i pattini dei giocatori
+            const RKIT = isRef && PK && PK.has() ? PK : null;
+            const JKIT = KIT || RKIT || (isGoalie && PK && PK.has() && PK.GOALIE ? PK : null);      // variante: maglia dentro i pantaloncini
 
             // ---------- materiali
             const refMats = isRef ? getRefereeMaterials() : null;
@@ -10008,15 +10013,12 @@
             root.add(hipGroup);
             const gW = isGoalie ? 1.12 : 1.0;
             const GEAR = window.HIL_HELMETS;
-            // arbitri: pantalone lungo unico (niente pantaloncini imbottiti dei giocatori), dalla vita al pattino
-            const modelShorts = !isRef && !!(GEAR && GEAR.has('shorts'));
+            // arbitri: la parte alta dei pantaloni è quella modellata dei giocatori (nera, vita liscia per la maglia
+            // sempre dentro), poi la gamba lunga fino al pattino
+            const modelShorts = !!(GEAR && GEAR.has('shorts'));
+            const refModelPants = isRef && modelShorts;
             let shorts = null;                           // pantaloncini a tornio (riserva): la corporatura li allarga
-            if (isRef) {
-                shorts = new THREE.Mesh(buildEllipticLathe([
-                    [-0.2, 0.212, 0.165], [-0.1, 0.214, 0.166], [0.0, 0.198, 0.154], [0.06, 0.178, 0.14]
-                ], SEG, 0, 1, SM), pantsMat);
-                hipGroup.add(shorts);
-            } else if (!modelShorts) {
+            if (!modelShorts) {
                 shorts = new THREE.Mesh(buildEllipticLathe([
                     [-0.2, 0.25 * gW, 0.19], [-0.1, 0.252 * gW, 0.19], [0.0, 0.242 * gW, 0.18], [0.1, 0.225 * gW, 0.165], [0.15, 0.21 * gW, 0.155]
                 ], SEG, 0, 1, SM), pantsMat);
@@ -10036,18 +10038,16 @@
             // Nell'hockey in linea niente corpetto sotto la maglia: spalle e petto meno gonfi per i giocatori di
             // movimento, ancora meno per gli arbitri (senza protezioni). Il portiere resta largo (pettorina).
             // Fattori su larghezza e profondità del busto per quota (orlo largo sopra i pantaloni, spalle strette).
-            const slim = !isGoalie, refK = isRef ? 0.94 : 1;
-            const slimW = y => !slim ? 1 : refK * (y < -0.1 ? 0.95 : y < 0.2 ? 0.91 : 0.85);
-            const slimD = y => !slim ? 1 : refK * (y < -0.1 ? 0.9 : y < 0.2 ? 0.86 : 0.8);
-            const SHOULDER_X = isGoalie ? 0.31 : (isRef ? 0.25 : 0.265);         // attacco delle braccia
+            const slim = !isGoalie;
+            const slimW = y => !slim ? 1 : (y < -0.1 ? 0.95 : y < 0.2 ? 0.91 : 0.85);
+            const slimD = y => !slim ? 1 : (y < -0.1 ? 0.9 : y < 0.2 ? 0.86 : 0.8);
+            const SHOULDER_X = isGoalie ? 0.31 : 0.265;         // attacco delle braccia
             // taglio delle maglie da hockey: larga e dritta sopra le protezioni, orlo basso e un po' svasato sopra
             // i pantaloni, spalle ampie e morbide che scendono nelle maniche
-            // arbitri: la maglia entra nei pantaloni (parte da dentro la vita, più stretta, senza orlo largo)
+            // (riserva a primitive, se manca la maglia modellata di src/game/PlayerKit.js)
             let torso = null;
             if (!JKIT) {
-                const torsoBottom = isRef
-                    ? [[-0.12, 0.205 * tW, 0.152 * tD, 0.0], [-0.05, 0.228 * tW, 0.168 * tD, 0.0]]
-                    : [[-0.28, 0.278 * tW, 0.206 * tD, 0.004], [-0.2, 0.27 * tW, 0.2 * tD, 0.002], [-0.06, 0.256 * tW, 0.188 * tD, 0.0]];
+                const torsoBottom = [[-0.28, 0.278 * tW, 0.206 * tD, 0.004], [-0.2, 0.27 * tW, 0.2 * tD, 0.002], [-0.06, 0.256 * tW, 0.188 * tD, 0.0]];
                 torso = new THREE.Mesh(buildEllipticLathe([
                     ...torsoBottom,
                     [0.1, 0.246 * tW, 0.178 * tD, -0.005],
@@ -10065,15 +10065,7 @@
                 hemRim.scale.set(0.278 * tW * slimW(-0.28), 0.206 * tD * slimD(-0.28), 1);
                 hemRim.rotation.x = Math.PI / 2;
                 hemRim.position.set(0, -0.28, 0.004);
-                if (!isRef) bodyPivot.add(hemRim);
-                if (isRef) {
-                    // cintura nera dove la maglia entra nei pantaloni
-                    const refBelt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 6, SEG), new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.5 }));
-                    refBelt.scale.set(0.214 * tW * slimW(-0.12), 0.16 * tD * slimD(-0.12), 1);
-                    refBelt.rotation.x = Math.PI / 2;
-                    refBelt.position.set(0, -0.085, 0);
-                    bodyPivot.add(refBelt);
-                }
+                bodyPivot.add(hemRim);
                 // scollo a V con il bordo nel colore d'accento della divisa
                 const collar = new THREE.Mesh(jerseyCollarGeometry(lowQ, slim ? slimD(0.6) : 1), isRef ? refMats.collar : getKitCollarMaterial(clubId, kitId));
                 bodyPivot.add(collar);
@@ -10081,11 +10073,11 @@
 
             // ---------- 3. testa, casco con visiera / maschera del portiere
             const headGroup = new THREE.Group();
-            headGroup.position.y = 0.72;
+            headGroup.position.y = RKIT ? 0.68 : 0.72;      // arbitri: collo più corto, come nella foto
             bodyPivot.add(headGroup);
             // collo pieno: parte da dentro il colletto, entra nella testa (sotto il cranio e dietro la mandibola);
             // sotto il mento un riempimento fino alla gola, così la testa non sembra appoggiata su un perno
-            const neck = new THREE.Mesh(neckGeometry(lowQ), skinMat);
+            const neck = new THREE.Mesh(neckGeometry(lowQ, !!RKIT), skinMat);
             headGroup.add(neck);
             const throat = new THREE.Mesh(new THREE.SphereGeometry(1, lowQ ? 10 : 16, lowQ ? 8 : 12), skinMat);
             throat.scale.set(0.068, 0.05, 0.066);
@@ -10171,16 +10163,19 @@
             const helmetObj = headGroup.children[headGroup.children.length - 1] !== head ? headGroup.children[headGroup.children.length - 1] : null;
 
             // ---------- 4. gambe: braghe, ginocchio, calzettoni, pattini inline / gambali del portiere
+            // arbitri col modello nuovo: ginocchio più alto e stinco più lungo della stessa misura (proporzioni della
+            // foto di riferimento), lunghezza della gamba invariata
+            const KNEE_UP = RKIT ? 0.05 : 0;
             function buildLeg(sideX) {
                 const legPivot = new THREE.Group();
                 legPivot.position.set(sideX, 0.85, 0);
                 // coscia: con i pantaloncini modellati resta la guaina (girdle) un po' più stretta, nel colore dei pantaloni
-                const tk = isRef ? 0.84 : (modelShorts ? 0.88 : 1);
+                const tk = refModelPants ? 0.9 : (modelShorts ? 0.88 : 1);
                 // maglia dentro: la vita liscia dei pantaloncini è più stretta, la cima della guaina (sempre coperta) si
                 // assottiglia per non uscire quando la gamba si piega in avanti
-                const tt = jerseyTucked ? 0.8 : 1;
+                const tt = (jerseyTucked || refModelPants) ? 0.8 : 1;
                 const thigh = new THREE.Mesh(buildEllipticLathe([
-                    [-0.37, 0.11 * gW * tk, 0.12 * tk], [-0.3, 0.122 * gW * tk, 0.13 * tk], [-0.15, 0.132 * gW * tk, 0.138 * tk], [-0.02, 0.13 * gW * tk * (0.5 + tt / 2), 0.136 * tk * (0.5 + tt / 2)], [0.05, 0.12 * gW * tk * tt, 0.125 * tk * tt]
+                    [-0.37 + KNEE_UP, 0.11 * gW * tk, 0.12 * tk], [-0.3 + KNEE_UP * 0.8, 0.122 * gW * tk, 0.13 * tk], [-0.15, 0.132 * gW * tk, 0.138 * tk], [-0.02, 0.13 * gW * tk * (0.5 + tt / 2), 0.136 * tk * (0.5 + tt / 2)], [0.05, 0.12 * gW * tk * tt, 0.125 * tk * tt]
                 ], LSEG, 0, 1, 8), pantsMat);
                 legPivot.add(thigh);
                 if (!modelShorts && !isRef) {
@@ -10195,7 +10190,7 @@
                 }
 
                 const kneePivot = new THREE.Group();
-                kneePivot.position.set(0, -0.35, 0);
+                kneePivot.position.set(0, -0.35 + KNEE_UP, 0);
                 legPivot.add(kneePivot);
                 // arbitri: sotto il ginocchio continua il pantalone (un po' più largo in fondo, scende sullo scarpone)
                 const legMat = isRef ? pantsMat : sockMat;
@@ -10213,7 +10208,7 @@
                 knee.position.z = -0.01;
                 if (!KIT) kneePivot.add(knee);
                 const shin = new THREE.Mesh(buildEllipticLathe(isRef ? [
-                    [-0.36, 0.092, 0.1], [-0.3, 0.088, 0.095], [-0.18, 0.086, 0.093], [-0.06, 0.09, 0.097], [0.02, 0.094, 0.1]
+                    [-0.36 - KNEE_UP, 0.092, 0.1], [-0.3 - KNEE_UP, 0.088, 0.095], [-0.18 - KNEE_UP * 0.5, 0.086, 0.093], [-0.06, 0.09, 0.097], [0.02, 0.094, 0.1]
                 ] : [
                     [-0.33, 0.07, 0.075], [-0.24, 0.074, 0.082], [-0.1, 0.085, 0.092], [0.02, 0.088, 0.095]
                 ], LSEG, 0, 1, 8), legMat);
@@ -10245,11 +10240,11 @@
                 }
 
                 const skate = new THREE.Group();
-                skate.position.set(0, -0.37, 0);
-                if (KIT) {
+                skate.position.set(0, -0.37 - KNEE_UP, 0);
+                if (KIT || RKIT) {
                     // pattini al 125% (misura dei piedi veri), ruote sempre a terra
-                    skate.scale.setScalar(KIT.SKATE_K);
-                    skate.position.y += KIT.SKATE_LIFT;
+                    skate.scale.setScalar(PK.SKATE_K);
+                    skate.position.y += PK.SKATE_LIFT;
                 }
                 kneePivot.add(skate);
                 if (GEAR && GEAR.has('skate')) {
@@ -10292,7 +10287,7 @@
             }
             const leftLeg = buildLeg(-0.128);
             const rightLeg = buildLeg(0.128);
-            if (modelShorts) hipGroup.add(buildModelShorts(root, hipGroup, leftLeg.legPivot, rightLeg.legPivot, gW, pantsMat.color.getHex(), stripeMat.color.getHex(), lowQ, jerseyTucked ? 'waist' : !!KIT));
+            if (modelShorts) hipGroup.add(buildModelShorts(root, hipGroup, leftLeg.legPivot, rightLeg.legPivot, gW, pantsMat.color.getHex(), isRef ? pantsMat.color.getHex() : stripeMat.color.getHex(), lowQ, (jerseyTucked || refModelPants) ? 'waist' : !!KIT));
 
             // ---------- 5. braccia: maniche larghe della maglia, guanti imbottiti / attrezzatura portiere
             const aW = isGoalie ? 1.18 : 0.88;                // maniche senza gomitiere sotto: più sottili
@@ -10304,32 +10299,10 @@
                 const armPivot = new THREE.Group();
                 armPivot.position.set(sideX, 0.58, 0);
                 let elbowPivot;
-                if (isRef) {
-                    // arbitri: niente gomitiere né maniche imbottite. Braccio snello con lo stesso profilo anatomico del
-                    // pubblico (deltoide, bicipite, gomito, avambraccio, polso: People.js armGeometry), in scala con il
-                    // busto dei giocatori e diviso al gomito per le animazioni; la mano è proporzionata al polso.
-                    const k = 1.25, dz = 0.92;
-                    const lathe = (pts, v0, v1) => buildEllipticLathe(pts.map(([y, r]) => [y, r * k, r * k * dz]), LSEG, v0, v1, 8);
-                    const cap = new THREE.Mesh(shoulderCapGeometry(0.78), sleeveMat);
-                    cap.scale.set(0.97, 0.8, 1.0);
-                    cap.position.set(-Math.sign(sideX) * 0.03, -0.01, 0);
-                    const upper = new THREE.Mesh(lathe([
-                        [-0.272, 0.048], [-0.26, 0.049], [-0.208, 0.053], [-0.127, 0.06], [-0.046, 0.067], [0.0, 0.066], [0.029, 0.052], [0.046, 0.03]
-                    ], 0.5, 1), sleeveMat);
-                    armPivot.add(cap, upper);
-                    elbowPivot = new THREE.Group();
-                    elbowPivot.position.set(0, -0.26, 0);
-                    armPivot.add(elbowPivot);
-                    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.049 * k, 12, 10), sleeveMat);
-                    elbow.scale.set(1, 1, dz);
-                    const fore = new THREE.Mesh(lathe([
-                        [-0.245, 0.041], [-0.215, 0.043], [-0.129, 0.05], [-0.055, 0.055], [0.0, 0.05], [0.02, 0.048]
-                    ], 0.0, 0.5), sleeveMat);
-                    elbowPivot.add(elbow, fore);
-                } else if (KIT) {
+                if (KIT || RKIT) {
                     // maglia modellata: le maniche sono sue (pelle sui perni); omero un po' più lungo
                     elbowPivot = new THREE.Group();
-                    elbowPivot.position.set(0, -KIT.ELBOW_DROP, 0);
+                    elbowPivot.position.set(0, -(RKIT ? PK.REF_ELBOW_DROP : PK.ELBOW_DROP), 0);
                     armPivot.add(elbowPivot);
                 } else {
                     // spalla: calotta schiacciata che si appoggia sul busto (niente "palloni" sulle spalle)
@@ -10362,9 +10335,10 @@
 
                 let handAnchor;
                 if (isRef) {
+                    // mano nuda che esce dal polsino della manica
                     handAnchor = window.HIL_PEOPLE.makeHand(skinMat, sideX, 'relaxed', '-z');
-                    handAnchor.scale.setScalar(1.15);
-                    handAnchor.position.set(0, -0.282, -0.003);
+                    handAnchor.scale.setScalar(1.45);
+                    handAnchor.position.set(0, -(RKIT ? RKIT.REF_FORE : 0.25) - 0.02, -0.005);
                     elbowPivot.add(handAnchor);
                 } else if (KIT) {
                     // guanto modellato: l'ancora (dove passa la stecca) è il centro del pugno
@@ -10435,7 +10409,10 @@
                 mesh: root, bodyPivot, hipGroup,
                 leftArmPivot: leftArm.armPivot, leftElbowPivot: leftArm.elbowPivot,
                 rightArmPivot: rightArm.armPivot, rightElbowPivot: rightArm.elbowPivot
-            }, { src: getKitJerseySrc(clubId, kitId), fb: kitFallbackColors(clubId, kitId), num: jerseyNum, name: playerName, lowQ, tucked: jerseyTucked, goalie: isGoalie }) : null;
+            }, RKIT ? {
+                src: REFEREE_KIT_SRC[refereeKit()], fb: { base: [246, 246, 246], accent: [14, 14, 16], accent2: [249, 115, 22] },
+                num: '', name: '', lowQ, tucked: true, goalie: false, referee: { sleeveTex: refMats.sleeve.map }
+            } : { src: getKitJerseySrc(clubId, kitId), fb: kitFallbackColors(clubId, kitId), num: jerseyNum, name: playerName, lowQ, tucked: jerseyTucked, goalie: isGoalie }) : null;
 
             // ---------- 6. bastone in carbonio con lama curva e nastro
             let stickGroup = null;
@@ -12226,12 +12203,17 @@
                 // divisa della gara: sostituisce i materiali di busto e maniche se cambia tipo di gara
                 const want = refereeKit();
                 if (ref.refKit && ref.refKit !== want) {
-                    const from = getRefereeMaterials(ref.refKit), to = getRefereeMaterials(want);
-                    ref.mesh.traverse(o => {
-                        if (!o.isMesh) return;
-                        if (o.material === from.jersey) o.material = to.jersey;
-                        else if (o.material === from.sleeve) o.material = to.sleeve;
-                    });
+                    const to = getRefereeMaterials(want);
+                    const jm = ref.torsoMesh;
+                    if (jm && jm.userData.setRefereeKit) jm.userData.setRefereeKit(REFEREE_KIT_SRC[want], to.sleeve.map);
+                    else {
+                        const from = getRefereeMaterials(ref.refKit);
+                        ref.mesh.traverse(o => {
+                            if (!o.isMesh) return;
+                            if (o.material === from.jersey) o.material = to.jersey;
+                            else if (o.material === from.sleeve) o.material = to.sleeve;
+                        });
+                    }
                 }
                 ref.refKit = want;
             });

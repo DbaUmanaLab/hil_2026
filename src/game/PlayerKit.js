@@ -28,6 +28,8 @@
 
     // proporzioni del braccio del modello nuovo: omero 29 cm, mano (ancora della stecca) 35 cm sotto il gomito
     const ELBOW_DROP = 0.29, HAND_Y = -0.35, GLOVE_LEN = 0.36;
+    // arbitri (mano nuda), misurati sulla foto di riferimento in posa a T: dalla spalla al polso 41% dell'altezza
+    const REF_ELBOW_DROP = 0.315, REF_FORE = 0.28;
     // pattini al 125%, scalati attorno al fondo delle ruote (y -0,17 nel sistema del pattino)
     const SKATE_K = 1.25;
     // (+4,5 cm: coscia, stinco e pattino del rig sono più lunghi dell'altezza dell'anca, le ruote finivano sotto il
@@ -44,7 +46,7 @@
     // bulk (portiere): { x, z, hem } taglio largo sopra pettorina e parabraccia, applicato alla fine
     function jerseyGeometry(lod, rig, tucked, bulk) {
         lod = lod === 'lo' ? 'lo' : 'hi';
-        const gk = lod + (tucked ? '|in' : '') + (bulk ? '|g' : '');
+        const gk = lod + (tucked ? '|in' : '') + (bulk ? '|g' : '') + (rig.ref ? '|r' : '');
         if (jerseyGeo[gk]) return jerseyGeo[gk];
         const M = DATA.jersey, L = M.lods[lod];
         const wp = positions(M, L), I = decode(L.index, Uint16Array), V = wp.length / 3;
@@ -85,7 +87,12 @@
         // continuo condiviso (giro spalla senza strappi); sotto, ogni triangolo va per intero alla manica o al busto.
         const CUT = Y_ARM - 0.02, GK_TOP = Y_ARM + 0.1;      // (portiere: sopra GK_TOP solo la calotta della spalla)
         // portiere (bulk): busto rigido, niente pesi sulle braccia (le maniche sono pezzi a parte, index.html)
-        const shoulderW = (x, y) => bulk ? 0 : 0.7 * ss(0.15, 0.3, Math.abs(x)) * ss(Y_ARM - 0.12, Y_ARM + 0.06, y);
+        // arbitri (braccia alzate di lato nei gesti): la calotta della spalla segue quasi tutta il braccio e il passaggio
+        // busto-manica è stretto, all'ascella; altrimenti la stoffa sotto il braccio alzato si allunga come una tenda
+        const RW = [0.95, 0.13, 0.26, 0.08, 0.04, 0.001];
+        const shoulderW = (x, y) => bulk ? 0 : rig.ref ? RW[0] * ss(RW[1], RW[2], Math.abs(x)) * ss(Y_ARM - RW[3], Y_ARM + RW[4], y)
+            : 0.7 * ss(0.15, 0.3, Math.abs(x)) * ss(Y_ARM - 0.12, Y_ARM + 0.06, y);
+        const sleeveBlend = rig.ref ? RW[5] : 0.12;
         const Pt = new Float32Array(P0), Ps = new Float32Array(V * 3), SIv = new Uint16Array(V * 4), SWt = new Float32Array(V * 4), SWs = new Float32Array(V * 4);
         const dist = new Float32Array(V), Rv = new Float32Array(V), inner = new Float32Array(V), CX = new Float32Array(V), CZ = new Float32Array(V);
         for (let i = 0; i < V; i++) {
@@ -96,7 +103,8 @@
             const [axo, azm] = axisAt(A, y), cx = sd * (axo - R), cz = azm;
             dist[i] = Math.hypot(x - cx, z - cz); Rv[i] = R; inner[i] = (Math.abs(cx) - Math.abs(x)) / R; CX[i] = cx; CZ[i] = cz;
             const ny = y > Y_ARM ? y : Y_ARM - u * (Y_ARM - rig.wristY);
-            const bl = ss(0.0, 0.12, u), kf = 1 - 0.16 * ss(rig.elbowY - 0.02, rig.elbowY - 0.07, ny);
+            // (arbitri: mano nuda, l'avambraccio resta pieno fino al polsino)
+            const bl = ss(0.0, 0.12, u), kf = rig.ref ? 1 : 1 - 0.16 * ss(rig.elbowY - 0.02, rig.elbowY - 0.07, ny);
             const sh = ss(0.1, 0.6, u);
             const ox = sh * (sd * rig.shoulderX - cx), oz = sh * (0 - cz);
             const sy = y + bl * (ny - y);
@@ -105,7 +113,7 @@
             SIv.set([0, Lb, Lb + 1, 5], i * 4);
             const hip = 0.85 * ss(0.02, -0.26, y);                  // l'orlo segue il bacino
             SWt.set([(1 - sw) * (1 - hip), sw, 0, (1 - sw) * hip], i * 4);
-            const a = sw + (1 - sw) * ss(CUT, CUT - 0.12, y);
+            const a = sw + (1 - sw) * ss(CUT, CUT - sleeveBlend, y);
             const e = ss(rig.elbowY + 0.07, rig.elbowY - 0.07, sy);
             SWs.set([1 - a, a * (1 - e), a * e, 0], i * 4);
         }
@@ -137,6 +145,22 @@
             zone[i] = ss(CUT - 0.03, CUT - 0.08, y);
             if (Math.abs(x) > target) Pt[i * 3] = x + zone[i] * (sd * target - x);
         }
+        // maglia dentro i pantaloncini (vita a y 0,05 nel sistema del busto): sotto TUCK_Y la stoffa si accorcia
+        // e si stringe fino a finire dentro la vita, sopra fa un piccolo sbuffo; quella parte segue il bacino
+        const TUCK_Y = 0.13, HEM_IN = -0.05;
+        const tuckY = y => y < TUCK_Y ? TUCK_Y - (TUCK_Y - y) / (TUCK_Y + 0.3) * (TUCK_Y - HEM_IN) : y;
+        const tuckPoint = (x0, y, z0) => {
+            const ny = tuckY(y);
+            const puff = 1 + 0.05 * ss(0.24, 0.14, ny) * ss(0.05, 0.12, ny);
+            let x = x0 * puff, z = z0 * puff;
+            // dentro la vita: ellisse 2 cm più stretta della vita dei pantaloncini (index.html, modelShortsGeometry)
+            const e = ss(0.1, 0.04, ny);
+            if (e > 0) {
+                const an = Math.atan2(z, x), rz = z < 0 ? 0.146 : 0.140;
+                x += (Math.cos(an) * 0.186 - x) * e; z += (Math.sin(an) * rz - z) * e;
+            }
+            return [x, ny, z];
+        };
         const normalsOf = Parr => {
             const g = new THREE.BufferGeometry();
             g.setAttribute('position', new THREE.BufferAttribute(Parr, 3));
@@ -151,21 +175,9 @@
                 Pt[i * 3] *= 1 + 0.12 * t * t; Pt[i * 3 + 2] *= 1 + 0.08 * t * t;
             }
         } else {
-            // maglia dentro i pantaloncini (vita a y 0,05 nel sistema del busto): sotto TUCK_Y la stoffa si accorcia
-            // e si stringe fino a finire dentro la vita, sopra fa un piccolo sbuffo; quella parte segue il bacino
-            const TUCK_Y = 0.13, HEM_IN = -0.05;
+            // maglia dentro i pantaloncini (tuckPoint, sopra)
             for (let i = 0; i < V; i++) {
-                const y = Pt[i * 3 + 1];
-                let ny = y;
-                if (y < TUCK_Y) ny = TUCK_Y - (TUCK_Y - y) / (TUCK_Y + 0.3) * (TUCK_Y - HEM_IN);
-                const puff = 1 + 0.05 * ss(0.24, 0.14, ny) * ss(0.05, 0.12, ny);
-                let x = Pt[i * 3] * puff, z = Pt[i * 3 + 2] * puff;
-                // dentro la vita: ellisse 2 cm più stretta della vita dei pantaloncini (index.html, modelShortsGeometry)
-                const e = ss(0.1, 0.04, ny);
-                if (e > 0) {
-                    const an = Math.atan2(z, x), rz = z < 0 ? 0.146 : 0.140;
-                    x += (Math.cos(an) * 0.186 - x) * e; z += (Math.sin(an) * rz - z) * e;
-                }
+                const [x, ny, z] = tuckPoint(Pt[i * 3], Pt[i * 3 + 1], Pt[i * 3 + 2]);
                 Pt[i * 3] = x; Pt[i * 3 + 2] = z; Pt[i * 3 + 1] = ny;
                 const hip = ss(0.17, 0.06, ny), sw = SWt[i * 4 + 1];
                 SWt[i * 4] = (1 - sw) * (1 - hip); SWt[i * 4 + 3] = (1 - sw) * hip;
@@ -214,8 +226,12 @@
                 // sul busto) e il pannello del fianco qui sotto; il resto lo fanno le maniche imbottite
                 if (isSleeve && yc >= GK_TOP) emit(t, Pt, Nt, SWt, uvOrig, 1);
                 else if (!isSleeve && !(zone[v0] > 0.3 && zone[v1] > 0.3 && zone[v2] > 0.3) && !(dc < Rc + 0.03 && yc < GK_TOP) && !(yc < GK_TOP + 0.04 && Math.abs(P0[v0 * 3] + P0[v1 * 3] + P0[v2 * 3]) / 3 > sideAt(sd) + 0.02)) emit(t, Pt, Nt, SWt, uvOrig);
+            } else if (rig.ref) {
+                // arbitri: come il portiere, il fianco fuso con la manica lascia il posto a un pannello liscio (sotto)
+                if (isSleeve) emit(t, Ps, Ns, SWs, uvOrig, 1);
+                else if (!(zone[v0] > 0.3 && zone[v1] > 0.3 && zone[v2] > 0.3)) emit(t, Pt, Nt, SWt, uvOrig);
             } else if (isSleeve) emit(t, Ps, Ns, SWs, uvOrig, 1); else emit(t, Pt, Nt, SWt, uvOrig);
-            if (isSleeve && yc < CUT - 0.03 && !bulk) {
+            if (isSleeve && yc < CUT - 0.03 && !bulk && !rig.ref) {
                 // pannello del fianco: colore del bordo del busto nella foto (davanti o dietro), alla stessa quota
                 // (fascia dentro il bordo, più interna verso il centro del pannello: niente righe né manica della foto)
                 const fr = (P0[v0 * 3 + 2] + P0[v1 * 3 + 2] + P0[v2 * 3 + 2]) / 3 < (CZ[v0] + CZ[v1] + CZ[v2]) / 3;
@@ -227,10 +243,11 @@
                 });
             }
         }
-        if (bulk) {
+        if (bulk || rig.ref) {
             // portiere, braccia aperte: il fianco sotto l'ascella si vede. Al posto dei pezzi fusi manica/busto del
             // modello un pannello liscio sul piano del fianco, tinta del retro, pesi del busto (l'orlo col bacino)
-            const NY = 18, NZ = 6, y0 = GK_TOP + 0.01, y1 = -0.29, o = out[0];
+            // (arbitri: dall'ascella; maglia dentro i pantaloni, il pannello rientra nella vita come il busto)
+            const NY = 18, NZ = 6, y0 = rig.ref ? CUT - 0.01 : GK_TOP + 0.01, y1 = -0.29, o = out[0];
             [-1, 1].forEach(sd => {
                 const A = axis[sd], fx = sideAt(sd) + 0.001, grid = [];
                 for (let j = 0; j <= NY; j++) {
@@ -239,7 +256,8 @@
                     const row = [];
                     for (let k = 0; k <= NZ; k++) {
                         const z = cz - w + 2 * w * k / NZ;
-                        row.push({ p: [sd * fx * (1 + 0.12 * t * t), y, z * (1 + 0.08 * t * t)], hip, v: (y - FIT.oy) / FIT.s });
+                        if (rig.ref && tucked) row.push({ p: tuckPoint(sd * fx, y, z), hip: ss(0.17, 0.06, tuckY(y)), v: (y - FIT.oy) / FIT.s });
+                        else row.push({ p: [sd * fx * (1 + 0.12 * t * t), y, z * (1 + 0.08 * t * t)], hip, v: (y - FIT.oy) / FIT.s });
                     }
                     grid.push(row);
                 }
@@ -283,8 +301,9 @@
     // metà sinistra = foto della maglia (davanti), metà destra = foto specchiata (retro: maniche uguali, busto con
     // stemma e numero del davanti coperti dal colore di fondo). Condiviso da tutti i giocatori della divisa.
     const atlases = {};
-    function kitAtlas(src, fb, lowQ) {
-        const key = src + '|' + (lowQ ? 'lo' : 'hi');
+    // refBack (arbitri): il retro è la foto del davanti specchiata e ripulita da scritte e loghi (righe intatte)
+    function kitAtlas(src, fb, lowQ, refBack) {
+        const key = src + '|' + (lowQ ? 'lo' : 'hi') + (refBack ? '|ref' : '');
         if (atlases[key]) return atlases[key];
         const AW = lowQ ? 1024 : 2048, AH = lowQ ? 640 : 1280, half = AW / 2;
         const at = document.createElement('canvas'); at.width = AW; at.height = AH;
@@ -321,6 +340,12 @@
             // dalla sagoma si vedrebbe una tinta sporca); bordi un po' dilatati: niente aloni sulle cuciture
             ctx.fillStyle = D.rgbCss(baseC); ctx.fillRect(0, 0, AW, AH);
             for (const [dx, dy] of [[-dl, 0], [dl, 0], [0, -dl], [0, dl], [0, 0]]) ctx.drawImage(img, bx0, by0, bw, bh, dx, dy, half, AH);
+            if (refBack) {
+                const clean = cleanedBack(img, bx0, by0, bw, bh);
+                ctx.save(); ctx.translate(AW, 0); ctx.scale(-1, 1);
+                for (const [dx, dy] of [[-dl, 0], [dl, 0], [0, -dl], [0, dl], [0, 0]]) ctx.drawImage(clean, dx, dy, half, AH);
+                ctx.restore();
+            }
             tex.needsUpdate = true;
             // maniche: tinta unita, il colore più frequente della manica nella foto (niente tagli fra davanti e retro)
             A.sleeveColor = baseC;
@@ -352,20 +377,92 @@
         return A;
     }
     function whenReady(A, f) { if (A.ready) f(A); else A.listeners.push(f); }
+    // retro dell'arbitro: ogni pixel prende il colore più frequente della sua colonna in una finestra verticale
+    // (righe verticali intatte, scritte e loghi, più bassi della finestra, spariscono); colori ridotti alla tavolozza
+    // della maglia. Su una copia piccola della foto, poi ingrandita.
+    function cleanedBack(img, x0, y0, w, h) {
+        const CW = 200, CH = Math.round(CW * h / w);
+        const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, x0, y0, w, h, 0, 0, CW, CH);
+        const id = x.getImageData(0, 0, CW, CH), d = id.data, N = CW * CH;
+        // tavolozza: i colori più frequenti (4 bit per canale), fino a 6
+        const hist = {};
+        for (let i = 0; i < N; i++) {
+            if (d[i * 4 + 3] < 200) continue;
+            const k = (d[i * 4] >> 4) << 8 | (d[i * 4 + 1] >> 4) << 4 | (d[i * 4 + 2] >> 4);
+            const e = hist[k] || (hist[k] = [0, 0, 0, 0]); e[0]++; e[1] += d[i * 4]; e[2] += d[i * 4 + 1]; e[3] += d[i * 4 + 2];
+        }
+        const pal = [];
+        Object.values(hist).sort((a, b) => b[0] - a[0]).forEach(e => {
+            const c3 = [e[1] / e[0], e[2] / e[0], e[3] / e[0]];
+            if (pal.length < 6 && e[0] > N * 0.004 && pal.every(p => D.rgbDist(p, c3) > 70)) pal.push(c3);
+        });
+        if (!pal.length) return c;
+        const K = pal.length, idx = new Int8Array(N).fill(-1);
+        for (let i = 0; i < N; i++) {
+            if (d[i * 4 + 3] < 200) continue;
+            let best = 0, bd = 1e9;
+            for (let k = 0; k < K; k++) { const q = D.rgbDist(pal[k], [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]); if (q < bd) { bd = q; best = k; } }
+            idx[i] = best;
+        }
+        const WIN = Math.round(CH * 0.12), cnt = new Int32Array(K);
+        for (let cx = 0; cx < CW; cx++) {
+            cnt.fill(0);
+            const at = y => idx[y * CW + cx];
+            for (let y = 0; y < Math.min(CH, WIN); y++) if (at(y) >= 0) cnt[at(y)]++;
+            for (let y = 0; y < CH; y++) {
+                const yi = y + WIN, yo = y - WIN - 1;
+                if (yi < CH && at(yi) >= 0) cnt[at(yi)]++;
+                if (yo >= 0 && at(yo) >= 0) cnt[at(yo)]--;
+                const i = y * CW + cx;
+                if (idx[i] < 0) continue;
+                let m = 0; for (let k = 1; k < K; k++) if (cnt[k] > cnt[m]) m = k;
+                d[i * 4] = pal[m][0]; d[i * 4 + 1] = pal[m][1]; d[i * 4 + 2] = pal[m][2];
+            }
+        }
+        x.putImageData(id, 0, 0);
+        return c;
+    }
 
     // materiale della maglia di un giocatore: atlante della divisa + nome e numero sovrapposti nello shader
     const jerseyMats = {};
-    function jerseyMaterial(src, fb, num, name, lowQ) {
-        const key = src + '|' + num + '|' + name + '|' + (lowQ ? 'lo' : 'hi');
+    function jerseyMaterial(src, fb, num, name, lowQ, ref) {
+        const key = src + '|' + num + '|' + name + '|' + (lowQ ? 'lo' : 'hi') + (ref ? '|ref' : '');
         if (jerseyMats[key]) return jerseyMats[key];
-        const A = kitAtlas(src, fb, lowQ);
+        const A = kitAtlas(src, fb, lowQ, !!ref);
         const OW = lowQ ? 256 : 512;
         const oc = document.createElement('canvas'); oc.width = OW; oc.height = OW;
         const otex = new THREE.CanvasTexture(oc);
         otex.colorSpace = THREE.SRGBColorSpace; otex.anisotropy = 4;
         const rect = new THREE.Vector4(0, 0, 0, 0);
         const m = new THREE.MeshStandardMaterial({ map: A.tex, normalMap: lowQ ? null : D.getJerseyMeshNormal(), normalScale: new THREE.Vector2(0.3, 0.3), roughness: 0.74 });
-        m.onBeforeCompile = sh => {
+        // arbitri: la foto vista di fronte si stira sui fianchi e sulla calotta delle spalle. Sui fianchi una fascia
+        // del retro pulito (righe, sprone e fondo) ripetuta a specchio lungo la profondità; sulle spalle la grafica
+        // della manica, con le righe che passano sopra la spalla
+        const RU = ref ? Object.assign(refUniforms(ref), { uRefSleeve: { value: ref.sleeveTex }, uRefArmpit: { value: ref.armpitY } }) : null;
+        if (ref) m.onBeforeCompile = sh => {
+            Object.assign(sh.uniforms, RU);
+            sh.vertexShader = 'varying vec3 vRefP, vRefN;\nvarying float vRefArm;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRefP = position; vRefN = normal; vRefArm = skinWeight.y + skinWeight.z;');
+            sh.fragmentShader = 'varying vec3 vRefP, vRefN;\nvarying float vRefArm;\nuniform sampler2D uRefSleeve;\nuniform float uRefArmpit;\n' + REF_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+                vec3 rn = normalize(vRefN);
+                vec4 tc = texture2D(map, vMapUv);
+                float fl = smoothstep(0.45, 0.8, abs(rn.x));
+                if (fl > 0.0) {
+                    float pp = abs(fract(vRefP.z / 0.2) * 2.0 - 1.0);
+                    float xn = 0.7 - 0.15 * pp;
+                    if (vRefP.x < 0.0) xn = 1.0 - xn;
+                    tc = mix(tc, texture2D(map, vec2(0.5 + 0.5 * xn, vMapUv.y)), fl);
+                }
+                // dove la stoffa segue il braccio (peso dell'omero) è manica: confine continuo con le maniche vere
+                float sw = smoothstep(0.6, 0.85, vRefArm);
+                if (sw > 0.0) {
+                    float cap = 0.0;
+                    tc = mix(tc, texture2D(uRefSleeve, refSleeveUv(vRefP, cap)), sw);
+                }
+                diffuseColor *= tc;`);
+        };
+        else m.onBeforeCompile = sh => {
             sh.uniforms.uNum = { value: otex };
             sh.uniforms.uNumRect = { value: rect };
             sh.fragmentShader = 'uniform sampler2D uNum;\nuniform vec4 uNumRect;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -375,8 +472,8 @@
                     diffuseColor.rgb = mix(diffuseColor.rgb, nc.rgb, nc.a);
                 }`);
         };
-        m.customProgramCacheKey = () => 'hilJerseyNum';
-        jerseyMats[key] = [m, sleeveMaterial(src, fb, lowQ)];
+        m.customProgramCacheKey = () => ref ? 'hilRefJersey' : 'hilJerseyNum';
+        jerseyMats[key] = [m, ref ? refSleeveMaterial(ref, lowQ) : sleeveMaterial(src, fb, lowQ)];
         if (num !== '' && num != null) whenReady(A, () => {
             const b = A.back, x = oc.getContext('2d');
             const sx = OW / (b.x1 - b.x0), sy = OW / (b.y1 - b.y0);
@@ -412,21 +509,57 @@
         whenReady(kitAtlas(src, fb, lowQ), A => { const s = A.sleeveColor; m.color.setRGB(s[0] / 255, s[1] / 255, s[2] / 255, THREE.SRGBColorSpace); });
         return (sleeveMats[key] = m);
     }
+    // maniche dell'arbitro: la grafica della manica (righe lungo il braccio, fascia della federazione, polsino)
+    // avvolta attorno al braccio. ref: { sleeveTex, shoulderX, shoulderY, wristY } (posa di legame, braccia giù):
+    // u = angolo attorno all'asse del braccio (0 all'esterno), v = 1 in cima alla spalla, 0 al polso
+    // coordinate della grafica della manica: u attorno al braccio (0.5 all'esterno, taglio all'interno), v 0 polso, 0.5 gomito, 1 spalla;
+    // sulla calotta della spalla (asse indefinito) u segue la profondità: le righe passano sopra la spalla
+    const REF_GLSL = `
+        uniform float uRefSX, uRefTop, uRefElbow, uRefWrist, uRefPit;
+        vec2 refSleeveUv(vec3 p, float cap) {
+            // sopra il gomito l'asse rientra verso la spalla: in cima alla spalla l'angolo resta definito
+            vec2 rq = vec2(abs(p.x) - uRefSX + 0.08 * smoothstep(uRefElbow, uRefElbow + 0.18, p.y), p.z);
+            float u = mix(atan(rq.y, -rq.x) / 6.2831853, 0.5 - p.z / (6.2831853 * 0.085), cap);
+            // v: 0 polso, 0.5 gomito, 0.75 ascella, 1 spalla (la fascia, v 0.6-0.71, sta sul braccio sotto l'ascella)
+            float v = p.y < uRefElbow ? 0.5 * (p.y - uRefWrist) / (uRefElbow - uRefWrist)
+                : p.y < uRefPit ? 0.5 + 0.25 * (p.y - uRefElbow) / (uRefPit - uRefElbow) : 0.75 + 0.25 * (p.y - uRefPit) / (uRefTop - uRefPit);
+            return vec2(fract(u + 1.0), clamp(v, 0.0, 1.0));
+        }`;
+    const refUniforms = ref => ({ uRefSX: { value: ref.shoulderX }, uRefTop: { value: ref.shoulderY + 0.06 }, uRefElbow: { value: ref.elbowY }, uRefWrist: { value: ref.wristY }, uRefPit: { value: ref.armpitY - 0.02 } });
+    function refSleeveMaterial(ref, lowQ) {
+        const m = new THREE.MeshStandardMaterial({ map: ref.sleeveTex, normalMap: lowQ ? null : D.getJerseyMeshNormal(), normalScale: new THREE.Vector2(0.3, 0.3), roughness: 0.74 });
+        const U = refUniforms(ref);
+        m.onBeforeCompile = sh => {
+            Object.assign(sh.uniforms, U);
+            sh.vertexShader = 'varying vec3 vRefP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRefP = position;');
+            sh.fragmentShader = 'varying vec3 vRefP;\n' + REF_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+                diffuseColor *= texture2D(map, refSleeveUv(vRefP, 0.0));`);
+        };
+        m.customProgramCacheKey = () => 'hilRefSleeve';
+        return m;
+    }
     // maglia sul pattinatore in posa di riposo; restituisce { jersey, bones }. Il modello è un solido chiuso con lo
     // spessore del tessuto (parete esterna e interna): basta il lato davanti, dentro lo scollo si vede la parete interna
     function buildJersey(sk, opts) {
         const pivots = [sk.bodyPivot, sk.leftArmPivot, sk.leftElbowPivot, sk.rightArmPivot, sk.rightElbowPivot, sk.hipGroup];
-        const SY = sk.leftArmPivot.position.y, drop = opts.goalie ? GOALIE_ELBOW_DROP : ELBOW_DROP;
+        const SY = sk.leftArmPivot.position.y, drop = opts.goalie ? GOALIE_ELBOW_DROP : opts.referee ? REF_ELBOW_DROP : ELBOW_DROP;
         const bulk = opts.goalie ? GOALIE_BULK : null;
         // con il taglio largo la geometria si calcola sul rig "stretto" e poi si allarga (spalle comprese)
-        const rig = { shoulderY: SY, elbowY: SY - drop, wristY: SY - drop - 0.17, armpitY: 0.37, shoulderX: Math.abs(sk.leftArmPivot.position.x) / (bulk ? bulk.x : 1) };
+        // arbitri: niente guanto, la manica arriva al polso (avambraccio più lungo)
+        const fore = opts.referee ? REF_FORE : 0.17;
+        const rig = { shoulderY: SY, elbowY: SY - drop, wristY: SY - drop - fore, armpitY: 0.37, shoulderX: Math.abs(sk.leftArmPivot.position.x) / (bulk ? bulk.x : 1), ref: !!opts.referee };
         const geo = jerseyGeometry('hi', rig, !!opts.tucked, bulk);          // il livello ridotto lascia troppe schegge sulle maniche
         const bones = pivots.map(p => { const b = new THREE.Bone(); p.add(b); return b; });
         sk.mesh.updateMatrixWorld(true);
         const skeleton = new THREE.Skeleton(bones);
-        const jersey = new THREE.SkinnedMesh(geo, jerseyMaterial(opts.src, opts.fb, opts.num, opts.name, opts.lowQ));
+        const ref = opts.referee ? Object.assign({ shoulderX: rig.shoulderX, shoulderY: SY, elbowY: rig.elbowY, wristY: rig.wristY, armpitY: rig.armpitY }, opts.referee) : null;
+        const jersey = new THREE.SkinnedMesh(geo, jerseyMaterial(opts.src, opts.fb, opts.num, opts.name, opts.lowQ, ref));
         jersey.frustumCulled = false;
         jersey.castShadow = true;
+        // arbitri: cambio di divisa (tipo di gara) sulla stessa maglia
+        if (ref) jersey.userData.setRefereeKit = (src, sleeveTex) => {
+            jersey.material = jerseyMaterial(src, opts.fb, '', '', opts.lowQ, Object.assign({}, ref, { sleeveTex }));
+        };
         sk.bodyPivot.add(jersey);
         sk.mesh.updateMatrixWorld(true);
         jersey.bind(skeleton, jersey.matrixWorld);
@@ -605,7 +738,7 @@
         // funzioni del gioco usate qui (index.html): analyzeJerseyImage, rgbCss, rgbLum, rgbDist,
         // getJerseyMeshNormal, buildEllipticLathe
         init(deps) { D = deps; },
-        ELBOW_DROP, HAND_Y, SKATE_K, SKATE_LIFT, BOOT_TOP,
+        ELBOW_DROP, HAND_Y, REF_ELBOW_DROP, REF_FORE, SKATE_K, SKATE_LIFT, BOOT_TOP,
         buildJersey, sleeveMaterial, buildGlove, alignGloves, sockGeometry, tapeGeometry, tapeMaterial,
         credits: (DATA && DATA.credits) || []
     };
