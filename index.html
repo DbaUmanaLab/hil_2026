@@ -2969,7 +2969,11 @@
     <script src="src/game/HelmetModels.js"></script>
     <script src="src/game/GoalieStickModel.js"></script>
     <script src="src/game/Helmets.js"></script>
+    <script src="src/game/PlayerModels.js"></script>
+    <script src="src/game/PlayerKit.js"></script>
     <script src="src/game/People.js"></script>
+    <script src="src/game/CoachGarmentModels.js"></script>
+    <script src="src/game/CoachGarments.js"></script>
     <script src="src/game/Tactics.js"></script>
     <script src="src/game/LightsUp.js"></script>
     <script src="src/game/PoseBlend.js"></script>
@@ -9444,6 +9448,15 @@
 
         // calotta della spalla con le UV ristrette alla cima della manica (v vicino a 1)
         const shoulderCapCache = {};
+        // collo (sistema del gruppo testa): tornio ellittico un po' spostato in avanti, più largo alla base
+        const neckGeoCache = {};
+        function neckGeometry(low) {
+            const k = low ? 'lo' : 'hi';
+            if (!neckGeoCache[k]) neckGeoCache[k] = buildEllipticLathe([
+                [-0.09, 0.078, 0.082, -0.004], [-0.03, 0.072, 0.076, -0.008], [0.04, 0.066, 0.07, -0.012], [0.1, 0.064, 0.068, -0.012], [0.15, 0.06, 0.062, -0.006]
+            ], low ? 12 : 20, 0, 1, low ? 6 : 10);
+            return neckGeoCache[k];
+        }
         function shoulderCapGeometry(aW) {
             const key = String(aW);
             if (shoulderCapCache[key]) return shoulderCapCache[key];
@@ -9853,12 +9866,37 @@
         // con la banda laterale. Pelle a tre ossa: bacino, coscia sinistra e coscia destra; sotto il cavallo il tessuto
         // segue sempre di più la coscia del suo lato, così i pantaloncini si muovono con le gambe senza strapparsi.
         const modelShortsGeo = {};
-        function modelShortsGeometry(role, lod, gW) {
-            const key = role + '|' + lod + '|' + gW;
+        function modelShortsGeometry(role, lod, gW, tuck) {
+            const key = role + '|' + lod + '|' + gW + '|' + !!tuck;
             if (modelShortsGeo[key]) return modelShortsGeo[key];
             const g = window.HIL_HELMETS.geometry('shorts', role, lod).clone();
             if (gW !== 1) g.scale(gW, 1, 1.06);
             const p = g.attributes.position, n = p.count;
+            if (tuck === 'waist') {
+                // maglia dentro i pantaloncini: la vita resta in vista, quindi sopra 6 cm diventa un'ellisse liscia
+                // (niente pieghe stropicciate del modello) con il bordo superiore diritto
+                const dS = role === 'stripe' ? 0.003 : 0, RX = 0.206 * gW + dS, RZF = 0.166 + dS, RZB = 0.158 + dS;   // la banda appena fuori dal guscio
+                const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+                for (let i = 0; i < n; i++) {
+                    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+                    const k = ss(0.05, 0.1, y);
+                    if (k <= 0) continue;
+                    const a = Math.atan2(z, x), rz = z < 0 ? RZF : RZB;
+                    const tx = Math.cos(a) * RX, tz = Math.sin(a) * rz;
+                    x += (tx - x) * k; z += (tz - z) * k;
+                    if (y > 0.128) y = 0.128 + (y - 0.128) * 0.25;
+                    p.setXYZ(i, x, y, z);
+                }
+                g.computeVertexNormals();
+            } else if (tuck) {
+                // sotto la maglia modellata (src/game/PlayerKit.js) la vita, sempre coperta, si stringe un poco:
+                // così le pieghe dei pantaloncini non bucano l'orlo quando il busto si piega
+                for (let i = 0; i < n; i++) {
+                    const y = p.getY(i), t = Math.min(1, Math.max(0, (y + 0.17) / 0.15)), f = 1 - 0.16 * t * t * (3 - 2 * t);
+                    p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f);
+                }
+                g.computeVertexNormals();
+            }
             const idx = new Uint16Array(n * 4), w = new Float32Array(n * 4);
             const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
             for (let i = 0; i < n; i++) {
@@ -9876,25 +9914,30 @@
         // banda laterale disegnata nello shader sulla posizione di riposo (sistema del bacino): fascia verticale di
         // 9 cm sui due fianchi, bordi diritti qualunque sia la maglia dei triangoli
         const modelShortsMats = {};
-        function modelShortsMaterial(color, stripeColor, gW) {
-            const key = color + '|' + stripeColor + '|' + gW;
+        function modelShortsMaterial(color, stripeColor, gW, waist) {
+            const key = color + '|' + stripeColor + '|' + gW + '|' + !!waist;
             if (modelShortsMats[key]) return modelShortsMats[key];
             const m = new THREE.MeshStandardMaterial({ color, roughness: 0.66, side: THREE.DoubleSide });
             m.onBeforeCompile = sh => {
                 sh.uniforms.uStripe = { value: new THREE.Color(stripeColor) };
                 sh.uniforms.uSideX = { value: 0.15 * gW };
+                sh.uniforms.uWaist = { value: waist ? 1 : 0 };
                 sh.vertexShader = 'varying vec3 vRestPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvRestPos = position;');
-                sh.fragmentShader = 'uniform vec3 uStripe;\nuniform float uSideX;\nvarying vec3 vRestPos;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+                sh.fragmentShader = 'uniform vec3 uStripe;\nuniform float uSideX;\nuniform float uWaist;\nvarying vec3 vRestPos;\n' + sh.fragmentShader.replace('#include <color_fragment>',
                     '#include <color_fragment>\n' +
                     '\tfloat sideK = smoothstep(uSideX - 0.004, uSideX + 0.004, abs(vRestPos.x));\n' +
                     '\tfloat bandK = 1.0 - smoothstep(0.042, 0.047, abs(vRestPos.z));\n' +
-                    '\tdiffuseColor.rgb = mix(diffuseColor.rgb, uStripe, sideK * bandK);');
+                    '\tdiffuseColor.rgb = mix(diffuseColor.rgb, uStripe, sideK * bandK);\n' +
+                    // elastico in vita (solo con la maglia dentro): fascia più scura con due cuciture
+                    '\tfloat wb = uWaist * smoothstep(0.104, 0.108, vRestPos.y);\n' +
+                    '\tfloat seam = uWaist * (1.0 - smoothstep(0.0, 0.0018, abs(vRestPos.y - 0.111))) + uWaist * (1.0 - smoothstep(0.0, 0.0018, abs(vRestPos.y - 0.127)));\n' +
+                    '\tdiffuseColor.rgb *= (1.0 - 0.22 * wb) * (1.0 - 0.35 * seam);');
             };
-            m.customProgramCacheKey = () => 'hilShortsStripe';
+            m.customProgramCacheKey = () => 'hilShortsStripe2';
             modelShortsMats[key] = m;
             return m;
         }
-        function buildModelShorts(root, hipGroup, legL, legR, gW, color, stripeColor, low) {
+        function buildModelShorts(root, hipGroup, legL, legR, gW, color, stripeColor, low, tuck) {
             const lod = low ? 'lo' : 'hi';
             const grp = new THREE.Group();
             // ossa nei centri di rotazione: bacino e anche (posa di riposo: tutte le rotazioni a zero)
@@ -9903,7 +9946,7 @@
             root.updateMatrixWorld(true);
             const skeleton = new THREE.Skeleton(bones);
             ['shell', 'stripe'].forEach(role => {
-                const m = new THREE.SkinnedMesh(modelShortsGeometry(role, lod, gW), modelShortsMaterial(color, stripeColor, gW));
+                const m = new THREE.SkinnedMesh(modelShortsGeometry(role, lod, gW, tuck), modelShortsMaterial(color, stripeColor, gW, tuck === 'waist'));
                 m.frustumCulled = false;
                 m.castShadow = true;
                 grp.add(m);
@@ -9926,10 +9969,19 @@
             const SM = preset.id === 'low' ? 10 : 18;
             const lowQ = preset.id === 'low';       // grafica bassa: niente decalcomanie del marchio
 
+            // ---------- maglia, guanti, calzettoni col nastro e pattini più grandi modellati (src/game/PlayerKit.js):
+            // solo per i giocatori di movimento; arbitri e portieri restano con il modello a primitive
+            const PK = window.HIL_PLAYER_KIT;
+            if (PK) PK.init({ analyzeJerseyImage, rgbCss, rgbLum, rgbDist, getJerseyMeshNormal, buildEllipticLathe });
+            const KIT = !isRef && !isGoalie && PK && PK.has() ? PK : null;
+            const jerseyTucked = !!KIT && KIT.tuckedFor(playerName, jerseyNum);
+            // maglia modellata: giocatori di movimento e (taglio largo) portieri
+            const JKIT = KIT || (isGoalie && PK && PK.has() && PK.GOALIE ? PK : null);      // variante: maglia dentro i pantaloncini
+
             // ---------- materiali
             const refMats = isRef ? getRefereeMaterials() : null;
-            const jerseyMat = isRef ? refMats.jersey : getPlayerJerseyMaterial(clubId, kitId, jerseyNum, playerName);
-            const sleeveMat = isRef ? refMats.sleeve : getKitSleeveMaterial(clubId, kitId);
+            const jerseyMat = isRef ? refMats.jersey : JKIT ? null : getPlayerJerseyMaterial(clubId, kitId, jerseyNum, playerName);
+            const sleeveMat = isRef ? refMats.sleeve : KIT ? null : JKIT ? JKIT.sleeveMaterial(getKitJerseySrc(clubId, kitId), kitFallbackColors(clubId, kitId), lowQ) : getKitSleeveMaterial(clubId, kitId);   // portiere: maniche imbottite nella tinta delle maniche della maglia
             const sockMat = isRef ? new THREE.MeshStandardMaterial({ color: 0x111114, roughness: 0.8 }) : getKitSockMaterial(clubId, kitId);
             const pantsColor = isRef ? 0x0b0b0d : kitCfg.pants;
             const helmetColor = isRef ? 0x0b0b0d : kitCfg.helmet;
@@ -9991,46 +10043,54 @@
             // taglio delle maglie da hockey: larga e dritta sopra le protezioni, orlo basso e un po' svasato sopra
             // i pantaloni, spalle ampie e morbide che scendono nelle maniche
             // arbitri: la maglia entra nei pantaloni (parte da dentro la vita, più stretta, senza orlo largo)
-            const torsoBottom = isRef
-                ? [[-0.12, 0.205 * tW, 0.152 * tD, 0.0], [-0.05, 0.228 * tW, 0.168 * tD, 0.0]]
-                : [[-0.28, 0.278 * tW, 0.206 * tD, 0.004], [-0.2, 0.27 * tW, 0.2 * tD, 0.002], [-0.06, 0.256 * tW, 0.188 * tD, 0.0]];
-            const torso = new THREE.Mesh(buildEllipticLathe([
-                ...torsoBottom,
-                [0.1, 0.246 * tW, 0.178 * tD, -0.005],
-                [0.28, 0.264 * tW, 0.186 * tD, -0.012],
-                [0.44, 0.292 * tW, 0.192 * tD, -0.012],
-                [0.55, 0.31 * tW, 0.186 * tD, -0.006],
-                [0.63, 0.282 * tW, 0.166 * tD, 0.0],
-                [0.69, 0.19, 0.13, 0.004],
-                [0.73, 0.09, 0.075, 0.01]
-            ].map(([y, rx, rz, zo]) => y >= 0.69 ? [y, rx, rz, zo] : [y, rx * slimW(y), rz * slimD(y), zo * slimD(y)]),
-                SEG, 0, 1, preset.id === 'low' ? 14 : 30, true), jerseyMat);   // colletto sulla calotta delle spalle
-            bodyPivot.add(torso);
-            // bordo dell'orlo: piccolo risvolto che dà spessore al tessuto
-            const hemRim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008, 5, SEG), jerseyMat);
-            hemRim.scale.set(0.278 * tW * slimW(-0.28), 0.206 * tD * slimD(-0.28), 1);
-            hemRim.rotation.x = Math.PI / 2;
-            hemRim.position.set(0, -0.28, 0.004);
-            if (!isRef) bodyPivot.add(hemRim);
-            if (isRef) {
-                // cintura nera dove la maglia entra nei pantaloni
-                const refBelt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 6, SEG), new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.5 }));
-                refBelt.scale.set(0.214 * tW * slimW(-0.12), 0.16 * tD * slimD(-0.12), 1);
-                refBelt.rotation.x = Math.PI / 2;
-                refBelt.position.set(0, -0.085, 0);
-                bodyPivot.add(refBelt);
+            let torso = null;
+            if (!JKIT) {
+                const torsoBottom = isRef
+                    ? [[-0.12, 0.205 * tW, 0.152 * tD, 0.0], [-0.05, 0.228 * tW, 0.168 * tD, 0.0]]
+                    : [[-0.28, 0.278 * tW, 0.206 * tD, 0.004], [-0.2, 0.27 * tW, 0.2 * tD, 0.002], [-0.06, 0.256 * tW, 0.188 * tD, 0.0]];
+                torso = new THREE.Mesh(buildEllipticLathe([
+                    ...torsoBottom,
+                    [0.1, 0.246 * tW, 0.178 * tD, -0.005],
+                    [0.28, 0.264 * tW, 0.186 * tD, -0.012],
+                    [0.44, 0.292 * tW, 0.192 * tD, -0.012],
+                    [0.55, 0.31 * tW, 0.186 * tD, -0.006],
+                    [0.63, 0.282 * tW, 0.166 * tD, 0.0],
+                    [0.69, 0.19, 0.13, 0.004],
+                    [0.73, 0.09, 0.075, 0.01]
+                ].map(([y, rx, rz, zo]) => y >= 0.69 ? [y, rx, rz, zo] : [y, rx * slimW(y), rz * slimD(y), zo * slimD(y)]),
+                    SEG, 0, 1, preset.id === 'low' ? 14 : 30, true), jerseyMat);   // colletto sulla calotta delle spalle
+                bodyPivot.add(torso);
+                // bordo dell'orlo: piccolo risvolto che dà spessore al tessuto
+                const hemRim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008, 5, SEG), jerseyMat);
+                hemRim.scale.set(0.278 * tW * slimW(-0.28), 0.206 * tD * slimD(-0.28), 1);
+                hemRim.rotation.x = Math.PI / 2;
+                hemRim.position.set(0, -0.28, 0.004);
+                if (!isRef) bodyPivot.add(hemRim);
+                if (isRef) {
+                    // cintura nera dove la maglia entra nei pantaloni
+                    const refBelt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 6, SEG), new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.5 }));
+                    refBelt.scale.set(0.214 * tW * slimW(-0.12), 0.16 * tD * slimD(-0.12), 1);
+                    refBelt.rotation.x = Math.PI / 2;
+                    refBelt.position.set(0, -0.085, 0);
+                    bodyPivot.add(refBelt);
+                }
+                // scollo a V con il bordo nel colore d'accento della divisa
+                const collar = new THREE.Mesh(jerseyCollarGeometry(lowQ, slim ? slimD(0.6) : 1), isRef ? refMats.collar : getKitCollarMaterial(clubId, kitId));
+                bodyPivot.add(collar);
             }
-            // scollo a V con il bordo nel colore d'accento della divisa
-            const collar = new THREE.Mesh(jerseyCollarGeometry(lowQ, slim ? slimD(0.6) : 1), isRef ? refMats.collar : getKitCollarMaterial(clubId, kitId));
-            bodyPivot.add(collar);
 
             // ---------- 3. testa, casco con visiera / maschera del portiere
             const headGroup = new THREE.Group();
             headGroup.position.y = 0.72;
             bodyPivot.add(headGroup);
-            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.11, 12), skinMat);
-            neck.position.y = 0.04;
+            // collo pieno: parte da dentro il colletto, entra nella testa (sotto il cranio e dietro la mandibola);
+            // sotto il mento un riempimento fino alla gola, così la testa non sembra appoggiata su un perno
+            const neck = new THREE.Mesh(neckGeometry(lowQ), skinMat);
             headGroup.add(neck);
+            const throat = new THREE.Mesh(new THREE.SphereGeometry(1, lowQ ? 10 : 16, lowQ ? 8 : 12), skinMat);
+            throat.scale.set(0.068, 0.05, 0.066);
+            throat.position.set(0, 0.075, -0.045);
+            headGroup.add(throat);
             // testa modellata (orecchie comprese): per i giocatori applySkaterLook sceglie poi volto,
             // barba e colore dei capelli dai loro tratti; collo (e mani dell'arbitro) prendono il tono del volto
             const head = new THREE.Mesh(window.HIL_PEOPLE.makeHeadGeometry(0.128, false), skinMat);
@@ -10116,8 +10176,11 @@
                 legPivot.position.set(sideX, 0.85, 0);
                 // coscia: con i pantaloncini modellati resta la guaina (girdle) un po' più stretta, nel colore dei pantaloni
                 const tk = isRef ? 0.84 : (modelShorts ? 0.88 : 1);
+                // maglia dentro: la vita liscia dei pantaloncini è più stretta, la cima della guaina (sempre coperta) si
+                // assottiglia per non uscire quando la gamba si piega in avanti
+                const tt = jerseyTucked ? 0.8 : 1;
                 const thigh = new THREE.Mesh(buildEllipticLathe([
-                    [-0.37, 0.11 * gW * tk, 0.12 * tk], [-0.3, 0.122 * gW * tk, 0.13 * tk], [-0.15, 0.132 * gW * tk, 0.138 * tk], [-0.02, 0.13 * gW * tk, 0.136 * tk], [0.05, 0.12 * gW * tk, 0.125 * tk]
+                    [-0.37, 0.11 * gW * tk, 0.12 * tk], [-0.3, 0.122 * gW * tk, 0.13 * tk], [-0.15, 0.132 * gW * tk, 0.138 * tk], [-0.02, 0.13 * gW * tk * (0.5 + tt / 2), 0.136 * tk * (0.5 + tt / 2)], [0.05, 0.12 * gW * tk * tt, 0.125 * tk * tt]
                 ], LSEG, 0, 1, 8), pantsMat);
                 legPivot.add(thigh);
                 if (!modelShorts && !isRef) {
@@ -10136,16 +10199,25 @@
                 legPivot.add(kneePivot);
                 // arbitri: sotto il ginocchio continua il pantalone (un po' più largo in fondo, scende sullo scarpone)
                 const legMat = isRef ? pantsMat : sockMat;
+                if (KIT) {
+                    // calzettone sopra ginocchiera e parastinchi: in alto dentro l'orlo dei pantaloncini, in fondo
+                    // dentro lo scarpone, con il nastro adesivo che copre l'attaccatura (colore del casco sui
+                    // calzettoni chiari, bianco sugli scuri)
+                    const sock = new THREE.Mesh(KIT.sockGeometry(Math.max(24, LSEG), lowQ ? 6 : 16), sockMat);
+                    const sockHex = kitCfg.socks != null ? kitCfg.socks : kitCfg.primary;
+                    const tape = new THREE.Mesh(KIT.tapeGeometry(Math.max(24, LSEG)), KIT.tapeMaterial(gearLum(sockHex) > 140 ? kitCfg.helmet : 0xf2f2f2));
+                    kneePivot.add(sock, tape);
+                }
                 const knee = new THREE.Mesh(new THREE.SphereGeometry(isRef ? 0.094 : 0.088, 14, 12), legMat);
                 knee.scale.set(1, 1.05, 1.15);
                 knee.position.z = -0.01;
-                kneePivot.add(knee);
+                if (!KIT) kneePivot.add(knee);
                 const shin = new THREE.Mesh(buildEllipticLathe(isRef ? [
                     [-0.36, 0.092, 0.1], [-0.3, 0.088, 0.095], [-0.18, 0.086, 0.093], [-0.06, 0.09, 0.097], [0.02, 0.094, 0.1]
                 ] : [
                     [-0.33, 0.07, 0.075], [-0.24, 0.074, 0.082], [-0.1, 0.085, 0.092], [0.02, 0.088, 0.095]
                 ], LSEG, 0, 1, 8), legMat);
-                kneePivot.add(shin);
+                if (!KIT) kneePivot.add(shin);
 
                 if (isGoalie && window.HIL_HELMETS && window.HIL_HELMETS.has('pads')) {
                     // gambale modellato (src/game/Helmets.js, "pads" di gurjbakshi, CC BY 4.0): davanti con la grafica
@@ -10174,6 +10246,11 @@
 
                 const skate = new THREE.Group();
                 skate.position.set(0, -0.37, 0);
+                if (KIT) {
+                    // pattini al 125% (misura dei piedi veri), ruote sempre a terra
+                    skate.scale.setScalar(KIT.SKATE_K);
+                    skate.position.y += KIT.SKATE_LIFT;
+                }
                 kneePivot.add(skate);
                 if (GEAR && GEAR.has('skate')) {
                     // pattino modellato ("Modern Rollerblades", assetfactory): scarpone con i colori per vertice,
@@ -10215,13 +10292,14 @@
             }
             const leftLeg = buildLeg(-0.128);
             const rightLeg = buildLeg(0.128);
-            if (modelShorts) hipGroup.add(buildModelShorts(root, hipGroup, leftLeg.legPivot, rightLeg.legPivot, gW, pantsMat.color.getHex(), stripeMat.color.getHex(), lowQ));
+            if (modelShorts) hipGroup.add(buildModelShorts(root, hipGroup, leftLeg.legPivot, rightLeg.legPivot, gW, pantsMat.color.getHex(), stripeMat.color.getHex(), lowQ, jerseyTucked ? 'waist' : !!KIT));
 
             // ---------- 5. braccia: maniche larghe della maglia, guanti imbottiti / attrezzatura portiere
             const aW = isGoalie ? 1.18 : 0.88;                // maniche senza gomitiere sotto: più sottili
             // guanti del portiere (src/game/GoalieGloves.js): bianchi con la grafica di uno degli stili, non della squadra
             const GLOVES = isGoalie ? window.HIL_GOALIE_GLOVES : null;
             const gloveStyle = GLOVES ? GLOVES.pickStyle(playerName, clubId) : null;
+            const modelGloves = [];                           // guanti modellati (src/game/PlayerKit.js)
             function buildArm(sideX) {
                 const armPivot = new THREE.Group();
                 armPivot.position.set(sideX, 0.58, 0);
@@ -10248,10 +10326,16 @@
                         [-0.245, 0.041], [-0.215, 0.043], [-0.129, 0.05], [-0.055, 0.055], [0.0, 0.05], [0.02, 0.048]
                     ], 0.0, 0.5), sleeveMat);
                     elbowPivot.add(elbow, fore);
+                } else if (KIT) {
+                    // maglia modellata: le maniche sono sue (pelle sui perni); omero un po' più lungo
+                    elbowPivot = new THREE.Group();
+                    elbowPivot.position.set(0, -KIT.ELBOW_DROP, 0);
+                    armPivot.add(elbowPivot);
                 } else {
                     // spalla: calotta schiacciata che si appoggia sul busto (niente "palloni" sulle spalle)
                     const shoulder = new THREE.Mesh(shoulderCapGeometry(aW), sleeveMat);
-                    shoulder.scale.set(0.97, 0.76, 1.04);
+                    // portiere con la maglia modellata: spalla della pettorina più grande, copre il giro manica
+                    if (JKIT) shoulder.scale.set(1.08, 1.0, 1.12); else shoulder.scale.set(0.97, 0.76, 1.04);
                     shoulder.position.set(-Math.sign(sideX) * 0.022, -0.012, 0);
                     armPivot.add(shoulder);
                     const upper = new THREE.Mesh(buildEllipticLathe([
@@ -10282,6 +10366,12 @@
                     handAnchor.scale.setScalar(1.15);
                     handAnchor.position.set(0, -0.282, -0.003);
                     elbowPivot.add(handAnchor);
+                } else if (KIT) {
+                    // guanto modellato: l'ancora (dove passa la stecca) è il centro del pugno
+                    handAnchor = new THREE.Object3D();
+                    handAnchor.position.set(0, KIT.HAND_Y, -0.01);
+                    elbowPivot.add(handAnchor);
+                    modelGloves.push(KIT.buildGlove(Math.sign(sideX), elbowPivot, handAnchor, gloveColor, lowQ));
                 } else if (GLOVES && sideX < 0) {
                     // guantone da presa: la mano sta dentro; l'ancora è al centro della tasca (lì va il disco bloccato)
                     const trapper = GLOVES.buildTrapper(gloveStyle, lowQ);
@@ -10340,6 +10430,12 @@
             }
             const leftArm = buildArm(-SHOULDER_X);
             const rightArm = buildArm(SHOULDER_X);
+            // maglia modellata con la pelle sui perni, legata in posa di riposo (tutte le rotazioni ancora a zero)
+            const modelJersey = JKIT ? JKIT.buildJersey({
+                mesh: root, bodyPivot, hipGroup,
+                leftArmPivot: leftArm.armPivot, leftElbowPivot: leftArm.elbowPivot,
+                rightArmPivot: rightArm.armPivot, rightElbowPivot: rightArm.elbowPivot
+            }, { src: getKitJerseySrc(clubId, kitId), fb: kitFallbackColors(clubId, kitId), num: jerseyNum, name: playerName, lowQ, tucked: jerseyTucked, goalie: isGoalie }) : null;
 
             // ---------- 6. bastone in carbonio con lama curva e nastro
             let stickGroup = null;
@@ -10386,10 +10482,14 @@
                     // stecca modellata: asta con la grafica della linea scelta, lama coperta dal nastro, pomello bianco
                     stickGroup.remove(shaft, knob);
                     const tapeBlackM = stickModel !== 'vortex' && (String(jerseyNum).length % 2 === 0);
+                    const mShaft = new THREE.Mesh(GEAR.geometry('stick', 'shaft', 'hi'), getStickBrandMaterial(stickModel));
+                    const mKnob = new THREE.Mesh(GEAR.geometry('stick', 'knob', 'hi'), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.9 }));
+                    // con i guanti modellati asta e pomello più spessi (da 1,1 x 2,4 cm a 2,5 x 3 cm): riempiono il pugno
+                    if (KIT) { mShaft.scale.set(2.2, 1, 1.25); mKnob.scale.set(2.2, 1, 1.25); }
                     stickGroup.add(
-                        new THREE.Mesh(GEAR.geometry('stick', 'shaft', 'hi'), getStickBrandMaterial(stickModel)),
+                        mShaft,
                         new THREE.Mesh(GEAR.geometry('stick', 'blade', 'hi'), new THREE.MeshStandardMaterial({ color: tapeBlackM ? 0x1a1a1d : 0xf0f0f0, roughness: 0.9 })),
-                        new THREE.Mesh(GEAR.geometry('stick', 'knob', 'hi'), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.9 }))
+                        mKnob
                     );
                     root.add(stickGroup);
                 }
@@ -10421,7 +10521,10 @@
                 headGroup,
                 headMesh: head,
                 helmetObj,
-                torsoMesh: torso,
+                torsoMesh: modelJersey ? modelJersey.jersey : torso,
+                jerseyBones: modelJersey ? modelJersey.bones : null,
+                jerseyTucked,
+                modelGloves: modelGloves.length ? modelGloves : null,
                 shortsMesh: shorts,
                 leftLegPivot: leftLeg.legPivot,
                 leftSkate: leftLeg.skate,
@@ -10465,6 +10568,8 @@
 
             if (!isRef) {
                 setSkaterHockeyReadyPose(skaterObj, 0, 0);
+                // guanti girati attorno all'avambraccio con il foro del pugno lungo l'asta
+                if (KIT) KIT.alignGloves(skaterObj);
             }
             return skaterObj;
         }
@@ -10486,8 +10591,10 @@
                 // abbassamento che tiene i pattini a terra con le gambe piegate (coscia 0,35, stinco 0,37)
                 const stanceDrop = 0.72 - Math.cos(thZ) * (0.35 * Math.cos(thX) + 0.37 * Math.cos(thX + knX) * Math.cos(knZ));
                 const legY = s.legBaseY - stanceDrop;
-                s.leftLegPivot.position.y = s.rightLegPivot.position.y = L(legY, 0.46);
-                s.hipGroup.position.y = L(legY + 0.03, 0.44);
+                // + rialzo misurato: pattini (stance) e gambali (farfalla) appoggiati al pavimento, non dentro
+                const lift = L(0.085, 0.14);
+                s.leftLegPivot.position.y = s.rightLegPivot.position.y = L(legY, 0.46) + lift;
+                s.hipGroup.position.y = L(legY + 0.03, 0.44) + lift;
                 s.bodyPivot.rotation.set(L(-0.2, -0.08), 0, 0);
                 s.leftLegPivot.rotation.set(L(thX, 0.3), 0, L(-thZ, 0.05));
                 s.leftKneePivot.rotation.set(L(knX, -1.6), 0, L(-knZ, -1.35));
@@ -11107,7 +11214,6 @@
                 roughness: 0.55
             });
             const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.72 });
-            const shoeMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.4 });
             const hairMat = new THREE.MeshStandardMaterial({ color: isCoach ? 0x334155 : 0x181210, roughness: 0.75 });
             const skinMat = new THREE.MeshStandardMaterial({ color: 0xa06a55, roughness: 0.55 });   // poi intonato al volto (applyHead)
 
@@ -11115,9 +11221,7 @@
                 const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.076, 0.84, 10), pantsMat);
                 leg.position.set(lx, 0.42, 0);
                 leg.castShadow = true;
-                const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.24), shoeMat);
-                shoe.position.set(lx, 0.045, -0.04);
-                root.add(leg, shoe);
+                root.add(leg);      // le scarpe le mette upgradeBody (da città per l'allenatore, sneaker per l'attrezzista)
             });
 
             const bodyPivot = new THREE.Group();
@@ -11160,9 +11264,21 @@
 
             const leftArmPivot = buildStaffArm(-0.27);
             const rightArmPivot = buildStaffArm(0.27);
-            window.HIL_PEOPLE.upgradeBody(root, bodyPivot, [leftArmPivot, rightArmPivot], { front: '-z', skinMat, shoes: false });
-            // stemma della squadra sul petto, lato sinistro della giacca
-            window.HIL_PEOPLE.addChestCrest(bodyPivot, TEAM_DATA.logos && TEAM_DATA.logos[clubId] ? clubId : baseClubId, { t: 0.57 });
+            window.HIL_PEOPLE.upgradeBody(root, bodyPivot, [leftArmPivot, rightArmPivot], { front: '-z', skinMat, shoeStyle: isCoach ? 'dress' : undefined });
+            // vestiti: allenatore in gilet, camicia e cravatta, giacca della squadra o camicia e cravatta;
+            // attrezzista in tuta della squadra (righe su maniche e pantaloni) o felpa col cappuccio
+            root.userData.skinMat = skinMat;
+            window.HIL_PEOPLE.dressStaff(root, { role: staffRole, primary: primaryColor, secondary: secondaryColor });
+            const crestClub = TEAM_DATA.logos && TEAM_DATA.logos[clubId] ? clubId : baseClubId;
+            // allenatore: giacca modellata (completo, tuta coi colori e lo stemma della squadra, felpa) al posto
+            // di busto e maniche semplici (src/game/CoachGarments.js); gambe, pantaloni e scarpe restano
+            const outfit = root.userData.outfit;
+            const garment = isCoach && outfit && window.HIL_COACH_GARMENTS
+                ? window.HIL_COACH_GARMENTS.dressCoach({ root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, skinMat }, outfit.style, outfit.colors,
+                    TEAM_DATA.logos && TEAM_DATA.logos[crestClub] ? 'assets/logos/' + TEAM_DATA.logos[crestClub] : '')
+                : null;
+            // stemma della squadra sul petto, lato sinistro della giacca (sulla giacca modellata è nella texture)
+            if (!garment) window.HIL_PEOPLE.addChestCrest(bodyPivot, crestClub, { t: 0.57 });
 
             // cosa tiene in mano, a caso per ogni partita: a volte niente (mani libere, con le loro pose),
             // a volte la lavagnetta o il materiale. holds: { left, right, stick } guida pose e animazioni.
@@ -11175,7 +11291,7 @@
                 );
                 whistle.rotation.z = Math.PI / 2;
                 whistle.position.set(0, 0.52, -0.22);
-                bodyPivot.add(whistle);
+                if (!garment) bodyPivot.add(whistle);   // sulla giacca modellata niente fischietto sospeso davanti al petto
 
                 if (rr < 0.6) {                       // lavagnetta nella sinistra (60%)
                     const boardTex = createRegulationRinkTexture(clubId);
@@ -17020,10 +17136,11 @@
                     const idle = Math.sin(time * 1.8 + fan.phase);
                     fan.mesh.position.y = fan.baseY + (fan.standing ? Math.max(0, idle) * 0.02 : 0);
                     fan.bodyPivot.rotation.z = idle * 0.03;
-                    fan.leftArmPivot.rotation.z = 0.18 + idle * 0.05;
-                    fan.rightArmPivot.rotation.z = 0.18 - idle * 0.05;
-                    fan.leftArmPivot.rotation.x = fan.standing ? 0.12 : 0.35;
-                    fan.rightArmPivot.rotation.x = fan.standing ? -0.12 : -0.35;
+                    // braccia lungo i fianchi (seduti un po' in avanti, verso le cosce), appena aperte
+                    fan.leftArmPivot.rotation.z = (fan.standing ? 0.12 : 0.26) + idle * 0.04;
+                    fan.rightArmPivot.rotation.z = (fan.standing ? 0.12 : 0.26) - idle * 0.04;
+                    fan.leftArmPivot.rotation.x = fan.standing ? 0.07 : 0.13;
+                    fan.rightArmPivot.rotation.x = fan.standing ? -0.07 : -0.13;
                     fan.headGroup.rotation.y = Math.sin(time * 0.9 + fan.phase) * 0.18;
                     fan.headGroup.rotation.z = 0;
                     if (fan.mesh.userData.flagPivot) window.HIL_PEOPLE.updateCrowdFlag(fan, time, false);
@@ -18758,9 +18875,13 @@
             'Helmet for Puck': 'Maschera del portiere',
             'pads': 'Gambali del portiere',
             'hockey_stick': 'Stecca dei giocatori',
+            'Hockey Mammoth Jersey': 'Maglia dei giocatori',
+            "Kari Kinnunen's Ice Hockey Glove": 'Guanti dei giocatori',
             'GEFF ESPAÑA - MSK Hockey': 'Pantaloncini',
             'Modern Rollerblades': 'Pattini',
-            'CCM Premier goalie stick': 'Bastone del portiere'
+            'CCM Premier goalie stick': 'Bastone del portiere',
+            'Suit Jacket': "Giacca del completo dell'allenatore",
+            'Adidas Jacket': "Tuta e felpa dell'allenatore"
         };
         function renderCreditsScreen() {
             const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -18769,7 +18890,7 @@
                     <div class="cr-lic">${esc(it.license)}</div>
                     <div class="cr-who">${esc(it.author)}${it.note ? ' • ' + esc(_t(it.note)) : ''}</div>
                 </div>`;
-            const models = ((window.HIL_HELMETS && window.HIL_HELMETS.credits) || []).map(c => Object.assign({}, c, { note: CREDITS_MODEL_ROLE[c.title] || '' }));
+            const models = ((window.HIL_HELMETS && window.HIL_HELMETS.credits) || []).concat((window.HIL_PLAYER_KIT && window.HIL_PLAYER_KIT.credits) || [], (window.HIL_COACH_GARMENTS && window.HIL_COACH_GARMENTS.credits) || []).map(c => Object.assign({}, c, { note: CREDITS_MODEL_ROLE[c.title] || '' }));
             const sec = (title, intro, list) => list.length ? `<div class="cr-sec"><h3>${esc(_t(title))}</h3>${intro ? `<p>${esc(_t(intro))}</p>` : ''}${list.map(item).join('')}</div>` : '';
             document.getElementById('credits-body').innerHTML =
                 sec('Modelli 3D', 'Modelli da Sketchfab: nel gioco ne usiamo solo le forme, ridotte e ricolorate; loghi e marchi originali sono stati tolti.', models) +

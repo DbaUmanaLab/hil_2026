@@ -15,7 +15,8 @@
         player: { s: [0.212, 0.178, 0.168], o: [0, 0.15, 0.002] },
         goalie: { s: [0.00909, 0.0085, 0.0088], o: [0, -0.0123, -0.01] },
         // gambali nel sistema del ginocchio (kneePivot): dalla caviglia a sopra il ginocchio, davanti alla tibia
-        pads: { s: [0.44, 0.47, 0.44], o: [0, -0.045, -0.065] },
+        // (88 cm × 30 cm: dalla punta del pattino a 38 cm sopra il ginocchio, come i gambali veri)
+        pads: { s: [0.5, 0.54, 0.485], o: [0, -0.059, -0.08] },
         // stecca (cm) nel sistema stickGroup: pomello in alto a y ~0,19, lama a terra verso -Z
         stick: { s: [0.0084, 0.0084, 0.0084], o: [0, 0.067, 0] },
         // pattino nel sistema della caviglia (skate): ruote a terra (y -0,171), punta verso -Z

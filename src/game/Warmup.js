@@ -1,6 +1,6 @@
 // --- src/game/Warmup.js ---
 // Riscaldamento durante la presentazione del palazzetto (gameState 'arena_tour'): giocatori di
-// entrambe le squadre, in maglietta a maniche corte con lo stemma e pantaloncini, a coppie nella
+// entrambe le squadre, in felpa col cappuccio con lo stemma e pantaloncini della tuta, guanti da gioco, a coppie nella
 // propria metà pista si passano il disco avanti e indietro (carica, passaggio, ricezione, palleggio).
 // I giocatori della partita in quel momento sono in panchina: questi sono modelli a parte
 // (HIL_PEOPLE.makePerson) che vengono tolti quando inizia la presentazione delle squadre.
@@ -38,7 +38,7 @@
         const t = info && P.playerTraits ? P.playerTraits(clubId, info, false) : null;
         const look = t ? { variant: t.head, hair: t.hair, facial: t.facialHair !== 'none' ? t.facialHair : (t.stubble ? 'stubble' : 'none') } : null;
         const p = P.makePerson({
-            female: t ? t.female : false, top: c.shirt, shortSleeves: true, shorts: c.shorts, socks: c.socks,
+            female: t ? t.female : false, top: c.shirt, hoodie: true, shorts: c.shorts, socks: c.socks,
             skates: true, stick: true, gloves: c.gloves, crestClub: clubId, crestSize: 0.22, skin: 0xd6a38a, look
         });
         if (t) {

@@ -131,7 +131,11 @@
         const bmi = t.weight / Math.pow(t.height / 100, 2);
         const w = clamp(Math.sqrt(bmi / 24), 0.88, 1.15);
         const wl = 1 + (w - 1) * 0.7;
-        if (sk.torsoMesh) sk.torsoMesh.scale.set(w, 1, 1 + (w - 1) * 0.85);
+        if (sk.jerseyBones) {
+            // maglia modellata con la pelle (src/game/PlayerKit.js): si allargano le ossa di busto e bacino
+            sk.jerseyBones[0].scale.set(w, 1, 1 + (w - 1) * 0.85);
+            sk.jerseyBones[5].scale.set(w, 1, 1 + (w - 1) * 0.85);
+        } else if (sk.torsoMesh) sk.torsoMesh.scale.set(w, 1, 1 + (w - 1) * 0.85);
         if (sk.shortsMesh) sk.shortsMesh.scale.set(w, 1, w);
         [sk.leftLegPivot, sk.rightLegPivot].forEach(lp => { if (lp && lp.children[0]) lp.children[0].scale.set(wl, 1, wl); });
         [sk.leftArmPivot, sk.rightArmPivot].forEach(ap => {
@@ -296,7 +300,9 @@
             for (let i = 0; i <= seg; i++) {
                 const u = i / seg, a = u * Math.PI * 2;
                 const s = Math.sin(a), c = Math.cos(a);
-                if (front === '-z') pos.push(rw * s, y, -rd * c);
+                // '-z' è '+x' ruotato di 90° attorno a Y (non specchiato: le facce restano verso l'esterno);
+                // in entrambi u = 0.25 è il davanti e u = 0 il fianco destro
+                if (front === '-z') pos.push(rw * c, y, -rd * s);
                 else pos.push(rd * s, y, rw * c);
                 uv.push(u, (y - ymin) / (ymax - ymin || 1));
             }
@@ -324,14 +330,15 @@
 
     const mm = v => Math.round(v * 1000);
 
-    // profilo del busto: [t dal basso (0..1), profondità, larghezza] in multipli del raggio medio
+    // profilo del busto: [t dal basso (0..1), profondità, larghezza] in multipli del raggio medio;
+    // spalle larghe e quasi piatte (trapezio) fino al perno delle braccia, così il deltoide si raccorda al busto
     function torsoProfile(female) {
         return female ? [
                 [0.0, 0.74, 0.98], [0.16, 0.74, 0.97], [0.36, 0.66, 0.8], [0.52, 0.74, 0.86],
-                [0.64, 0.86, 0.92], [0.78, 0.76, 0.98], [0.89, 0.66, 0.94], [0.96, 0.44, 0.58], [1.0, 0.26, 0.3]
+                [0.64, 0.86, 0.92], [0.78, 0.76, 0.97], [0.88, 0.66, 0.98], [0.935, 0.56, 0.94], [0.97, 0.42, 0.6], [1.0, 0.26, 0.3]
             ] : [
                 [0.0, 0.72, 0.93], [0.16, 0.73, 0.93], [0.36, 0.71, 0.88], [0.56, 0.78, 0.97],
-                [0.72, 0.8, 1.04], [0.84, 0.74, 1.08], [0.92, 0.64, 0.98], [0.97, 0.44, 0.6], [1.0, 0.27, 0.32]
+                [0.72, 0.8, 1.03], [0.84, 0.74, 1.06], [0.91, 0.66, 1.06], [0.95, 0.56, 1.0], [0.98, 0.42, 0.66], [1.0, 0.27, 0.32]
             ];
     }
     // profondità e larghezza (in multipli di R) all'altezza t, interpolate linearmente
@@ -364,10 +371,33 @@
         const key = ['arm', mm(r), mm(len), front, D.low ? 'lo' : 'hi'].join('_');
         return geo(key, () => {
             const k = r / 0.062, L = len / 0.42;
-            // [y, raggio] (y verso il basso), la sezione è un filo più stretta in profondità
-            const P = [[-0.425, 0.041], [-0.4, 0.043], [-0.33, 0.05], [-0.27, 0.055], [-0.225, 0.049],
-                [-0.18, 0.053], [-0.11, 0.06], [-0.04, 0.067], [0.0, 0.066], [0.025, 0.052], [0.04, 0.03]];
+            // [y, raggio] (y verso il basso), la sezione è un filo più stretta in profondità.
+            // In cima il deltoide: una cupola centrata sul perno, che ruotando resta al suo posto (snodo a sfera)
+            const P = [[-0.425, 0.035], [-0.405, 0.037], [-0.34, 0.044], [-0.28, 0.048], [-0.232, 0.042],
+                [-0.19, 0.045], [-0.125, 0.05], [-0.065, 0.055], [-0.025, 0.059], [0.008, 0.058],
+                [0.024, 0.051], [0.034, 0.037], [0.041, 0.016]];
             return ellipticLathe(P.map(([y, rr]) => [y * L, rr * k * 0.92, rr * k]), Math.max(10, D.seg - 6), D.sm, front, true, true);
+        });
+    }
+
+    // braccio con le ossa (busto = 0, braccio = armBone): il deltoide resta sul busto, il resto segue il braccio.
+    // Pesi: sopra il perno tutto busto, sotto ~6 cm tutto braccio; in mezzo una sfumatura morbida
+    function skinnedArmGeometry(r, len, front, armBone) {
+        const D = bodyDetail();
+        const key = ['armSk', mm(r), mm(len), front, armBone, D.low ? 'lo' : 'hi'].join('_');
+        return geo(key, () => {
+            const g = armGeometry(r, len, front).clone();
+            const pos = g.attributes.position, n = pos.count, k = r / 0.062;
+            const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+            const y0 = -0.07 * k, y1 = 0.025 * k;
+            for (let i = 0; i < n; i++) {
+                const t = clamp((pos.getY(i) - y0) / (y1 - y0), 0, 1), wb = t * t * (3 - 2 * t);
+                si[i * 4] = 0; si[i * 4 + 1] = armBone;
+                sw[i * 4] = wb; sw[i * 4 + 1] = 1 - wb;
+            }
+            g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+            g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+            return g;
         });
     }
 
@@ -405,24 +435,6 @@
         });
     }
 
-    // scarpa: tomaia arrotondata e suola, punta verso l'asse frontale
-    function shoeGeometry(front) {
-        const D = bodyDetail();
-        return geo('shoe_' + front + (D.low ? '_lo' : '_hi'), () => {
-            const parts = [];
-            const upper = new THREE.SphereGeometry(1, D.low ? 10 : 16, D.low ? 6 : 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
-            upper.scale(0.13, 0.075, 0.056);
-            upper.translate(0.035, 0.0, 0);
-            const sole = new THREE.CylinderGeometry(1, 1, 0.022, D.low ? 10 : 16);
-            sole.scale(0.135, 1, 0.058);
-            sole.translate(0.035, -0.006, 0);
-            parts.push(upper, sole);
-            const g = mergeParts(parts);
-            if (front === '-z') g.rotateY(Math.PI / 2);
-            return g;
-        });
-    }
-
     function neckGeometry(r) {
         const D = bodyDetail();
         return geo('neck_' + mm(r) + (D.low ? '_lo' : '_hi'), () => {
@@ -432,10 +444,9 @@
     }
 
     const isCyl = m => m && m.isMesh && m.geometry && m.geometry.type === 'CylinderGeometry';
-    const SHOE_COLORS = [[0x18181b, 45], [0x3f2a1c, 15], [0xf4f4f5, 22], [0x1e3a8a, 8], [0x6b7280, 10]];
 
     // root: radice della persona; bodyPivot: gruppo del busto; arms: gruppi delle braccia
-    // opts: { female, front: '+x' | '-z', skinMat, shoes: true/false (lo staff ha già le scarpe), r }
+    // opts: { female, front: '+x' | '-z', skinMat, shoes: false (niente scarpe, chi mette i pattini), shoeStyle: 'dress', random }
     function upgradeBody(root, bodyPivot, arms, opts = {}) {
         if (!root || !bodyPivot || root.userData.bodyUpgraded) return;
         root.userData.bodyUpgraded = true;
@@ -444,6 +455,9 @@
 
         // busto
         const torso = bodyPivot.children.find(isCyl);
+        // parti del corpo per l'abbigliamento (applyOutfit / dressStaff); lato destro = +Z (+x) o +X (-z)
+        const sideOf = o => ((front === '-z' ? o.position.x : o.position.z) >= 0 ? 1 : -1);
+        const parts = root.userData.bodyParts = { front, torso: torso || null, sleeves: [], legs: [] };
         if (torso) {
             const p = torso.geometry.parameters;
             const R = (p.radiusTop + p.radiusBottom) / 2;
@@ -470,15 +484,49 @@
             }
         }
 
-        // braccia: la manica diventa un braccio modellato, la mano scende al polso
+        // braccia: la manica diventa un braccio modellato, la mano scende al polso; il perno della spalla
+        // si accosta al fianco del busto (prima il braccio pendeva staccato, come un cilindro appeso)
+        const ts = torso && torso.userData.torsoShape;
+        const skin = !bodyDetail().low && typeof THREE.SkinnedMesh === 'function';
+        const skinned = [];
         (arms || []).forEach(a => {
-            const sleeve = a.children.find(isCyl);
+            let sleeve = a.children.find(isCyl);
             if (!sleeve) return;
+            if (ts) {
+                const [, w] = torsoAt(ts.female, (a.position.y - torso.position.y) / ts.h + 0.5);
+                const ax = front === '-z' ? 'x' : 'z', want = (w * ts.R + 0.012) * (opts.torsoScale || 1);
+                if (Math.abs(a.position[ax]) > want) a.position[ax] = Math.sign(a.position[ax]) * want;
+            }
             const p = sleeve.geometry.parameters;
             const len = p.height;
-            swap(sleeve, armGeometry(p.radiusTop, len, front));
-            sleeve.position.y = 0;
+            if (skin) {
+                // come la maglia dei giocatori: la spalla (deltoide) è pesata sul busto e resta attaccata,
+                // dal deltoide in giù la manica segue il braccio; nessuna fessura quando il braccio si muove
+                const sk = new THREE.SkinnedMesh(skinnedArmGeometry(p.radiusTop, len, front, skinned.length + 1), sleeve.material);
+                sk.castShadow = sleeve.castShadow; sk.receiveShadow = sleeve.receiveShadow;
+                Object.assign(sk.userData, sleeve.userData);
+                a.add(sk);
+                a.remove(sleeve);
+                if (sleeve.geometry.type === 'CylinderGeometry') sleeve.geometry.dispose();
+                sleeve = sk;
+                skinned.push(sk);
+            } else {
+                swap(sleeve, armGeometry(p.radiusTop, len, front));
+                sleeve.position.y = 0;
+            }
+            parts.sleeves.push({ mesh: sleeve, side: sideOf(a) });
         });
+        if (skinned.length) {
+            // un solo scheletro per persona (busto + le due braccia): una sola texture delle ossa da aggiornare
+            const bones = [bodyPivot].concat(skinned.map(m => m.parent));
+            root.updateMatrixWorld(true);
+            const skel = new THREE.Skeleton(bones);
+            skinned.forEach(m => {
+                m.bind(skel, m.matrixWorld);
+                // sfera di ingombro larga: copre tutte le pose (braccia alzate comprese)
+                m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.15, 0), 0.75);
+            });
+        }
 
         // gambe
         const r = opts.random || Math.random;
@@ -487,6 +535,8 @@
         legs.forEach(leg => {
             const p = leg.geometry.parameters;
             const horizontal = Math.abs(Math.abs(leg.rotation.z) - Math.PI / 2) < 0.3;
+            parts.legs.push({ mesh: leg, side: sideOf(leg) });
+            if (!horizontal && p.height >= 0.6) parts.standing = true;
             if (horizontal) {
                 swap(leg, thighGeometry(Math.max(p.radiusTop, p.radiusBottom), p.height, front));
             } else if (p.height >= 0.6) {
@@ -497,16 +547,26 @@
                 shoeSpots.push([leg.position.x, leg.position.y - p.height / 2, leg.position.z]);
             }
         });
-        if (opts.shoes !== false && shoeSpots.length) {
-            // le due scarpe in un solo mesh (una draw call), geometria condivisa fra chi ha le stesse misure
-            const key = 'shoes_' + front + '_' + shoeSpots.map(p => p.map(mm).join(',')).join(';') + (bodyDetail().low ? '_lo' : '_hi');
-            const g = geo(key, () => mergeParts(shoeSpots.map(([x, y, z]) => {
-                const one = shoeGeometry(front).clone();
-                one.translate(x, y + 0.012, z);
-                return one;
-            })));
-            root.add(new THREE.Mesh(g, colorMat(pickWeighted(SHOE_COLORS, r()), 0.55)));
-        }
+        parts.shoeSpots = shoeSpots;
+        if (opts.shoes !== false && shoeSpots.length) setShoes(root, opts.shoeStyle === 'dress', r);
+    }
+
+    // le due scarpe in un solo mesh (una draw call), geometria condivisa fra chi ha le stesse misure:
+    // sneaker (tomaia e suola bianca) o scarpe da città (dress). Richiamabile per cambiarle (staff: dipende dal vestito)
+    function setShoes(root, dress, r) {
+        const parts = root.userData.bodyParts;
+        if (!parts || !parts.shoeSpots || !parts.shoeSpots.length) return;
+        const front = parts.front, spots = parts.shoeSpots;
+        const [up, so] = dress ? DRESS_SHOES : pickWeighted(SHOE_STYLES, (r || Math.random)());
+        const key = 'shoes2_' + front + '_' + spots.map(p => p.map(mm).join(',')).join(';') + '_' + up + '_' + so + (dress ? 'd' : '') + (bodyDetail().low ? '_lo' : '_hi');
+        const g = geo(key, () => mergeParts(spots.map(([x, y, z]) => {
+            const one = sneakerGeometry(front, up, so, dress).clone();
+            one.translate(x, y, z);
+            return one;
+        })));
+        if (parts.shoes) { parts.shoes.geometry = g; return; }
+        parts.shoes = new THREE.Mesh(g, SHOE_MAT());
+        root.add(parts.shoes);
     }
 
     // =====================================================================
@@ -521,10 +581,15 @@
         let nv = 0, ni = 0;
         parts.forEach(p => { nv += p.attributes.position.count; ni += p.index.count; });
         const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint16Array(ni);
+        // UV e colori dei vertici solo se ce li hanno tutte le parti
+        const hasUv = parts.every(p => p.attributes.uv), hasCol = parts.every(p => p.attributes.color);
+        const uv = hasUv ? new Float32Array(nv * 2) : null, col = hasCol ? new Float32Array(nv * 3) : null;
         let vo = 0, io = 0;
         parts.forEach(p => {
             pos.set(p.attributes.position.array, vo * 3);
             nor.set(p.attributes.normal.array, vo * 3);
+            if (uv) uv.set(p.attributes.uv.array, vo * 2);
+            if (col) col.set(p.attributes.color.array, vo * 3);
             const src = p.index.array;
             for (let i = 0; i < src.length; i++) idx[io + i] = src[i] + vo;
             vo += p.attributes.position.count;
@@ -534,6 +599,8 @@
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
         g.setIndex(new THREE.BufferAttribute(idx, 1));
         g.computeBoundingSphere();
         return g;
@@ -627,6 +694,916 @@
         return hand;
     }
 
+    // =====================================================================
+    // ABBIGLIAMENTO (pubblico e staff in panchina)
+    // Ogni capo è una texture disegnata su canvas (in cache per capo e colori) più una bump map
+    // condivisa per tipo di capo: coste, cuciture, tasche, cerniere, bottoni e pieghe a gomiti,
+    // vita, ginocchia e caviglie. Niente geometria in più (cappuccio e colletti a parte).
+    // Convenzione delle UV dei lathe di upgradeBody, per chi guarda +X: u = 0.25 davanti, 0.75 schiena;
+    // sul busto u = 0 è il fianco destro e 0.5 il sinistro; su braccia e gambe u = 0 è il lato esterno
+    // del lato destro. v dal basso: busto 0 = orlo, 1 = colletto; braccio 0 = polso, 1 = spalla;
+    // gamba 0 = caviglia, 1 = anca. Stessa convenzione per chi guarda -Z (staff); il lato sinistro usa
+    // una copia della stessa immagine girata di mezzo giro (placedTex), così l'esterno resta esterno.
+    // =====================================================================
+    const rgbOf = hex => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+    // colore CSS schiarito (k > 0, verso il bianco) o scurito (k < 0, verso il nero)
+    function tone(hex, k = 0, a = 1) {
+        const t = k > 0 ? 255 : 0, f = Math.abs(k);
+        const [r, g, b] = rgbOf(hex).map(c => Math.round(c + (t - c) * f));
+        return `rgba(${r},${g},${b},${a})`;
+    }
+    const lumHex = hex => { const [r, g, b] = rgbOf(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+
+    function grain(ctx, W, H, a, density = 0.3) {
+        const n = W * H * density;
+        for (let i = 0; i < n; i++) {
+            ctx.fillStyle = Math.random() < 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`;
+            ctx.fillRect((Math.random() * W) | 0, (Math.random() * H) | 0, 1, 1);
+        }
+    }
+    function poly(ctx, pts, fill, stroke, w = 1) {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        if (fill) { ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); }
+    }
+    function line(ctx, pts, style, w, blur) {
+        ctx.save();
+        if (blur) ctx.filter = `blur(${blur}px)`;
+        poly(ctx, pts, null, style, w);
+        ctx.restore();
+    }
+    // piega morbida (bump): solco scuro con il bordo chiaro sopra
+    function fold(ctx, pts, w = 2.5, k = 0.35) {
+        line(ctx, pts, `rgba(0,0,0,${k})`, w, w * 0.6);
+        line(ctx, pts.map(([x, y]) => [x, y - w * 0.9]), `rgba(255,255,255,${k * 0.7})`, w * 0.8, w * 0.6);
+    }
+    const groove = (ctx, pts, k = 0.5, w = 1.2) => line(ctx, pts, `rgba(0,0,0,${k})`, w, 0);
+    const ridge = (ctx, pts, k = 0.5, w = 1.5) => line(ctx, pts, `rgba(255,255,255,${k})`, w, 0);
+    function ribs(ctx, x0, y0, x1, y1, step, style) {
+        ctx.fillStyle = style;
+        for (let x = x0; x < x1; x += step) ctx.fillRect(x, y0, 1, y1 - y0);
+    }
+    // disegna fn(dx) anche a cavallo della cucitura u = 0 / 1
+    const wrap = (W, fn) => { fn(0); fn(W); fn(-W); };
+    // cucitura impunturata: tratteggio
+    function stitch(ctx, pts, style, w = 1, dash = [2, 2]) {
+        ctx.save(); ctx.setLineDash(dash); poly(ctx, pts, null, style, w); ctx.restore();
+    }
+
+    const clothTexCache = {};
+    // logo (facoltativo): { img, boxes: [[cx, cy, size]] }, disegnato appena l'immagine è pronta
+    // scale: risoluzione del canvas (2 per i busti col logo); si disegna sempre nelle misure w x h
+    function clothTexture(key, w, h, draw, isColor = true, logo, scale = 1) {
+        if (clothTexCache[key]) return clothTexCache[key];
+        const c = document.createElement('canvas');
+        c.width = w * scale; c.height = h * scale;
+        const ctx = c.getContext('2d');
+        ctx.scale(scale, scale);
+        draw(ctx, w, h);
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = THREE.RepeatWrapping;
+        t.anisotropy = 4;
+        if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+        if (logo && logo.img) {
+            const drawLogo = () => {
+                logo.boxes.forEach(([cx, cy, size]) => {
+                    const k = Math.min(size / logo.img.naturalWidth, size / logo.img.naturalHeight);
+                    const lw = logo.img.naturalWidth * k, lh = logo.img.naturalHeight * k;
+                    ctx.drawImage(logo.img, cx - lw / 2, cy - lh / 2, lw, lh);
+                });
+                t.needsUpdate = true;
+                (t.userData.placed ? Object.values(t.userData.placed) : []).forEach(p => { p.needsUpdate = true; });
+            };
+            if (logo.img.complete && logo.img.naturalWidth) drawLogo();
+            else logo.img.addEventListener('load', drawLogo, { once: true });
+        }
+        return (clothTexCache[key] = t);
+    }
+    // stessa immagine, girata di mezzo giro per il lato sinistro (l'esterno resta esterno)
+    function placedTex(tex, front, side) {
+        if (side >= 0) return tex;
+        const k = 'L';
+        tex.userData.placed = tex.userData.placed || {};
+        if (!tex.userData.placed[k]) {
+            const t = tex.clone();
+            t.offset.x = side < 0 ? 0.5 : 0;
+            t.needsUpdate = true;
+            tex.userData.placed[k] = t;
+        }
+        return tex.userData.placed[k];
+    }
+    const clothMatCache = {};
+    function clothMat(key, front, side, tex, bump, roughness = 0.85, bumpScale = 1) {
+        const k = key + '|' + front + '|' + (side < 0 ? 'L' : 'R');
+        if (!clothMatCache[k]) {
+            clothMatCache[k] = new THREE.MeshStandardMaterial({
+                map: placedTex(tex, front, side),
+                bumpMap: bump ? placedTex(bump, front, side) : null,
+                bumpScale, roughness
+            });
+        }
+        return clothMatCache[k];
+    }
+
+    // ---------- busto (256 x 128): x = u * W, y = (1 - v) * H; davanti a x = 64, schiena a x = 192
+    const TW = 256, TH = 128, FX = 64;
+    const TY = v => (1 - v) * TH;
+    // scollo girocollo: costa più scura che scende un po' sul davanti; sopra, l'interno sotto il collo
+    function crewNeck(ctx, col, dip = 5) {
+        const curve = x => TY(0.962) + dip * Math.exp(-(((x - FX) / 20) ** 2));
+        const pts = [];
+        for (let x = 0; x <= TW; x += 2) pts.push([x, curve(x)]);
+        poly(ctx, [[0, 0], ...pts, [TW, 0]], tone(col, -0.45));
+        line(ctx, pts.map(([x, y]) => [x, y + 1.8]), tone(col, -0.14), 3.6, 0);
+    }
+    function hemBand(ctx, col, rows, ribbed) {
+        ctx.fillStyle = tone(col, -0.1);
+        ctx.fillRect(0, TH - rows, TW, rows);
+        if (ribbed) ribs(ctx, 0, TH - rows, TW, TH, 2, tone(col, -0.22));
+        ctx.fillStyle = tone(col, -0.25);
+        ctx.fillRect(0, TH - rows, TW, 1);
+    }
+    // camicia: tinta unita, quadri (flanella) o righine
+    function shirtFabric(ctx, W, H, col, pattern, col2) {
+        ctx.fillStyle = tone(col); ctx.fillRect(0, 0, W, H);
+        if (pattern === 'plaid') {
+            const s = Math.round(W / 14);
+            for (let x = 0; x < W; x += s) { ctx.fillStyle = tone(col2, 0, 0.42); ctx.fillRect(x, 0, s * 0.42, H); ctx.fillStyle = tone(col2, 0, 0.25); ctx.fillRect(x + s * 0.7, 0, 1, H); }
+            for (let y = 0; y < H; y += s) { ctx.fillStyle = tone(col2, 0, 0.42); ctx.fillRect(0, y, W, s * 0.42); ctx.fillStyle = tone(col2, 0, 0.25); ctx.fillRect(0, y + s * 0.7, W, 1); }
+        } else if (pattern === 'stripes') {
+            for (let x = 0; x < W; x += 4) { ctx.fillStyle = tone(col2, 0, 0.5); ctx.fillRect(x, 0, 1, H); }
+        }
+        grain(ctx, W, H, 0.04, 0.25);
+    }
+    // cravatta: nodo sotto il colletto e pala che si allarga verso il basso (fino a v = end)
+    function drawTie(ctx, col, end) {
+        const yk = TY(0.955), yb = TY(0.91);
+        poly(ctx, [[FX - 4.5, yk], [FX + 4.5, yk], [FX + 3, yb], [FX - 3, yb]], tone(col, -0.12));
+        const ye = TY(end);
+        poly(ctx, [[FX - 3, yb], [FX + 3, yb], [FX + 7, ye - 6], [FX, ye], [FX - 7, ye - 6]], tone(col));
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(FX - 3, yb); ctx.lineTo(FX + 3, yb); ctx.lineTo(FX + 7, ye - 6); ctx.lineTo(FX, ye); ctx.lineTo(FX - 7, ye - 6); ctx.closePath(); ctx.clip();
+        ctx.strokeStyle = tone(col, lumHex(col) > 0.5 ? -0.3 : 0.35, 0.55); ctx.lineWidth = 1.5;
+        for (let y = yb - 10; y < ye + 10; y += 6) { ctx.beginPath(); ctx.moveTo(FX - 10, y + 8); ctx.lineTo(FX + 10, y - 2); ctx.stroke(); }
+        ctx.restore();
+    }
+    function shirtCollar(ctx, col) {
+        // due punte del colletto ai lati dello scollo
+        [-1, 1].forEach(s => poly(ctx, [[FX + s * 2, TY(0.975)], [FX + s * 17, TY(0.99)], [FX + s * 13, TY(0.93)], [FX + s * 5, TY(0.895)]],
+            tone(col, 0.06), tone(col, -0.35), 1));
+    }
+    function buttons(ctx, x, v0, v1, n, col) {
+        for (let i = 0; i < n; i++) {
+            const y = TY(v0 + (v1 - v0) * i / Math.max(1, n - 1));
+            ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+    function belt(ctx) {
+        ctx.fillStyle = '#2a1c13'; ctx.fillRect(0, TH - 7, TW, 7);
+        ctx.fillStyle = '#9aa0a6'; ctx.fillRect(FX - 5, TH - 7, 10, 7);
+        ctx.fillStyle = '#2a1c13'; ctx.fillRect(FX - 3, TH - 5, 6, 3);
+    }
+    function zipper(ctx, x, y0, y1) {
+        ctx.fillStyle = '#2b2d31'; ctx.fillRect(x - 1.5, y0, 3, y1 - y0);
+        ctx.fillStyle = 'rgba(220,220,220,.55)';
+        for (let y = y0; y < y1; y += 2) ctx.fillRect(x - 0.5, y, 1, 1);
+        ctx.fillStyle = '#c9ccd1'; ctx.fillRect(x - 1.5, y0 + 1, 3, 5);       // tiretto
+    }
+
+    // o: { col, col2, pattern, print, skin, vest, tie, zip, belt }
+    const TORSO_DRAW = {
+        tee(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, TW, TH);
+            grain(ctx, TW, TH, 0.05);
+            if (o.print === 'band') { ctx.fillStyle = tone(o.col2); ctx.fillRect(0, TY(0.74), TW, 9); ctx.fillRect(0, TY(0.66), TW, 3); }
+            else if (o.print === 'badge') { ctx.fillStyle = tone(o.col2); ctx.beginPath(); ctx.arc(FX + 16, TY(0.72), 5, 0, Math.PI * 2); ctx.fill(); }
+            else if (o.print === 'big') {
+                ctx.strokeStyle = tone(o.col2); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(FX, TY(0.6), 15, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillStyle = tone(o.col2, 0, 0.85); ctx.fillRect(FX - 10, TY(0.6) - 2, 20, 4);
+            }
+            crewNeck(ctx, o.col, 6);
+            hemBand(ctx, o.col, 3, false);
+        },
+        sweater(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, TW, TH);
+            grain(ctx, TW, TH, 0.07, 0.4);
+            // maglia a coste leggere
+            ribs(ctx, 0, 0, TW, TH, 3, tone(o.col, -0.05));
+            if (o.print === 'band') { ctx.fillStyle = tone(o.col2); ctx.fillRect(0, TY(0.78), TW, 6); }
+            crewNeck(ctx, o.col, 4);
+            hemBand(ctx, o.col, 9, true);
+        },
+        hoodie(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, TW, TH);
+            grain(ctx, TW, TH, 0.06, 0.35);
+            const pk = tone(o.col, lumHex(o.col) < 0.25 ? 0.05 : -0.06);
+            const [t0, t1] = [TY(0.4), TY(0.1)];
+            if (o.zip) {
+                [-1, 1].forEach(s => poly(ctx, [[FX + s * 4, t0], [FX + s * 26, t0], [FX + s * 36, t1], [FX + s * 4, t1]], pk, tone(o.col, -0.3), 1));
+                zipper(ctx, FX, 0, TH - 10);
+            } else {
+                poly(ctx, [[FX - 26, t0], [FX + 26, t0], [FX + 36, t1], [FX - 36, t1]], pk, tone(o.col, -0.3), 1);
+                // aperture laterali della tasca
+                [-1, 1].forEach(s => line(ctx, [[FX + s * 26, t0 + 1], [FX + s * 35, t1 - 4]], tone(o.col, -0.45), 2, 0));
+            }
+            crewNeck(ctx, o.col, 2);
+            hemBand(ctx, o.col, 11, true);
+        },
+        shirt(ctx, o) {
+            shirtFabric(ctx, TW, TH, o.col, o.pattern, o.col2);
+            // abbottonatura: listino e bottoni
+            ctx.fillStyle = tone(o.col, -0.06, 0.6); ctx.fillRect(FX - 3.5, 0, 7, TH);
+            ctx.fillStyle = tone(o.col, -0.35, 0.8); ctx.fillRect(FX - 3.5, 0, 1, TH); ctx.fillRect(FX + 2.5, 0, 1, TH);
+            buttons(ctx, FX, 0.9, 0.12, 7, tone(o.col, lumHex(o.col) > 0.6 ? -0.25 : 0.55));
+            // taschino sul petto sinistro
+            poly(ctx, [[FX + 12, TY(0.77)], [FX + 30, TY(0.77)], [FX + 30, TY(0.64)], [FX + 21, TY(0.61)], [FX + 12, TY(0.64)]], null, tone(o.col, -0.35, 0.8), 1);
+            crewNeck(ctx, o.col, 2);
+            shirtCollar(ctx, o.col);
+            if (o.tie) drawTie(ctx, o.tie, 0.34);
+            if (o.belt) belt(ctx); else hemBand(ctx, o.col, 3, false);
+        },
+        vest(ctx, o) {
+            // camicia e cravatta, poi il gilet con lo scollo a V
+            shirtFabric(ctx, TW, TH, o.col, 'solid');
+            crewNeck(ctx, o.col, 2);
+            shirtCollar(ctx, o.col);
+            drawTie(ctx, o.tie, 0.42);
+            const vY = TY(0.5);
+            ctx.fillStyle = tone(o.vest);
+            ctx.beginPath(); ctx.moveTo(0, TY(0.93)); ctx.lineTo(FX - 21, TY(0.93)); ctx.lineTo(FX, vY); ctx.lineTo(FX + 21, TY(0.93)); ctx.lineTo(TW, TY(0.93));
+            ctx.lineTo(TW, TY(0.07)); ctx.lineTo(FX + 6, TY(0.07)); ctx.lineTo(FX, TY(0.02)); ctx.lineTo(FX - 6, TY(0.07)); ctx.lineTo(0, TY(0.07)); ctx.closePath(); ctx.fill();
+            grain(ctx, TW, TH * 0.86, 0.05, 0.2);
+            // schiena in raso, un filo più lucida
+            ctx.fillStyle = tone(o.vest, 0.06); ctx.fillRect(TW * 0.58, TY(0.93), TW * 0.34, TY(0.07) - TY(0.93));
+            poly(ctx, [[FX - 21, TY(0.93)], [FX, vY], [FX + 21, TY(0.93)]], null, tone(o.vest, -0.4), 1.4);
+            ctx.fillStyle = tone(o.vest, -0.4); ctx.fillRect(FX - 0.5, vY, 1, TY(0.03) - vY);
+            buttons(ctx, FX + 2, 0.46, 0.13, 4, tone(o.vest, 0.35));
+            [-1, 1].forEach(s => { ctx.fillStyle = tone(o.vest, -0.4); ctx.fillRect(FX + s * 24 - 8, TY(0.3), 16, 1.5); });
+            belt(ctx);
+            ctx.fillStyle = tone(o.vest); ctx.fillRect(0, TY(0.07), FX - 6, 2); ctx.fillRect(FX + 6, TY(0.07), TW - FX - 6, 2);
+        },
+        track(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, TW, TH);
+            grain(ctx, TW, TH, 0.035, 0.25);
+            // colletto alto, cerniera, tasche con la zip, profili bianchi sui fianchi
+            ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, 0, TW, TY(0.955));
+            zipper(ctx, FX, 0, TH - 7);
+            [-1, 1].forEach(s => line(ctx, [[FX + s * 30, TY(0.34)], [FX + s * 40, TY(0.14)]], '#2b2d31', 1.6, 0));
+            if (o.col2 != null) wrap(TW, dx => [0, TW / 2].forEach(x => { ctx.fillStyle = tone(o.col2); ctx.fillRect(x + dx - 1, TY(0.86), 2, TY(0.06) - TY(0.86)); }));
+            hemBand(ctx, o.col, 7, true);
+        },
+        jacket(ctx, o) {
+            // giacca aperta (jeans, tela, pelle) sopra una maglietta
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, TW, TH);
+            grain(ctx, TW, TH, o.pattern === 'denim' ? 0.09 : 0.05, 0.35);
+            if (o.pattern === 'denim') { ctx.strokeStyle = tone(o.col, 0.25, 0.12); ctx.lineWidth = 1; for (let x = -TH; x < TW; x += 3) { ctx.beginPath(); ctx.moveTo(x, TH); ctx.lineTo(x + TH, 0); ctx.stroke(); } }
+            const st = o.pattern === 'denim' ? 'rgba(214,150,70,.8)' : tone(o.col, -0.4, 0.8);
+            // maglietta dentro
+            poly(ctx, [[FX - 13, 0], [FX + 13, 0], [FX + 9, TH], [FX - 9, TH]], tone(o.col2));
+            ctx.save(); ctx.beginPath(); ctx.rect(FX - 13, 0, 26, TH); ctx.clip(); crewNeck(ctx, o.col2, 5); ctx.restore();
+            // revers e bordi aperti
+            [-1, 1].forEach(s => {
+                poly(ctx, [[FX + s * 13, 0], [FX + s * 26, 0], [FX + s * 18, TY(0.86)], [FX + s * 11, TY(0.74)]], tone(o.col, 0.04), tone(o.col, -0.45), 1);
+                line(ctx, [[FX + s * 11, TY(0.74)], [FX + s * 9, TH]], tone(o.col, -0.5), 1.6, 0);
+                stitch(ctx, [[FX + s * 13.5, TY(0.74)], [FX + s * 11.5, TH]], st);
+                if (o.pattern === 'denim') {
+                    poly(ctx, [[FX + s * 18, TY(0.76)], [FX + s * 36, TY(0.76)], [FX + s * 36, TY(0.68)], [FX + s * 27, TY(0.65)], [FX + s * 18, TY(0.68)]], null, st, 1);
+                    stitch(ctx, [[FX + s * 14, TY(0.82)], [FX + s * 44, TY(0.82)]], st);
+                } else {
+                    poly(ctx, [[FX + s * 20, TY(0.32)], [FX + s * 40, TY(0.32)], [FX + s * 40, TY(0.26)], [FX + s * 20, TY(0.26)]], tone(o.col, -0.05), tone(o.col, -0.45), 1);
+                }
+            });
+            ctx.fillStyle = tone(o.col, -0.08); ctx.fillRect(0, TH - 8, FX - 9, 8); ctx.fillRect(FX + 9, TH - 8, TW - FX - 9, 8);
+            stitch(ctx, [[0, TH - 8], [FX - 10, TH - 8]], st); stitch(ctx, [[FX + 10, TH - 8], [TW, TH - 8]], st);
+            ctx.fillStyle = tone(o.col, -0.3); ctx.fillRect(0, 0, TW, 3);
+            ctx.fillStyle = tone(o.col2); ctx.fillRect(FX - 11, 0, 22, 3);
+        },
+        // giacca da completo aperta sopra camicia e cravatta: revers a lancia, due bottoni, taschino col fazzoletto
+        blazer(ctx, o) {
+            shirtFabric(ctx, TW, TH, o.col2, 'solid');
+            crewNeck(ctx, o.col2, 2);
+            shirtCollar(ctx, o.col2);
+            drawTie(ctx, o.tie, 0.36);
+            const vB = TY(0.42), e = tone(o.col, -0.45);
+            // giacca: tutto tranne la V sul petto e le falde che si aprono sotto l'ultimo bottone
+            ctx.fillStyle = tone(o.col);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(FX - 15, 0); ctx.lineTo(FX - 2, vB); ctx.lineTo(FX - 2, TY(0.2));
+            ctx.quadraticCurveTo(FX - 2, TY(0.08), FX - 7, TH); ctx.lineTo(0, TH); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(TW, 0); ctx.lineTo(FX + 15, 0); ctx.lineTo(FX + 2, vB); ctx.lineTo(FX + 2, TY(0.2));
+            ctx.quadraticCurveTo(FX + 2, TY(0.08), FX + 7, TH); ctx.lineTo(TW, TH); ctx.closePath(); ctx.fill();
+            // la camicia sotto, fra le falde, con la fibbia della cintura
+            grain(ctx, TW, TH, 0.045, 0.25);
+            // revers: fascia più chiara lungo lo scollo, con la tacca
+            [-1, 1].forEach(s => {
+                poly(ctx, [[FX + s * 15, 0], [FX + s * 24, 0], [FX + s * 23, TY(0.8)], [FX + s * 28, TY(0.78)], [FX + s * 6, vB + 2], [FX + s * 2, vB]], tone(o.col, 0.07), e, 1.2);
+                line(ctx, [[FX + s * 23, TY(0.8)], [FX + s * 19, TY(0.83)]], e, 1.2, 0);
+                // bordo davanti e falda arrotondata
+                line(ctx, [[FX + s * 2, vB], [FX + s * 2, TY(0.2)]], e, 1.4, 0);
+                // tasche a pattina sui fianchi
+                poly(ctx, [[FX + s * 18, TY(0.25)], [FX + s * 40, TY(0.25)], [FX + s * 40, TY(0.17)], [FX + s * 18, TY(0.17)]], tone(o.col, -0.04), e, 1);
+            });
+            // taschino a sinistra con il fazzoletto bianco
+            line(ctx, [[FX + 26, TY(0.7)], [FX + 42, TY(0.71)]], e, 1.6, 0);
+            poly(ctx, [[FX + 29, TY(0.7)], [FX + 33, TY(0.75)], [FX + 36, TY(0.71)], [FX + 39, TY(0.745)], [FX + 41, TY(0.705)]], '#f4f4f5');
+            buttons(ctx, FX - 1, 0.38, 0.24, 2, tone(o.col, lumHex(o.col) < 0.2 ? 0.35 : -0.5));
+            // schiena: cucitura centrale e spacco
+            ctx.fillStyle = tone(o.col, -0.3, 0.8); ctx.fillRect(FX + TW / 2 - 0.5, 0, 1, TH);
+            ctx.fillStyle = tone(o.col, -0.45); ctx.fillRect(FX + TW / 2 - 0.5, TY(0.16), 1.5, TY(0) - TY(0.16));
+            ctx.fillStyle = tone(o.col, -0.3); ctx.fillRect(0, 0, TW, 2);
+            ctx.save(); ctx.beginPath(); ctx.rect(FX - 15, 0, 30, 4); ctx.clip(); crewNeck(ctx, o.col2, 2); ctx.restore();
+        },
+        // giubbotto con la zip: collo, polsini e fondo a coste (righe del secondo colore), tasche a filetto;
+        // o.quilt: piumino trapuntato a fasce orizzontali
+        bomber(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, TW, TH);
+            if (o.quilt) {
+                for (let y = TY(0.9); y < TH - 10; y += 12) {
+                    const g = ctx.createLinearGradient(0, y, 0, y + 12);
+                    g.addColorStop(0, tone(o.col, -0.22)); g.addColorStop(0.35, tone(o.col, 0.1)); g.addColorStop(1, tone(o.col, -0.2));
+                    ctx.fillStyle = g; ctx.fillRect(0, y, TW, 12);
+                    ctx.fillStyle = tone(o.col, -0.45); ctx.fillRect(0, y, TW, 1);
+                }
+            }
+            grain(ctx, TW, TH, 0.03, 0.2);
+            ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, 0, TW, TY(0.955));
+            ribs(ctx, 0, 0, TW, TY(0.955), 2, tone(o.col, -0.25));
+            zipper(ctx, FX, 0, TH - 10);
+            [-1, 1].forEach(s => {
+                line(ctx, [[FX + s * 26, TY(0.42)], [FX + s * 34, TY(0.2)]], tone(o.col, -0.5), 2.2, 0);
+                line(ctx, [[FX + s * 28, TY(0.42)], [FX + s * 36, TY(0.2)]], tone(o.col, 0.15, 0.6), 1, 0);
+            });
+            hemBand(ctx, o.col, 10, true);
+            if (o.col2 != null) { ctx.fillStyle = tone(o.col2); ctx.fillRect(0, TH - 7, TW, 1.6); ctx.fillRect(0, TH - 4, TW, 1.6); ctx.fillRect(0, 1, TW, 1.4); }
+        },
+        // top a fascia (spalle scoperte)
+        strapless(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, TW, TH);
+            grain(ctx, TW, TH, 0.05);
+            ribs(ctx, 0, TY(0.84), TW, TH, 4, tone(o.col, -0.06));
+            ctx.fillStyle = tone(o.skin); ctx.fillRect(0, 0, TW, TY(0.85));
+            ctx.fillStyle = tone(o.col, -0.15); ctx.fillRect(0, TY(0.85), TW, 2.5);
+            hemBand(ctx, o.col, 3, false);
+        }
+    };
+    // bump del busto, una per tipo di capo
+    const TORSO_BUMP = {
+        common(ctx, noise) {
+            ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, TW, TH);
+            grain(ctx, TW, TH, noise, 0.45);
+            // cuciture laterali e pieghe in vita e sotto le ascelle
+            [0.5, TW / 2, TW - 0.5].forEach(x => groove(ctx, [[x, 0], [x, TH]], 0.35, 1));
+            [[FX, 0.22, 34], [FX + TW / 2, 0.24, 30]].forEach(([x, v, w]) => {
+                fold(ctx, [[x - w, TY(v) + 2], [x - w / 3, TY(v + 0.04)], [x + w / 3, TY(v + 0.03)], [x + w, TY(v) + 1]], 2.5, 0.28);
+                fold(ctx, [[x - w * 0.8, TY(v - 0.08)], [x, TY(v - 0.06)], [x + w * 0.7, TY(v - 0.09)]], 2, 0.2);
+            });
+            [0, TW / 2].forEach(x => wrap(TW, dx => fold(ctx, [[x + dx - 10, TY(0.8)], [x + dx, TY(0.72)], [x + dx + 10, TY(0.8)]], 2, 0.3)));
+        },
+        neck(ctx) { line(ctx, [[0, TY(0.955)], [TW, TY(0.955)]], 'rgba(255,255,255,.45)', 3, 0.5); },
+        hem(ctx, rows) { ribs(ctx, 0, TH - rows, TW, TH, 2, 'rgba(0,0,0,.35)'); groove(ctx, [[0, TH - rows], [TW, TH - rows]], 0.5, 1.2); },
+        tee(ctx) { this.common(ctx, 0.1); this.neck(ctx); groove(ctx, [[0, TH - 3], [TW, TH - 3]], 0.4); },
+        sweater(ctx) { this.common(ctx, 0.16); ribs(ctx, 0, 0, TW, TH, 3, 'rgba(0,0,0,.12)'); this.neck(ctx); this.hem(ctx, 9); },
+        hoodie(ctx, zip) {
+            this.common(ctx, 0.13);
+            const [t0, t1] = [TY(0.4), TY(0.1)];
+            if (zip) {
+                groove(ctx, [[FX, 0], [FX, TH]], 0.6, 2.5);
+                [-1, 1].forEach(s => ridge(ctx, [[FX + s * 26, t0], [FX + s * 36, t1]], 0.5, 1.5));
+            } else {
+                ridge(ctx, [[FX - 26, t0], [FX + 26, t0]], 0.55, 1.6);
+                [-1, 1].forEach(s => { groove(ctx, [[FX + s * 26, t0 + 1], [FX + s * 35, t1 - 4]], 0.7, 2); groove(ctx, [[FX + s * 35, t1 - 4], [FX + s * 36, t1]], 0.4, 1); });
+                groove(ctx, [[FX - 36, t1], [FX + 36, t1]], 0.4, 1);
+                fold(ctx, [[FX - 20, t0 + 6], [FX, t0 + 9], [FX + 20, t0 + 6]], 2, 0.25);
+            }
+            this.hem(ctx, 11);
+        },
+        shirt(ctx) {
+            this.common(ctx, 0.06);
+            groove(ctx, [[FX - 3.5, 0], [FX - 3.5, TH]], 0.4, 1); groove(ctx, [[FX + 3.5, 0], [FX + 3.5, TH]], 0.4, 1);
+            for (let i = 0; i < 7; i++) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(FX, TY(0.9 + (0.12 - 0.9) * i / 6), 1.6, 0, Math.PI * 2); ctx.fill(); }
+            [-1, 1].forEach(s => ridge(ctx, [[FX + s * 2, TY(0.975)], [FX + s * 17, TY(0.99)], [FX + s * 13, TY(0.93)], [FX + s * 5, TY(0.895)]], 0.5, 1.4));
+            groove(ctx, [[FX + 12, TY(0.77)], [FX + 30, TY(0.77)]], 0.5, 1.2);
+            // tessuto che tira fra i bottoni
+            for (let i = 0; i < 6; i++) { const y = TY(0.84 - i * 0.13); [-1, 1].forEach(s => fold(ctx, [[FX + s * 4, y], [FX + s * 12, y + 3]], 1.4, 0.2)); }
+        },
+        vest(ctx) {
+            this.common(ctx, 0.07);
+            ridge(ctx, [[FX - 21, TY(0.93)], [FX, TY(0.5)], [FX + 21, TY(0.93)]], 0.6, 2);
+            groove(ctx, [[FX, TY(0.5)], [FX, TY(0.03)]], 0.5, 1.4);
+            for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(FX + 2, TY(0.46 + (0.13 - 0.46) * i / 3), 1.7, 0, Math.PI * 2); ctx.fill(); }
+            [-1, 1].forEach(s => groove(ctx, [[FX + s * 24 - 8, TY(0.3)], [FX + s * 24 + 8, TY(0.3)]], 0.6, 1.5));
+            ridge(ctx, [[FX - 5, TY(0.955)], [FX + 5, TY(0.955)]], 0.6, 3);
+            groove(ctx, [[0, TH - 7], [TW, TH - 7]], 0.5, 1.2);
+        },
+        track(ctx) {
+            this.common(ctx, 0.05);
+            groove(ctx, [[0, TY(0.955)], [TW, TY(0.955)]], 0.5, 1.4);
+            groove(ctx, [[FX, 0], [FX, TH]], 0.6, 2.2);
+            [-1, 1].forEach(s => groove(ctx, [[FX + s * 30, TY(0.34)], [FX + s * 40, TY(0.14)]], 0.6, 1.6));
+            this.hem(ctx, 7);
+        },
+        blazer(ctx) {
+            this.common(ctx, 0.05);
+            [-1, 1].forEach(s => {
+                ridge(ctx, [[FX + s * 24, 0], [FX + s * 23, TY(0.8)], [FX + s * 28, TY(0.78)], [FX + s * 6, TY(0.42) + 2]], 0.6, 2);
+                groove(ctx, [[FX + s * 2, TY(0.42)], [FX + s * 2, TY(0.2)]], 0.6, 1.8);
+                groove(ctx, [[FX + s * 18, TY(0.25)], [FX + s * 40, TY(0.25)]], 0.5, 1.4);
+            });
+            groove(ctx, [[FX + 26, TY(0.7)], [FX + 42, TY(0.71)]], 0.5, 1.4);
+            groove(ctx, [[FX + TW / 2, 0], [FX + TW / 2, TH]], 0.4, 1);
+        },
+        bomber(ctx, quilt) {
+            this.common(ctx, 0.04);
+            if (quilt) for (let y = TY(0.9); y < TH - 10; y += 12) { groove(ctx, [[0, y], [TW, y]], 0.8, 2.5); ridge(ctx, [[0, y + 5], [TW, y + 5]], 0.35, 5); }
+            ribs(ctx, 0, 0, TW, TY(0.955), 2, 'rgba(0,0,0,.35)');
+            groove(ctx, [[FX, 0], [FX, TH]], 0.6, 2.2);
+            [-1, 1].forEach(s => groove(ctx, [[FX + s * 26, TY(0.42)], [FX + s * 34, TY(0.2)]], 0.7, 2));
+            this.hem(ctx, 10);
+        },
+        jacket(ctx) {
+            this.common(ctx, 0.12);
+            [-1, 1].forEach(s => {
+                groove(ctx, [[FX + s * 11, TY(0.74)], [FX + s * 9, TH]], 0.7, 2.2);
+                ridge(ctx, [[FX + s * 26, 0], [FX + s * 18, TY(0.86)], [FX + s * 11, TY(0.74)]], 0.6, 1.8);
+                groove(ctx, [[FX + s * 20, TY(0.32)], [FX + s * 40, TY(0.32)]], 0.5, 1.4);
+                groove(ctx, [[FX + s * 18, TY(0.76)], [FX + s * 36, TY(0.76)]], 0.4, 1.2);
+            });
+            groove(ctx, [[0, TH - 8], [TW, TH - 8]], 0.5, 1.4);
+        },
+        strapless(ctx) { this.common(ctx, 0.08); ribs(ctx, 0, TY(0.84), TW, TH, 4, 'rgba(0,0,0,.2)'); ridge(ctx, [[0, TY(0.85)], [TW, TY(0.85)]], 0.6, 2.5); }
+    };
+
+    // ---------- braccia (64 x 128): u = 0 esterno, 0.25 davanti; v = 0 polso
+    const AW = 64, AH = 128, AY = v => (1 - v) * AH;
+    const ARM_DRAW = {
+        // kind: tee (manica corta, sotto la pelle), long (maglia o felpa), shirt, track, jacket
+        tee(ctx, o) {
+            ctx.fillStyle = tone(o.skin); ctx.fillRect(0, 0, AW, AH);
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, AW, AY(0.6));
+            grain(ctx, AW, AY(0.6), 0.05);
+            ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, AY(0.6) - 3, AW, 3);
+            ctx.fillStyle = tone(o.skin, -0.12, 0.6); ctx.fillRect(0, AY(0.6), AW, 1.5);  // ombra della manica
+        },
+        long(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, AW, AH);
+            grain(ctx, AW, AH, 0.06, 0.35);
+            if (o.ribbed) ribs(ctx, 0, 0, AW, AH, 3, tone(o.col, -0.05));
+            const cuff = o.cuff || 0.08;
+            ctx.fillStyle = tone(o.col, -0.1); ctx.fillRect(0, AY(cuff), AW, AH - AY(cuff));
+            ribs(ctx, 0, AY(cuff), AW, AH, 2, tone(o.col, -0.22));
+        },
+        shirt(ctx, o) {
+            shirtFabric(ctx, AW, AH, o.col, o.pattern, o.col2);
+            ctx.fillStyle = tone(o.col, -0.35, 0.8); ctx.fillRect(0, AY(0.1), AW, 1);
+            ctx.fillStyle = tone(o.col, lumHex(o.col) > 0.6 ? -0.25 : 0.55); ctx.beginPath(); ctx.arc(AW * 0.62, AY(0.05), 1.4, 0, Math.PI * 2); ctx.fill();
+        },
+        track(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, AW, AH);
+            grain(ctx, AW, AH, 0.035, 0.25);
+            // due righe bianche lungo l'esterno del braccio, dalla spalla al polsino
+            ctx.fillStyle = tone(o.col2);
+            wrap(AW, dx => { ctx.fillRect(dx + 1.5, 0, 3, AY(0.07)); ctx.fillRect(dx - 4.5, 0, 3, AY(0.07)); });
+            ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, AY(0.07), AW, AH - AY(0.07));
+            ribs(ctx, 0, AY(0.07), AW, AH, 2, tone(o.col, -0.25));
+        },
+        // manica della giacca: polsino della camicia che spunta e tre bottoni sull'esterno
+        blazer(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, AW, AH);
+            grain(ctx, AW, AH, 0.045, 0.25);
+            ctx.fillStyle = tone(o.col2); ctx.fillRect(0, AY(0.035), AW, AH - AY(0.035));
+            ctx.fillStyle = tone(o.col, -0.4); ctx.fillRect(0, AY(0.04), AW, 1);
+            ctx.fillStyle = tone(o.col, -0.3, 0.7); ctx.fillRect(AW / 2 - 0.5, 0, 1, AY(0.04));
+            for (let i = 0; i < 3; i++) { ctx.fillStyle = tone(o.col, lumHex(o.col) < 0.2 ? 0.3 : -0.5); ctx.beginPath(); ctx.arc(AW - 5, AY(0.075 + i * 0.03), 1.3, 0, Math.PI * 2); ctx.fill(); }
+        },
+        bomber(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, AW, AH);
+            if (o.quilt) for (let y = 4; y < AY(0.1); y += 12) {
+                const g = ctx.createLinearGradient(0, y, 0, y + 12);
+                g.addColorStop(0, tone(o.col, -0.22)); g.addColorStop(0.35, tone(o.col, 0.1)); g.addColorStop(1, tone(o.col, -0.2));
+                ctx.fillStyle = g; ctx.fillRect(0, y, AW, 12);
+            }
+            grain(ctx, AW, AH, 0.03, 0.2);
+            ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, AY(0.09), AW, AH - AY(0.09));
+            ribs(ctx, 0, AY(0.09), AW, AH, 2, tone(o.col, -0.25));
+            if (o.col2 != null) { ctx.fillStyle = tone(o.col2); ctx.fillRect(0, AY(0.07), AW, 1.4); }
+        },
+        jacket(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, AW, AH);
+            grain(ctx, AW, AH, o.pattern === 'denim' ? 0.09 : 0.05, 0.35);
+            if (o.pattern === 'denim') { ctx.strokeStyle = tone(o.col, 0.25, 0.12); ctx.lineWidth = 1; for (let x = -AH; x < AW; x += 3) { ctx.beginPath(); ctx.moveTo(x, AH); ctx.lineTo(x + AH, 0); ctx.stroke(); } }
+            const st = o.pattern === 'denim' ? 'rgba(214,150,70,.8)' : tone(o.col, -0.4, 0.8);
+            ctx.fillStyle = tone(o.col, -0.08); ctx.fillRect(0, AY(0.08), AW, AH - AY(0.08));
+            stitch(ctx, [[0, AY(0.08)], [AW, AY(0.08)]], st);
+            stitch(ctx, [[AW / 2, 0], [AW / 2, AH]], st);
+        }
+    };
+    function armBump(kind) {
+        return clothTexture('bumpArm_' + kind, AW, AH, ctx => {
+            ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, AW, AH);
+            grain(ctx, AW, AH, kind === 'shirt' || kind === 'track' ? 0.05 : 0.12, 0.45);
+            // pieghe al gomito (più fitte all'interno, u = 0.5) e all'attaccatura della spalla
+            const v0 = kind === 'tee' ? 0.62 : 0.4;
+            for (let i = 0; i < 4; i++) {
+                const v = v0 + i * 0.05, a = 0.35 - i * 0.05;
+                fold(ctx, [[AW * 0.3, AY(v)], [AW * 0.5, AY(v + 0.02)], [AW * 0.7, AY(v)]], 2.2, a);
+            }
+            fold(ctx, [[AW * 0.05, AY(0.9)], [AW * 0.25, AY(0.92)], [AW * 0.45, AY(0.9)]], 2, 0.2);
+            if (kind === 'tee') { groove(ctx, [[0, AY(0.6)], [AW, AY(0.6)]], 0.8, 2.5); ctx.fillStyle = '#808080'; ctx.fillRect(0, AY(0.6) + 2, AW, AH); }
+            else if (kind === 'shirt') groove(ctx, [[0, AY(0.1)], [AW, AY(0.1)]], 0.6, 1.4);
+            else {
+                const c = kind === 'track' ? 0.07 : 0.09;
+                ribs(ctx, 0, AY(c), AW, AH, 2, 'rgba(0,0,0,.35)');
+                groove(ctx, [[0, AY(c)], [AW, AY(c)]], 0.6, 1.5);
+                // il polsino stringe: la manica si arriccia sopra
+                fold(ctx, [[0, AY(c + 0.05)], [AW * 0.3, AY(c + 0.07)], [AW * 0.6, AY(c + 0.04)], [AW, AY(c + 0.06)]], 2, 0.3);
+            }
+        }, false);
+    }
+
+    // ---------- gambe (64 x 256): u = 0 esterno, 0.25 davanti; v = 0 caviglia
+    const LW = 64, LH = 256, LY = v => (1 - v) * LH, LF = 16;
+    const LEG_DRAW = {
+        jeans(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, LW, LH);
+            // diagonale del denim
+            ctx.strokeStyle = tone(o.col, 0.3, 0.1); ctx.lineWidth = 1;
+            for (let x = -LH; x < LW; x += 3) { ctx.beginPath(); ctx.moveTo(x, LH); ctx.lineTo(x + LH * 0.5, 0); ctx.stroke(); }
+            grain(ctx, LW, LH, 0.08, 0.4);
+            // scolorito su cosce e ginocchia, più scuro dietro al ginocchio
+            const glow = (x, y, rx, ry, k) => {
+                const g = ctx.createRadialGradient(x, y, 0, x, y, rx);
+                g.addColorStop(0, tone(o.col, k, 0.55)); g.addColorStop(1, tone(o.col, k, 0));
+                ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y);
+                ctx.fillStyle = g; ctx.fillRect(x - rx, y - rx, rx * 2, rx * 2); ctx.restore();
+            };
+            glow(LF, LY(0.74), 12, 46, 0.22); glow(LF, LY(0.5), 9, 16, 0.18); glow(LF + 32, LY(0.52), 12, 12, -0.25);
+            // baffature sotto le tasche
+            for (let i = 0; i < 4; i++) line(ctx, [[LF - 2 + i, LY(0.93 - i * 0.025)], [LF + 10, LY(0.95 - i * 0.025)]], tone(o.col, 0.35, 0.35), 1.2, 0.6);
+            const st = 'rgba(214,150,70,.75)';
+            // cuciture laterali (doppia all'esterno), tasca, cintura con i passanti, orlo
+            wrap(LW, dx => { stitch(ctx, [[dx + 1.5, 0], [dx + 1.5, LH]], st); stitch(ctx, [[dx - 1.5, 0], [dx - 1.5, LH]], st); });
+            stitch(ctx, [[LW / 2, 0], [LW / 2, LH]], st);
+            poly(ctx, [[LF + 8, 0], [LF + 5, LY(0.93)], [3, LY(0.89)]], null, tone(o.col, -0.35), 1.2);
+            stitch(ctx, [[LF + 10, 0], [LF + 7, LY(0.92)], [3, LY(0.875)]], st);
+            ctx.fillStyle = tone(o.col, -0.05); ctx.fillRect(0, 0, LW, 6);
+            stitch(ctx, [[0, 6], [LW, 6]], st);
+            ctx.fillStyle = tone(o.col, -0.15); ctx.fillRect(LF - 8, 0, 2, 9); ctx.fillRect(LF + 18, 0, 2, 9);
+            ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, LH - 5, LW, 5);
+            stitch(ctx, [[0, LH - 5], [LW, LH - 5]], st);
+            if (o.rip) {
+                // ginocchio strappato: la pelle sotto e i fili bianchi del denim
+                const y = LY(0.5);
+                ctx.fillStyle = tone(o.skin); ctx.beginPath(); ctx.ellipse(LF, y, 7, 9, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(236,236,230,.95)';
+                for (let yy = y - 8; yy < y + 8; yy += 2.2) ctx.fillRect(LF - 8 + Math.random() * 2, yy, 16 - Math.random() * 3, 1);
+                ctx.strokeStyle = tone(o.col, 0.6, 0.8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(LF, y, 8, 10, 0, 0, Math.PI * 2); ctx.stroke();
+            }
+        },
+        chino(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, LW, LH);
+            grain(ctx, LW, LH, 0.05, 0.3);
+            // piega stirata sul davanti, cuciture, tasca a taglio obliquo
+            ctx.fillStyle = tone(o.col, 0.12, 0.6); ctx.fillRect(LF - 0.5, LY(0.92), 1, LY(0) - LY(0.92));
+            wrap(LW, dx => { ctx.fillStyle = tone(o.col, -0.3, 0.7); ctx.fillRect(dx - 0.5, 0, 1, LH); });
+            ctx.fillStyle = tone(o.col, -0.3, 0.7); ctx.fillRect(LW / 2 - 0.5, 0, 1, LH);
+            line(ctx, [[LF + 4, 0], [2, LY(0.86)]], tone(o.col, -0.35), 1.2, 0);
+            ctx.fillStyle = tone(o.col, -0.06); ctx.fillRect(0, 0, LW, 6);
+            ctx.fillStyle = tone(o.col, -0.25); ctx.fillRect(0, 6, LW, 1); ctx.fillRect(0, LH - 4, LW, 1);
+        },
+        track(ctx, o) {
+            ctx.fillStyle = tone(o.col); ctx.fillRect(0, 0, LW, LH);
+            grain(ctx, LW, LH, 0.035, 0.25);
+            if (o.col2 != null) { ctx.fillStyle = tone(o.col2); wrap(LW, dx => { ctx.fillRect(dx + 1.5, 0, 2.5, LY(0.05)); ctx.fillRect(dx - 4, 0, 2.5, LY(0.05)); }); }
+            ctx.fillStyle = tone(o.col, -0.12); ctx.fillRect(0, LY(0.05), LW, LH - LY(0.05));
+            ribs(ctx, 0, LY(0.05), LW, LH, 2, tone(o.col, -0.25));
+            ctx.fillStyle = tone(o.col, -0.1); ctx.fillRect(0, 0, LW, 7);
+        }
+    };
+    function legBump(kind) {
+        return clothTexture('bumpLeg_' + kind, LW, LH, ctx => {
+            ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, LW, LH);
+            grain(ctx, LW, LH, kind === 'jeans' ? 0.14 : 0.06, 0.45);
+            if (kind === 'jeans') { ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; for (let x = -LH; x < LW; x += 3) { ctx.beginPath(); ctx.moveTo(x, LH); ctx.lineTo(x + LH * 0.5, 0); ctx.stroke(); } }
+            // pieghe dietro al ginocchio e davanti all'inguine; il tessuto si accumula sulla caviglia
+            for (let i = 0; i < 3; i++) fold(ctx, [[LF + 20, LY(0.5 + i * 0.03)], [LF + 32, LY(0.52 + i * 0.03)], [LF + 44, LY(0.5 + i * 0.03)]], 2.4, 0.35);
+            for (let i = 0; i < 3; i++) fold(ctx, [[LF - 4, LY(0.92 - i * 0.03)], [LF + 6, LY(0.9 - i * 0.03)], [LF + 18, LY(0.93 - i * 0.03)]], 1.8, 0.22);
+            if (kind !== 'track') {
+                for (let i = 0; i < 3; i++) fold(ctx, [[0, LY(0.05 + i * 0.035)], [LW * 0.3, LY(0.07 + i * 0.035)], [LW * 0.6, LY(0.04 + i * 0.035)], [LW, LY(0.06 + i * 0.035)]], 2, 0.3);
+                wrap(LW, dx => groove(ctx, [[dx, 0], [dx, LH]], 0.5, 1.4));
+                groove(ctx, [[LW / 2, 0], [LW / 2, LH]], 0.4, 1.2);
+                groove(ctx, [[0, 6], [LW, 6]], 0.5, 1.2);
+                if (kind === 'chino') ridge(ctx, [[LF, LY(0.92)], [LF, LH]], 0.5, 1.5);
+                else groove(ctx, [[LF + 8, 0], [LF + 5, LY(0.93)], [3, LY(0.89)]], 0.5, 1.2);
+            } else {
+                ribs(ctx, 0, LY(0.05), LW, LH, 2, 'rgba(0,0,0,.35)');
+                for (let i = 0; i < 2; i++) fold(ctx, [[0, LY(0.08 + i * 0.04)], [LW * 0.5, LY(0.1 + i * 0.04)], [LW, LY(0.08 + i * 0.04)]], 2.2, 0.35);
+            }
+        }, false);
+    }
+
+    const okey = o => Object.keys(o).sort().map(k => k + '=' + o[k]).join(',');
+    // materiale del busto. kind: tee, sweater, hoodie, shirt, vest, track, jacket, strapless; logo: { clubId, box }
+    function torsoMaterial(kind, o, front, logo) {
+        const key = 'T_' + kind + '_' + okey(o) + (logo ? '_' + logo.clubId : '');
+        const tex = clothTexture(key, TW, TH, ctx => TORSO_DRAW[kind](ctx, o), true,
+            logo ? { img: logoImage(logo.clubId), boxes: [logo.box] } : null, logo ? 2 : 1);
+        const flag = kind === 'bomber' ? o.quilt : o.zip;
+        const bump = clothTexture('bumpT_' + kind + (flag ? 'Z' : ''), TW, TH, ctx => TORSO_BUMP[kind](ctx, flag), false);
+        const rough = { track: 0.5, shirt: 0.72, vest: 0.65, strapless: 0.7, blazer: 0.72, bomber: o.quilt ? 0.42 : 0.55 }[kind] || 0.88;
+        return clothMat(key, front, 1, tex, bump, rough, 0.9);
+    }
+    function armMaterial(kind, o, front, side) {
+        const key = 'A_' + kind + '_' + okey(o);
+        const tex = clothTexture(key, AW, AH, ctx => ARM_DRAW[kind](ctx, o));
+        const rough = { track: 0.5, shirt: 0.72, blazer: 0.72, bomber: o.quilt ? 0.42 : 0.55 }[kind] || 0.88;
+        const bk = { long: 'knit', blazer: 'shirt', bomber: 'track' }[kind] || kind;
+        return clothMat(key, front, side, tex, armBump(bk), rough, 0.9);
+    }
+    function legMaterial(kind, o, front, side) {
+        const key = 'L_' + kind + '_' + okey(o);
+        const tex = clothTexture(key, LW, LH, ctx => LEG_DRAW[kind](ctx, o));
+        const rough = { track: 0.55, chino: 0.8 }[kind] || 0.92;
+        return clothMat(key, front, side, tex, legBump(kind), rough, 0.9);
+    }
+
+    // ---------- cappuccio: rotolo attorno alla base del collo (più spesso dietro) e cappuccio ripiegato
+    // sulla schiena. Nel sistema del busto (centro del busto all'origine, davanti +X).
+    function hoodGeometry(R, h, female) {
+        const D = bodyDetail();
+        return geo(['hood2', mm(R), mm(h), female ? 'f' : 'm', D.low ? 'lo' : 'hi'].join('_'), () => {
+            const NT = D.low ? 18 : 32, NP = D.low ? 6 : 10;
+            const pos = [], idx = [];
+            for (let i = 0; i <= NT; i++) {
+                const th = i / NT * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+                const back = (1 - c) / 2;
+                const t = 0.93 + 0.03 * Math.abs(s) + 0.012 * back;
+                const [d, w] = torsoAt(female, t);
+                const a = d * R, b = w * R;
+                const nx = c / a, nz = s / b, nl = Math.hypot(nx, nz);
+                const rt = (0.011 + 0.014 * back * back) * (R / 0.2);
+                const cx = a * c + nx / nl * rt * 0.3, cz = b * s + nz / nl * rt * 0.3;
+                const cy = -h / 2 + t * h + rt * 0.2 + 0.008 * back;
+                for (let j = 0; j <= NP; j++) {
+                    const ph = j / NP * Math.PI * 2, rr = rt * Math.cos(ph);
+                    pos.push(cx + nx / nl * rr, cy + rt * 1.05 * Math.sin(ph), cz + nz / nl * rr);
+                }
+            }
+            for (let i = 0; i < NT; i++) for (let j = 0; j < NP; j++) {
+                const a0 = i * (NP + 1) + j, b0 = a0 + NP + 1;
+                idx.push(a0, a0 + 1, b0, b0, a0 + 1, b0 + 1);
+            }
+            const ring = new THREE.BufferGeometry();
+            ring.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            ring.setIndex(idx);
+            ring.computeVertexNormals();
+            // cappuccio ripiegato sulla parte alta della schiena
+            const tb = 0.84, [db] = torsoAt(female, tb);
+            const flap = new THREE.SphereGeometry(1, D.low ? 10 : 16, D.low ? 7 : 10);
+            flap.scale(0.05 * (R / 0.2), 0.11 * (h / 0.55), 0.13 * (R / 0.2));
+            flap.translate(-db * R + 0.016, -h / 2 + tb * h, 0);
+            return mergeParts([ring, flap]);
+        });
+    }
+    // tinta unita per cappuccio e colletti, un filo più scura: accanto al tessuto con la texture sembra uguale
+    function hoodMat(hex, side) {
+        const [r, g, b] = rgbOf(hex).map(c => Math.round(c * 0.88));
+        return colorMat((r << 16) | (g << 8) | b, 0.88, side);
+    }
+    const cordMatFor = hex => colorMat(lumHex(hex) < 0.5 ? 0xf1f5f9 : 0x1f2937, 0.7);
+    // cappuccio e cordini come figli del busto (seguono la sua scala); front '-z' ruota il gruppo
+    function addHood(torso, mat, cordMat) {
+        const ts = torso.userData.torsoShape;
+        if (!ts) return null;
+        const { R, h, female, front } = ts;
+        const g = new THREE.Group();
+        if (front === '-z') g.rotation.y = Math.PI / 2;
+        g.add(new THREE.Mesh(hoodGeometry(R, h, female), mat));
+        // cordini: dal rotolo scendono sul petto seguendone la curva
+        const t0 = 0.93, t1 = 0.93 - 0.14 / h;
+        const cordGeo = geo('cord2', () => new THREE.CylinderGeometry(0.0055, 0.0055, 1, 5));
+        const tipGeo = geo('cordTip', () => new THREE.CylinderGeometry(0.008, 0.008, 0.022, 6));
+        [-0.032, 0.032].forEach(z => {
+            const surf = t => { const [d, w] = torsoAt(female, t); return d * R * Math.sqrt(Math.max(0, 1 - (z / (w * R)) ** 2)) + 0.009; };
+            const x0 = surf(t0), x1 = surf(t1), y0 = -h / 2 + t0 * h, y1 = -h / 2 + t1 * h;
+            const L = Math.hypot(x1 - x0, y1 - y0);
+            const cord = new THREE.Mesh(cordGeo, cordMat);
+            cord.scale.y = L;
+            cord.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
+            cord.rotation.z = Math.atan2(x1 - x0, -(y1 - y0));
+            const tip = new THREE.Mesh(tipGeo, cordMat);
+            tip.position.set(x1 + (x1 - x0) / L * 0.008, y1 - 0.008, z);
+            tip.rotation.z = cord.rotation.z;
+            g.add(cord, tip);
+        });
+        torso.add(g);
+        return g;
+    }
+    // colletto (alto della tuta o della giacca, o della camicia) attorno alla base del collo
+    function addCollar(torso, mat, kind) {
+        const ts = torso.userData.torsoShape;
+        if (!ts) return null;
+        const k = ts.R / 0.2;
+        const g = geo('collar2_' + kind + '_' + mm(k), () => kind === 'shirt'
+            ? new THREE.CylinderGeometry(0.066 * k, 0.078 * k, 0.05, 18, 1, true)
+            : new THREE.CylinderGeometry(0.068 * k, 0.08 * k, 0.05, 18, 1, true));
+        const m = new THREE.Mesh(g, mat);
+        m.position.y = ts.h / 2 + (kind === 'shirt' ? 0.002 : 0.0);
+        torso.add(m);
+        return m;
+    }
+
+    // ---------- scarpe: sneaker (tomaia e suola in un solo mesh, colori nei vertici)
+    const SHOE_STYLES = [
+        [[0xf4f4f5, 0xf4f4f5], 16], [[0x18181b, 0xf4f4f5], 18], [[0x1e3a8a, 0xf4f4f5], 6], [[0x6b7280, 0xf4f4f5], 10],
+        [[0xb91c1c, 0xf4f4f5], 3], [[0x18181b, 0x18181b], 15], [[0x4a3222, 0x22170f], 12], [[0xcbb89a, 0xf4f4f5], 6],
+        [[0xe5e7eb, 0x9a6b43], 5]
+    ];
+    const DRESS_SHOES = [0x15110e, 0x0d0b09];
+    let shoeMat = null;
+    const SHOE_MAT = () => shoeMat || (shoeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }));
+    function sneakerGeometry(front, upper, sole, dress) {
+        const D = bodyDetail();
+        return geo(['sneaker', front, upper, sole, dress ? 'd' : 's', D.low ? 'lo' : 'hi'].join('_'), () => {
+            const seg = D.low ? 10 : 16, sm = D.low ? 10 : 18;
+            const part = (prof, y0, hex) => {
+                const g = ellipticLathe(prof, seg, sm, '+x', true, true);
+                g.rotateZ(-Math.PI / 2);
+                const p = g.attributes.position;
+                for (let i = 0; i < p.count; i++) p.setY(i, Math.max(0, p.getY(i)) + y0);
+                g.deleteAttribute('uv');
+                g.computeVertexNormals();
+                const c = new THREE.Color(hex), col = new Float32Array(p.count * 3);
+                for (let i = 0; i < p.count; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+                g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+                return g;
+            };
+            // [lunghezza dal tallone alla punta, mezza altezza, mezza larghezza]
+            const UP = dress
+                ? [[-0.092, 0.045, 0.03], [-0.082, 0.07, 0.04], [-0.055, 0.08, 0.045], [-0.01, 0.075, 0.047], [0.04, 0.055, 0.049], [0.09, 0.04, 0.046], [0.13, 0.03, 0.038], [0.165, 0.02, 0.022]]
+                : [[-0.095, 0.05, 0.031], [-0.086, 0.077, 0.043], [-0.062, 0.09, 0.049], [-0.02, 0.088, 0.051], [0.03, 0.07, 0.054], [0.08, 0.052, 0.054], [0.125, 0.042, 0.048], [0.155, 0.032, 0.037], [0.168, 0.018, 0.022]];
+            const SO = UP.map(([x, , w]) => [x * 1.025 + 0.002, dress ? 0.016 : 0.025, w + 0.006]);
+            const g = mergeParts([part(UP, dress ? 0.01 : 0.017, upper), part(SO, 0, sole)]);
+            if (front === '-z') g.rotateY(Math.PI / 2);
+            return g;
+        });
+    }
+
+    // ---------- guardaroba del pubblico
+    const JEANS = [[0x2b3f63, 30], [0x1d2b45, 25], [0x4f6b8f, 15], [0x1c1c1f, 18], [0x50555c, 8], [0x8aa3c2, 4]];
+    const CHINOS = [[0xbfa983, 25], [0x5b4a3a, 15], [0x3a404a, 25], [0x1f2937, 20], [0xe5ddc9, 6], [0x4a5236, 9]];
+    const TRACKS = [[0x1e2a4a, 35], [0x18181b, 35], [0x4b5563, 20], [0x7f1d1d, 10]];
+    const JACKETS = [[[0x4a6890, 'denim'], 26], [[0x1c1c1e, 'plain'], 26], [[0x55603a, 'plain'], 16], [[0xa88a5e, 'plain'], 12], [[0x1f2a44, 'plain'], 12], [[0x5a2a22, 'plain'], 8]];
+    const PLAID_DARK = [0x18181b, 0x1e293b, 0x14532d, 0x7f1d1d];
+    const contrastOf = hex => (lumHex(hex) > 0.55 ? 0x1f2937 : 0xf4f4f5);
+
+    // Veste il corpo modellato (upgradeBody) con un capo sopra e uno sotto.
+    // top: [kind, opzioni]; pants: [kind, opzioni]; skinHex: per maniche corte, strappi e spalle scoperte
+    function applyOutfit(root, top, pants, skinMat) {
+        const B = root.userData.bodyParts;
+        if (!B) return;
+        const front = B.front;
+        const skinHex = skinMat ? skinMat.color.getHex() : 0xc99178;
+        if (top && B.torso) {
+            const [kind, o] = top;
+            const oo = kind === 'strapless' ? Object.assign({ skin: skinHex }, o) : o;
+            B.torso.material = torsoMaterial(kind, oo, front, top[2]);
+            B.sleeves.forEach(({ mesh, side }) => {
+                if (kind === 'strapless') { if (skinMat) mesh.material = skinMat; return; }
+                const ak = { tee: 'tee', sweater: 'long', hoodie: 'long', shirt: 'shirt', vest: 'shirt', track: 'track', jacket: 'jacket', blazer: 'blazer', bomber: 'bomber' }[kind];
+                const ao = ak === 'tee' ? { col: o.col, skin: skinHex }
+                    : ak === 'blazer' ? { col: o.col, col2: o.col2 }
+                    : ak === 'bomber' ? { col: o.col, col2: o.col2, quilt: o.quilt ? 1 : 0 }
+                    : ak === 'long' ? { col: o.col, ribbed: kind === 'sweater' ? 1 : 0, cuff: kind === 'hoodie' ? 0.1 : 0.08 }
+                    : ak === 'shirt' ? { col: o.col, pattern: kind === 'vest' ? 'solid' : o.pattern, col2: o.col2 }
+                    : ak === 'track' ? { col: o.col, col2: o.col2 != null ? o.col2 : contrastOf(o.col) }
+                    : { col: o.col, pattern: o.pattern };
+                mesh.material = armMaterial(ak, ao, front, side);
+            });
+        }
+        if (pants) {
+            const [kind, o] = pants;
+            const oo = o.rip ? Object.assign({ skin: skinHex }, o) : o;
+            B.legs.forEach(({ mesh, side }) => { mesh.material = legMaterial(kind, oo, front, side); });
+        }
+    }
+
+    // capo a caso per un tifoso: il colore del palazzetto (base) resta quello del capo principale
+    function pickFanOutfit(base, female, adult, standing, r) {
+        const tops = [['tee', 26], ['sweater', 18], ['hoodie', 18], ['shirt', 14], ['jacket', 13], ['track', 6]];
+        if (!female && adult) tops.push(['vest', 4]);
+        if (female && adult) tops.push(['strapless', 5]);
+        const kind = pickWeighted(tops, r());
+        let o;
+        if (kind === 'tee') o = { col: base, print: pickWeighted([['none', 55], ['band', 15], ['badge', 15], ['big', 15]], r()), col2: contrastOf(base) };
+        else if (kind === 'sweater') o = { col: base, print: r() < 0.25 ? 'band' : 'none', col2: contrastOf(base) };
+        else if (kind === 'hoodie') o = { col: base, zip: r() < 0.3 ? 1 : 0 };
+        else if (kind === 'shirt') {
+            const p = pickWeighted([['plaid', 45], ['solid', 35], ['stripes', 20]], r());
+            o = p === 'solid' ? { col: r() < 0.5 ? base : pickWeighted([[0xf5f5f4, 50], [0xbcd3ee, 35], [0xe8d9c4, 15]], r()), pattern: 'solid' }
+                : p === 'plaid' ? { col: base, pattern: 'plaid', col2: PLAID_DARK[Math.floor(r() * PLAID_DARK.length)] }
+                : { col: 0xf4f4f5, pattern: 'stripes', col2: lumHex(base) > 0.8 ? 0x1e3a8a : base };
+        } else if (kind === 'jacket') { const [col, pattern] = pickWeighted(JACKETS, r()); o = { col, pattern, col2: base }; }
+        else if (kind === 'track') o = { col: lumHex(base) > 0.85 ? 0x1e2a4a : base, col2: lumHex(base) > 0.55 && lumHex(base) <= 0.85 ? 0x1f2937 : 0xf4f4f5 };
+        else if (kind === 'vest') o = { col: pickWeighted([[0xf5f5f4, 60], [0xbcd3ee, 40]], r()), vest: pickWeighted([[0x2b2f36, 40], [0x1f2a44, 30], [0x4a3b2c, 15], [0x3f4a3a, 15]], r()), tie: base };
+        else o = { col: base };
+        let pants;
+        if (kind === 'track' && standing && r() < 0.65) pants = ['track', { col: o.col, col2: o.col2 }];
+        else {
+            const p = r();
+            if (p < 0.66) pants = ['jeans', { col: pickWeighted(JEANS, r()), rip: female && adult && r() < 0.28 ? 1 : 0 }];
+            else if (p < 0.92 || !standing) pants = ['chino', { col: pickWeighted(CHINOS, r()) }];
+            else pants = ['track', { col: pickWeighted(TRACKS, r()), col2: 0xf4f4f5 }];
+        }
+        return { top: [kind, o], pants, hood: kind === 'hoodie' };
+    }
+
+    // Abbigliamento dello staff in panchina (dopo upgradeBody, front '-z').
+    // opts: { role: 'coach' | 'equipment', primary, secondary (colori dello staff), random }
+    // Allenatore: tuta della squadra, giacca e cravatta, felpa e jeans, giubbotto (anche trapuntato),
+    // più di rado gilet o camicia e cravatta. opts.style forza uno stile (prove).
+    // Attrezzista: tuta della squadra con le righe su maniche e pantaloni, oppure felpa col cappuccio.
+    function dressStaff(root, opts = {}) {
+        const B = root.userData.bodyParts;
+        if (!B || !B.torso) return null;
+        const r = opts.random || Math.random;
+        const P = opts.primary, S = opts.secondary;
+        const skinMat = root.userData.skinMat || null;
+        let top, pants, style;
+        const extra = [];
+        if (opts.role === 'coach') {
+            const tie = lumHex(S) < 0.85 ? S : P;
+            const stripe = lumHex(P) > 0.6 ? (lumHex(S) < 0.5 ? S : 0x1f2937) : 0xf4f4f5;
+            // tuta, giacca e cravatta, felpa e jeans (busto e maniche li sostituisce poi la giacca modellata di
+            // src/game/CoachGarments.js); giubbotto, gilet e camicia restano per chi li chiede con opts.style
+            const pick = opts.style || pickWeighted([['track', 36], ['suit', 36], ['hoodie', 28]], r());
+            let dress = true;
+            if (pick === 'track') {
+                style = 'track';
+                top = ['track', { col: P, col2: stripe }];
+                pants = ['track', { col: P, col2: stripe }];
+                extra.push(['collar', P, 'stand']);
+                dress = false;
+            } else if (pick === 'suit') {
+                style = 'suit';
+                const suit = pickWeighted([[0x23262d, 35], [0x1b2333, 35], [0x3d424b, 20], [0x111214, 10]], r());
+                const shirt = r() < 0.65 ? 0xf5f5f4 : 0xbcd3ee;
+                top = ['blazer', { col: suit, col2: shirt, tie }];
+                pants = ['chino', { col: suit }];
+                extra.push(['collar', shirt, 'shirt']);
+            } else if (pick === 'hoodie') {
+                style = 'hoodie';
+                const col = r() < 0.6 ? P : pickWeighted([[0x1f2937, 50], [0x111214, 30], [0x6b7280, 20]], r());
+                top = ['hoodie', { col, zip: r() < 0.3 ? 1 : 0 }];
+                pants = ['jeans', { col: pickWeighted(JEANS, r()), rip: 0 }];
+                extra.push(['hood', col]);
+                dress = false;
+            } else if (pick === 'bomber') {
+                style = 'bomber';
+                const quilt = opts.quilt != null ? !!opts.quilt : r() < 0.5;
+                const col = lumHex(P) < 0.45 ? P : pickWeighted([[0x111214, 45], [0x1b2333, 35], [0x2f3a2a, 20]], r());
+                top = ['bomber', { col, col2: lumHex(S) > 0.35 || lumHex(col) > 0.3 ? S : 0xf4f4f5, quilt: quilt ? 1 : 0 }];
+                pants = r() < 0.55 ? ['jeans', { col: pickWeighted(JEANS, r()), rip: 0 }] : ['chino', { col: pickWeighted(CHINOS, r()) }];
+                extra.push(['collar', col, 'stand']);
+                dress = r() < 0.4;
+            } else if (pick === 'vest') {
+                style = 'vest';
+                const shirt = r() < 0.6 ? 0xf5f5f4 : 0xbcd3ee;
+                const vest = pickWeighted([[0x24272d, 40], [0x1d2638, 35], [0x3b3f46, 15], [0x3a2f26, 10]], r());
+                top = ['vest', { col: shirt, vest, tie }];
+                pants = ['chino', { col: vest === 0x3a2f26 ? 0x2a211b : 0x22252b }];
+                extra.push(['collar', shirt, 'shirt']);
+            } else {
+                style = 'shirt';
+                const shirt = r() < 0.55 ? 0xf5f5f4 : 0xbcd3ee;
+                top = ['shirt', { col: shirt, pattern: 'solid', tie, belt: 1 }];
+                pants = ['chino', { col: pickWeighted([[0x22252b, 50], [0x1f2937, 30], [0x3a404a, 20]], r()) }];
+                extra.push(['collar', shirt, 'shirt']);
+            }
+            root.userData.shoeStyle = dress ? 'dress' : 'sneaker';
+            setShoes(root, dress, r);
+        } else {
+            const stripe = lumHex(P) > 0.6 ? (lumHex(S) < 0.5 ? S : 0x1f2937) : 0xf4f4f5;
+            if (r() < 0.6) {
+                style = 'track';
+                top = ['track', { col: P, col2: stripe }];
+                pants = ['track', { col: P, col2: stripe }];
+                extra.push(['collar', P, 'stand']);
+            } else {
+                style = 'hoodie';
+                top = ['hoodie', { col: P, zip: 0 }];
+                pants = r() < 0.5 ? ['track', { col: lumHex(P) > 0.5 ? 0x1f2937 : P, col2: stripe }] : ['jeans', { col: pickWeighted(JEANS, r()), rip: 0 }];
+                extra.push(['hood', P]);
+            }
+        }
+        applyOutfit(root, top, pants, skinMat);
+        root.userData.outfit = { style, top: top[0], colors: top[1] };
+        extra.forEach(([what, col, kind]) => {
+            if (what === 'collar') addCollar(B.torso, hoodMat(col, THREE.DoubleSide), kind);
+            else addHood(B.torso, hoodMat(col), cordMatFor(col));
+        });
+        return style;
+    }
+
     // ---------- materiali dei tifosi di una squadra (maglia, felpa, bandierina), in cache per club
     const gearCache = {};
     const hexStr = v => (typeof v === 'number' ? '#' + v.toString(16).padStart(6, '0') : v);
@@ -690,22 +1667,10 @@
                 ctx.fillStyle = secondary; ctx.fillText(num, W * 0.75, 118);       // numero sulla schiena
             }, logo, [[128, 110, 84]])
         }));
+        // felpe col cappuccio nei colori della squadra (tascone, coste, logo sul petto): vedi applyOutfit
         const hoodies = [primary, secondary].map(col => {
-            const dark = lum(col) < 0.5;
-            return {
-                body: new THREE.MeshStandardMaterial({
-                    roughness: 0.88,
-                    map: canvasTexture(512, 256, (ctx, W, H) => {
-                        ctx.fillStyle = col; ctx.fillRect(0, 0, W, H);
-                        ctx.fillStyle = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.12)';
-                        ctx.fillRect(58, 168, 140, 58);                                // tascone
-                        ctx.fillStyle = dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.16)';
-                        ctx.fillRect(0, 232, W, 24);                                   // polsino in fondo
-                    }, logo, [[128, 96, 120]])
-                }),
-                plain: colorMat(parseInt(col.slice(1), 16), 0.88),
-                string: colorMat(dark ? 0xf1f5f9 : 0x1f2937, 0.7)
-            };
+            const hex = parseInt(col.slice(1), 16);
+            return { col: hex, plain: hoodMat(hex), string: cordMatFor(hex) };
         });
         const flagMat = new THREE.MeshStandardMaterial({
             roughness: 0.85, side: THREE.DoubleSide,
@@ -774,18 +1739,10 @@
             arms.forEach(a => { const sl = a.children.find(c => c.isMesh); if (sl) sl.material = gear.jerseySleeve; });
         } else if (kind === 'hoodie') {
             const hd = gear.hoodies[r() < 0.72 ? 0 : 1];
-            torso.material = hd.body;
-            arms.forEach(a => { const sl = a.children.find(c => c.isMesh); if (sl) sl.material = hd.plain; });
-            // cappuccio sulla schiena e cordini sul petto
-            const hood = new THREE.Mesh(geo('hood', () => new THREE.SphereGeometry(0.12, 12, 8)), hd.plain);
-            hood.scale.set(0.62, 0.55, 1.2);
-            hood.position.set(-0.13, 0.55, 0);
-            bodyPivot.add(hood);
-            [-0.045, 0.045].forEach(z => {
-                const s = new THREE.Mesh(geo('cord', () => new THREE.CylinderGeometry(0.006, 0.006, 0.14, 5)), hd.string);
-                s.position.set(0.165, 0.45, z);
-                bodyPivot.add(s);
-            });
+            const root = bodyPivot.parent;
+            const logo = logoImage(clubId) ? { clubId, box: [FX, TY(0.66), 44] } : null;
+            applyOutfit(root, ['hoodie', { col: hd.col, zip: 0 }, logo], null, root.userData.skinMat);
+            addHood(torso, hd.plain, hd.string);
         }
     }
 
@@ -854,7 +1811,7 @@
             if (hand && skinMat) hand.material = skinMat;
         });
         const handMesh = arms.length && arms[0].children.find(c => c.userData && c.userData.isHand);
-        upgradeBody(root, bodyPivot, arms, { female, front: '+x', skinMat: skinMat || (handMesh ? handMesh.material : null), random: r, shoes: opts.shoes });
+        upgradeBody(root, bodyPivot, arms, { female, torsoScale: female ? 0.95 : 1, front: '+x', skinMat: skinMat || (handMesh ? handMesh.material : null), random: r, shoes: opts.shoes });
 
         styleHair(head, hair, headGroup, female, adult, r, hairColor);
         fitToSkull(head, headGroup.children);
@@ -862,10 +1819,20 @@
         // corporatura: le donne un filo più minute
         if (female && torso) {
             torso.scale.set(0.95, 0.98, 0.95);   // la sagoma femminile è già nel profilo del busto
-            arms.forEach(a => { a.position.z *= 0.92; });
         }
 
         if (opts.gear === false) return;
+        // vestiti: il colore che il palazzetto ha dato al busto resta quello del capo principale
+        const outfit = torso && pickFanOutfit(torso.material.color ? torso.material.color.getHex() : 0x334155, female, adult,
+            !!(root.userData.bodyParts && root.userData.bodyParts.standing), r);
+        if (outfit) {
+            applyOutfit(root, outfit.top, outfit.pants, skinMat);
+            const col = outfit.top[1].col;
+            if (outfit.hood) addHood(torso, hoodMat(col), cordMatFor(col));
+            else if (outfit.top[0] === 'track') addCollar(torso, hoodMat(col, THREE.DoubleSide), 'stand');
+            else if (outfit.top[0] === 'shirt' || outfit.top[0] === 'vest') addCollar(torso, hoodMat(col, THREE.DoubleSide), 'shirt');
+            root.userData.outfit = outfit.top[0];
+        }
         // tifo: 10% ospiti, il resto casa
         const guest = r() < GUEST_FAN_RATIO;
         const clubId = guest ? matchConfig.guestClub : matchConfig.homeClub;
@@ -873,9 +1840,11 @@
         root.userData.fanOf = guest ? 'guest' : 'home';
         const gearChance = guest ? 0.75 : 0.42;   // gli ospiti in trasferta si fanno riconoscere
         const g = r();
-        if (torso) {
-            if (g < gearChance * 0.5) dressFan(bodyPivot, torso, arms, clubId, 'jersey', r);
-            else if (g < gearChance) dressFan(bodyPivot, torso, arms, clubId, 'hoodie', r);
+        if (torso && g < gearChance) {
+            // via il capo scelto sopra (cappuccio o colletto), resta il pantalone
+            torso.children.slice().forEach(c => torso.remove(c));
+            dressFan(bodyPivot, torso, arms, clubId, g < gearChance * 0.5 ? 'jersey' : 'hoodie', r);
+            root.userData.outfit = 'gear';
         }
         if (rightArm && r() < (guest ? 0.3 : 0.15)) root.userData.flagPivot = addFlag(rightArm, clubId);
     }
@@ -946,12 +1915,37 @@
         return crest;
     }
 
+    // pantaloncini della tuta: le UV di shortsGeometry sono quelle dei lathe (u = 0 fianco, 0.25 davanti, v dal basso)
+    function sweatShortsMaterial(col) {
+        const stripe = lumHex(col) > 0.6 ? 0x1f2937 : 0xf4f4f5;
+        const tex = clothTexture('sweatShorts_' + col, 64, 128, (ctx, W, H) => {
+            ctx.fillStyle = tone(col); ctx.fillRect(0, 0, W, H);
+            grain(ctx, W, H, 0.08, 0.45);
+            // riga sui due fianchi
+            ctx.fillStyle = tone(stripe);
+            wrap(W, dx => ctx.fillRect(dx - 2, 0, 4, H));
+            ctx.fillRect(W / 2 - 2, 0, 4, H);
+            // orlo e tasche oblique (la vita resta sotto la felpa)
+            ctx.fillStyle = tone(col, -0.18); ctx.fillRect(0, H - 6, W, 6);
+            line(ctx, [[W * 0.1, 20], [W * 0.04, 70]], tone(col, -0.35), 1.2, 0);
+            line(ctx, [[W * 0.4, 20], [W * 0.46, 70]], tone(col, -0.35), 1.2, 0);
+        });
+        const bump = clothTexture('bumpSweatShorts', 64, 128, (ctx, W, H) => {
+            ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H);
+            grain(ctx, W, H, 0.14, 0.45);
+            groove(ctx, [[0, H - 6], [W, H - 6]], 0.5, 1.4);
+            for (let i = 0; i < 3; i++) fold(ctx, [[W * 0.15, 30 + i * 22], [W * 0.25, 34 + i * 22], [W * 0.35, 30 + i * 22]], 2, 0.25);
+        }, false);
+        return clothMat('sweatShorts_' + col, '+x', 1, tex, bump, 0.9, 0.9);
+    }
+
     // ---------- persona in piedi (bar, operatori, gente nei corridoi): stessa costruzione del pubblico
     // dei palazzetti, poi mani, volto, capelli e corpo modellati. Guarda verso +X locale.
     // opts: { female, top: colore maglia, pants, apron: colore grembiule, cap: colore cappellino, skin,
     //         shortSleeves, shorts: colore dei pantaloncini (gambe scoperte), socks: colore dei calzettoni,
     //         skates (pattini in linea: chi li usa va alzato di SKATE_LIFT), stick (bastone tenuto davanti),
-    //         crestClub: stemma della squadra sul petto }
+    //         crestClub: stemma della squadra sul petto, hoodie: felpa col cappuccio (top = colore) e
+    //         pantaloncini della tuta, per i giocatori del riscaldamento }
     function makePerson(opts = {}) {
         const root = new THREE.Group();
         const top = new THREE.MeshStandardMaterial({ color: opts.top != null ? opts.top : 0x334155, roughness: 0.7 });
@@ -1018,10 +2012,22 @@
             fitToSkull(head, [crown, visor]);
         }
         const skin = root.userData.skinMat || skinM;   // pelle del volto (braccia e gambe scoperte)
+        // felpa col cappuccio (giocatori del riscaldamento): tascone, coste, cappuccio e logo della squadra
+        // sul petto; con il bastone le maniche lunghe arrivano ai guanti da hockey
+        let hoodieArms = null;
+        if (opts.hoodie) {
+            const col = opts.top != null ? opts.top : 0x6b7280;
+            const logo = opts.crestClub && logoImage(opts.crestClub) ? { clubId: opts.crestClub, box: [FX, TY(0.62), 40] } : null;
+            applyOutfit(root, ['hoodie', { col, zip: 0 }, logo], null, skin);
+            const plain = hoodMat(col);
+            addHood(torso, plain, cordMatFor(col));
+            const upper = armMaterial('long', { col, ribbed: 0, cuff: 0.001 }, '+x', 1);
+            hoodieArms = { top: plain, upper, fore: armMaterial('long', { col, ribbed: 0, cuff: 0.14 }, '+x', 1), joint: upper };
+        }
         const out = { mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, baseY: 0, phase: Math.random() * Math.PI * 2, standing: true };
 
         // maniche corte (senza bastone): il braccio diventa pelle, la manica modellata copre spalla e metà braccio
-        if (opts.shortSleeves && !opts.stick) {
+        if (opts.shortSleeves && !opts.stick && !opts.hoodie) {
             [leftArmPivot, rightArmPivot].forEach(ap => {
                 const arm = ap.children.find(c => c.isMesh && !c.userData.isHand && c.material === top);
                 if (arm) arm.material = skin;
@@ -1031,7 +2037,8 @@
         // pantaloncini e calzettoni modellati sulla gamba (niente tubi): le gambe diventano pelle
         const legs = root.children.filter(c => c.isMesh && c.material === pantsM);
         if (opts.shorts != null) {
-            const shortsM = colorMat(opts.shorts, 0.75);
+            // pantaloncini della tuta (con la felpa): riga laterale, coste in vita e cordino
+            const shortsM = opts.hoodie ? sweatShortsMaterial(opts.shorts) : colorMat(opts.shorts, 0.75);
             const socksM = colorMat(opts.socks != null ? opts.socks : opts.shorts, 0.8);
             legs.forEach(leg => { leg.material = skin; });
             const spots = legs.map(l => [l.position.x, l.position.z]);
@@ -1055,7 +2062,7 @@
         if (opts.stick) {
             const gloveM = colorMat(opts.gloves != null ? opts.gloves : 0x111114, 0.5);
             const trimM = colorMat(opts.gloves === 0xffffff ? 0x14235a : 0xffffff, 0.5);
-            const arms = [leftArmPivot, rightArmPivot].map((ap, i) => buildAthleteArm(ap, i ? 1 : -1, top, skin, gloveM, trimM));
+            const arms = [leftArmPivot, rightArmPivot].map((ap, i) => buildAthleteArm(ap, i ? 1 : -1, hoodieArms ? hoodieArms.top : top, skin, gloveM, trimM, hoodieArms));
             const stick = new THREE.Group();
             stick.rotation.order = 'YXZ';
             stick.position.set(STICK.px, STICK.py, STICK.pz);       // mano alta
@@ -1111,7 +2118,7 @@
             };
             out.updateGrip();
         }
-        if (opts.crestClub) addChestCrest(bodyPivot, opts.crestClub, opts.crestSize ? { t: 0.69, size: opts.crestSize, center: true } : { t: 0.62, size: 0.1 });
+        if (opts.crestClub && !opts.hoodie) addChestCrest(bodyPivot, opts.crestClub, opts.crestSize ? { t: 0.69, size: opts.crestSize, center: true } : { t: 0.62, size: 0.1 });
         out.lift = opts.skates ? SKATE_LIFT : 0;
         return out;
     }
@@ -1193,24 +2200,29 @@
     // Braccio da atleta con gomito, al posto di quello del pubblico: spalla e manica corta della maglia,
     // braccio e avambraccio nudi, guanto da hockey (polsino, dorso imbottito, dita a rullo, fasce).
     // Il centro del guanto è a ARM_LOWER sotto il gomito: è il punto che si chiude sull'asta.
-    function buildAthleteArm(ap, side, topM, skinM, gloveM, trimM) {
+    // sleeve (facoltativo, felpa del riscaldamento): { upper, fore, joint } coprono braccio, gomito e avambraccio
+    function buildAthleteArm(ap, side, topM, skinM, gloveM, trimM, sleeve) {
         while (ap.children.length) ap.remove(ap.children[0]);   // geometrie condivise: niente dispose
         ap.rotation.set(0, 0, 0);
         const D = bodyDetail(), seg = Math.max(10, D.seg - 6);
-        const shoulder = new THREE.Mesh(geo('wuShoulder' + D.seg, () => new THREE.SphereGeometry(0.066, seg, Math.max(6, seg >> 1))), topM);
+        const shoulder = new THREE.Mesh(geo('wuShoulder' + D.seg, () => new THREE.SphereGeometry(0.066, seg, Math.max(6, seg >> 1))), sleeve ? sleeve.upper : topM);
         shoulder.scale.set(1, 0.9, 1.0);
         const upper = new THREE.Mesh(geo('wuUpper' + D.seg, () => ellipticLathe([
             [-ARM_UPPER - 0.01, 0.04, 0.043], [-0.24, 0.045, 0.048], [-0.17, 0.051, 0.055], [-0.09, 0.057, 0.061], [-0.02, 0.061, 0.064], [0.03, 0.05, 0.054]
-        ], seg, D.sm, '+x', true, true)), skinM);
-        const sleeve = new THREE.Mesh(sleeveGeometry(), topM);
-        ap.add(shoulder, upper, sleeve);
+        ], seg, D.sm, '+x', true, true)), sleeve ? sleeve.upper : skinM);
+        if (sleeve) upper.scale.set(1.12, 1, 1.12);          // la felpa è più larga del braccio
+        ap.add(shoulder, upper);
+        if (sleeve) shoulder.scale.set(1.08, 1.0, 1.1);
+        else ap.add(new THREE.Mesh(sleeveGeometry(), topM));
         const elbow = new THREE.Group();
         elbow.position.y = -ARM_UPPER;
         ap.add(elbow);
-        const joint = new THREE.Mesh(geo('wuElbow' + D.seg, () => new THREE.SphereGeometry(0.042, seg, Math.max(6, seg >> 1))), skinM);
+        const joint = new THREE.Mesh(geo('wuElbow' + D.seg, () => new THREE.SphereGeometry(0.042, seg, Math.max(6, seg >> 1))), sleeve ? sleeve.joint : skinM);
+        if (sleeve) joint.scale.setScalar(1.15);
         const fore = new THREE.Mesh(geo('wuFore' + D.seg, () => ellipticLathe([
             [-0.2, 0.031, 0.036], [-0.14, 0.036, 0.042], [-0.07, 0.042, 0.048], [-0.01, 0.043, 0.047], [0.02, 0.04, 0.043]
-        ], seg, D.sm, '+x', true, true)), skinM);
+        ], seg, D.sm, '+x', true, true)), sleeve ? sleeve.fore : skinM);
+        if (sleeve) fore.scale.set(1.18, 1, 1.18);
         const glove = new THREE.Mesh(geo('wuGlove' + D.seg, () => {
             const cuff = ellipticLathe([[-0.255, 0.058, 0.062], [-0.215, 0.064, 0.068], [-0.17, 0.067, 0.071], [-0.16, 0.06, 0.064]], seg, 0, '+x', true, true);
             const back = indexed(roundedBox(0.11, 0.125, 0.105, 0.035)); back.translate(-0.005, -ARM_LOWER, 0);
@@ -1266,5 +2278,5 @@
         fp.userData.cloth.rotation.x = sway * 0.25;
     }
 
-    window.HIL_PEOPLE = { playerTraits, traitsOf, findPlayerInfo, applySkaterLook, decorateCrowdMember, updateCrowdFlag, makeHand, makeHeadGeometry, applyHead, fitToSkull, skinMaterial, upgradeBody, addChestCrest, makePerson, SKATE_LIFT };
+    window.HIL_PEOPLE = { dressStaff, playerTraits, traitsOf, findPlayerInfo, applySkaterLook, decorateCrowdMember, updateCrowdFlag, makeHand, makeHeadGeometry, applyHead, fitToSkull, skinMaterial, upgradeBody, addChestCrest, makePerson, SKATE_LIFT };
 })();
