@@ -608,6 +608,16 @@
         const t = team();
         const txt = (path, label, extra) => `<div class="field"><label>${label}</label><input class="input" data-tpath="${path}" value="${esc(getPath(t, path) || '')}" ${extra || ''}></div>`;
         const col = (path, label) => `<label class="color-field"><input type="color" data-tpath="${path}" value="${esc(getPath(t, path) || '#000000')}"> ${label}</label>`;
+        // guanti: in partita sono i modelli veri (src/game/PlayerKit.js) in pochi colori; il colore della divisa
+        // diventa il più vicino fra questi, quindi qui si sceglie direttamente fra quelli
+        const GLOVES = [['#17171a', 'Nero'], ['#c8102e', 'Rosso'], ['#16224d', 'Blu scuro'], ['#1f4fa6', 'Blu'], ['#efefef', 'Bianco']];
+        const gloveSel = (path) => {
+            const PK = window.HIL_PLAYER_KIT;
+            const cur = getPath(t, path) || '#17171a';
+            const near = PK && PK.glovePalette ? '#' + PK.glovePalette(cur).main.toString(16).padStart(6, '0') : cur.toLowerCase();
+            return `<label class="color-field"><span class="glove-dot" style="display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid #475569;background:${esc(near)}"></span>
+                <select class="input" data-tpath="${path}" style="width:auto;padding:3px 6px">${GLOVES.map(([h, n]) => `<option value="${h}" ${h === near ? 'selected' : ''}>${n}</option>`).join('')}</select> Guanti</label>`;
+        };
         const kits = Object.keys(t.kits || {});
         $('#tab-team').innerHTML = `
             <div class="card"><h3>🛡️ Nomi</h3>
@@ -643,7 +653,7 @@
                     <div class="field" style="gap:7px">
                         <input class="input" data-tpath="kits.${k}.label" value="${esc(t.kits[k].label)}">
                         ${col(`kits.${k}.helmet`, 'Casco')}${col(`kits.${k}.pants`, 'Pantaloni')}
-                        ${col(`kits.${k}.glove`, 'Guanti')}
+                        ${gloveSel(`kits.${k}.glove`)}
                         <label class="color-field"><input type="color" data-socks="${esc(k)}" value="${esc(t.kits[k].socks || t.kits[k].primary || '#ffffff')}" ${autoSocks ? 'disabled' : ''}> Calzettoni</label>
                         <label class="check" style="font-size:12px"><input type="checkbox" data-socks-auto="${esc(k)}" ${autoSocks ? 'checked' : ''}> automatici (dai colori della maglia)</label>
                     </div></div>`;
@@ -657,6 +667,7 @@
                 if (el.dataset.tpath === 'abbr') v = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
                 setPath(t, el.dataset.tpath, v);
                 if (el.dataset.tpath === 'name') renderTeamList();
+                if (/\.glove$/.test(el.dataset.tpath)) { const dot = el.parentNode.querySelector('.glove-dot'); if (dot) dot.style.background = v; }
                 commit();
             });
         });

@@ -206,7 +206,14 @@
         const z = ph * 16;
         camBlend(V(-16.5, 9.5, z + 9), V(2, 0.4, z * 0.7), dt, pb.t < 2.5 ? 1.2 : 2.2);
     }
+    // ripresa (periodo dopo o supplementare) con la transizione animata (src/ui/Transitions.js)
     function endPeriodBreak() {
+        if (!pb || pb.leaving) return;
+        pb.leaving = true;
+        if (window.HIL_TRANSITIONS) window.HIL_TRANSITIONS.play(endPeriodBreakNow);
+        else endPeriodBreakNow();
+    }
+    function endPeriodBreakNow() {
         if (!pb) return;
         pb = null;
         ui.pb.classList.add('cm-hidden');

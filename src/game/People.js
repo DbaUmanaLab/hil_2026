@@ -1423,7 +1423,7 @@
     // opts: { role: 'coach' | 'equipment', primary, secondary (colori dello staff), random }
     // Allenatore: tuta della squadra, giacca e cravatta, felpa e jeans, giubbotto (anche trapuntato),
     // più di rado gilet o camicia e cravatta. opts.style forza uno stile (prove).
-    // Attrezzista: tuta della squadra con le righe su maniche e pantaloni, oppure felpa col cappuccio.
+    // Attrezzista: sempre la tuta della squadra (righe su maniche e pantaloni), come quella dell'allenatore.
     function dressStaff(root, opts = {}) {
         const B = root.userData.bodyParts;
         if (!B || !B.torso) return null;
@@ -1467,18 +1467,13 @@
             root.userData.shoeStyle = dress ? 'dress' : 'sneaker';
             setShoes(root, dress, r);
         } else {
+            // sempre nella tuta della squadra, la stessa giacca modellata dell'allenatore (src/game/CoachGarments.js)
             const stripe = lumHex(P) > 0.6 ? (lumHex(S) < 0.5 ? S : 0x1f2937) : 0xf4f4f5;
-            if (r() < 0.6) {
-                style = 'track';
-                top = ['track', { col: P, col2: stripe }];
-                pants = ['track', { col: P, col2: stripe }];
-                extra.push(['collar', P, 'stand']);
-            } else {
-                style = 'hoodie';
-                top = ['hoodie', { col: P, zip: 0 }];
-                pants = r() < 0.5 ? ['track', { col: lumHex(P) > 0.5 ? 0x1f2937 : P, col2: stripe }] : ['jeans', { col: pickWeighted(JEANS, r()), rip: 0 }];
-                extra.push(['hood', P]);
-            }
+            style = 'track';
+            garment = { col: P, col2: stripe };
+            top = ['track', { col: P, col2: stripe }];
+            pants = ['track', { col: P, col2: stripe }];
+            extra.push(['collar', P, 'stand']);
         }
         applyOutfit(root, top, pants, skinMat);
         root.userData.outfit = { style, top: top[0], colors: garment || top[1] };
@@ -1947,7 +1942,10 @@
         if (opts.stick) {
             const gloveM = colorMat(opts.gloves != null ? opts.gloves : 0x111114, 0.5);
             const trimM = colorMat(opts.gloves === 0xffffff ? 0x14235a : 0xffffff, 0.5);
-            const arms = [leftArmPivot, rightArmPivot].map((ap, i) => buildAthleteArm(ap, i ? 1 : -1, hoodieArms ? hoodieArms.top : top, skin, gloveM, trimM, hoodieArms));
+            // guanti modellati dei giocatori in partita (src/game/PlayerKit.js), se disponibili
+            const PKG = window.HIL_PLAYER_KIT && window.HIL_PLAYER_KIT.hasGloves && window.HIL_PLAYER_KIT.hasGloves() ? window.HIL_PLAYER_KIT : null;
+            const gloveCol = opts.gloves != null ? opts.gloves : 0x111114;
+            const arms = [leftArmPivot, rightArmPivot].map((ap, i) => buildAthleteArm(ap, i ? 1 : -1, hoodieArms ? hoodieArms.top : top, skin, gloveM, trimM, hoodieArms, PKG ? gloveCol : null));
             const stick = new THREE.Group();
             stick.rotation.order = 'YXZ';
             stick.position.set(STICK.px, STICK.py, STICK.pz);       // mano alta
@@ -1991,6 +1989,9 @@
             root.add(stick);
             out.stickGroup = stick;
             out.stickBlade = tip;
+            // guanti modellati: il foro del pugno lungo l'asta (asse -Y di tilt), dorso in avanti (+X) e in fuori
+            // (destra = +Z)
+            const gloveRig = PKG ? { mesh: root, stickGroup: tilt, modelGloves: arms.map(a => a.modelGlove), gloveFront: (side, v) => v.set(1, 0, side * 0.6) } : null;
             // impugnature sull'asta (nel sistema dell'asta): mano sinistra in cima, destra più in basso
             const grips = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -STICK.gap, 0)];
             const gw = new THREE.Vector3();
@@ -2000,6 +2001,7 @@
                     tilt.localToWorld(gw.copy(grips[i]));
                     solveArm(arm, gw, root);
                 });
+                if (gloveRig) PKG.alignGloves(gloveRig);
             };
             out.updateGrip();
         }
@@ -2086,7 +2088,8 @@
     // braccio e avambraccio nudi, guanto da hockey (polsino, dorso imbottito, dita a rullo, fasce).
     // Il centro del guanto è a ARM_LOWER sotto il gomito: è il punto che si chiude sull'asta.
     // sleeve (facoltativo, felpa del riscaldamento): { upper, fore, joint } coprono braccio, gomito e avambraccio
-    function buildAthleteArm(ap, side, topM, skinM, gloveM, trimM, sleeve) {
+    // modelGlove (colore della divisa, facoltativo): guanto modellato di PlayerKit con il pugno al centro del guanto
+    function buildAthleteArm(ap, side, topM, skinM, gloveM, trimM, sleeve, modelGlove) {
         while (ap.children.length) ap.remove(ap.children[0]);   // geometrie condivise: niente dispose
         ap.rotation.set(0, 0, 0);
         const D = bodyDetail(), seg = Math.max(10, D.seg - 6);
@@ -2119,8 +2122,11 @@
             const t = new THREE.TorusGeometry(1, 0.13, 4, 16); t.scale(0.066, 0.07, 0.066); t.rotateX(Math.PI / 2); t.translate(0, y, 0);
             return t;
         }))), trimM);
-        elbow.add(joint, fore, glove, trim);
-        return { pivot: ap, elbow, side, upper: ARM_UPPER, lower: ARM_LOWER };
+        elbow.add(joint, fore);
+        let mg = null;
+        if (modelGlove != null) mg = window.HIL_PLAYER_KIT.buildGlove(side, elbow, { position: new THREE.Vector3(0, -ARM_LOWER, 0) }, modelGlove, bodyDetail().low);
+        else elbow.add(glove, trim);
+        return { pivot: ap, elbow, side, upper: ARM_UPPER, lower: ARM_LOWER, modelGlove: mg };
     }
 
     // IK a due ossa: il centro del guanto va sul punto target (mondo), il gomito piega verso l'esterno

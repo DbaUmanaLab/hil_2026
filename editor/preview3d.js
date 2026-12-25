@@ -2,7 +2,7 @@
 // Anteprima 3D del giocatore nell'editor (non fa parte del gioco).
 // Usa le stesse teste del gioco (src/game/Heads.js: volto, pelle, barba, capelli) e le stesse regole di
 // src/game/People.js per altezza e corporatura, così quello che si vede qui è quello che si vede in pista.
-// Il corpo è un manichino semplificato con i colori della divisa scelta.
+// Il corpo è un manichino semplificato con i colori della divisa scelta; i guanti sono quelli modellati del gioco.
 // =====================================================================
 (function () {
     'use strict';
@@ -12,6 +12,7 @@
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const hex = v => (typeof v === 'number' ? v : parseInt(String(v || '#888888').replace('#', ''), 16));
     const H = () => window.HIL_HEADS;
+    const PK = () => (window.HIL_PLAYER_KIT && window.HIL_PLAYER_KIT.hasGloves && window.HIL_PLAYER_KIT.hasGloves() ? window.HIL_PLAYER_KIT : null);
 
     // stesse regole di People.applySkaterLook
     function bodyScale(height, weight) {
@@ -133,8 +134,14 @@
             fore.rotation.x = -0.7;
             arm.add(fore);
             add(new THREE.CylinderGeometry(0.052, 0.045, 0.26, 16), jersey, 0, -0.13, 0, fore);
-            const gl = add(new THREE.BoxGeometry(isG && sd > 0 ? 0.2 : 0.1, isG && sd > 0 ? 0.26 : 0.12, isG && sd > 0 ? 0.08 : 0.1), glove, 0, -0.3, 0, fore);
-            if (isG && sd < 0) { gl.geometry = new THREE.CylinderGeometry(0.11, 0.11, 0.05, 24); gl.rotation.z = Math.PI / 2; }
+            if (!isG && PK()) {
+                // guanto modellato del gioco (src/game/PlayerKit.js), nei colori reali dei guanti; dorso verso l'esterno
+                const g = PK().buildGlove(sd, fore, { position: new THREE.Vector3(0, -0.3, 0) }, hex(kit.glove), false);
+                g.rotation.y = -sd * 0.5;
+            } else {
+                const gl = add(new THREE.BoxGeometry(isG && sd > 0 ? 0.2 : 0.1, isG && sd > 0 ? 0.26 : 0.12, isG && sd > 0 ? 0.08 : 0.1), glove, 0, -0.3, 0, fore);
+                if (isG && sd < 0) { gl.geometry = new THREE.CylinderGeometry(0.11, 0.11, 0.05, 24); gl.rotation.z = Math.PI / 2; }
+            }
             arms.push(arm);
         });
         // bastone

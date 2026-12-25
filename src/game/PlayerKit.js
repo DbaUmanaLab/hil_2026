@@ -618,9 +618,11 @@
     // Il colore del guanto della divisa diventa il più vicino fra questi.
     const GLOVE_COLORS = [0x17171a, 0xc8102e, 0x16224d, 0x1f4fa6, 0xefefef];
     const hexRgb = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+    // (distanza propria, non quella del gioco: i guanti servono anche al riscaldamento e all'editor)
+    const rgbDist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     function glovePalette(kitGlove) {
-        const k = hexRgb(kitGlove);
-        const main = GLOVE_COLORS.reduce((b, c) => (D.rgbDist(hexRgb(c), k) < D.rgbDist(hexRgb(b), k) ? c : b), GLOVE_COLORS[0]);
+        const k = hexRgb(typeof kitGlove === 'number' ? kitGlove : parseInt(String(kitGlove || '#17171a').replace('#', ''), 16));
+        const main = GLOVE_COLORS.reduce((b, c) => (rgbDist2(hexRgb(c), k) < rgbDist2(hexRgb(b), k) ? c : b), GLOVE_COLORS[0]);
         return { main, trim: main === 0xefefef ? 0x17171a : 0xf2f2f2 };
     }
     const gloveMats = {};
@@ -663,6 +665,8 @@
     // in avanti e verso l'esterno
     const _q = new THREE.Quaternion(), _eq = new THREE.Quaternion(), _mq = new THREE.Quaternion();
     const _v = new THREE.Vector3(), _b = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
+    // sk.gloveFront(side, out) (facoltativo): verso voluto del dorso nel sistema di sk.mesh; di serie davanti (-Z)
+    // e verso l'esterno (destra = +X) come nei giocatori in partita
     function alignGloves(sk) {
         const gloves = sk.modelGloves;
         if (!sk.stickGroup || !gloves || !gloves.length) return;
@@ -676,7 +680,8 @@
             grp.parent.getWorldQuaternion(_eq);
             _v.copy(shaft).applyQuaternion(_eq.clone().invert());
             const th0 = Math.atan2(_v.x, _v.z);
-            want.set(side * 0.6, 0, -1).normalize();
+            if (sk.gloveFront) sk.gloveFront(side, want); else want.set(side * 0.6, 0, -1);
+            want.normalize();
             let best = th0, bestDot = -9;
             [th0, th0 + Math.PI].forEach(th => {
                 _b.set(side, 0, 0).applyAxisAngle(_Y, th).applyQuaternion(_eq).applyQuaternion(_mq);
@@ -727,6 +732,9 @@
 
     window.HIL_PLAYER_KIT = {
         has: () => !!(DATA && D),
+        // guanti: bastano i dati del modello (anche nel riscaldamento e nell'editor, senza init)
+        hasGloves: () => !!(DATA && DATA.glove),
+        GLOVE_COLORS, glovePalette,
         // portiere con la maglia modellata (taglio largo, maniche imbottite a parte): false per tornare al busto vecchio
         GOALIE: true,
         // maglia dentro i pantaloncini: circa un giocatore su tre, sempre lo stesso (da nome e numero)

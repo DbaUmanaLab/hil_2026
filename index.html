@@ -2964,6 +2964,7 @@
     <script src="src/data/arenas-loader.js"></script>
     <script src="src/audio/Sirens.js"></script>
     <script src="src/ui/Flags.js"></script>
+    <script src="src/ui/Transitions.js"></script>
     <script src="src/game/HeadModels.js"></script>
     <script src="src/game/Heads.js"></script>
     <script src="src/game/HelmetModels.js"></script>
@@ -11242,15 +11243,15 @@
             const leftArmPivot = buildStaffArm(-0.27);
             const rightArmPivot = buildStaffArm(0.27);
             window.HIL_PEOPLE.upgradeBody(root, bodyPivot, [leftArmPivot, rightArmPivot], { front: '-z', skinMat, shoeStyle: isCoach ? 'dress' : undefined });
-            // vestiti: allenatore in gilet, camicia e cravatta, giacca della squadra o camicia e cravatta;
-            // attrezzista in tuta della squadra (righe su maniche e pantaloni) o felpa col cappuccio
+            // vestiti: allenatore in tuta, completo o felpa; attrezzista sempre in tuta della squadra
             root.userData.skinMat = skinMat;
             window.HIL_PEOPLE.dressStaff(root, { role: staffRole, primary: primaryColor, secondary: secondaryColor });
             const crestClub = TEAM_DATA.logos && TEAM_DATA.logos[clubId] ? clubId : baseClubId;
             // allenatore: giacca modellata (completo, tuta coi colori e lo stemma della squadra, felpa) al posto
-            // di busto e maniche semplici (src/game/CoachGarments.js); gambe, pantaloni e scarpe restano
+            // di busto e maniche semplici (src/game/CoachGarments.js); gambe, pantaloni e scarpe restano.
+            // L'attrezzista ha sempre la stessa tuta modellata.
             const outfit = root.userData.outfit;
-            const garment = isCoach && outfit && window.HIL_COACH_GARMENTS
+            const garment = outfit && (isCoach || outfit.style === 'track') && window.HIL_COACH_GARMENTS
                 ? window.HIL_COACH_GARMENTS.dressCoach({ root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, skinMat }, outfit.style, outfit.colors,
                     TEAM_DATA.logos && TEAM_DATA.logos[crestClub] ? 'assets/logos/' + TEAM_DATA.logos[crestClub] : '')
                 : null;
@@ -14921,12 +14922,18 @@
             replayUi.classList.toggle('is-clean', !!on);
         }
 
+        // transizione animata col logo (src/ui/Transitions.js): fn parte quando lo schermo è coperto
+        function matchTransition(fn) {
+            if (window.HIL_TRANSITIONS) window.HIL_TRANSITIONS.play(fn);
+            else fn();
+        }
+
         function startReplay(scoringTeam, opts = {}) {
             replayGoalSide = scoringTeam;
             replayFrames = opts.fromPause ? replayBuffer.slice() : replayBuffer.slice(-GOAL_REPLAY_FRAMES);
             if (!opts.fromPause) replayFromPause = null;
             if (!replayFrames.length) {
-                exitReplay();
+                exitReplayNow();
                 return;
             }
 
@@ -15090,7 +15097,16 @@
             document.querySelectorAll('.replay-cam-btn').forEach(btn => btn.classList.toggle('is-active', btn.dataset.rcam === replayCameraAngle));
         }
 
+        // fine del replay (ultimo fotogramma o "salta"): dal replay del gol si torna all'ingaggio (o alla festa
+        // del golden goal) con la transizione animata; il replay aperto dalla pausa torna alla pausa subito
+        let replayExiting = false;
         function exitReplay() {
+            if (replayFromPause) { exitReplayNow(); return; }
+            if (replayExiting) return;
+            replayExiting = true;
+            matchTransition(() => { replayExiting = false; exitReplayNow(); });
+        }
+        function exitReplayNow() {
             replayUi.classList.add('hidden');
             setRefCamHeadHidden(false);
             setReplayFov(replayBaseFov);
@@ -17251,8 +17267,12 @@
 
                 goalCelebrationTimer -= dt;
                 if (goalCelebrationTimer <= 0) {
-                    goalMessage.classList.add('hidden');
-                    startReplay(replayGoalSide);
+                    // dall'esultanza al replay con la transizione animata (l'esultanza continua finché lo schermo è coperto)
+                    goalCelebrationTimer = Infinity;
+                    matchTransition(() => {
+                        goalMessage.classList.add('hidden');
+                        startReplay(replayGoalSide);
+                    });
                 }
             } else if (gameState === 'replay') {
                 updateReplay(dt);
@@ -18286,22 +18306,23 @@
                 window.gameAudio.setCrowdIntensity(0.15);
             }
             let isFinal = currentPeriod >= TOTAL_PERIODS;
+            // gioco fermo dalla sirena: la scena cambia sotto la transizione animata
+            gameState = 'match_over';
             // competizione in parità: supplementare a golden goal, poi rigori (niente pareggi)
             if (isFinal && isCompetitionMatch() && scoreHome === scoreGuest) {
                 if (currentPeriod === TOTAL_PERIODS) {
-                    window.Ceremony.startPeriodBreak();       // pausa in pista, poi supplementare
+                    matchTransition(() => window.Ceremony.startPeriodBreak());       // pausa in pista, poi supplementare
                     return;
                 }
-                gameState = 'match_over';
-                window.Competition.runShootout(result => {
+                matchTransition(() => window.Competition.runShootout(result => {
                     matchShootout = result;
-                    window.Ceremony.startPostMatch();
-                });
+                    matchTransition(() => window.Ceremony.startPostMatch());
+                }));
                 return;
             }
             // pausa tra i periodi e festa finale restano in pista (src/game/Ceremony.js)
-            if (isFinal) window.Ceremony.startPostMatch();
-            else window.Ceremony.startPeriodBreak();
+            if (isFinal) matchTransition(() => window.Ceremony.startPostMatch());
+            else matchTransition(() => window.Ceremony.startPeriodBreak());
         }
 
         // Esito della partita appena conclusa: 'REG' tempi regolamentari, 'OT' supplementare, 'SO' rigori
