@@ -4,3 +4,7 @@ deploy/bundle-assets/
 
 # cache degli asset MakeHuman scaricati da tools/generate_heads.py
 tools/.cache/
+
+# file Blender del giocatore: troppo grande per GitHub, la copia versionata è models/player_blend.7z
+models/player.blend
+models/player.blend[0-9]*
