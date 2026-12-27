@@ -14,3 +14,20 @@ models/goalie.blend
 models/goalie.blend[0-9]*
 models/referee.blend
 models/referee.blend[0-9]*
+# file Blender delle persone (pubblico, staff, riscaldamento): si rigenerano con tools/generate_people3d.py
+models/uomo_1.blend
+models/uomo_1.blend[0-9]*
+models/uomo_2.blend
+models/uomo_2.blend[0-9]*
+models/donna_1.blend
+models/donna_1.blend[0-9]*
+models/bimbo_1.blend
+models/bimbo_1.blend[0-9]*
+models/coach_1.blend
+models/coach_1.blend[0-9]*
+models/coach_2.blend
+models/coach_2.blend[0-9]*
+models/attrezzista.blend
+models/attrezzista.blend[0-9]*
+models/warmup.blend
+models/warmup.blend[0-9]*

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/*TITLE*/</title>
+<style>
+:root { --bg:#10141c; --panel:#181e29; --line:#2c3546; --text:#eef1f6; --dim:#9aa6ba; --on:#c8102e; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+body { display:grid; grid-template-columns:minmax(0,1fr) 330px; }
+#stage { position:relative; min-width:0; height:100vh; }
+canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+canvas:active { cursor:grabbing; }
+#err { position:absolute; left:16px; top:16px; right:16px; color:#ffb4b4; }
+aside { height:100vh; overflow:auto; background:var(--panel); border-left:1px solid var(--line); padding:18px; }
+h1 { font-size:18px; margin:0 0 14px; }
+h2 { font-size:13px; font-weight:600; color:var(--dim); margin:18px 0 6px; }
+.seg { display:flex; gap:6px; flex-wrap:wrap; }
+button, select, .file { font:inherit; color:var(--text); background:#222a38; border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer; }
+.seg button { flex:1 1 auto; }
+button:hover, .file:hover { border-color:#53617a; }
+button[aria-pressed=true] { background:var(--on); border-color:var(--on); }
+button:focus-visible, select:focus-visible, input:focus-visible + span { outline:2px solid #fff; outline-offset:2px; }
+.file { display:inline-block; } .file input { position:absolute; opacity:0; width:1px; height:1px; }
+table { width:100%; border-collapse:collapse; }
+td { padding:3px 0; border-top:1px solid var(--line); }
+td:first-child { width:30px; color:var(--dim); font-variant-numeric:tabular-nums; }
+td button { border:0; background:none; padding:5px 0; width:100%; text-align:left; }
+tr.sel td button { font-weight:700; }
+td:last-child { width:92px; } td select { padding:4px 6px; width:100%; }
+p { color:var(--dim); margin:8px 0 0; }
+@media (max-width:800px) { body { display:block; } #stage { height:62vh; } aside { height:auto; border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="err" role="alert"></div></div>
+<aside>
+  <h1>/*H1*/</h1>
+  <div class="seg" id="mode"></div>
+  <div id="controls"></div>
+</aside>
+/*SCRIPTS*/
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), D = window.PREVIEW, V3 = THREE.Vector3, API = window.HIL_PEOPLE3D, PAGE = D.page;
+const NAMES = { coach_1: 'Allenatore, tuta', coach_2: 'Allenatore, giacca', attrezzista: 'Attrezzista', uomo_1: 'Uomo, felpa', uomo_2: 'Uomo, cappuccio', donna_1: 'Donna', bimbo_1: 'Bambino', warmup: 'Giocatore' };
+const MODES = { staff: [['one', 'Uno'], ['all', 'Tutti e tre']], crowd: [['one', 'Uno'], ['all', 'Tutti e quattro'], ['stand', 'Tribuna'], ['table', 'Cronometristi']], warmup: [['one', 'Uno'], ['all', 'In gruppo']] }[PAGE];
+const POSES = { staff: [['stand', 'In piedi'], ['point', 'Indicazioni'], ['clap', 'Applauso'], ['skate', 'Pattinata']], crowd: [['stand', 'In piedi'], ['sit', 'Seduto'], ['cheer', 'Esultanza'], ['clap', 'Applauso']],
+    warmup: [['stand', 'In piedi'], ['ready', 'In guardia'], ['skate', 'Pattinata'], ['pass', 'Passaggio']] }[PAGE];
+const VIEWS = { tre: ['Tre quarti', .45, .10], front: ['Davanti', 0, .06], side: ['Lato', 1.57, .06], back: ['Dietro', Math.PI, .08], face: ['Volto', .45, .02] };
+if (PAGE === 'crowd') VIEWS.badge = ['Cartellino', .3, .02];
+const S = { mode: 'one', model: D.models[0], pose: PAGE === 'warmup' ? 'ready' : 'stand', view: 'tre', look: 0, badge: PAGE === 'crowd', lod: 'hi', player: 0, helmet: '', seed: 1 };
+
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: /[?&#]shot/.test(location.href) }); }
+catch (e) { $('err').textContent = 'WebGL non è disponibile in questo browser: attiva l\'accelerazione grafica e ricarica la pagina.'; return; }
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x222b3a);
+scene.fog = new THREE.Fog(0x222b3a, 12, 30);
+{   // riflessi: una stanza scura con pannelli luminosi, come i fari di un palazzetto
+    const room = new THREE.Scene(), box = new THREE.BoxGeometry();
+    const wall = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0x3a4250, side: THREE.BackSide })); wall.scale.set(20, 9, 20); room.add(wall);
+    for (const [x, y, z, w, d] of [[-4, 4, -4, 5, 1], [4, 4, -4, 5, 1], [-4, 4, 4, 5, 1], [4, 4, 4, 5, 1], [0, 4, 0, 1, 7]]) {
+        const l = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9, 8.6) })); l.position.set(x, y, z); l.scale.set(w, .1, d); room.add(l);
+    }
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, .03).texture; scene.environmentIntensity = .55;
+}
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x5a5f6b, .7));
+const sun = new THREE.DirectionalLight(0xfff6ea, 2.3); sun.position.set(-3, 6, -4.5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .012;
+Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 3, bottom: -3, near: 1, far: 16 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xcfe0ff, 1.4); rim.position.set(4, 4, 5); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x44688f, roughness: .85 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+
+// ---------------------------------------------------------------- stecca: tacco della lama (0,-1.262,0), lama a 35,5° dall'asta
+const HEEL = new V3(0, -1.262, 0), LIE = 35.5 * Math.PI / 180, GRIP_R = .012;
+function makeStick() {
+    const g = new THREE.Group(), G = r => HIL_HELMETS.geometry('stick', r, 'hi');
+    const add = (r, c, ro) => { const m = new THREE.Mesh(G(r), new THREE.MeshStandardMaterial({ color: c, roughness: ro })); m.castShadow = true; g.add(m); return m; };
+    add('shaft', 0x16181d, .35).scale.set(2.2, 1, 1.25); add('knob', 0xf2f2f2, .9).scale.set(2.2, 1, 1.25); add('blade', 0xefefef, .9);
+    return g;
+}
+// heel: punto a terra; dir: verso della punta (orizzontale); up: di quanto la lama è alzata; tilt: rotazione attorno a dir
+function placeStick(g, heel, dir, up, pitch) {
+    const d = new V3(dir[0], 0, dir[1]).normalize(), a = LIE - (pitch || 0), y = new V3(0, Math.cos(a), 0).addScaledVector(d, -Math.sin(a));
+    const z = new V3(0, -Math.sin(a), 0).addScaledVector(d, -Math.cos(a)), x = new V3().crossVectors(y, z);
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    g.position.set(heel[0], up || 0, heel[1]).sub(HEEL.clone().applyQuaternion(g.quaternion));
+    if (!up) {                                              // appoggiata: il punto più basso della lama a terra
+        const p = HIL_HELMETS.geometry('stick', 'blade', 'hi').attributes.position, v = new V3(); let low = 9;
+        for (let i = 0; i < p.count; i++) low = Math.min(low, v.fromBufferAttribute(p, i).applyQuaternion(g.quaternion).y + g.position.y);
+        g.position.y -= low - .002;
+    }
+}
+// ---------------------------------------------------------------- braccio a due segmenti: mano in target (sistema di root)
+let UP = .29, GRIPS = {};
+// la mano ruota attorno all'avambraccio finché l'asta passa nel pugno (HIL_PLAYER3D.grip, asta lungo Z, pollice verso la lama)
+function grab(P, s, g, y, pref) {
+    const G = GRIPS[s], T = onStick(g, y), axis = new V3(0, 1, 0).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
+    const el = P['elbow' + s], q = new THREE.Quaternion(), roll = new THREE.Quaternion(), off = new V3(), Y = new V3(0, 1, 0);
+    const shoulder = P.body.localToWorld(P['arm' + s].position.clone()), n = T.clone().sub(shoulder).normalize(), want = new V3(...pref).normalize();
+    const e1 = want.clone().addScaledVector(n, -want.dot(n)).normalize(), e2 = new V3().crossVectors(n, e1);
+    const solve = (pole, times) => {
+        let turn = 0; off.set(0, 0, 0);
+        for (let i = 0; i < times; i++) {
+            reach(P, s, T.clone().sub(off), pole.toArray(), -G[1]);
+            const a = axis.clone().applyQuaternion(el.getWorldQuaternion(q).invert());
+            turn = Math.atan2(a.x, a.z);
+            el.quaternion.multiply(roll.setFromAxisAngle(Y, Math.max(-2, Math.min(2, turn))));
+            off.set(G[0], 0, G[2]).applyQuaternion(el.getWorldQuaternion(q));
+        }
+        const h = P['hand' + s]; el.quaternion.multiply(roll.setFromAxisAngle(Y, -turn * .5)); h.rotation.set(0, turn * .5, 0);     // metà torsione al gomito, metà al polso
+        return { mano: s, giro: +turn.toFixed(2), scarto: +h.localToWorld(new V3(G[0], G[1] - h.position.y, G[2])).distanceTo(T).toFixed(4) };
+    };
+    // il gomito va dove il polso si torce meno, restando vicino alla direzione preferita
+    let best = null;
+    for (let k = -8; k <= 8; k++) {
+        const a = k * .14, pole = e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2, Math.sin(a)), r = solve(pole, 5);
+        const cost = Math.max(0, Math.abs(r.giro) - 1) + a * a * .35 + r.scarto * 20;
+        if (!best || cost < best.cost) best = { cost, pole };
+    }
+    return solve(best.pole, 12);
+}
+function reach(P, s, target, pole, FORE) {
+    const arm = P['arm' + s], elbow = P['elbow' + s];
+    P.body.updateWorldMatrix(true, false);
+    const t = P.body.worldToLocal(target.clone()).sub(arm.position), q = P.body.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const pl = new V3(...pole).applyQuaternion(q), d = Math.min(t.length(), (UP + FORE) * .995), n = t.clone().normalize();
+    const ca = (UP * UP + d * d - FORE * FORE) / (2 * UP * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+    pl.addScaledVector(n, -pl.dot(n)).normalize();
+    const u = n.clone().multiplyScalar(ca).addScaledVector(pl, sa), f = n.clone().multiplyScalar(d).addScaledVector(u, -UP);
+    const cosE = f.clone().normalize().dot(u); f.addScaledVector(u, -f.dot(u)).normalize();
+    const y = u.clone().negate(), z = f.clone().negate(), x = new V3().crossVectors(y, z);
+    arm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    elbow.rotation.set(Math.acos(Math.min(1, Math.max(-1, cosE))), 0, 0);
+}
+const onStick = (g, y) => g.localToWorld(new V3(0, y, 0));
+
+
+// ---------------------------------------------------------------- pose: rotazioni dei perni, uguali per tutti i modelli
+const set = (o, x, y, z) => o.rotation.set(x, y || 0, z || 0);
+const len = (p, j) => -p.data.rest[p.data.joints.indexOf(j)][1];
+function legs(p, l, r) {
+    const P = p.pivots, A = len(p, 'kneeL'), B = len(p, 'skateL'), depth = ([a, z, k]) => (A * Math.cos(a) + B * Math.cos(a - k)) * Math.cos(z), drop = A + B - Math.max(depth(l), depth(r));
+    for (const [s, [a, z, k]] of [['L', l], ['R', r]]) { set(P['leg' + s], a, 0, z); set(P['knee' + s], -k); set(P['skate' + s], k - a, 0, -z * .8); P['leg' + s].position.y -= drop; }
+    P.hip.position.y -= drop;
+}
+// due mani in un punto (sistema del busto, in metri per una persona di 1,80)
+function hands(p, x, y, z, pole, turn) {
+    const P = p.pivots, k = p.height / 1.8; p.root.updateMatrixWorld(true); UP = len(p, 'elbowL');
+    for (const [s, g] of [['L', -1], ['R', 1]]) { reach(P, s, P.body.localToWorld(new V3(g * x * k, y * k, z * k)), [g * pole[0], pole[1], pole[2]], len(p, 'handL')); P['hand' + s].rotation.set(0, g * (turn || 0), 0); }
+}
+// seduto: bench quota del piano, piedi a terra se ci arrivano
+function sit(p, bench) {
+    const P = p.pivots, R = p.data.rest[p.data.joints.indexOf('legL')], A = len(p, 'kneeL'), B = len(p, 'skateL'), sole = R[1] - A - B, hip = bench + .062 * p.height, shin = B + sole;
+    const a = Math.acos(Math.max(-.05, Math.min(.45, (hip - shin) / A))), feet = hip - A * Math.cos(a) - shin;
+    for (const [s, g] of [['L', -1], ['R', 1]]) { set(P['leg' + s], a, 0, g * .07); set(P['knee' + s], -a + (feet > .03 ? .25 : .04)); set(P['skate' + s], feet > .03 ? -.35 : -.04); }
+    p.root.position.y = hip - R[1]; set(P.body, .02);
+}
+const arms = (P, x, z, e) => { set(P.armL, x, 0, -z); set(P.armR, x, 0, z); set(P.elbowL, e); set(P.elbowR, e); };
+const POSE = {
+    stand(p) { const P = p.pivots; legs(p, [.03, -.05, .06], [.03, .05, .06]); arms(P, .02, .17, .2); set(P.head, 0, .08); },
+    point(p) { const P = p.pivots; legs(p, [.12, -.07, .2], [.02, .09, .12]); set(P.body, -.08, -.12); set(P.armR, 1.45, 0, .12); set(P.elbowR, .08); set(P.armL, .15, 0, -.2); set(P.elbowL, 1.2, .5); set(P.head, .02, .16); },
+    clap(p, t) { const P = p.pivots, c = t === undefined ? 0 : Math.abs(Math.sin(t * 8)); if (S.mode !== 'stand') legs(p, [.05, -.06, .1], [.05, .06, .1]); set(P.body, -.05); hands(p, .035 + c * .1, .36, -.36, [1, -.7, .2]); },
+    cheer(p, t) { const P = p.pivots, c = t === undefined ? 0 : Math.sin(t * 6) * .18; if (S.mode !== 'stand') legs(p, [.05, -.09, .1], [.05, .09, .1]); set(P.body, .05); set(P.head, .12); arms(P, 2.75 + c * .5, .38 + c, .35); },
+    sit(p, bench) { sit(p, bench === undefined ? .45 * Math.min(1, p.height / 1.6) : bench); hands(p, .1, .0, -.36, [1, -.2, .6], 1.2); set(p.pivots.head, 0, .1); },
+    type(p, bench) { sit(p, bench); set(p.pivots.body, -.1); hands(p, .1, .165, -.40, [1, -.8, .3], 1.35); set(p.pivots.head, -.12); },
+    skate(p, g) {
+        const P = p.pivots; legs(p, [.55, -.02, .95], [-.2, .42, .4]); set(P.body, -.32, .1, .02); set(P.head, .26, -.1);
+        if (PAGE === 'warmup') { placeStick(g, [.5, -1.05], [.7, -.71]); return hold(p, g); }
+        set(P.armL, -.55, 0, -.16); set(P.elbowL, .7); set(P.armR, .6, 0, .14); set(P.elbowR, .9);
+    },
+    ready(p, g) { const P = p.pivots; legs(p, [.55, -.17, .98], [.5, .17, .95]); set(P.body, -.46, .14); set(P.head, .34, -.1); placeStick(g, [.5, -.88], [.75, -.66]); hold(p, g); },
+    pass(p, g) { const P = p.pivots; legs(p, [.42, -.14, .7], [.1, .26, .66]); set(P.body, -.38, .42, -.03); set(P.head, .26, -.36, .04); placeStick(g, [.38, -1.2], [.45, -.89], .1, -.12); hold(p, g); }
+};
+function hold(p, g) {
+    const P = p.pivots; UP = len(p, 'elbowL'); for (const s of 'LR') { const q = p.data.grip[s]; GRIPS[s] = [q[0], q[1] - len(p, 'hand' + s), q[2]]; }
+    p.root.updateMatrixWorld(true); g.updateMatrixWorld(true);
+    const l = grab(P, 'L', g, .06, [-.8, -.35, .5]); let r; for (let y = -.3; y < -.1; y += .03) if ((r = grab(P, 'R', g, y, [.75, -.6, .45])).scarto < .004) break;
+    hold.log = [l, r];
+}
+// quota del punto più basso: i piedi appoggiano sempre
+function lowest(p) {
+    const m = p.meshes.body, n = m.geometry.attributes.position.count, v = new V3(), step = n > 6000 ? 3 : 1; let y = 9;
+    p.root.updateMatrixWorld(true); m.skeleton.update();
+    for (let i = 0; i < n; i += step) { m.getVertexPosition(i, v); y = Math.min(y, v.y); }
+    return y;
+}
+
+// ---------------------------------------------------------------- aspetto
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, any = a => a[Math.floor(rnd() * a.length)];
+const TOPS = ['#c8102e', '#14235a', '#f1f5f9', '#1f2937', '#dc2626', '#64748b', '#0f766e', '#7c2d12', '#3b4a6b', '#d6c7a1', '#111827', '#4d7c0f'], PANTS = ['#1e293b', '#111827', '#3b4658', '#57534e', '#26324a', '#8a7a5c'],
+    HAIR = ['#15100d', '#2a1d14', '#4a3222', '#7a5230', '#b58a4e', '#8d8a86', '#6e2f1a'], SKIN = ['#c39380', '#d3a48f', '#b07f68', '#8a5a43', '#5e3b2b', '#cf9f88'];
+const randomLook = () => ({ top: any(TOPS), trim: any(TOPS), pants: any(PANTS), hair: any(HAIR), skin: any(SKIN) });
+const LOOKS = PAGE === 'crowd' ? [['photo', 'Della foto'], ['fans', 'Tifosi rossi'], ['fans2', 'Tifosi blu'], ['random', 'A caso']] : PAGE === 'staff' ? [['photo', 'Della foto'], ...D.teams.map(t => [t.id, t.name])] : [['photo', 'Della foto'], ...D.kits.map(k => [k.id, k.label])];
+function lookOf(model, i) {
+    const id = LOOKS[S.look][0], head = PAGE === 'warmup' ? (r => ({ face: r.face, facial: r.facialHair || 'none', hair: r.hairColor }))(D.roster[(S.player + i) % D.roster.length]) : undefined;
+    let o = { colors: {}, crest: null };
+    if (PAGE === 'crowd') o.colors = id === 'fans' ? { top: '#c8102e', trim: '#ffffff', pants: '#1e293b' } : id === 'fans2' ? { top: '#14235a', trim: '#c8102e', pants: '#3b4658' } : id === 'random' ? randomLook() : {};
+    if (PAGE === 'staff' && id !== 'photo') { const t = D.teams.find(t => t.id === id), a = model === 'attrezzista' ? t.staff : t.coach; o = { colors: { top: a, pants: model === 'attrezzista' ? '#1a1f2b' : a, trim: '#e5e7eb', cap: a }, crest: t.logo }; }
+    if (PAGE === 'warmup') { const k = D.kits.find(k => k.id === id); if (k) o = { colors: { top: k.primary, pants: k.pants, trim: k.socks || '#f1f5f9', helmet: k.helmet }, crest: D.crest }; o.colors.skin = D.tones[head.face]; o.head = head; o.helmet = S.helmet || ((S.player + i) % 2 ? 'cage' : 'visor'); }
+    if (PAGE === 'crowd') o.badge = S.badge && model !== 'bimbo_1' ? { role: 'CRONOMETRISTA' } : false;
+    return o;
+}
+
+// ---------------------------------------------------------------- in scena
+let actors = [], props = new THREE.Group(); scene.add(props);
+const box = (w, h, d, c, x, y, z, r) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: r || .7 })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; props.add(m); return m; };
+function put(model, lod, look, x, z) {
+    const p = API.create(Object.assign({ model, lod }, look)), a = { p, holder: new THREE.Group(), g: PAGE === 'warmup' ? makeStick() : null };
+    a.holder.add(p.root); if (a.g) p.root.add(a.g); scene.add(a.holder); a.x = x; a.z = z; actors.push(a); return a;
+}
+function apply() {
+    actors.forEach(a => { a.p.dispose(); scene.remove(a.holder); }); actors = [];
+    [...props.children].forEach(m => { m.geometry.dispose(); m.material.dispose(); props.remove(m); }); seed = S.seed * 7919 + 13;
+    if (S.mode === 'stand') tribune(); else if (S.mode === 'table') table();
+    else {
+        const list = PAGE === 'warmup' ? (S.mode === 'all' ? [0, 1, 2, 3] : [0]).map(() => 'warmup') : S.mode === 'all' ? D.models : [S.model], n = list.length, gap = PAGE === 'warmup' ? 1.75 : 1.15;
+        list.forEach((m, i) => {
+            const a = put(m, S.lod, lookOf(m, i), (i - (n - 1) / 2) * gap, 0), p = a.p; if (a.g) a.g.visible = S.pose !== 'stand';
+            const bench = m === 'bimbo_1' ? .36 : .45; if (S.pose === 'sit') { POSE.sit(p, bench); box(.5, .05, .42, 0x8b5a2b, a.x, bench - .025, .03); box(.4, bench - .05, .3, 0x334155, a.x, (bench - .05) / 2, .05); }
+            else { POSE[S.pose](p, a.g || undefined); const y = lowest(p); a.holder.position.y = .002 - y; }
+            a.holder.position.x = a.x;
+        });
+    }
+    ui();
+}
+function tribune() {
+    for (let r = 0; r < 4; r++) {
+        const y = .42 * r, z = 1.05 * r; box(11, y + .06, 1.05, 0x475569, 0, (y + .06) / 2 - .06, z); box(11, .06, .34, 0x9a6b3c, 0, y + .42, z + .12);
+        for (let i = 0; i < 15; i++) {
+            if (rnd() < .1) continue;
+            const model = any(['uomo_1', 'uomo_2', 'donna_1', 'donna_1', 'uomo_1', 'bimbo_1']), look = { colors: Object.assign(randomLook(), rnd() < .45 ? { top: any(['#c8102e', '#14235a', '#ffffff']) } : {}) }, a = put(model, 'crowd', look, (i - 7) * .7 + (rnd() - .5) * .14, z), p = a.p, up = rnd();
+            a.phase = rnd() * 6; a.act = up < .5 ? 'sit' : up < .75 ? 'cheer' : 'clap'; a.holder.position.set(a.x, y, z + .1); a.holder.rotation.y = -a.x * .035;
+            if (a.act === 'sit') POSE.sit(p, .45); else { POSE.stand(p); a.holder.position.z = z - .24; POSE[a.act](p, a.phase); }
+            const s = .94 + rnd() * .1; p.root.scale.setScalar(s); if (a.act === 'sit') p.root.position.y += (1 - s) * (.45 - p.root.position.y);
+        }
+    }
+}
+function table() {
+    box(4.6, .05, .72, 0x1f2937, 0, .76, -.58, .5); box(4.6, .7, .04, 0x14235a, 0, .4, -.92); for (const x of [-2.2, 2.2]) box(.06, .74, .6, 0x334155, x, .37, -.58);
+    ['uomo_1', 'donna_1', 'uomo_2'].forEach((m, i) => {
+        const x = (i - 1) * 1.45, look = lookOf(m, i); look.badge = { role: 'CRONOMETRISTA', color: '#c8102e' }; if (LOOKS[S.look][0] === 'photo') look.colors = { top: '#26324a' };
+        const a = put(m, S.lod, look, x, 0); a.holder.position.x = x; POSE.type(a.p, .47);
+        box(.46, .06, .44, 0x111827, x, .44, .02); box(.44, .5, .05, 0x111827, x, .78, .26); box(.05, .42, .05, 0x64748b, x, .2, .02);
+        box(.34, .018, .24, 0x9aa3ad, x + .42, .795, -.48, .4); const s = box(.34, .22, .012, 0x9aa3ad, x + .42, .90, -.64, .4); s.rotation.x = -.25; box(.36, .03, .16, 0x0b0f17, x, .80, -.42, .5);
+    });
+}
+const camera = new THREE.PerspectiveCamera(30, 1, .05, 60), cam = { yaw: .55, pitch: .1, dist: 5, target: new V3(0, 1, 0) };
+function setView(v) {
+    S.view = v; const [, yaw, pitch] = VIEWS[v], n = actors.length, aspect = Math.max(.35, $('stage').clientWidth / $('stage').clientHeight), many = S.mode !== 'one';
+    cam.yaw = many && v === 'tre' ? .2 : yaw; cam.pitch = pitch; scene.updateMatrixWorld(true); const a = actors[S.mode === 'table' ? 1 : 0], h = a.p.height;
+    if (v === 'face') { cam.target.copy(a.p.pivots.head.localToWorld(new V3(0, .065 * h, -.03))); cam.dist = 1.15; }
+    else if (v === 'badge') { cam.target.copy(a.p.pivots.body.localToWorld(new V3(0, .17 * h, -.1))); cam.dist = 1.1; }
+    else if (S.mode === 'stand') { cam.target.set(0, 1.25, 1.2); cam.pitch = .14; cam.dist = Math.max(9, 15 / aspect); }
+    else if (S.mode === 'table') { cam.target.set(0, .85, -.2); cam.dist = Math.max(5, 9 / aspect); cam.pitch = v === 'tre' ? .16 : pitch; }
+    else { cam.target.set(0, S.pose === 'cheer' ? h * .58 : h * .5, 0); cam.dist = many ? Math.max(5.2, (PAGE === 'warmup' ? 14 : 9.5) / aspect) : Math.max(h * 2.35 + (S.pose === 'cheer' || PAGE === 'warmup' ? .7 : 0), 3.9 / aspect); }
+    ui();
+}
+const cv = $('c'), ptr = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); });
+cv.addEventListener('pointermove', e => {
+    const o = ptr.get(e.pointerId); if (!o) return;
+    const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / l); pinch = l; return; }
+    if (e.buttons & 2 || e.shiftKey) {
+        const k = cam.dist * .0009; cam.target.add(new V3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(-dx * k)).add(new V3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(dy * k));
+    } else { cam.yaw += dx * .008; cam.pitch = Math.min(1.45, Math.max(-.3, cam.pitch + dy * .006)); }
+    S.view = ''; ui();
+});
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { ptr.delete(e.pointerId); pinch = 0; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+const zoom = k => { cam.dist = Math.min(18, Math.max(.45, cam.dist * k)); };
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
+
+
+
+// ---------------------------------------------------------------- comandi
+const segs = [];
+function fill(box, items, get, set) { for (const [v, label] of items) { const b = document.createElement('button'); b.textContent = label; b.dataset.v = v; b.onclick = () => set(v); box.append(b); } segs.push([box, get]); }
+function group(title, items, get, set) { const h = document.createElement('h2'), b = document.createElement('div'); h.textContent = title; b.className = 'seg'; $('controls').append(h, b); fill(b, items, get, set); }
+const close = () => S.view === 'face' || S.view === 'badge';
+const change = f => v => { f(v); apply(); if (close()) setView(S.view); };
+const single = f => v => { const was = S.mode; S.mode = 'one'; f(v); apply(); setView(was === 'one' && S.view ? S.view : 'tre'); };
+fill($('mode'), MODES, () => S.mode, v => { S.mode = v; apply(); setView('tre'); });
+if (D.models.length > 1) group('Modello', D.models.map(m => [m, NAMES[m]]), () => S.mode === 'one' ? S.model : '', single(v => { S.model = v; }));
+if (PAGE === 'warmup') { group('Giocatore', D.roster.map((r, i) => [i, r.label]), () => S.player, change(v => { S.player = +v; })); group('Casco', [['', 'Alternati'], ['visor', 'Visiera'], ['cage', 'Griglia']], () => S.helmet, change(v => { S.helmet = v; })); }
+group('Posa', POSES, () => S.mode === 'stand' || S.mode === 'table' ? '' : S.pose, v => { S.pose = v; if (S.mode === 'stand' || S.mode === 'table') S.mode = 'one'; apply(); setView(S.view || 'tre'); });
+group(PAGE === 'crowd' ? 'Vestiti' : 'Colori e stemma', LOOKS.map((l, i) => [i, l[1]]), () => S.look, v => { if (+v === S.look) S.seed++; S.look = +v; apply(); if (close()) setView(S.view); });
+if (PAGE === 'crowd') group('Cartellino al collo', [['1', 'Sì'], ['', 'No']], () => S.badge ? '1' : '', change(v => { S.badge = !!v; }));
+group('Vista', Object.entries(VIEWS).map(([k, v]) => [k, v[0]]), () => S.view, v => { if ((v === 'face' || v === 'badge') && S.mode === 'stand') { S.mode = 'one'; apply(); } if (v === 'badge' && !S.badge) { S.badge = true; apply(); } setView(v); });
+group('Dettaglio', [['hi', 'Vicino'], ['lo', 'Medio'], ['crowd', 'Lontano']], () => S.mode === 'stand' ? 'crowd' : S.lod, change(v => { S.lod = v; }));
+function ui() { for (const [box, get] of segs) for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))); }
+function frame() {
+    const w = $('stage').clientWidth, h = $('stage').clientHeight;
+    const sz = renderer.getSize(new THREE.Vector2()); if (sz.x !== w || sz.y !== h) renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    const cp = Math.cos(cam.pitch);
+    camera.position.set(-Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), -Math.cos(cam.yaw) * cp).multiplyScalar(cam.dist).add(cam.target);
+    camera.position.y = Math.max(.04, camera.position.y); camera.lookAt(cam.target);
+    renderer.render(scene, camera);
+}
+apply(); setView('tre');
+renderer.setAnimationLoop(t => { if (S.mode === 'stand' && !S.still) for (const a of actors) if (a.act !== 'sit') POSE[a.act](a.p, t / 1000 + a.phase); frame(); });
+window.PREVIEW_API = { S, cam, apply, setView, frame, renderer, hold, lowest, get actors() { return actors; }, API };
+})();
+</script>
+</body>
+</html>

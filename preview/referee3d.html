@@ -4530,6 +4530,7 @@ uniform vec3 hilBrow;`)
         body: P => P.mat === 'body',
         sleeve: P => P.mat === 'sleeve',
         gear: P => P.mat in TINT,
+        shell: P => P.mat === 'helmet',                     // solo il casco, per chi ha un altro corpo (src/game/People3D.js)
         cage: (P, n) => n === 'Cage' || n === 'Cage_Cup' || n === 'Strap',
         visor: (P, n) => n === 'Visor_Edge' || n === 'Strap',
         glass: P => P.mat === 'visor'
@@ -4538,10 +4539,11 @@ uniform vec3 hilBrow;`)
     function geometry(group, lod) {
         const key = group + '|' + lod;
         if (geoCache[key]) return geoCache[key];
+        const tinted = group === 'gear' || group === 'shell';
         const L = DATA.lods[lod], parts = Object.keys(L).filter(n => GROUPS[group](L[n], n)).map(n => L[n]);
         const n = parts.reduce((s, P) => s + P.n, 0), [lo, hi] = DATA.range;
         const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-        const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), extra = new Float32Array(group === 'gear' ? n : n * 3);
+        const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), extra = new Float32Array(tinted ? n : n * 3);
         const index = [], c = new THREE.Color(), art = group === 'gear' && parts.some(P => P.art) ? new Float32Array(n * 2) : null;
         let o = 0;
         for (const P of parts) {
@@ -4555,7 +4557,7 @@ uniform vec3 hilBrow;`)
             if (art && P.art) { const w = decode(P.art, Uint16Array); for (let i = 0; i < w.length; i++) art[o * 2 + i] = w[i] / 65535; }
             si.set(decode(P.si, Uint8Array), o * 4);
             sw.set(decode(P.sw, Uint8Array), o * 4);
-            if (group === 'gear') extra.fill(TINT[P.mat], o, o + P.n);
+            if (tinted) extra.fill(TINT[P.mat], o, o + P.n);
             else if (HARD[P.mat] !== undefined) {
                 c.setHex(HARD[P.mat]);
                 for (let i = 0; i < P.n; i++) c.toArray(extra, (o + i) * 3);
@@ -4570,7 +4572,7 @@ uniform vec3 hilBrow;`)
         g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
         g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
-        if (group === 'gear') g.setAttribute('hilTint', new THREE.BufferAttribute(extra, 1));
+        if (tinted) g.setAttribute('hilTint', new THREE.BufferAttribute(extra, 1));
         if (art) g.setAttribute('hilArt', new THREE.BufferAttribute(art, 2));
         if (group === 'cage' || group === 'visor') {
             g.setAttribute('color', new THREE.BufferAttribute(extra, 3));
@@ -4807,8 +4809,15 @@ uniform vec3 hilBrow;`)
         return attach(root, createPivots(root), opts);
     }
 
+    // testa e caschi da montare su un altro corpo: [{ name, geometry, material }], pelle sui perni di data.joints
+    function headPieces(o) {
+        const lod = o.lod === 'lo' ? 'lo' : 'hi', all = [['head', headGeometry(o.head.face), headMaterial(o.head)], ['shell', geometry('shell', lod), gearMaterial(o.colors || {})],
+            ['cage', geometry('cage', lod), hardMaterial()], ['visor', geometry('visor', lod), hardMaterial()], ['glass', geometry('glass', lod), glassMaterial()]];
+        return all.map(([name, geometry, material]) => ({ name, geometry, material }));
+    }
+
     const lib = { decode, tex, cached, dir: DIR, data: DATA };
-    return { create, attach, createPivots, hands: HAND, rest: SPEC.rest, kits: Object.keys(DATA.kits), data: DATA };
+    return { create, attach, createPivots, headPieces, hands: HAND, rest: SPEC.rest, kits: Object.keys(DATA.kits), data: DATA };
     }
 
     window.HIL_PLAYER3D = Object.assign(define(window.HIL_PLAYER3D_DATA, {
