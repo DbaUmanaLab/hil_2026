@@ -205,7 +205,7 @@ function lookOf(model, i) {
     const id = LOOKS[S.look][0], head = PAGE === 'warmup' ? (r => ({ face: r.face, facial: r.facialHair || 'none', hair: r.hairColor }))(D.roster[(S.player + i) % D.roster.length]) : undefined;
     let o = { colors: {}, crest: null };
     if (PAGE === 'crowd') o.colors = id === 'fans' ? { top: '#c8102e', trim: '#ffffff', pants: '#1e293b' } : id === 'fans2' ? { top: '#14235a', trim: '#c8102e', pants: '#3b4658' } : id === 'random' ? randomLook() : {};
-    if (PAGE === 'staff' && id !== 'photo') { const t = D.teams.find(t => t.id === id), a = model === 'attrezzista' ? t.staff : t.coach; o = { colors: { top: a, pants: model === 'attrezzista' ? '#1a1f2b' : a, trim: '#e5e7eb', cap: a }, crest: t.logo }; }
+    if (PAGE === 'staff' && id !== 'photo') { const t = D.teams.find(t => t.id === id), a = model === 'attrezzista' ? t.staff : t.coach; o = { colors: HIL_PEOPLE3D.staffColors(model, a, model === 'attrezzista' ? t.coach : t.staff), crest: t.logo }; }
     if (PAGE === 'warmup') { const k = D.kits.find(k => k.id === id); if (k) o = { colors: { top: k.primary, pants: k.pants, trim: k.socks || '#f1f5f9', helmet: k.helmet }, crest: D.crest }; o.colors.skin = D.tones[head.face]; o.head = head; o.helmet = S.helmet || ((S.player + i) % 2 ? 'cage' : 'visor'); }
     if (PAGE === 'crowd') o.badge = S.badge && model !== 'bimbo_1' ? { role: 'CRONOMETRISTA' } : false;
     return o;

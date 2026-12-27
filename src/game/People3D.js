@@ -189,5 +189,26 @@
         };
     }
 
-    window.HIL_PEOPLE3D = { create, lods: LODS, models: () => Object.keys(all()), data: m => all()[m] };
+    // ---------------------------------------------------------------- vestiti dello staff
+    // main, second: colori dello staff della squadra (numero o '#rrggbb'). Solo la tuta è in coordinato (coach_1 e attrezzista): giacca e
+    // pantaloni uguali. L'allenatore col giubbotto (coach_2) ha giubbotto, pantaloni e berretto di colori diversi fra loro.
+    const COACH_PANTS = [0x2b2f36, 0x8a7a5c, 0x2f4468, 0x6b7280, 0x4a3b2e], COACH_CAPS = [0x111214, 0xe5e7eb, 0x7f1d1d, 0x1e3a5f];
+    function apart(a, b) {                                       // quanto si distinguono a occhio due colori (0..~1,7)
+        const d = s => ((a >> s) & 255) / 255 - ((b >> s) & 255) / 255;
+        return Math.hypot(d(16), d(8) * 1.2, d(0));
+    }
+    // il primo della lista abbastanza lontano da tutti quelli già usati, altrimenti il più lontano
+    function distinct(list, used) {
+        const far = c => Math.min(...used.map(u => apart(c, u)));
+        return list.find(c => far(c) > 0.3) ?? list.reduce((a, c) => (far(c) > far(a) ? c : a));
+    }
+    function staffColors(model, mainColor, secondColor) {
+        const main = new THREE.Color(mainColor).getHex(), second = new THREE.Color(secondColor).getHex();
+        const n = (main ^ (second >> 3)) >>> 0, k = n % COACH_PANTS.length, trim = 0xe5e7eb;
+        if (model !== 'coach_2') return { top: main, pants: main, trim, cap: distinct([second, ...COACH_CAPS], [main]) };
+        const pants = distinct([...COACH_PANTS.slice(k), ...COACH_PANTS.slice(0, k)], [main]);
+        return { top: main, pants, trim, cap: distinct([second, ...COACH_CAPS], [main, pants]) };
+    }
+
+    window.HIL_PEOPLE3D = { create, staffColors, lods: LODS, models: () => Object.keys(all()), data: m => all()[m] };
 })();

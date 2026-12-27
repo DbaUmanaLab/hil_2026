@@ -4334,6 +4334,17 @@ void main() {
         const q = decode(P.pos, Int16Array), m = decode(P.nrm, Int8Array), t = decode(P.uv, Uint16Array);
         const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2);
         for (let i = 0; i < n * 3; i++) { pos[i] = lo[i % 3] + (q[i] + 32768) / 65535 * (hi[i % 3] - lo[i % 3]); nrm[i] = m[i] / 127; }
+        // qualche vertice ha la normale nulla (darebbe pixel neri): si prende quella del vertice più vicino
+        for (let i = 0; i < n * 3; i += 3) {
+            if (m[i] || m[i + 1] || m[i + 2]) continue;
+            let best = 1e9, k = -1;
+            for (let j = 0; j < n * 3; j += 3) {
+                if (!m[j] && !m[j + 1] && !m[j + 2]) continue;
+                const d = (pos[i] - pos[j]) ** 2 + (pos[i + 1] - pos[j + 1]) ** 2 + (pos[i + 2] - pos[j + 2]) ** 2;
+                if (d < best) { best = d; k = j; }
+            }
+            if (k < 0) nrm[i + 1] = 1; else for (let c = 0; c < 3; c++) nrm[i + c] = m[k + c] / 127;
+        }
         for (let i = 0; i < n * 2; i++) uv[i] = t[i] / 65535;
         const g = new THREE.BufferGeometry();
         g.setIndex(new THREE.BufferAttribute(decode(P.index, Uint16Array), 1));
@@ -4416,7 +4427,8 @@ void main() {
     function create(opts) {
         const o = Object.assign({ model: 'uomo_1', colors: {} }, opts), D = all()[o.model];
         if (!D) throw new Error('HIL_PEOPLE3D: modello non caricato: ' + o.model);
-        const lod = LODS.includes(o.lod) ? o.lod : 'hi', root = new THREE.Group(), pivots = createPivots(root, D), meshes = {}, own = [];
+        let lod = LODS.includes(o.lod) ? o.lod : 'hi';
+        const root = new THREE.Group(), pivots = createPivots(root, D), meshes = {}, own = [];
         const inverses = D.bind.map(b => new THREE.Matrix4().fromArray(b).invert());
         const skeleton = new THREE.Skeleton(D.joints.map(j => pivots[j]), inverses);
         const add = (name, geo, mat, sk) => {
@@ -4453,11 +4465,40 @@ void main() {
                 if (meshes.badge) { meshes.badge.visible = !!o.badge; if (o.badge) meshes.badge.material = badgeMaterial(o.badge); }
                 headLook();
             },
+            // stesse ossa, altra geometria (e texture piena solo per 'hi')
+            // false: la texture piena non è ancora arrivata (si vedrebbe nera), riprovare al prossimo giro
+            setLod(l) {
+                const T = tex(DIR + o.model + (l === 'hi' ? '.jpg' : '_lo.jpg'), true); if (!T.image || !T.image.complete) return false;
+                lod = l; meshes.body.geometry = geometry(o.model, l, 'body'); meshes.body.material = material(o.model, o.colors, o.crest, l);
+                if (meshes.badge && D.lods[l].badge) meshes.badge.geometry = geometry(o.model, l, 'badge');
+                headLook(); return true;
+            },
             dispose() { root.removeFromParent(); skeleton.dispose(); own.forEach(s => s.dispose()); }     // geometrie e materiali sono condivisi
         };
     }
 
-    window.HIL_PEOPLE3D = { create, lods: LODS, models: () => Object.keys(all()), data: m => all()[m] };
+    // ---------------------------------------------------------------- vestiti dello staff
+    // main, second: colori dello staff della squadra (numero o '#rrggbb'). Solo la tuta è in coordinato (coach_1 e attrezzista): giacca e
+    // pantaloni uguali. L'allenatore col giubbotto (coach_2) ha giubbotto, pantaloni e berretto di colori diversi fra loro.
+    const COACH_PANTS = [0x2b2f36, 0x8a7a5c, 0x2f4468, 0x6b7280, 0x4a3b2e], COACH_CAPS = [0x111214, 0xe5e7eb, 0x7f1d1d, 0x1e3a5f];
+    function apart(a, b) {                                       // quanto si distinguono a occhio due colori (0..~1,7)
+        const d = s => ((a >> s) & 255) / 255 - ((b >> s) & 255) / 255;
+        return Math.hypot(d(16), d(8) * 1.2, d(0));
+    }
+    // il primo della lista abbastanza lontano da tutti quelli già usati, altrimenti il più lontano
+    function distinct(list, used) {
+        const far = c => Math.min(...used.map(u => apart(c, u)));
+        return list.find(c => far(c) > 0.3) ?? list.reduce((a, c) => (far(c) > far(a) ? c : a));
+    }
+    function staffColors(model, mainColor, secondColor) {
+        const main = new THREE.Color(mainColor).getHex(), second = new THREE.Color(secondColor).getHex();
+        const n = (main ^ (second >> 3)) >>> 0, k = n % COACH_PANTS.length, trim = 0xe5e7eb;
+        if (model !== 'coach_2') return { top: main, pants: main, trim, cap: distinct([second, ...COACH_CAPS], [main]) };
+        const pants = distinct([...COACH_PANTS.slice(k), ...COACH_PANTS.slice(0, k)], [main]);
+        return { top: main, pants, trim, cap: distinct([second, ...COACH_CAPS], [main, pants]) };
+    }
+
+    window.HIL_PEOPLE3D = { create, staffColors, lods: LODS, models: () => Object.keys(all()), data: m => all()[m] };
 })();
 </script>
 <script>
@@ -4624,7 +4665,7 @@ function lookOf(model, i) {
     const id = LOOKS[S.look][0], head = PAGE === 'warmup' ? (r => ({ face: r.face, facial: r.facialHair || 'none', hair: r.hairColor }))(D.roster[(S.player + i) % D.roster.length]) : undefined;
     let o = { colors: {}, crest: null };
     if (PAGE === 'crowd') o.colors = id === 'fans' ? { top: '#c8102e', trim: '#ffffff', pants: '#1e293b' } : id === 'fans2' ? { top: '#14235a', trim: '#c8102e', pants: '#3b4658' } : id === 'random' ? randomLook() : {};
-    if (PAGE === 'staff' && id !== 'photo') { const t = D.teams.find(t => t.id === id), a = model === 'attrezzista' ? t.staff : t.coach; o = { colors: { top: a, pants: model === 'attrezzista' ? '#1a1f2b' : a, trim: '#e5e7eb', cap: a }, crest: t.logo }; }
+    if (PAGE === 'staff' && id !== 'photo') { const t = D.teams.find(t => t.id === id), a = model === 'attrezzista' ? t.staff : t.coach; o = { colors: HIL_PEOPLE3D.staffColors(model, a, model === 'attrezzista' ? t.coach : t.staff), crest: t.logo }; }
     if (PAGE === 'warmup') { const k = D.kits.find(k => k.id === id); if (k) o = { colors: { top: k.primary, pants: k.pants, trim: k.socks || '#f1f5f9', helmet: k.helmet }, crest: D.crest }; o.colors.skin = D.tones[head.face]; o.head = head; o.helmet = S.helmet || ((S.player + i) % 2 ? 'cage' : 'visor'); }
     if (PAGE === 'crowd') o.badge = S.badge && model !== 'bimbo_1' ? { role: 'CRONOMETRISTA' } : false;
     return o;

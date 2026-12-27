@@ -240,10 +240,26 @@
         fitted(new THREE.MeshStandardMaterial({ map: kitTex(kit, 'sleeve'), roughness: 0.78, side: THREE.DoubleSide }), kit, 'sleeve'));
     const hardMaterial = () => cached('hard', () =>
         new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15 }));
-    const glassMaterial = () => cached('glass', () => new THREE.MeshPhysicalMaterial({
-        color: 0xe6f1ff, transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
-        side: THREE.DoubleSide, depthWrite: false
-    }));
+    const glassMaterial = () => cached('glass', () => {
+        const m = new THREE.MeshPhysicalMaterial({
+            color: 0xe6f1ff, transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
+            side: THREE.DoubleSide, depthWrite: false
+        });
+        // con il colore lineare la trasparenza vale solo per la plastica: i riflessi restano pieni, come su un vetro vero
+        // (altrimenti l'opacità 0,16 spegnerebbe anche quelli)
+        if (window.HIL_LINEAR) {
+            m.onBeforeCompile = sh => {
+                sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+                    {
+                        vec3 refl = max(outgoingLight - totalDiffuse, vec3(0.0));
+                        float a = clamp(diffuseColor.a + max(refl.r, max(refl.g, refl.b)), 0.0, 1.0);
+                        gl_FragColor = vec4((totalDiffuse * diffuseColor.a + refl) / max(a, 0.001), a);
+                    }`);
+            };
+            m.customProgramCacheKey = () => 'hilVisorGlass';
+        }
+        return m;
+    });
 
     // head: { face: id della variante, facial, hair, skin: percorso o THREE.Texture di una pelle dipinta (UV di
     // models/player_head_uv.png) al posto di quella della variante }

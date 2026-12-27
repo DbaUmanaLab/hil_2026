@@ -7,11 +7,11 @@
 //
 // Due modalità, scelte all'avvio (window.HIL_LINEAR):
 //
-// A) classica (grafica bassa, media e alta):
+// A) classica (grafica bassa e media):
 //  1. gestione del colore disattivata (colori e texture usati così come sono) e ogni
 //     WebGLRenderer usa outputColorSpace = THREE.LinearSRGBColorSpace (vedi index.html);
 //
-// B) colore lineare (grafica Ultra): l'illuminazione si calcola in spazio lineare come nei motori
+// B) colore lineare (grafica Alta e Ultra): l'illuminazione si calcola in spazio lineare come nei motori
 //    fisici e solo alla fine si torna in sRGB. Ombre, sfumature, riflessi e luci colorate si
 //    sommano correttamente (con la modalità classica le zone in mezz'ombra restano piatte e i
 //    riflessi spenti). Serve che:
@@ -38,7 +38,7 @@
 //    con cui sono stati disegnati i fari di ogni palazzetto.
 (function () {
     // ---------------------------------------------------------------- scelta della modalità
-    // solo con la grafica Ultra scelta nelle opzioni (il test della grafica non la sceglie mai).
+    // con la grafica Alta o Ultra, scelta nelle opzioni o (Alta) dal test della grafica in Auto.
     // Per le prove: localStorage 'hil_linear' = '1' / '0' forza la modalità.
     // PC: niente telefoni, tablet, TV né app (Android HILApp, iOS WKWebView con i suoi gestori). Serve al test della
     // grafica, che prova l'Ultra solo sui PC; sceglierla a mano dalle opzioni si può ovunque tranne che sulle TV
@@ -66,15 +66,27 @@
             const force = localStorage.getItem('hil_linear');
             if (force === '1') return true;
             if (force === '0') return false;
-            return !isTV && localStorage.getItem('hil_gfx_mode') === 'ultra';
+            return linearFor(localStorage.getItem('hil_gfx_mode') || 'auto');
         } catch (e) {
             return false;
         }
     }
+    // serve il colore lineare con questa scelta della grafica? In Auto decide l'esito del test (hil_gfx_bench)
+    function linearFor(mode) {
+        if (isTV) return false;
+        if (mode === 'auto') {
+            try { return (JSON.parse(localStorage.getItem('hil_gfx_bench') || 'null') || {}).level === 'high'; } catch (e) { return false; }
+        }
+        return mode === 'high' || mode === 'ultra';
+    }
+    window.HIL_LINEAR_FOR = linearFor;
     const linear = wantLinear();
     window.HIL_LINEAR = linear;
     // regolazioni della modalità lineare (per le prove: localStorage 'hil_linear_tune' = JSON)
-    const tune = { ambient: 0.75, exposure: 1.1, additive: 0.45 };
+    // exposure: moltiplica l'esposizione dei palazzetti (0,7 di sera × 1,5 = 1,05). La luce diffusa è bassa apposta:
+    // le ombre le riempiono i riflessi d'ambiente (env = riflessi del palazzetto, room = RoomEnvironment), che
+    // cambiano con la direzione e danno volume, mentre la luce d'ambiente appiattisce tutto. direct: fari e sole.
+    const tune = { ambient: 0.28, direct: 0.8, exposure: 1.5, additive: 0.33, env: 0.75, lamps: 50, room: 0.5 };
     try { Object.assign(tune, JSON.parse(localStorage.getItem('hil_linear_tune') || '{}')); } catch (e) {}
     window.HIL_LINEAR_TUNE = tune;
     // spazio colore d'uscita da dare a ogni WebGLRenderer
@@ -100,6 +112,10 @@
     }
 
     if (linear) {
+        // normali nulle (qualche vertice dei modelli, bordi con l'antialiasing): normalize(0) dà NaN, che le sfocature
+        // di Alta e Ultra allargano in una macchia nera. Il minimo evita la divisione per zero.
+        THREE.ShaderChunk.normal_fragment_begin = THREE.ShaderChunk.normal_fragment_begin
+            .replace('vec3 normal = normalize( vNormal );', 'vec3 normal = dot( vNormal, vNormal ) > 1e-10 ? normalize( vNormal ) : vec3( 0.0, 0.0, 1.0 );');
         // ------------------------------------------------------------ luce d'ambiente attenuata
         const k = Number(tune.ambient).toFixed(4);
         const amb = 'vec3 irradiance = ambientLightColor;';
@@ -108,6 +124,14 @@
         else console.warn('three-compat: luce ambiente non trovata nello shader');
         if (chunk.includes(hemi)) chunk = chunk.replace(hemi, hemi.replace(';', ` * ${k};`));
         else console.warn('three-compat: luce emisferica non trovata nello shader');
+
+        // fari e sole
+        const d = Number(tune.direct).toFixed(4);
+        ['directionalLight', 'pointLight', 'spotLight'].forEach(n => {
+            const line = `light.color = ${n}.color`;
+            if (chunk.includes(line)) chunk = chunk.replace(line, `${line} * ${d}`);
+            else console.warn('three-compat: ' + n + ' non trovata nello shader');
+        });
 
         // ------------------------------------------------------------ texture di colore in sRGB
         const COLOR_SLOTS = ['map', 'emissiveMap', 'specularColorMap', 'sheenColorMap'];

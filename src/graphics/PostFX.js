@@ -129,7 +129,9 @@
                 float vn = dot(v, n) * inversesqrt(vv);
                 occ += max(0.0, vn - bias) / (1.0 - bias) * max(0.0, 1.0 - vv / (radius * radius));
             }
-            float ao = clamp(1.0 - intensity * occ / float(N) * 2.0, 0.0, 1.0);
+            // curva morbida con un minimo: una piega chiusa riceve comunque luce rimbalzata, e da vicino le pieghe delle
+            // maglie bianche non diventano macchie nere
+            float ao = mix(0.3, 1.0, exp(-1.1 * intensity * occ / float(N) * 2.0));
             gl_FragColor = vec4(ao, ao, ao, 1.0);
         }`;
 
@@ -354,6 +356,8 @@
                 }
             }
             float ao = mix(1.0, texture2D(tAO, vUv).r, aoOn);
+            // rimbalzi: sulle superfici chiare la luce si riflette fra le pieghe e l'ombra è più tenue
+            ao = mix(ao, sqrt(ao), clamp(dot(texture2D(tColor, vUv).rgb, vec3(0.3333)), 0.0, 1.0) * aoOn);
             if (aoOn > 1.5) { gl_FragColor = vec4(vec3(texture2D(tAO, vUv).r), 1.0); return; }   // debug: solo l'AO
             vec4 refl = texture2D(tSSR, vUv);
             col = col * ao + safe(refl.rgb * refl.a) * ssrStrength + safe(texture2D(tBloom, vUv).rgb) * bloomStrength;
@@ -557,6 +561,30 @@
     // mappa d'ambiente filtrata (PMREM) per i materiali PBR. Restituisce la render target (usare .texture;
     // la precedente va liberata da chi chiama con .dispose()) oppure null.
     let cubeRT = null;
+    // Riflessi del pavimento ancorati al palazzetto: la mappa d'ambiente vale per il punto della ripresa, e senza
+    // correzione i fari riflessi scivolerebbero sulla pista insieme alla telecamera. Il raggio riflesso si interseca con
+    // una scatola grande come il palazzetto (soffitto all'altezza dei fari) e si legge la mappa verso quel punto.
+    const boxU = { hilBoxPos: { value: new THREE.Vector3(0, 2.2, 0) }, hilBoxHalf: { value: new THREE.Vector3(24, 9, 42) } };
+    function anchorReflections(mat) {
+        mat.onBeforeCompile = sh => {
+            Object.assign(sh.uniforms, boxU);
+            const line = 'reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );';
+            const chunk = THREE.ShaderChunk.envmap_physical_pars_fragment;
+            if (!chunk.includes(line)) return;
+            sh.fragmentShader = sh.fragmentShader.replace('#include <envmap_physical_pars_fragment>',
+                'uniform vec3 hilBoxPos, hilBoxHalf;\n' + chunk.replace(line, line + `
+                    {
+                        vec3 wp = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition;
+                        vec3 inv = 1.0 / (reflectVec + vec3(1e-5));
+                        vec3 lo = (vec3(-hilBoxHalf.x, -1.0, -hilBoxHalf.z) - wp) * inv, hi = (hilBoxHalf - wp) * inv;
+                        vec3 far = max(lo, hi);
+                        reflectVec = normalize(wp + reflectVec * max(min(min(far.x, far.y), far.z), 0.0) - hilBoxPos);
+                    }`));
+        };
+        mat.customProgramCacheKey = () => 'hilAnchoredReflections';
+        return mat;
+    }
+
     function captureEnvironment(renderer, scene, opts = {}) {
         try {
             const res = opts.size || 256;
@@ -571,11 +599,30 @@
             (opts.hide || []).forEach(o => { if (o && o.visible) { o.visible = false; hidden.push(o); } });
             const prevEnv = scene.environment;
             scene.environment = null;            // niente riflessi dei riflessi
+            // solo per la ripresa le lampade valgono molto più del bianco (come un HDRI vero): un riflesso ne
+            // restituisce il 4-10%, e con lampade "bianche" su pista, visiere e pali non si vedrebbe nulla
+            const lamps = new Map(), heights = [], wp = new THREE.Vector3(), im = new THREE.Matrix4();
+            scene.traverse(o => {
+                if (!(o.isMesh || o.isInstancedMesh) || !o.material) return;
+                (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+                    if (!(m.userData.fxBoost || isEmitter(m))) return;
+                    if (o.isInstancedMesh) { o.getMatrixAt(0, im); wp.setFromMatrixPosition(im).applyMatrix4(o.matrixWorld); }
+                    else wp.setFromMatrixPosition(o.matrixWorld);
+                    if (wp.y > 4 && wp.y < 40) heights.push(wp.y);
+                    if (lamps.has(m)) return;
+                    lamps.set(m, m.color.clone());
+                    m.color.multiplyScalar((opts.lamps || 1) / (m.userData.fxBoost || 1));
+                });
+            });
+            heights.sort((a, b) => a - b);       // soffitto della scatola: altezza mediana dei fari
+            boxU.hilBoxPos.value.copy(cam.position);
+            boxU.hilBoxHalf.value.set(rinkHalf.x + 6, heights.length ? heights[heights.length >> 1] : 9, rinkHalf.y + 8);
             const prevShadow = renderer.shadowMap.autoUpdate;
             renderer.shadowMap.autoUpdate = false;
             cam.update(renderer, scene);
             renderer.shadowMap.autoUpdate = prevShadow;
             scene.environment = prevEnv;
+            lamps.forEach((c, m) => m.color.copy(c));
             hidden.forEach(o => { o.visible = true; });
             scene.remove(cam);
             const pmrem = new THREE.PMREMGenerator(renderer);
@@ -604,17 +651,19 @@
 
     // Sorgenti di luce (lampade, fari, dischi luminosi: MeshBasicMaterial chiari senza texture) rese "HDR":
     // il colore moltiplicato supera la soglia del bagliore, che così resta selettivo. Una volta per materiale.
+    function isEmitter(m) {
+        if (!m.isMeshBasicMaterial || m.map || m.userData.noBoost || (m.transparent && m.opacity < 0.6)) return false;
+        const c = m.color;
+        return Math.max(c.r, c.g, c.b) >= 0.82 && Math.min(c.r, c.g, c.b) >= 0.55;     // solo bianchi/caldi luminosi
+    }
     function boostEmitters(root, k = CFG.emitterBoost) {
         if (!root) return 0;
         let n = 0;
         root.traverse(o => {
             if (!(o.isMesh || o.isInstancedMesh) || !o.material) return;
             (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
-                if (!m.isMeshBasicMaterial || m.map || m.userData.fxBoost || m.userData.noBoost) return;
-                if (m.transparent && m.opacity < 0.6) return;
-                const c = m.color;
-                if (Math.max(c.r, c.g, c.b) < 0.82 || Math.min(c.r, c.g, c.b) < 0.55) return;     // solo bianchi/caldi luminosi
-                m.userData.fxBoost = true;
+                if (m.userData.fxBoost || !isEmitter(m)) return;
+                m.userData.fxBoost = k;
                 m.color.multiplyScalar(k);
                 m.toneMapped = true;
                 n++;
@@ -628,5 +677,5 @@
         if (halfW) rinkHalf.set(halfW, halfL);
     }
 
-    window.HIL_POSTFX = { render, captureEnvironment, prepareTransparent, boostEmitters, setReflectivity, stats, CFG, isFailed: () => failed };
+    window.HIL_POSTFX = { render, captureEnvironment, anchorReflections, _box: boxU, prepareTransparent, boostEmitters, setReflectivity, stats, CFG, isFailed: () => failed };
 })();

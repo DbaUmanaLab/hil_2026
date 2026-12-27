@@ -2990,6 +2990,8 @@
     <script src="src/game/Goalie3D.js"></script>
     <script src="src/game/Referee3D.js"></script>
     <script src="src/game/Bodies3D.js"></script>
+    <script src="src/game/Goal3DModel.js"></script>
+    <script src="src/game/Goal3D.js"></script>
     <script src="src/game/People3D.js"></script>
     <script src="src/game/people3d/uomo_1.js"></script>
     <script src="src/game/people3d/uomo_2.js"></script>
@@ -4211,7 +4213,8 @@
                 // luce di riempimento: con le ombre del sole le zone al coperto vedono solo ambiente ed emisfera,
                 // che vanno rinforzate (luce del cielo dalle vetrate e rimbalzo del sole sulla pista) perché
                 // non diventino quasi nere; il colore "da terra" chiaro e caldo è il riverbero del pavimento
-                const fill = preset.shadows ? 1.6 : 1.0;
+                // (colore lineare: ambiente ed emisfera sono già molto attenuati in three-compat.js, tarati sulla sera)
+                const fill = (preset.shadows ? 1.6 : 1.0) * (window.HIL_LINEAR ? 2.8 : 1);
                 sceneAmbientLight.color.setHex(0xd8e3ff);
                 sceneAmbientLight.intensity = N.ambI * (D.ambient != null ? D.ambient : 0.45) * fill;
                 sceneHemiLight.color.setHex(0xdde8ff);
@@ -4280,7 +4283,7 @@
             ensureUltraLights(preset);
             if (arenaDaylight && arenaDaylight.apply) arenaDaylight.apply(day ? 'day' : 'night', { shadows: !!preset.shadows, quality: preset.id });
             if (arenaNightHook) arenaNightHook(!day, { quality: preset.id });
-            if (preset.ultra) scheduleArenaReflections();     // riflessi con le luci nuove
+            if (preset.useEnvMap) scheduleArenaReflections();     // riflessi con le luci nuove
         }
 
         // ---------------------------------------------------------------------
@@ -4704,7 +4707,7 @@
         // del palazzetto vero, occlusione ambientale, bagliore e colore lineare. Stesso id 'high', così ogni
         // dettaglio pensato per l'alta resta uguale; il flag ultra accende gli effetti. Si sceglie solo dalle
         // opzioni (il test della grafica arriva al massimo all'alta e in Auto non si passa mai a Ultra); il
-        // colore lineare si decide all'avvio, quindi entrare o uscire da Ultra richiede un riavvio.
+        // colore lineare (Alta e Ultra) si decide all'avvio, quindi passare da Bassa o Media ad Alta o Ultra richiede un riavvio.
         // Il pulviscolo nell'aria (granelli sotto i fari e nei fasci di sole) c'è solo in Ultra.
         // ombre dell'Ultra (sole e due fari): vedi applyUltraShadows
         const ULTRA_SHADOW_SIZE = 2048, ULTRA_SPOT_SHADOW_SIZE = 1024;
@@ -4831,15 +4834,15 @@
             }
 
             if (typeof THREE !== 'undefined') {
-                renderer.toneMapping = preset.id === 'low' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+                renderer.toneMapping = preset.id === 'low' && !window.HIL_LINEAR ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
             }
-            if (preset.useEnvMap) {
+            if (wantsEnvMap(preset)) {
                 buildArenaEnvironmentMap();
-                const real = preset.ultra && arenaRealEnvRT;
+                const real = !!arenaRealEnvRT;
                 if (real) scene.environment = arenaRealEnvRT.texture;
                 else if (arenaEnvMap) scene.environment = arenaEnvMap;
-                scene.environmentIntensity = real && window.HIL_POSTFX ? window.HIL_POSTFX.CFG.envIntensity : 1;
-                if (preset.ultra) scheduleArenaReflections();
+                scene.environmentIntensity = envStrength(real);
+                if (preset.useEnvMap) scheduleArenaReflections();
             } else {
                 scene.environment = null;
             }
@@ -5117,16 +5120,18 @@
                 }
                 console.info('[HIL] Test prestazioni:', { chosen, cap: Math.round(cap), results, gpu: gfxQuality.gpuName });
 
-                if (chosen === 'ultra') {
+                if (chosen === 'ultra' || (chosen === 'high' && reliable && !window.HIL_LINEAR && window.HIL_ULTRA_OK)) {
+                    const label = _t(QUALITY_PRESETS[chosen].label);
+                    // anche l'Alta usa il colore lineare, che si decide all'avvio: si salva il risultato e si riavvia.
                     // Ultra si sceglie come modalità (il colore lineare si decide all'avvio): si salva il test con l'Alto
                     // come livello automatico di riserva e si riavvia il gioco
-                    if (reliable) saveGfxBenchmark('high', { source: 'benchmark', fps: Math.round(bestFps), cap: Math.round(cap), results, ultra: true });
-                    try { localStorage.setItem('hil_gfx_mode', 'ultra'); } catch (e) {}
-                    setTier('ultra', 'is-pick', 'Selezionata ✓');
+                    if (reliable) saveGfxBenchmark('high', { source: 'benchmark', fps: Math.round(bestFps), cap: Math.round(cap), results, ultra: chosen === 'ultra' });
+                    if (chosen === 'ultra') try { localStorage.setItem('hil_gfx_mode', 'ultra'); } catch (e) {}
+                    setTier(chosen, 'is-pick', 'Selezionata ✓');
                     setFps(bestFps);
                     barEl.style.width = '100%';
                     el.classList.add('is-done');
-                    statusEl.textContent = _t('Grafica impostata su {0} ✓', _t(QUALITY_PRESETS.ultra.label)) + ' • ' + _t('Riavvio del gioco per applicare la grafica…');
+                    statusEl.textContent = _t('Grafica impostata su {0} ✓', label) + ' • ' + _t('Riavvio del gioco per applicare la grafica…');
                     await wait(1600);
                     try { location.reload(); } catch (e) {}
                     return;
@@ -5620,7 +5625,7 @@
         }
         function captureArenaReflections() {
             const preset = getActiveQualityPreset();
-            if (!preset.ultra || !preset.useEnvMap || !renderer || !scene || !window.HIL_POSTFX) return;
+            if (!preset.useEnvMap || !renderer || !scene || !window.HIL_POSTFX) return;
             if (reflectionsCanWait()) { arenaReflectionPending = true; return; }
             window.HIL_POSTFX.prepareTransparent(scene);
             const hide = [];
@@ -5629,20 +5634,45 @@
             benchStaff.forEach(st => hide.push(st.mesh));
             if (puck) hide.push(puck);
             if (typeof selectionRingMesh !== 'undefined' && selectionRingMesh) hide.push(selectionRingMesh);
-            const out = window.HIL_POSTFX.captureEnvironment(renderer, scene, { position: new THREE.Vector3(0, 2.2, 0), hide, size: 256 });
+            const out = window.HIL_POSTFX.captureEnvironment(renderer, scene, { position: new THREE.Vector3(0, 2.2, 0), hide, size: 256, lamps: !window.HIL_LINEAR || dayLightingOn ? 1 : window.HIL_LINEAR_TUNE.lamps });      // di giorno i fari sono spenti
             if (!out) return;
             if (arenaRealEnvRT) arenaRealEnvRT.dispose();
             arenaRealEnvRT = out;
             scene.environment = out.texture;
-            scene.environmentIntensity = window.HIL_POSTFX.CFG.envIntensity;
+            scene.environmentIntensity = envStrength(true);
         }
         function scheduleArenaReflections() {
             arenaReflectionTimers.forEach(clearTimeout);
             arenaReflectionTimers = [700, 3500].map(ms => setTimeout(captureArenaReflections, ms));
         }
 
+        // con il colore lineare la luce d'ambiente viene quasi tutta dai riflessi: servono anche se in partita si scende a Media
+        function wantsEnvMap(preset) { return preset.useEnvMap || !!window.HIL_LINEAR; }
+        // quanto pesano i riflessi: real = ripresi dal palazzetto, altrimenti la stanza di base
+        function envStrength(real) {
+            const T = window.HIL_LINEAR && window.HIL_LINEAR_TUNE;
+            return T ? (real ? T.env : T.room) : 1;
+        }
+        // Mappa d'ambiente di partenza: RoomEnvironment di three.js (una stanza chiara con pannelli luminosi) filtrata con
+        // PMREMGenerator. Dà subito riflessi a pista, visiere, pali e balaustre; appena il palazzetto è disegnato
+        // captureArenaReflections la sostituisce con i riflessi del palazzetto vero.
+        function buildRoomEnvironmentMap() {
+            const Room = window.THREE_ADDONS && window.THREE_ADDONS.RoomEnvironment;
+            if (!Room) return false;
+            const room = new Room(), pmrem = new THREE.PMREMGenerator(renderer);
+            // three-compat.js cambia l'attenuazione delle PointLight: intensità equivalente a quella fisica (900 / d²)
+            room.traverse(o => { if (o.isPointLight) o.intensity *= 0.026; });
+            arenaEnvMap = pmrem.fromScene(room, 0.04).texture;
+            scene.environment = arenaEnvMap;
+            scene.environmentIntensity = envStrength(false);
+            pmrem.dispose();
+            if (room.dispose) room.dispose();
+            return true;
+        }
+
         function buildArenaEnvironmentMap() {
             if (arenaEnvMap || !renderer) return;
+            try { if (window.HIL_LINEAR && buildRoomEnvironmentMap()) return; } catch (e) { console.warn('RoomEnvironment non disponibile:', e); }
             try {
                 const pmrem = new THREE.PMREMGenerator(renderer);
                 pmrem.compileEquirectangularShader();
@@ -6780,11 +6810,11 @@
             renderer.outputColorSpace = window.HIL_OUTPUT_COLORSPACE || THREE.LinearSRGBColorSpace;   // vedi src/graphics/three-compat.js
             renderer.shadowMap.enabled = preset.shadows;
             renderer.shadowMap.type = THREE.PCFShadowMap;   // morbidezza data da shadow.radius
-            renderer.toneMapping = preset.id === 'low' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+            renderer.toneMapping = preset.id === 'low' && !window.HIL_LINEAR ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
             // Esposizione più bassa: con ACES + luci sommate a 1.08 (e anche a 0.82) l'immagine risultava bruciata e slavata
             renderer.toneMappingExposure = sceneExposure(0.7);
 
-            if (preset.useEnvMap) {
+            if (wantsEnvMap(preset)) {
                 buildArenaEnvironmentMap();
             }
             clock = new THREE.Timer();
@@ -7178,6 +7208,11 @@
             if (arenaDustPoints) arenaDustPoints.visible = !outdoor && preset.dustCount > 0;
             const rinkTex = fileArena ? loadFileTexture(fileArena.dir + 'rink_color.jpg') : createRegulationRinkTexture(arenaId);
             rinkTex.anisotropy = preset.anisotropy;
+            // colore lineare (Alta e Ultra): fondo verniciato, balaustre e pali lucidi quanto basta per riflettere i fari
+            const glossy = preset.usePhysicalMat && !!window.HIL_LINEAR;
+            // quanto è lucido il fondo (0..1): cemento quasi opaco, parquet e piastrelle verniciati, resina e lucidato a specchio
+            const surfKey = ARENA_SURFACE[arenaId] || 'tiles';
+            const floorRefl = fileArena && fileArena.matte ? 0.15 : ({ polished: 1, resin: 0.8, tiles: 0.65, parquet: 0.55, concrete: 0.15 })[surfKey] || 0.6;
             const floorMat = fileArena
                 ? (preset.usePhysicalMat
                     ? new THREE.MeshPhysicalMaterial({
@@ -7185,7 +7220,7 @@
                         normalMap: loadFileTexture(fileArena.normal),
                         normalScale: new THREE.Vector2(0.55, 0.55),
                         color: fileArena.floorTint,
-                        roughness: fileArena.matte ? 0.86 : 0.42,                // matte: cemento grezzo, senza vernice lucida
+                        roughness: fileArena.matte ? 0.86 : 0.42,              // matte: cemento grezzo, senza vernice lucida
                         metalness: 0.0,
                         clearcoat: fileArena.matte ? 0.0 : 0.32,
                         clearcoatRoughness: 0.26
@@ -7207,6 +7242,14 @@
                     roughness: 0.34,
                     metalness: 0.05
                 });
+            // i riflessi stanno nello strato di vernice (nitidi); la base ne ha pochi, o velerebbero di grigio il colore della pista
+            if (glossy && floorRefl > 0.3) {
+                floorMat.specularIntensity = 0.3;
+                floorMat.clearcoat = 0.35 + 0.4 * floorRefl;
+                floorMat.clearcoatRoughness = 0.18 - 0.14 * floorRefl;
+                floorMat.normalScale.multiplyScalar(0.6);
+                if (window.HIL_POSTFX && window.HIL_POSTFX.anchorReflections) window.HIL_POSTFX.anchorReflections(floorMat);
+            }
             const floor = new THREE.Mesh(
                 new THREE.PlaneGeometry(rinkWidth, rinkLength),
                 floorMat
@@ -7217,9 +7260,7 @@
             // grafica Ultra: segni dei pattini (src/graphics/SkidMarks.js) e riflessi sul pavimento secondo il fondo
             if (window.HIL_SKIDS) window.HIL_SKIDS.setFloor(preset.ultra ? floor : null);
             if (window.HIL_POSTFX && window.HIL_POSTFX.setReflectivity) {
-                const surfKey = ARENA_SURFACE[arenaId] || 'tiles';
-                const refl = fileArena && fileArena.matte ? 0.15 : ({ polished: 1, resin: 0.8, tiles: 0.65, parquet: 0.55, concrete: 0.15 })[surfKey];
-                window.HIL_POSTFX.setReflectivity(refl == null ? 0.6 : refl, rinkWidth / 2, rinkLength / 2);
+                window.HIL_POSTFX.setReflectivity(floorRefl, rinkWidth / 2, rinkLength / 2);
             }
 
             const boardHeight = 1.15;
@@ -7230,13 +7271,13 @@
             const cleanBoardMat = new THREE.MeshStandardMaterial({
                 map: createBoardTexture(cleanType),
                 roughnessMap: preset.usePhysicalMat ? pbr.surfaceRough : null,
-                roughness: 0.34,
+                roughness: boardRoughness(0.34),
                 side: THREE.DoubleSide
             });
             const centerBoardMat = new THREE.MeshStandardMaterial({
                 map: createBoardTexture(centerType),
                 roughnessMap: preset.usePhysicalMat ? pbr.surfaceRough : null,
-                roughness: 0.34,
+                roughness: boardRoughness(0.34),
                 side: THREE.DoubleSide
             });
             const glassMat = preset.ultra ? ultraGlassMaterial() : preset.usePhysicalMat
@@ -8077,10 +8118,12 @@
             if (!polyBoardMat) polyBoardMat = new THREE.MeshPhysicalMaterial({ color: 0xe6eef4, transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.0, clearcoat: 0.8, depthWrite: false, side: THREE.DoubleSide });
             return polyBoardMat;
         }
+        // pannelli delle balaustre: plastica lucida, riflette i fari quando il colore è lineare (Alta e Ultra)
+        function boardRoughness(base) { return window.HIL_LINEAR ? 0.2 : base; }
         function fileBoardMat(fa, strip, len, offset) {
             if (fa.glassBoards) return getPolyBoardMat();
             const tex = loadFileTexture(fa.dir + strip, { repeat: [len / 18.5, 1], offset: [offset, 0] });
-            return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, metalness: 0.0 });
+            return new THREE.MeshStandardMaterial({ map: tex, roughness: boardRoughness(0.4), metalness: 0.0 });
         }
         const fileCornerMatCache = {};
         function fileCornerMat(fa) {
@@ -8088,7 +8131,7 @@
             if (!fileCornerMatCache[fa.dir]) {
                 fileCornerMatCache[fa.dir] = new THREE.MeshStandardMaterial({
                     map: loadFileTexture(fa.dir + 'boards_corner.jpg', { repeat: [2.6, 1] }),
-                    roughness: 0.4, side: THREE.DoubleSide
+                    roughness: boardRoughness(0.4), side: THREE.DoubleSide
                 });
             }
             return fileCornerMatCache[fa.dir];
@@ -8557,84 +8600,10 @@
 
         // --- PORTE DA HOCKEY E TABELLONI ELETTRONICI ---
         function createGoalsAndScoreboards() {
-            const postMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25, metalness: 0.4 });
-            const netCanvas = document.createElement('canvas');
-            netCanvas.width = netCanvas.height = 64;
-            const netCtx = netCanvas.getContext('2d');
-            netCtx.strokeStyle = 'rgba(255,255,255,0.95)';
-            netCtx.lineWidth = 5;
-            netCtx.beginPath();
-            netCtx.moveTo(0, 0); netCtx.lineTo(64, 64);
-            netCtx.moveTo(64, 0); netCtx.lineTo(0, 64);
-            netCtx.stroke();
-            const netBaseTex = new THREE.CanvasTexture(netCanvas);
-            netBaseTex.wrapS = netBaseTex.wrapT = THREE.RepeatWrapping;
-            const netMatCache = {};
-            // Materiale rete con maglie di ~11 cm indipendentemente dalle dimensioni del pannello
-            function getNetMat(w, h) {
-                const key = w.toFixed(2) + 'x' + h.toFixed(2);
-                if (netMatCache[key]) return netMatCache[key];
-                const tex = netBaseTex.clone();
-                tex.needsUpdate = true;
-                tex.repeat.set(w / 0.11, h / 0.11);
-                netMatCache[key] = new THREE.MeshBasicMaterial({
-                    color: 0xffffff,
-                    map: tex,
-                    transparent: true,
-                    opacity: 0.8,
-                    alphaTest: 0.08,
-                    depthWrite: false,
-                    side: THREE.DoubleSide
-                });
-                return netMatCache[key];
-            }
-
-            const goalW = 3.7;
-            const goalH = 1.35;
-            const goalD = 1.25;
-            const postR = 0.065;
-
+            // porta modellata (src/game/Goal3D.js); le misure sono quelle degli urti (GOAL_HALF_W, GOAL_H, GOAL_D)
             function buildSingleGoal(zPos, faceDir) {
-                const g = new THREE.Group();
-                [-goalW / 2, goalW / 2].forEach(xPos => {
-                    const post = new THREE.Mesh(new THREE.CylinderGeometry(postR, postR, goalH, 16), postMat);
-                    post.position.set(xPos, goalH / 2, 0);
-                    post.castShadow = true;
-                    g.add(post);
-
-                    const sideBase = new THREE.Mesh(new THREE.CylinderGeometry(postR * 0.85, postR * 0.85, goalD, 12), postMat);
-                    sideBase.rotation.x = Math.PI / 2;
-                    sideBase.position.set(xPos, postR, -faceDir * (goalD / 2));
-                    g.add(sideBase);
-                });
-
-                const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(postR, postR, goalW + postR * 2, 16), postMat);
-                crossbar.rotation.z = Math.PI / 2;
-                crossbar.position.set(0, goalH, 0);
-                crossbar.castShadow = true;
-                g.add(crossbar);
-
-                const backBase = new THREE.Mesh(new THREE.CylinderGeometry(postR * 0.85, postR * 0.85, goalW, 12), postMat);
-                backBase.rotation.z = Math.PI / 2;
-                backBase.position.set(0, postR, -faceDir * goalD);
-                g.add(backBase);
-
-                const backNet = new THREE.Mesh(new THREE.PlaneGeometry(goalW, goalH), getNetMat(goalW, goalH));
-                backNet.position.set(0, goalH / 2, -faceDir * goalD);
-                g.add(backNet);
-
-                [-goalW / 2, goalW / 2].forEach(xPos => {
-                    const sideNet = new THREE.Mesh(new THREE.PlaneGeometry(goalD, goalH), getNetMat(goalD, goalH));
-                    sideNet.rotation.y = Math.PI / 2;
-                    sideNet.position.set(xPos, goalH / 2, -faceDir * (goalD / 2));
-                    g.add(sideNet);
-                });
-
-                const topNet = new THREE.Mesh(new THREE.PlaneGeometry(goalW, goalD), getNetMat(goalW, goalD));
-                topNet.rotation.x = Math.PI / 2;
-                topNet.position.set(0, goalH, -faceDir * (goalD / 2));
-                g.add(topNet);
-
+                const g = window.HIL_GOAL3D.create();
+                if (faceDir < 0) g.rotation.y = Math.PI;
                 g.position.set(0, 0, zPos);
                 scene.add(g);
             }
@@ -11255,9 +11224,10 @@
             const crestSrc = TEAM_DATA.logos && TEAM_DATA.logos[crestClub] ? 'assets/logos/' + TEAM_DATA.logos[crestClub] : '';
             // corpo modellato coi colori dello staff e lo stemma (src/game/Crowd3D.js); senza i dati si usa quello di riserva
             const C3 = window.HIL_CROWD3D, topCol = isCoach ? secondaryColor : primaryColor;
+            const staffModel = isCoach ? (teamSide === 'home' ? 'coach_1' : 'coach_2') : 'attrezzista';
             const body3D = C3 && C3.dress({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, {
-                model: isCoach ? (teamSide === 'home' ? 'coach_1' : 'coach_2') : 'attrezzista', height: isCoach ? 1.86 : 1.84, front: '-z', seated: false, lod: 'lo', shadow: true,
-                colors: { top: topCol, pants: isCoach ? topCol : 0x1a1f2b, trim: 0xe5e7eb, cap: topCol }, crest: crestSrc || undefined
+                model: staffModel, height: isCoach ? 1.86 : 1.84, front: '-z', seated: false, lod: 'lo', shadow: true,
+                colors: window.HIL_PEOPLE3D.staffColors(staffModel, topCol, isCoach ? primaryColor : secondaryColor), crest: crestSrc || undefined
             });
             if (!body3D) {
             window.HIL_PEOPLE.upgradeBody(root, bodyPivot, [leftArmPivot, rightArmPivot], { front: '-z', skinMat, shoeStyle: isCoach ? 'dress' : undefined });
@@ -19114,9 +19084,9 @@
             if (window.HILTelemetry && gfxQuality.mode !== mode) window.HILTelemetry.event('setting_change', { setting: 'graphics', value: mode });
             gfxQuality.mode = mode;
             try { localStorage.setItem('hil_gfx_mode', mode); } catch (e) {}
-            // entrare o uscire da Ultra cambia la gestione del colore, decisa all'avvio (src/graphics/three-compat.js):
+            // passare da Bassa o Media ad Alta o Ultra (e viceversa) cambia la gestione del colore, decisa all'avvio (src/graphics/three-compat.js):
             // dal menu principale il gioco si riavvia subito; in partita si applica il resto e il colore al prossimo avvio
-            if ((mode === 'ultra') !== !!window.HIL_LINEAR) {
+            if (window.HIL_LINEAR_FOR(mode) !== !!window.HIL_LINEAR) {
                 if (gameState === 'menu') {
                     const sub = document.getElementById('pz-gfx-sub');
                     if (sub) sub.textContent = _t('Riavvio del gioco per applicare la grafica…');
