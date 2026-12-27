@@ -19,11 +19,11 @@
         const ellNormal = th => new THREE.Vector3(Math.cos(th) / A, Math.sin(th) / B, 0).normalize();
         const insetPoint = (th, d) => ellPoint(th).addScaledVector(ellNormal(th), -d);
 
-        const woodMat = new THREE.MeshStandardMaterial({
+        const woodMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({
             map: loadFileTexture(CIT_TEX + 'glulam.jpg', { wrap: true }),
             normalMap: loadFileTexture(CIT_TEX + 'glulam_n.jpg', { wrap: true }),
             normalScale: new THREE.Vector2(0.6, 0.6), color: 0xd29a5c, roughness: 0.55
-        });
+        }));
         const membraneMat = new THREE.MeshStandardMaterial({
             map: loadFileTexture(T + 'membrane.jpg', { wrap: true }),
             normalMap: loadFileTexture(T + 'membrane_n.jpg', { wrap: true }),

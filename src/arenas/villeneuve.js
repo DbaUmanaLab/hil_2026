@@ -55,7 +55,7 @@
         const beamGeo = new THREE.ExtrudeGeometry(beamShape, { depth: 0.32, bevelEnabled: false, curveSegments: 1 });
         beamGeo.translate(0, 0, -0.16);
         const glulam = tex('glulam.jpg', [0.25, 1.1]);
-        const woodMat = new THREE.MeshStandardMaterial({ map: glulam, color: 0xf2dcb4, roughness: 0.6 });
+        const woodMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: glulam, color: 0xf2dcb4, roughness: 0.6 }));
         const beamZ = [];
         for (let z = -39; z <= 39.01; z += 6) beamZ.push(z);
         const beams = new THREE.InstancedMesh(beamGeo, woodMat, beamZ.length);

@@ -49,7 +49,7 @@
 
         // ---------- 2. travi trasversali in legno lamellare e copertura in lamiera grecata
         const glulam = tex('glulam.jpg', [LX / 8, 1]);
-        const woodBeamMat = new THREE.MeshStandardMaterial({ map: glulam, color: 0xf0d6aa, roughness: 0.6 });
+        const woodBeamMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: glulam, color: 0xf0d6aa, roughness: 0.6 }));
         const beamZ = [];
         for (let z = -39; z <= 39.01; z += 6) beamZ.push(z);
         const beams = new THREE.InstancedMesh(new THREE.BoxGeometry(LX, BEAM_H, 0.3), woodBeamMat, beamZ.length);

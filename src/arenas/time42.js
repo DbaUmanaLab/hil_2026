@@ -27,11 +27,11 @@
         const V = (x, y, z) => new THREE.Vector3(x, y, z);
         const beamZ = k => -BAY * (NB - 1) / 2 + k * BAY;
 
-        const woodMat = new THREE.MeshStandardMaterial({
+        const woodMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({
             map: loadFileTexture(CIT_TEX + 'glulam.jpg', { wrap: true }),
             normalMap: loadFileTexture(CIT_TEX + 'glulam_n.jpg', { wrap: true }),
             normalScale: new THREE.Vector2(0.5, 0.5), color: 0xf6e2c2, roughness: 0.6
-        });
+        }));
         const osbTex = loadFileTexture(T + 'osb.jpg', { wrap: true });
         const osbMat = new THREE.MeshStandardMaterial({ map: osbTex, color: 0xffffff, emissive: 0x6a4a28, emissiveMap: osbTex, emissiveIntensity: 0.35, roughness: 0.85, side: THREE.DoubleSide });
         const acMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'acoustic.jpg'), emissive: 0x9a9a96, emissiveIntensity: 0.3, roughness: 0.95, side: THREE.DoubleSide });

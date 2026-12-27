@@ -35,7 +35,7 @@
 
         // ---------- 1. capriate in legno lamellare ogni 6 m + arcarecci
         const lamTex = loadFileTexture(T + 'glulam.jpg', { wrap: true });
-        const woodMat = new THREE.MeshStandardMaterial({ map: lamTex, color: 0xa47458, roughness: 0.7 });
+        const woodMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: lamTex, color: 0xa47458, roughness: 0.7 }));
         const beams = [];
         const trussZ = [];
         for (let z = -42; z <= 42.01; z += 6) trussZ.push(z);

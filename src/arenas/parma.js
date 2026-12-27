@@ -53,7 +53,7 @@
         archGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         archGeo.setIndex(idx);
         archGeo.computeVertexNormals();
-        const woodMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'glulam.jpg', { wrap: true }), color: 0xd9a070, roughness: 0.65, side: THREE.DoubleSide });
+        const woodMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'glulam.jpg', { wrap: true }), color: 0xd9a070, roughness: 0.65, side: THREE.DoubleSide }));
         targetGroup.add(new THREE.Mesh(archGeo, woodMat));
 
         // ---------- 2. telo color crema (dal bordo dello zoccolo fino al colmo), appena fuori dagli archi

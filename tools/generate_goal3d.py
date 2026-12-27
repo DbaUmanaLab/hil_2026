@@ -4,7 +4,7 @@ Tiene la struttura (telaio rosso imbottito, base fasciata, ripiano, montante) e 
   1. voxel da 2 mm: tutto ciò che è più sottile dei tubi (i cordini) si toglie con un'apertura morfologica;
   2. superficie della struttura, alleggerita in Blender (collasso degli spigoli) e con UV nuove;
   3. misure del gioco: scala unica, e allungati solo i tratti dritti (traversa, ripiano, base): pali e angoli restano quelli;
-  4. colori riportati dalla texture di Tripo, scritte della traversa comprese (non stirate);
+  4. colori riportati dalla texture di Tripo, al posto delle scritte della foto, sulla traversa c'è "HIL";
   5. rete: superficie semplice che segue il drappeggio di quella di Tripo; le maglie le disegna src/game/Goal3D.js.
 Uscite: src/game/Goal3DModel.js, assets/goal3d/goal.jpg, models/porta.blend.
 Uso:  python tools/generate_goal3d.py . [--blender PERCORSO]      (numpy, scipy, scikit-image, Pillow e Blender 5)
@@ -12,6 +12,7 @@ Uso:  python tools/generate_goal3d.py . [--blender PERCORSO]      (numpy, scipy,
 import os, sys
 import numpy as np
 
+LOGO = 'HIL'
 W, H, D, TRIS, TEX = 3.7, 1.35, 1.19, 9000, 2048                    # assi di pali e traversa, ingombro dietro (metri)
 VOX, THIN = .002, .008                                              # unità di Tripo: lato del voxel, mezzo spessore minimo dei tubi
 DEAD, STRETCH = .03, .26                                            # tratto centrale (montante) e fine del tratto allungato
@@ -69,7 +70,7 @@ def samples(v, t, step, extra=None):
 
 def outside():
     import argparse, base64, json, subprocess
-    from PIL import Image
+    from PIL import Image, ImageDraw, ImageFont
     from scipy import ndimage as nd
     from scipy.spatial import cKDTree
     from skimage.measure import marching_cubes
@@ -115,12 +116,18 @@ def outside():
         m = (wb > -e) & (wc > -e) & (wb + wc < 1 + e) & (gx >= 0) & (gy >= 0) & (gx < TEX) & (gy < TEX); wb, wc = wb[m, None], wc[m, None]
         px.append(gx[m]); py.append(gy[m]); pp.append(X0[tri[0]] * (1 - wb - wc) + X0[tri[1]] * wb + X0[tri[2]] * wc); pg.append(X1[tri[0]] * (1 - wb - wc) + X1[tri[1]] * wb + X1[tri[2]] * wc)
     px, py, pp, pg = map(np.concatenate, (px, py, pp, pg))
-    # traversa: fuori dalle scritte il rosso di un tratto senza scritte, le scritte alla loro grandezza vera al centro di ogni metà
+    # traversa: dove Tripo ha le scritte della foto si riporta il rosso di un tratto senza scritte
     q = pp.copy(); bar = (pp[:, 2] > M['zc'] - .045) & (pp[:, 0] > M['xp'] - .045) & (np.abs(pp[:, 1]) < STRETCH + .06); clean = logos[1][1] + .004
     for (a, b), side in zip(logos, (-1, 1)):
-        c = (a + b) / 2; m = bar & (np.sign(pg[:, 0]) == side) & (np.abs(pp[:, 1]) > DEAD); off = (pg[:, 0] - side * W * .24) / M['s'] / 1.15; inside = m & (np.abs(off) < (b - a) / 2); q[inside, 1] = c + off[inside]
-        rest = m & ~inside & (np.abs(q[:, 1]) < clean) & (np.abs(q[:, 1]) > min(abs(a), abs(b)) - .002); q[rest, 1] = side * (clean + (np.abs(pp[rest, 1]) * 7 % .02))
+        m = bar & (np.sign(pg[:, 0]) == side) & (np.abs(q[:, 1]) < clean) & (np.abs(q[:, 1]) > min(abs(a), abs(b)) - .002); q[m, 1] = side * (clean + (np.abs(pp[m, 1]) * 7 % .02))
     _, i = tree.query(q, k=3, workers=4); c = np.median(col[i], 1)
+    # la nostra scritta, al centro di ogni metà: stessa altezza e stessa fascia davanti della traversa di quelle originali
+    G = game(P[white], M); turn = lambda a: np.arctan2(a[:, 1] - H, a[:, 2]); lo_a, hi_a = np.percentile(turn(G), [2, 98]); rad = np.median(np.hypot(G[:, 1] - H, G[:, 2])); tall = rad * (hi_a - lo_a); print('fascia della scritta', np.round([lo_a, hi_a, rad, tall], 3))
+    font = ImageFont.truetype('ariblk.ttf', 300); bx = font.getbbox(LOGO); pad = 80; word = Image.new('L', (bx[2] - bx[0] + 2 * pad, bx[3] - bx[1])); ImageDraw.Draw(word).text((pad - bx[0], -bx[1]), LOGO, font=font, fill=255)
+    word = word.transform(word.size, Image.AFFINE, (1, .22, -.11 * word.height, 0, 1, 0), Image.BICUBIC); ink = np.asarray(word).astype(np.float32) / 255; px_m = tall / ink.shape[0]
+    for side in (-1, 1):
+        m = bar & (pg[:, 2] > 0); row = (hi_a - turn(pg[m])) * rad / px_m - .5; clm = (pg[m, 0] - side * W * .24) / px_m + ink.shape[1] / 2 - .5
+        k = nd.map_coordinates(ink, [row, clm], order=1, cval=0)[:, None]; c[m] = c[m] * (1 - k) + np.array([236, 236, 234]) * k
     # sporco sulla fasciatura bianca: pieno dove tocca terra, a chiazze e strisciate più in alto (coordinate in metri: niente giunte)
     rng = np.random.default_rng(3); cloud = lambda f: (lambda g: nd.map_coordinates(g, ((pg + 3) * np.array(f)).T % 47, order=1))(rng.random((48, 48, 48)))
     big, small, streak = cloud((5, 9, 5)), cloud((23, 31, 23)), cloud((7, 95, 7)); y = pg[:, 1]; ss = lambda e0, e1, q: (lambda t: t * t * (3 - 2 * t))(np.clip((q - e0) / (e1 - e0), 0, 1))

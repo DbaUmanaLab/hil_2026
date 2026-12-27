@@ -33,6 +33,7 @@
     <script src="src/graphics/three-compat.js"></script>
     <script src="src/graphics/DepthOfField.js"></script>
     <script src="src/graphics/PostFX.js"></script>
+    <script src="src/graphics/ArenaMaterials.js"></script>
     <!-- grafica Ultra: DecalGeometry (addons di three in locale) per i segni dei pattini -->
     <script src="src/vendor/three-addons.min.js"></script>
     <script src="src/graphics/SkidMarks.js"></script>
@@ -7248,6 +7249,8 @@
                 floorMat.clearcoat = 0.35 + 0.4 * floorRefl;
                 floorMat.clearcoatRoughness = 0.18 - 0.14 * floorRefl;
                 floorMat.normalScale.multiplyScalar(0.6);
+                // piastrelle da hockey in-line: satinate, con griglia, usura e segni di ruote (src/graphics/ArenaMaterials.js)
+                if (surfKey === 'tiles') window.HIL_ARENA_MATS.applyTiles(floorMat, arenaId, preset.anisotropy);
                 if (window.HIL_POSTFX && window.HIL_POSTFX.anchorReflections) window.HIL_POSTFX.anchorReflections(floorMat);
             }
             const floor = new THREE.Mesh(
@@ -7270,26 +7273,16 @@
             const centerType = isVicenza ? 'vicenza_center' : (isMilano ? 'milano_center' : (isAsiago ? 'asiago_center' : 'cittadella_center'));
             const cleanBoardMat = new THREE.MeshStandardMaterial({
                 map: createBoardTexture(cleanType),
-                roughnessMap: preset.usePhysicalMat ? pbr.surfaceRough : null,
-                roughness: boardRoughness(0.34),
+                roughness: BOARD_ROUGHNESS,
                 side: THREE.DoubleSide
             });
             const centerBoardMat = new THREE.MeshStandardMaterial({
                 map: createBoardTexture(centerType),
-                roughnessMap: preset.usePhysicalMat ? pbr.surfaceRough : null,
-                roughness: boardRoughness(0.34),
+                roughness: BOARD_ROUGHNESS,
                 side: THREE.DoubleSide
             });
-            const glassMat = preset.ultra ? ultraGlassMaterial() : preset.usePhysicalMat
-                ? new THREE.MeshPhysicalMaterial({
-                    color: 0xe0f2fe,
-                    transparent: true,
-                    opacity: 0.24,
-                    roughness: 0.06,
-                    metalness: 0.05,
-                    clearcoat: 0.85,
-                    side: THREE.DoubleSide
-                })
+            const glassMat = preset.usePhysicalMat
+                ? window.HIL_ARENA_MATS.plexiglass()
                 : new THREE.MeshBasicMaterial({
                     color: 0xe0f2fe,
                     transparent: true,
@@ -7475,14 +7468,8 @@
                 });
 
                 if (isMilano || arenaId === 'forli' || arenaId === 'torre_pellice') {
-                    const canopyMat = preset.ultra ? ultraGlassMaterial() : preset.usePhysicalMat
-                        ? new THREE.MeshPhysicalMaterial({
-                            color: 0xe2e8f0,
-                            transparent: true,
-                            opacity: 0.34,
-                            roughness: 0.25,
-                            side: THREE.DoubleSide
-                        })
+                    const canopyMat = preset.usePhysicalMat
+                        ? window.HIL_ARENA_MATS.plexiglass()
                         : new THREE.MeshBasicMaterial({
                             color: 0xe2e8f0,
                             transparent: true,
@@ -7780,7 +7767,7 @@
                 roughness: 0.52
             });
             const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.4 });
-            const glassMat = new THREE.MeshBasicMaterial({
+            const glassMat = getActiveQualityPreset().usePhysicalMat ? window.HIL_ARENA_MATS.plexiglass() : new THREE.MeshBasicMaterial({
                 color: 0xe0f2fe,
                 transparent: true,
                 opacity: 0.24,
@@ -8115,15 +8102,15 @@
         // Balaustre: ogni striscia rappresenta 18,5 m di pannelli pubblicitari
         let polyBoardMat = null;
         function getPolyBoardMat() {
-            if (!polyBoardMat) polyBoardMat = new THREE.MeshPhysicalMaterial({ color: 0xe6eef4, transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.0, clearcoat: 0.8, depthWrite: false, side: THREE.DoubleSide });
+            if (!polyBoardMat) polyBoardMat = window.HIL_ARENA_MATS.plexiglass({ color: 0xe6eef4 });
             return polyBoardMat;
         }
-        // pannelli delle balaustre: plastica lucida, riflette i fari quando il colore è lineare (Alta e Ultra)
-        function boardRoughness(base) { return window.HIL_LINEAR ? 0.2 : base; }
+        // pannelli delle balaustre e sponsor: plastica satinata, le luci si allargano senza specchiarsi
+        const BOARD_ROUGHNESS = 0.6;
         function fileBoardMat(fa, strip, len, offset) {
             if (fa.glassBoards) return getPolyBoardMat();
             const tex = loadFileTexture(fa.dir + strip, { repeat: [len / 18.5, 1], offset: [offset, 0] });
-            return new THREE.MeshStandardMaterial({ map: tex, roughness: boardRoughness(0.4), metalness: 0.0 });
+            return new THREE.MeshStandardMaterial({ map: tex, roughness: BOARD_ROUGHNESS, metalness: 0.0 });
         }
         const fileCornerMatCache = {};
         function fileCornerMat(fa) {
@@ -8131,7 +8118,7 @@
             if (!fileCornerMatCache[fa.dir]) {
                 fileCornerMatCache[fa.dir] = new THREE.MeshStandardMaterial({
                     map: loadFileTexture(fa.dir + 'boards_corner.jpg', { repeat: [2.6, 1] }),
-                    roughness: boardRoughness(0.4), side: THREE.DoubleSide
+                    roughness: BOARD_ROUGHNESS, side: THREE.DoubleSide
                 });
             }
             return fileCornerMatCache[fa.dir];
@@ -13677,43 +13664,6 @@
             });
         }
 
-        // Grafica Ultra: plexiglas/policarbonato fisico delle balaustre, panche puniti e panchine. Trasmissione vera
-        // (si vede la scena dietro, appena deformata), ior 1,49, un filo ruvido con i micrograffi del gioco (mappa
-        // di rugosità a righe sottili), riflessi del palazzetto dalla mappa d'ambiente. Non scrive la profondità
-        // (AO e profondità di campo leggono ciò che c'è dietro). Nelle altre grafiche restano i materiali leggeri.
-        let ultraGlassMat = null;
-        function ultraGlassMaterial() {
-            if (ultraGlassMat) return ultraGlassMat;
-            const c = document.createElement('canvas');
-            c.width = c.height = 512;
-            const g = c.getContext('2d');
-            g.fillStyle = 'rgb(28,28,28)';                    // rugosità di base (canale verde) ~0,11
-            g.fillRect(0, 0, 512, 512);
-            let seed = 11;
-            const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-            for (let i = 0; i < 260; i++) {                  // micrograffi: righe sottili, per lo più orizzontali
-                const x = rnd() * 512, y = rnd() * 512, len = 20 + rnd() * 120, a = (rnd() - 0.5) * 0.7 + (rnd() < 0.2 ? Math.PI / 2 : 0);
-                g.strokeStyle = `rgba(${150 + rnd() * 80 | 0},${150 + rnd() * 80 | 0},${150 + rnd() * 80 | 0},${(0.25 + rnd() * 0.5).toFixed(2)})`;
-                g.lineWidth = 0.6 + rnd() * 1.1;
-                g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
-            }
-            for (let i = 0; i < 40; i++) {                   // aloni di disco e pattini sul fondo dei vetri
-                const x = rnd() * 512, y = 380 + rnd() * 130, r = 6 + rnd() * 20;
-                const grd = g.createRadialGradient(x, y, 0, x, y, r);
-                grd.addColorStop(0, 'rgba(120,120,120,0.5)'); grd.addColorStop(1, 'rgba(120,120,120,0)');
-                g.fillStyle = grd; g.fillRect(x - r, y - r, 2 * r, 2 * r);
-            }
-            const rough = new THREE.CanvasTexture(c);
-            rough.wrapS = rough.wrapT = THREE.RepeatWrapping;
-            rough.repeat.set(4, 1);
-            ultraGlassMat = new THREE.MeshPhysicalMaterial({
-                color: 0xf2f8ff, metalness: 0, roughness: 0.45, roughnessMap: rough,
-                transmission: 1, ior: 1.49, thickness: 0.012, specularIntensity: 1, envMapIntensity: 0.9,
-                side: THREE.DoubleSide, transparent: false, depthWrite: false
-            });
-            ultraGlassMat.userData.fxDepthFix = true;
-            return ultraGlassMat;
-        }
         // Grafica Ultra: ombre portate e ricevute anche dalle strutture (balaustre, panchine, porte, tribune, gente).
         // Tetti, pareti e pezzi molto grandi le ricevono soltanto: proiettate dall'alto oscurerebbero la pista.
         // Trasparenti e sorgenti di luce (MeshBasicMaterial) restano fuori.
@@ -13770,8 +13720,7 @@
             const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
             const seatMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.55 });
             const backMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
-            const glass = getActiveQualityPreset().ultra ? ultraGlassMaterial()
-                : new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.2, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+            const glass = window.HIL_ARENA_MATS.plexiglass();
             const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.4 });
             ['home', 'guest'].forEach(team => {
                 const cz = penaltyBoxZ(team);

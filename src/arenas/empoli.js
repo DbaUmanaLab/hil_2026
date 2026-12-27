@@ -23,11 +23,11 @@
         const ellNormal = th => V(Math.cos(th) / A, Math.sin(th) / B, 0).normalize();
         const insetPoint = (th, d) => ellPoint(th).addScaledVector(ellNormal(th), -d);
 
-        const woodMat = new THREE.MeshStandardMaterial({
+        const woodMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({
             map: loadFileTexture(CIT_TEX + 'glulam.jpg', { wrap: true }),
             normalMap: loadFileTexture(CIT_TEX + 'glulam_n.jpg', { wrap: true }),
             normalScale: new THREE.Vector2(0.6, 0.6), color: 0xb86a3c, roughness: 0.55
-        });
+        }));
         const memTex = loadFileTexture(T + 'membrane.jpg', { wrap: true });
         const membraneMat = new THREE.MeshStandardMaterial({
             map: memTex, color: 0xf1e7d0, emissive: 0xefe2c2, emissiveMap: memTex, emissiveIntensity: 0.26,

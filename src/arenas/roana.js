@@ -194,7 +194,7 @@
         [[-3, -ZE + 0.06, 0], [14, ZE - 0.06, Math.PI]].forEach(([x, z, ry]) => { const d = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), doorMat); d.position.set(x, 1.4, z); d.rotation.y = ry; targetGroup.add(d); });
 
         // ---------- 7. vetro dietro le porte (sopra le balaustre di fondo, nel tratto dritto)
-        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xe6f2fa, transparent: true, opacity: 0.18, roughness: 0.06, clearcoat: 0.8, depthWrite: false, side: THREE.DoubleSide });
+        const glassMat = window.HIL_ARENA_MATS.plexiglass();
         const frames = [];
         [-1, 1].forEach(s => {
             const z = s * (rinkLength / 2 + 0.05);

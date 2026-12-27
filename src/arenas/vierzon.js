@@ -210,7 +210,7 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rr), redPaint));
 
         // ---------- 7. lato ovest: lastre di plexiglas sopra la pista e gradoni in cemento con la ringhiera
-        const plexi = new THREE.MeshPhysicalMaterial({ color: 0xe4eef2, transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide });
+        const plexi = new THREE.MeshPhysicalMaterial({ color: 0xe4eef2, transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide });
         const PX = -20.7, PH = 2.6;
         const plexiPosts = [];
         [[-35.5, -4.2], [4.2, 35.5]].forEach(([z0, z1]) => {

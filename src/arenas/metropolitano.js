@@ -144,7 +144,7 @@
         });
 
         // ---------- 6. vetro sopra le balaustre davanti alla tribuna (-x), con i montanti
-        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xe6f2fa, transparent: true, opacity: 0.2, roughness: 0.06, clearcoat: 0.8, depthWrite: false, side: THREE.DoubleSide });
+        const glassMat = window.HIL_ARENA_MATS.plexiglass();
         const GX = -rinkWidth / 2 - 0.13, G0 = -27.5, G1 = 27.5;
         const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.0, G1 - G0), glassMat);
         glass.position.set(GX, 1.15 + 0.5, 0);

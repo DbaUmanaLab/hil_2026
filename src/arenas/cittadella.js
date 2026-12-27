@@ -16,13 +16,13 @@
         const thetaAtHeight = (y, side) => { const a = Math.asin(Math.min(1, y / B)); return side > 0 ? a : Math.PI - a; };
 
         // ---------- materiali
-        const woodMat = new THREE.MeshStandardMaterial({
+        const woodMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({
             map: loadFileTexture(CIT_TEX + 'glulam.jpg', { wrap: true }),
             normalMap: loadFileTexture(CIT_TEX + 'glulam_n.jpg', { wrap: true }),
             normalScale: new THREE.Vector2(0.7, 0.7),
             color: 0xc4834a,
             roughness: 0.58, metalness: 0.0
-        });
+        }));
         const membraneMat = new THREE.MeshStandardMaterial({
             map: loadFileTexture(CIT_TEX + 'membrane.jpg', { wrap: true }),
             normalMap: loadFileTexture(CIT_TEX + 'membrane_n.jpg', { wrap: true }),

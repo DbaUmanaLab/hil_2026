@@ -28,7 +28,7 @@
         const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
         const woodTex = loadFileTexture(T + 'glulam.jpg', { wrap: true });
-        const woodPlain = new THREE.MeshStandardMaterial({ color: 0x6e4226, roughness: 0.6, emissive: 0x1a0e06 });
+        const woodPlain = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ color: 0x6e4226, roughness: 0.6, emissive: 0x1a0e06 }));
         const zinc = new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.4, metalness: 0.7, emissive: 0x1c1e20 });
         const greyMat = new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.6, metalness: 0.4 });
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.6, metalness: 0.3 });
@@ -79,7 +79,7 @@
         [[XW + KNEE, XC], [XC, XE - KNEE]].forEach(([x0, x1]) => {
             const len = Math.hypot(x1 - x0, roofY(x1) - roofY(x0)), ang = Math.atan2(roofY(x1) - roofY(x0), x1 - x0);
             const t = woodTex.clone(); t.needsUpdate = true; t.repeat.set(len / 4, 1);
-            const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(len, RAFTER, 0.24), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0x1a0e06 }), frameZ.length);
+            const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(len, RAFTER, 0.24), window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0x1a0e06 })), frameZ.length);
             const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang), sc = new THREE.Vector3(1, 1, 1);
             const c = V((x0 + x1) / 2, (roofY(x0) + roofY(x1)) / 2 - RAFTER / 2 - 0.05, 0);
             frameZ.forEach((z, i) => { tmpM.compose(V(c.x, c.y, z), q, sc); inst.setMatrixAt(i, tmpM); });

@@ -48,7 +48,7 @@
         };
         const box = (sx, sy, sz, x, y, z, mat, grp) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); (grp || targetGroup).add(m); return m; };
         const white = std(0xeeeeea, 0.85);
-        const glulam = texMat('glulam.jpg', 1, 1, { roughness: 0.6 });
+        const glulam = window.HIL_ARENA_MATS.wood(texMat('glulam.jpg', 1, 1, { roughness: 0.6 }));
 
         // ---------- 1. lato +x: zoccolo, finestre basse, pannelli pubblicitari, policarbonato
         const winLow = new THREE.MeshBasicMaterial({ map: tex('window_low.jpg', LZ / 6, 1), color: 0xffffff });
@@ -90,7 +90,7 @@
             for (let z = ZW + 1.5; z < ZS - 1.5; z += 0.55) if (Math.abs(z - (-20)) > 0.8 && Math.abs(z - 20) > 0.8) fanSpots.push(V(x0 - 0.45, h, z));
         }
         box(XT - XL, Y_T - G_Y, LZ, (XT + XL) / 2, (G_Y + Y_T) / 2, 0, deck);
-        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xdfeef2, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.0, side: THREE.DoubleSide, depthWrite: false });
+        const glassMat = window.HIL_ARENA_MATS.plexiglass();
         plane(glassMat, LZ, 1.05, XW - 0.12, G_Y + 0.53, 0, Math.PI / 2);
         const rails = [[V(XW - 0.12, G_Y + 1.07, ZW), V(XW - 0.12, G_Y + 1.07, ZS), 0.04]];
         for (let z = ZW; z <= ZS + 0.01; z += 1.6) rails.push([V(XW - 0.12, G_Y, z), V(XW - 0.12, G_Y + 1.05, z), 0.02]);
@@ -171,14 +171,14 @@
             g.computeVertexNormals();
             return g;
         })();
-        const arches = new THREE.InstancedMesh(archGeo, new THREE.MeshStandardMaterial({ map: tex('glulam.jpg', 1, 1), roughness: 0.6, side: THREE.DoubleSide }), TZ.length);
+        const arches = new THREE.InstancedMesh(archGeo, window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: tex('glulam.jpg', 1, 1), roughness: 0.6, side: THREE.DoubleSide })), TZ.length);
         TZ.forEach((z, i) => { tmpM.makeTranslation(0, 0, z); arches.setMatrixAt(i, tmpM); });
         arches.instanceMatrix.needsUpdate = true;
         ceilGroup.add(arches);
         // travetti lungo z appoggiati sugli archi, ogni 1,2 m
         const joists = [];
         for (let x = XL + 0.6; x < XR - 0.3; x += lowQ ? 2.4 : 1.2) joists.push(x);
-        const jm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, JOIST, LZ), new THREE.MeshStandardMaterial({ map: tex('glulam.jpg', 1, 8), roughness: 0.6 }), joists.length);
+        const jm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, JOIST, LZ), window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: tex('glulam.jpg', 1, 8), roughness: 0.6 })), joists.length);
         joists.forEach((x, i) => { tmpM.makeTranslation(x, yt(x) + JOIST / 2, 0); jm.setMatrixAt(i, tmpM); });
         jm.instanceMatrix.needsUpdate = true;
         ceilGroup.add(jm);

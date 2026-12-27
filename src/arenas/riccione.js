@@ -37,7 +37,7 @@
         const lit = (t, k) => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k || 0.12, roughness: 0.8, side: THREE.DoubleSide });
         const winLit = (t, k) => { const m = lit(t, k); m.userData.sunWindow = true; return m; };   // il sole entra di qui
         const woodTex = loadFileTexture(T + 'glulam.jpg', { wrap: true });
-        const woodPlain = std(0xa8692f, 0.62, { emissive: 0x1c1008 });
+        const woodPlain = window.HIL_ARENA_MATS.wood(std(0xa8692f, 0.62, { emissive: 0x1c1008 }));
         const alu = std(0xb8bcc0, 0.35, { metalness: 0.7 });
         const darkMat = std(0x26282c, 0.6, { metalness: 0.3 });
         const ceilGroup = new THREE.Group();
@@ -68,7 +68,7 @@
         for (let z = -ZL + 4.5; z <= ZL - 4.49; z += 6) frameZ.push(z);
         const TIE_H = 0.75, TIE_Y = EAVE - TIE_H / 2;
         const tieTex = woodTex.clone(); tieTex.needsUpdate = true; tieTex.repeat.set(LX / 4, 1);
-        const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(LX, TIE_H, 0.26), new THREE.MeshStandardMaterial({ map: tieTex, roughness: 0.6, emissive: 0x1c1008 }), frameZ.length);
+        const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(LX, TIE_H, 0.26), window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: tieTex, roughness: 0.6, emissive: 0x1c1008 })), frameZ.length);
         frameZ.forEach((z, i) => { tmpM.makeTranslation(XR, TIE_Y, z); ties.setMatrixAt(i, tmpM); });
         ties.instanceMatrix.needsUpdate = true;
         ceilGroup.add(ties);

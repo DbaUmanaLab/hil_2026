@@ -24,11 +24,11 @@
         const insetPoint = (th, d) => ellPoint(th).addScaledVector(ellNormal(th), -d);
         const vaultY = x => B * Math.sqrt(Math.max(0, 1 - ((x - CX) / A) ** 2));
 
-        const woodMat = new THREE.MeshStandardMaterial({
+        const woodMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({
             map: loadFileTexture(CIT_TEX + 'glulam.jpg', { wrap: true }),
             normalMap: loadFileTexture(CIT_TEX + 'glulam_n.jpg', { wrap: true }),
             normalScale: new THREE.Vector2(0.6, 0.6), color: 0xb98e62, roughness: 0.6
-        });
+        }));
         const roofTex = loadFileTexture(T + 'roof_panel.jpg', { wrap: true });
         const roofMat = new THREE.MeshStandardMaterial({
             map: roofTex,
@@ -247,7 +247,7 @@
         // ---------- 10. piccola tribuna dietro il vetro (lato opposto alle panchine)
         const Z0 = -16, Z1 = 16, LEN = Z1 - Z0;
         const concrete = new THREE.MeshStandardMaterial({ color: 0xa3a6aa, roughness: 0.9 });
-        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xe6f2fa, transparent: true, opacity: 0.2, roughness: 0.06, clearcoat: 0.8, depthWrite: false, side: THREE.DoubleSide });
+        const glassMat = window.HIL_ARENA_MATS.plexiglass();
         const GX = -21.2;                                    // vetro della tribuna
         const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, LEN), wallMat);
         kerb.position.set(GX, 0.45, 0);

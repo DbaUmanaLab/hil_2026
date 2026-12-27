@@ -152,7 +152,7 @@
         targetGroup.add(sbBox, sbFace);
 
         // ---------- 5. vetro sopra le balaustre verso il corridoio (nostra pista e seconda pista)
-        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xe6f2fa, transparent: true, opacity: 0.16, roughness: 0.06, clearcoat: 0.8, depthWrite: false, side: THREE.DoubleSide });
+        const glassMat = window.HIL_ARENA_MATS.plexiglass();
         const posts = [];
         [-rinkWidth / 2 - 0.08, R2 + rinkWidth / 2 + 0.08].forEach(GX => {
             const glass = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.2, 54), glassMat);

@@ -24,7 +24,7 @@
         const tmpM = new THREE.Matrix4();
         const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-        const glulam = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'glulam.jpg', { wrap: true }), roughness: 0.6, emissive: 0x1c1006 });
+        const glulam = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'glulam.jpg', { wrap: true }), roughness: 0.6, emissive: 0x1c1006 }));
         const greyMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.5, metalness: 0.5 });
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.6, metalness: 0.3 });
         const concrete = new THREE.MeshStandardMaterial({ color: 0x8e8b86, roughness: 0.9 });

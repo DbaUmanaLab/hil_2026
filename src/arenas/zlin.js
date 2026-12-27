@@ -76,7 +76,7 @@
                 prev = p;
             }
         }
-        ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(glulam), new THREE.MeshStandardMaterial({ color: 0xc88442, roughness: 0.6 })));
+        ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(glulam), window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ color: 0xc88442, roughness: 0.6 }))));
         // passerelle reticolari scure lungo la sala (a x = ±11), appese al tetto
         const BX = 11, BY0 = 14.0, BY1 = 15.0, BW = 0.8;
         const bridges = [];
