@@ -46,6 +46,17 @@
         const q = decode(P.pos, Int16Array), m = decode(P.nrm, Int8Array), t = decode(P.uv, Uint16Array);
         const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2);
         for (let i = 0; i < n * 3; i++) { pos[i] = lo[i % 3] + (q[i] + 32768) / 65535 * (hi[i % 3] - lo[i % 3]); nrm[i] = m[i] / 127; }
+        // qualche vertice ha la normale nulla (darebbe pixel neri): si prende quella del vertice più vicino
+        for (let i = 0; i < n * 3; i += 3) {
+            if (m[i] || m[i + 1] || m[i + 2]) continue;
+            let best = 1e9, k = -1;
+            for (let j = 0; j < n * 3; j += 3) {
+                if (!m[j] && !m[j + 1] && !m[j + 2]) continue;
+                const d = (pos[i] - pos[j]) ** 2 + (pos[i + 1] - pos[j + 1]) ** 2 + (pos[i + 2] - pos[j + 2]) ** 2;
+                if (d < best) { best = d; k = j; }
+            }
+            if (k < 0) nrm[i + 1] = 1; else for (let c = 0; c < 3; c++) nrm[i + c] = m[k + c] / 127;
+        }
         for (let i = 0; i < n * 2; i++) uv[i] = t[i] / 65535;
         const g = new THREE.BufferGeometry();
         g.setIndex(new THREE.BufferAttribute(decode(P.index, Uint16Array), 1));
@@ -128,7 +139,8 @@
     function create(opts) {
         const o = Object.assign({ model: 'uomo_1', colors: {} }, opts), D = all()[o.model];
         if (!D) throw new Error('HIL_PEOPLE3D: modello non caricato: ' + o.model);
-        const lod = LODS.includes(o.lod) ? o.lod : 'hi', root = new THREE.Group(), pivots = createPivots(root, D), meshes = {}, own = [];
+        let lod = LODS.includes(o.lod) ? o.lod : 'hi';
+        const root = new THREE.Group(), pivots = createPivots(root, D), meshes = {}, own = [];
         const inverses = D.bind.map(b => new THREE.Matrix4().fromArray(b).invert());
         const skeleton = new THREE.Skeleton(D.joints.map(j => pivots[j]), inverses);
         const add = (name, geo, mat, sk) => {
@@ -164,6 +176,14 @@
                 Object.assign(o, look); meshes.body.material = material(o.model, o.colors, o.crest, lod);
                 if (meshes.badge) { meshes.badge.visible = !!o.badge; if (o.badge) meshes.badge.material = badgeMaterial(o.badge); }
                 headLook();
+            },
+            // stesse ossa, altra geometria (e texture piena solo per 'hi')
+            // false: la texture piena non è ancora arrivata (si vedrebbe nera), riprovare al prossimo giro
+            setLod(l) {
+                const T = tex(DIR + o.model + (l === 'hi' ? '.jpg' : '_lo.jpg'), true); if (!T.image || !T.image.complete) return false;
+                lod = l; meshes.body.geometry = geometry(o.model, l, 'body'); meshes.body.material = material(o.model, o.colors, o.crest, l);
+                if (meshes.badge && D.lods[l].badge) meshes.badge.geometry = geometry(o.model, l, 'badge');
+                headLook(); return true;
             },
             dispose() { root.removeFromParent(); skeleton.dispose(); own.forEach(s => s.dispose()); }     // geometrie e materiali sono condivisi
         };

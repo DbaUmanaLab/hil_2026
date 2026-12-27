@@ -7,7 +7,7 @@ Per ogni divisa scrive due immagini, nelle UV del modello:
                        esterno, destra = lato interno, uguale davanti e dietro), in verticale dalla spalla al polso
 
 I PNG delle divise sono foto con le braccia lungo i fianchi: busto e maniche si toccano, quindi i loro bordi sono
-indicati a mano in KITS (pixel del PNG). Per aggiungere una divisa serve una voce nuova:
+indicati a mano in KITS (pixel del PNG) per quelle più curate; per le altre li trova auto(). Voci di KITS:
   top, hem   righe del colletto e dell'orlo davanti
   L, R       bordo sinistro e destro del busto: [(y, x), ...]
   I          bordo interno della manica a sinistra nella foto: [(y, x), ...] (quello esterno è la sagoma)
@@ -26,11 +26,13 @@ indicati a mano in KITS (pixel del PNG). Per aggiungere una divisa serve una voc
   clean      facoltativo: (y0, y1, larghezza 0-1) grafica tagliata sui fianchi, coperta con il colore del busto
 
 Uso (dalla cartella del progetto):
+  python tools/generate_kit_textures.py . assets/player3d/kits --all --format jpg      # tutte, per il gioco
   python tools/generate_kit_textures.py . CARTELLA_USCITA [--kit cittadella_1 ...] [--player ROSSI 21] [--format jpg]
 --player disegna nome e numero sul retro, solo per le anteprime.
 Richiede numpy e Pillow.
 """
-import argparse, os
+import argparse, json, os
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -151,6 +153,8 @@ def body(a, alpha, k, player):
     if k['bands'] < 1:                                                              # bande dell'orlo, prese dal davanti
         on = v >= k['bands']
         rows[on] = np.array([np.median(front[i][(inside[i] > 4)], axis=0) for i in np.where(on)[0]])
+    for i, col in k.get('rows', {}).items(): rows[np.abs(v - i / 100) <= .0055] = col
+    if 'rows' in k: rows[v < 0] = rows[np.where(v >= 0)[0][-1] if v[0] > v[-1] else np.where(v >= 0)[0][0]]
     if 'clean' in k:
         y0, y1, w = k['clean']; on = (ys >= y0) & (ys <= y1)
         inside = np.where(on[:, None], inside - w * (hi - lo), inside)
@@ -201,12 +205,56 @@ def sleeve(a, alpha, k):
             for c in range(n):
                 c0 = int((.02 + .96 * (c + .5) / n) * SW * 2) - S['width'] // 2
                 z = out[r0:r0 + S['height'], c0:c0 + S['width']]; z[:] = z * (1 - m) + ink * m
+    elif S['kind'] == 'zones':                                                      # due mezzi bracci, ciascuno con il colore più comune delle righe vicine
+        n = 9; half = [np.median(out[:, a0:a1].reshape(H, -1, 8, 3).mean(2), axis=1) for a0, a1 in ((16, 256), (256, 496))]
+        half = [np.stack([np.median(np.pad(z, ((n, n), (0, 0)), 'edge')[i:i + 2 * n + 1], axis=0) for i in range(H)]) for z in half]
+        w = smooth(.44, .56, np.linspace(0, 1, SW * 2))[None, :, None]; out = half[0][:, None] * (1 - w) + half[1][:, None] * w
     else:
         for y0, y1, u0, u1, col in k['mask']:
             on = (ys >= y0) & (ys <= y1); x = np.arange(SW * 2) / 2
             w = (x >= u0 * SW) * (np.clip((u1 * SW - x) / 14, 0, 1) if u1 < 1 else 1.0)
             out[on] += (np.array(col, float) - out[on]) * w[None, :, None]
     return Image.fromarray(out.clip(0, 255).astype('uint8'))
+
+
+def auto(a, alpha):
+    """misure ricavate dalla foto, per le divise senza una voce in KITS: la foto è sempre una maglia vista davanti con le
+    braccia lungo i fianchi. Stesse chiavi di KITS; manica 'zones': fasce lette dalla foto senza numeri e scritte"""
+    rows = np.where(alpha.any(1))[0]; cols = np.where(alpha.any(0))[0]; y0, y1, x0, x1 = rows[0], rows[-1], cols[0], cols[-1]; h, w = y1 - y0, x1 - x0; cx = (x0 + x1) // 2
+    # busto: dove in basso si stacca dalle maniche, il tratto pieno che contiene il centro
+    ls, rs = [], []
+    for y in range(int(y0 + .5 * h), int(y0 + .97 * h)):
+        gap = np.where(~alpha[y])[0]; l = gap[gap < cx]; q = gap[gap > cx]
+        if alpha[y, cx] and len(l) and len(q):
+            l, q = l[-1] + 1, q[0] - 1
+            if .38 * w < q - l < .80 * w: ls.append(l); rs.append(q)
+    L, R = (float(np.median(ls)), float(np.median(rs))) if len(ls) > 8 else (x0 + .2 * w, x1 - .2 * w)
+    arm = [y for y in range(int(y0 + .12 * h), y1) if alpha[y, x0:int(L) - 3].any()]; v = (int(y0 + .13 * h), int(arm[-1] - .012 * h) if arm else int(y0 + .85 * h))
+    # bordo interno della manica: la verticale del busto, o prima se c'è il vuoto in mezzo
+    I = []
+    for y in range(v[0], v[1] + 1, 6):
+        on = np.where(alpha[y, x0:int(L) - 2])[0]
+        if len(on) > 8:
+            gap = np.where(np.diff(on) > 3)[0]; I.append((y, float(x0 + (on[gap[0]] if len(gap) else on[-1]))))
+    rgb = a[..., :3]; med = lambda y, u0, u1: np.median(rgb[y, int(L + u0 * (R - L)):int(L + u1 * (R - L))], axis=0)
+    size = h * .975; ys = [min(y1 - 4, int(y0 + t * size)) for t in np.linspace(0, 1, 101)]
+    core = rgb[int(y0 + .42 * h):int(y0 + .74 * h), int(L + .05 * (R - L)):int(R - .05 * (R - L))]; both = np.concatenate([core[:, :int(.14 * core.shape[1])], core[:, -int(.14 * core.shape[1]):]], 1).reshape(-1, 3)
+    q = (both // 24).astype(int) @ [256, 16, 1]; u, c = np.unique(q, return_counts=True); base = both[q == u[c.argmax()]].mean(0)
+    # il retro ripete le fasce orizzontali del davanti: una riga vale se i due fianchi hanno lo stesso colore
+    side = [(med(y, .03, .12), med(y, .88, .97)) for y in ys]; ok = [np.abs(p - z).max() < 45 for p, z in side]; far = lambda p: np.abs(p - base).max() > 40
+    band = {i: (side[i][0] + side[i][1]) / 2 for i in range(101) if ok[i] and far((side[i][0] + side[i][1]) / 2) and (i < 24 or i > 70)}
+    sh = med(int(y0 + .13 * h), -.02, .10)
+    # sopra la linea delle spalle i fianchi della foto sono vuoti: vale il colore della spalla
+    full = lambda y: alpha[max(0, y - 6), [int(L + q * (R - L)) for q in (.03, .12, .88, .97)]].all()
+    skip = next((i for i in range(4, 24) if full(ys[i])), 24) + 1; sh = sum(side[skip + 1]) / 2 if skip < 24 and ok[skip + 1] else sh; band = {i: c for i, c in band.items() if i > skip}; band.update({i: sh for i in range(skip + 1) if far(sh)})
+    # colori di numero e nome: l'accento più presente, ben distinto dal fondo
+    lum = lambda p: p @ np.array([.299, .587, .114]); px = rgb[int(y0 + .1 * h):int(y0 + .95 * h), int(L):int(R)].reshape(-1, 3); px = px[np.abs(px - base).max(1) > 90]; q = (px // 32).astype(int) @ [256, 16, 1]; u, c = np.unique(q, return_counts=True)
+    top = [px[q == k].mean(0) for k in u[np.argsort(-c)][:8]]; top = [p for p in top if abs(lum(p) - lum(base)) > 70]; num = top[0] if top else np.array([18, 22, 34] if lum(base) > 140 else [245] * 3, float)
+    edge_ = np.array([245] * 3 if lum(num) < 128 else [18, 22, 34], float)
+    return dict(top=int(y0 + .004 * h), hem=int(y0 + size), L=[(0, L), (a.shape[0], L)], R=[(0, R), (a.shape[0], R)], I=I, v=v, sh=tuple(sh), mask=[], yoke=0, bands=1, inset=2, base=tuple(base), rows=band,
+                sleeve=dict(kind='zones', tilt=.08), num=tuple(int(x) for x in num), edge=tuple(int(x) for x in edge_),
+                # cognome: se il carré ha il colore dei numeri si scambiano scritta e contorno
+                swap=np.mean([np.abs(band.get(i, base) - num).max() < 95 for i in range(18, 29)]) > .3)
 
 
 def referee_body(a, k):
@@ -260,21 +308,32 @@ def write(root, out, name, fmt, player=None):
         referee_body(a, REFEREES[name]).save(os.path.join(out, name + '_body.' + fmt), quality=90)
         referee_sleeve(REFEREES[name]).save(os.path.join(out, name + '_sleeve.' + fmt), quality=90)
         print('scritto', name); return
+    if name not in KITS: KITS[name] = auto(a, alpha)
     body(a, alpha, KITS[name], player).save(os.path.join(out, name + '_body.' + fmt), quality=90)
     sleeve(a, alpha, KITS[name]).save(os.path.join(out, name + '_sleeve.' + fmt), quality=90)
     print('scritto', name)
 
 
+def job(t):
+    write(*t[:4], t[4]); k = KITS[t[2]]; h = lambda c: '#%02x%02x%02x' % tuple(int(x) for x in c)
+    return t[2], dict({'num': h(k['num']), 'edge': h(k['edge'])}, **({'swap': 1} if k.get('swap') else {}))
+
+
 def main():
     p = argparse.ArgumentParser(description='Texture delle divise per il giocatore 3D')
     p.add_argument('root'); p.add_argument('out')
-    p.add_argument('--kit', nargs='+', choices=sorted(KITS), default=sorted(set(KITS) - set(REFEREES)))
+    p.add_argument('--kit', nargs='+', metavar='DIVISA', help='nomi dei PNG di assets/jerseys; senza, solo quelle di KITS')
+    p.add_argument('--all', action='store_true', help='tutte le divise, più il registro dei colori dei numeri src/game/Kits3D.js')
     p.add_argument('--player', nargs=2, metavar=('NOME', 'NUMERO'))
     p.add_argument('--format', choices=('png', 'jpg'), default='png')
     o = p.parse_args()
     os.makedirs(o.out, exist_ok=True)
-    for name in o.kit:
-        write(o.root, o.out, name, o.format, o.player)
+    names = o.kit or sorted(set(KITS) - set(REFEREES))
+    if o.all: names = sorted(f[:-4] for f in os.listdir(os.path.join(o.root, 'assets', 'jerseys')) if f.endswith('.png') and not f.startswith('referee'))
+    with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as x: colors = dict(x.map(job, [(o.root, o.out, n, o.format, o.player) for n in names]))
+    if o.all:
+        with open(os.path.join(o.root, 'src', 'game', 'Kits3D.js'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('// GENERATO da tools/generate_kit_textures.py --all: divise con la texture in assets/player3d/kits/, colori di numero e nome.\nwindow.HIL_KITS3D = ' + json.dumps(colors, separators=(',', ':')).replace('},', '},\n') + ';\n')
 
 
 if __name__ == '__main__':

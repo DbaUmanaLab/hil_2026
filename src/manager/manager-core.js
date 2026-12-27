@@ -167,7 +167,7 @@
     };
     // schede originali dei giocatori (aspetto e valori tecnici di teams.json), per nome: seguono il giocatore
     // anche quando cambia squadra in carriera
-    const LOOK_KEYS = ['nat', 'gender', 'height', 'weight', 'facialHair', 'face', 'hairColor'];
+    const LOOK_KEYS = ['nat', 'gender', 'height', 'weight', 'facialHair', 'face', 'hairColor', 'helmet'];
     const pKey = p => (p.name || '') + '|' + (p.first || '');
     const PRISTINE_PLAYERS = {};
     Object.keys(PRISTINE.rosters).forEach(id => {

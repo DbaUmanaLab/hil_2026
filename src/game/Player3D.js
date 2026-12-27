@@ -45,11 +45,13 @@
     // tint: quale colore della squadra riceve la parte (0 pantaloni, 1 guanti, 2 casco, 3 nessuno)
     const TINT = { pants: 0, glove: 1, helmet: 2, gear: 3 };
     const HARD = { steel: 0x26262a, pad: 0x141416, strap: 0xe4e4e2 };
+    const HEADGEAR = (P, n) => P.mat === 'helmet' || (P.mat === 'gear' && /^(Mask|Neck_Guard|Helmet|Liner)$/.test(n));
     const GROUPS = {
         body: P => P.mat === 'body',
         sleeve: P => P.mat === 'sleeve',
         gear: P => P.mat in TINT,
-        shell: P => P.mat === 'helmet',                     // solo il casco, per chi ha un altro corpo (src/game/People3D.js)
+        bare: (P, n) => P.mat in TINT && !HEADGEAR(P, n),   // senza casco: resta staccato sul perno della testa (looseHelmet)
+        shell: HEADGEAR,                                    // solo casco o maschera
         cage: (P, n) => n === 'Cage' || n === 'Cage_Cup' || n === 'Strap',
         visor: (P, n) => n === 'Visor_Edge' || n === 'Strap',
         glass: P => P.mat === 'visor'
@@ -58,12 +60,12 @@
     function geometry(group, lod) {
         const key = group + '|' + lod;
         if (geoCache[key]) return geoCache[key];
-        const tinted = group === 'gear' || group === 'shell';
+        const tinted = group === 'gear' || group === 'bare' || group === 'shell';
         const L = DATA.lods[lod], parts = Object.keys(L).filter(n => GROUPS[group](L[n], n)).map(n => L[n]);
         const n = parts.reduce((s, P) => s + P.n, 0), [lo, hi] = DATA.range;
         const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2);
         const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), extra = new Float32Array(tinted ? n : n * 3);
-        const index = [], c = new THREE.Color(), art = group === 'gear' && parts.some(P => P.art) ? new Float32Array(n * 2) : null;
+        const index = [], c = new THREE.Color(), art = tinted && parts.some(P => P.art) ? new Float32Array(n * 2) : null;
         let o = 0;
         for (const P of parts) {
             const q = decode(P.pos, Int16Array), m = decode(P.nrm, Int8Array), t = decode(P.uv, Uint16Array);
@@ -97,6 +99,7 @@
             g.setAttribute('color', new THREE.BufferAttribute(extra, 3));
             g.userData.hilLinearColors = true;              // già nello spazio giusto (src/graphics/three-compat.js)
         }
+        g.userData.hilLod = true;                           // ha già i suoi livelli: src/graphics/PeopleLod.js non lo tocca
         return (geoCache[key] = g);
     }
 
@@ -173,45 +176,68 @@
 
     // nome e numero: sovrapposizione per giocatore sulla metà destra (dietro) della texture condivisa della divisa
     const gear = o => SPEC.gear ? SPEC.gear(o, lib) : gearMaterial(o.colors);
+    // divise senza una texture propria di questo corpo: quella del giocatore (src/game/Kits3D.js), riportata sulle
+    // misure di questa stoffa (DATA.geo): [scala u, scala v, scarto v] per busto e maniche
+    const BASE = window.HIL_PLAYER3D_DATA.geo, KITS = () => window.HIL_KITS3D || {};
+    const FIT = (() => {
+        const g = DATA.geo, b = BASE, k = (b.collar - b.bottom) / (g.collar - g.bottom), hb = b.top - b.bottom, ab = b.arm1 - b.arm0, ag = g.arm1 - g.arm0;
+        return { body: [g.half / b.half * k / (g.wide || 1), (g.top - g.bottom) * k / hb, (b.collar - (g.collar - g.bottom) * k - b.bottom) / hb], sleeve: [1, ag / ab, 1 - (g.arm0 + ag - b.arm0) / ab] };
+    })();
+    const hasKit = kit => !!(DATA.kits[kit] || KITS()[kit]);
+    const kitTex = (kit, part) => tex((DATA.kits[kit] ? DIR : 'assets/player3d/') + 'kits/' + kit + '_' + part + '.jpg', true);
+    // map_fragment con la texture della divisa adattata; '' se la texture è già di questo corpo
+    function fitMap(kit, part) {
+        if (DATA.kits[kit] || DATA === window.HIL_PLAYER3D_DATA) return '#include <map_fragment>';
+        const [u, v, o] = FIT[part].map(x => x.toFixed(5)), x = part === 'body' ? `(vMapUv.x < 0.5 ? 0.25 : 0.75) + clamp((vMapUv.x - (vMapUv.x < 0.5 ? 0.25 : 0.75)) * ${u}, -0.249, 0.249)` : 'vMapUv.x';
+        return `diffuseColor *= textureGrad(map, vec2(${x}, clamp(vMapUv.y * ${v} + ${o}, 0.002, 0.998)), dFdx(vMapUv), dFdy(vMapUv));`;
+    }
+
     function bodyMaterial(kit, num, name, lod) {
         num = num == null ? '' : String(num); name = String(name || '').toUpperCase();
         return cached(['body', kit, num, name, lod].join('|'), () => {
-            const m = new THREE.MeshStandardMaterial({ map: tex(DIR + 'kits/' + kit + '_body.jpg', true), roughness: 0.78, side: THREE.DoubleSide });
-            if (!num && !name) return m;
-            const S = lod === 'lo' ? 256 : 1024, k = S / 1024, cv = document.createElement('canvas');
+            const m = new THREE.MeshStandardMaterial({ map: kitTex(kit, 'body'), roughness: 0.78, side: THREE.DoubleSide });
+            if (!num && !name) return fitted(m, kit, 'body');
+            const S = lod === 'lo' ? 512 : 1024, k = S / 1024, cv = document.createElement('canvas');
             cv.width = cv.height = S;
-            const x = cv.getContext('2d'), K = DATA.kits[kit] || { num: '#f5f5f5', edge: '#141416' };
+            const x = cv.getContext('2d'), K = DATA.kits[kit] || KITS()[kit] || { num: '#f5f5f5', edge: '#141416' };
             // proporzioni in metri di stoffa: il quadrato copre il dietro, dalla cima all'orlo (DATA.geo)
             const G = DATA.geo, tall = G.top - G.bottom, f = (G.collar - G.bottom) / tall;
             x.scale(0.6 / (2 * G.half / 0.994), 0.83 / tall);
             const cx = S / 2 / (0.6 / (2 * G.half / 0.994));
-            const line = (text, at, size, stroke, max) => {
+            const line = (text, at, size, stroke, max, swap) => {
                 const y = (1 - f + f * at) * S / (0.83 / tall);
                 x.font = `900 ${size * k}px "Arial Black", Arial, sans-serif`;
                 x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-                x.lineWidth = stroke * 2 * k; x.strokeStyle = K.edge; x.fillStyle = K.num;
+                x.lineWidth = stroke * 2 * k; x.strokeStyle = swap ? K.num : K.edge; x.fillStyle = swap ? K.edge : K.num;
                 x.strokeText(text, cx, y, max * k); x.fillText(text, cx, y, max * k);
             };
-            if (name) line(name, 0.23, 100, 7, 620);
+            if (name) line(name, 0.23, 100, 7, 620, K.swap);      // swap: carré del colore dei numeri
             if (num) line(num, 0.515, 430, 13, 640);
             const o = new THREE.CanvasTexture(cv);
             o.anisotropy = 8;
             if (THREE.ColorManagement.enabled) o.colorSpace = THREE.SRGBColorSpace;
             m.onBeforeCompile = sh => {
                 sh.uniforms.hilNum = { value: o };
-                sh.fragmentShader = 'uniform sampler2D hilNum;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                sh.fragmentShader = 'uniform sampler2D hilNum;\n' + sh.fragmentShader.replace('#include <map_fragment>', `${fitMap(kit, 'body')}
 {
     vec4 nc = texture2D(hilNum, vec2(vMapUv.x * 2.0 - 1.0, vMapUv.y));
     if (vMapUv.x > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, nc.rgb, nc.a);
 }`);
             };
-            m.customProgramCacheKey = () => 'hilPlayer3DBody';
+            m.customProgramCacheKey = () => 'hilPlayer3DBody' + fitMap(kit, 'body');
             m.userData.overlay = o;
             return m;
         });
     }
+    function fitted(m, kit, part) {
+        const map = fitMap(kit, part);
+        if (map[0] === '#') return m;
+        m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', map); };
+        m.customProgramCacheKey = () => 'hilPlayer3DFit' + map;
+        return m;
+    }
     const sleeveMaterial = kit => cached('sleeve|' + kit, () =>
-        new THREE.MeshStandardMaterial({ map: tex(DIR + 'kits/' + kit + '_sleeve.jpg', true), roughness: 0.78, side: THREE.DoubleSide }));
+        fitted(new THREE.MeshStandardMaterial({ map: kitTex(kit, 'sleeve'), roughness: 0.78, side: THREE.DoubleSide }), kit, 'sleeve'));
     const hardMaterial = () => cached('hard', () =>
         new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15 }));
     const glassMaterial = () => cached('glass', () => new THREE.MeshPhysicalMaterial({
@@ -243,9 +269,14 @@
         if (h >= 0) HAND['hand' + s] = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(DATA.bind[h])).applyMatrix4(inverses[JOINTS.indexOf('elbow' + s)]);
     }
 
+    // opts.looseHelmet: casco o maschera come pezzo rigido a parte, figlio del perno della testa (api.helmetObj): si
+    // può togliere, alzare, lanciare. opts.lod si può cambiare dopo con setLod.
+    // Bacino, busto e cosce hanno un osso proprio dentro il perno: la corporatura (setWidth) non tocca i perni figli.
     // pivots: { hip, body, head, armL, elbowL, armR, elbowR, legL, kneeL, skateL, legR, kneeR, skateR }
+    const SPHERE = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.7);         // comprende ogni posa: niente ricalcolo a ogni fotogramma
     function attach(root, pivots, opts = {}) {
-        const lod = opts.lod === 'lo' ? 'lo' : 'hi', o = Object.assign({ kit: Object.keys(DATA.kits)[0], colors: {}, head: {} }, opts), added = [], hands = {};
+        let lod = opts.lod === 'lo' ? 'lo' : 'hi';
+        const o = Object.assign({ kit: Object.keys(DATA.kits)[0], colors: {}, head: {} }, opts), added = [], hands = {}, wide = {}, loose = !!opts.looseHelmet;
         const bones = JOINTS.map(j => {
             if (HAND[j] && !pivots[j]) {                    // polso: perno in più in fondo all'avambraccio, il gioco non lo conosce
                 const h = hands[j.slice(-1)] = new THREE.Object3D();
@@ -254,6 +285,7 @@
                 return h;
             }
             const p = pivots[j], s = p.scale.x;
+            if (j === 'hip' || j === 'body' || j === 'legL' || j === 'legR') { const b = wide[j] = new THREE.Object3D(); p.add(b); added.push(b); return b; }
             if (Math.abs(s - 1) < 1e-4) return p;           // il perno del pattino nel gioco è ingrandito: si compensa
             const b = new THREE.Object3D();
             b.scale.setScalar(1 / s); p.add(b); added.push(b);
@@ -264,20 +296,31 @@
             const m = new THREE.SkinnedMesh(geo || geometry(name, lod), mat);
             m.bind(skeleton, new THREE.Matrix4());
             m.name = SPEC.prefix + name;
-            m.frustumCulled = false; m.castShadow = name !== 'glass'; m.receiveShadow = name !== 'glass';
+            m.boundingSphere = SPHERE; m.castShadow = name !== 'glass'; m.receiveShadow = name !== 'glass';
             root.add(m); added.push(m);
             return (meshes[name] = m);
         };
         skinned('body', bodyMaterial(o.kit, o.number, o.name, lod));
         skinned('sleeve', sleeveMaterial(o.kit));
-        skinned('gear', gear(o));
+        skinned('gear', gear(o), geometry(loose ? 'bare' : 'gear', lod));
         const H = SPEC.helmets || [];
-        if (H.includes('cage')) skinned('cage', hardMaterial());
-        if (H.includes('visor')) { skinned('visor', hardMaterial()); skinned('glass', glassMaterial()).renderOrder = 3; }
+        const helmetObj = loose ? new THREE.Group() : null, toHead = inverses[JOINTS.indexOf('head')];
+        const rigid = (name, mat) => {
+            const m = new THREE.Mesh(geometry(name, lod), mat);
+            m.matrixAutoUpdate = false; m.matrix.copy(toHead); m.name = SPEC.prefix + name;
+            m.castShadow = m.receiveShadow = name !== 'glass';
+            helmetObj.add(m); return (meshes[name] = m);
+        };
+        if (loose) { rigid('shell', gear(o)); pivots.head.add(helmetObj); added.push(helmetObj); }
+        const piece = loose ? rigid : skinned;
+        if (H.includes('cage')) piece('cage', hardMaterial());
+        if (H.includes('visor')) { piece('visor', hardMaterial()); piece('glass', glassMaterial()).renderOrder = 3; }
         const head = skinned('head', headMaterial(o.head), headGeometry(o.head.face));
 
+        const dressGear = () => { meshes.gear.material = gear(o); if (meshes.shell) meshes.shell.material = meshes.gear.material; };
         const api = {
-            root, pivots, meshes, hands,
+            root, pivots, meshes, hands, skeleton, helmetObj, look: o,
+            get lod() { return lod; },
             setHelmet(h) {
                 if (!SPEC.helmets) return;
                 h = SPEC.helmets.includes(h) ? h : SPEC.defaultHelmet;
@@ -289,21 +332,36 @@
                 o.kit = kit; if (colors) o.colors = colors;
                 meshes.body.material = bodyMaterial(o.kit, o.number, o.name, lod);
                 meshes.sleeve.material = sleeveMaterial(o.kit);
-                meshes.gear.material = gear(o);
+                dressGear();
+            },
+            setLod(l) {
+                l = l === 'lo' ? 'lo' : 'hi';
+                if (l === lod) return;
+                lod = l;
+                for (const n in meshes) if (n !== 'head') meshes[n].geometry = geometry(n === 'gear' && loose ? 'bare' : n, lod);
+                meshes.body.material = bodyMaterial(o.kit, o.number, o.name, lod);
+            },
+            // w: larghezza del busto rispetto alla media (People.applySkaterLook)
+            setWidth(w) {
+                const d = 1 + (w - 1) * 0.85, l = 1 + (w - 1) * 0.7;
+                wide.body.scale.set(w, 1, d); wide.hip.scale.set(w, 1, d); wide.legL.scale.set(l, 1, l); wide.legR.scale.set(l, 1, l);
             },
             setPlayer(number, name, h) {
                 o.number = number; o.name = name; o.head = h || o.head;
                 meshes.body.material = bodyMaterial(o.kit, o.number, o.name, lod);
                 head.geometry = headGeometry(o.head.face);
                 head.material = headMaterial(o.head);
-                meshes.gear.material = gear(o);
+                dressGear();
             },
             setLook(look) {                                 // tutte le opzioni di create insieme
                 Object.assign(o, look);
                 api.setPlayer(o.number, o.name, o.head);
                 meshes.sleeve.material = sleeveMaterial(o.kit);
             },
-            dispose() {                                     // geometrie e materiali sono condivisi: restano
+            // geometrie e materiali sono condivisi: restano in cache; own: libera anche la grafica di nome e numero (editor)
+            dispose(own) {
+                const m = meshes.body.material;
+                if (own && m.userData.overlay) { for (const k in matCache) if (matCache[k] === m) delete matCache[k]; m.userData.overlay.dispose(); m.dispose(); }
                 added.forEach(x => x.parent && x.parent.remove(x));
                 skeleton.dispose();
             }
@@ -336,7 +394,7 @@
     }
 
     const lib = { decode, tex, cached, dir: DIR, data: DATA };
-    return { create, attach, createPivots, headPieces, hands: HAND, rest: SPEC.rest, kits: Object.keys(DATA.kits), data: DATA };
+    return { create, attach, createPivots, headPieces, hasKit, hands: HAND, rest: SPEC.rest, kits: Object.keys(DATA.kits), data: DATA };
     }
 
     window.HIL_PLAYER3D = Object.assign(define(window.HIL_PLAYER3D_DATA, {

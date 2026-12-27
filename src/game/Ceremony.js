@@ -548,7 +548,7 @@
         const grp = new THREE.Group();
         const torso = s.torsoMesh && s.torsoMesh.geometry;
         if (torso && !torso.boundingBox) torso.computeBoundingBox();
-        const front = torso ? torso.boundingBox.min.z : -0.17;
+        const front = s.body3D ? window.HIL_BODIES3D.CHEST : torso ? torso.boundingBox.min.z : -0.17;
         const fc = (FLAG_COLORS[country] || FLAG_COLORS.IT).c;
         const ribbon = new THREE.MeshStandardMaterial({ color: fc[0], roughness: 0.8 });
         const ribbon2 = new THREE.MeshStandardMaterial({ color: fc[fc.length - 1], roughness: 0.8 });
@@ -746,7 +746,7 @@
         if (ch.flagger && ch.flag.visible) {
             const s = ch.flagger;
             const hand = V();
-            s.rightHandAnchor.getWorldPosition(hand);
+            if (s.fist) s.fist('R', hand); else s.rightHandAnchor.getWorldPosition(hand);
             ch.flag.position.set(hand.x, hand.y - 1.25, hand.z);
             ch.flag.rotation.set(0, -Math.PI / 2 + Math.sin(t * 1.3) * 0.35, Math.sin(t * 2.1) * 0.12);   // tela verso la telecamera, asta a sinistra
             const cloth = ch.flag.userData.cloth, pos = cloth.geometry.attributes.position, rest = cloth.userData.rest;
@@ -760,7 +760,7 @@
         // sparacoriandoli: tubo nelle mani alzate, un colpo ogni tanto verso l'alto e in avanti
         ch.cannons.forEach(cn => {
             const s = cn.s, hand = V();
-            s.rightHandAnchor.getWorldPosition(hand);
+            if (s.fist) s.fist('R', hand); else s.rightHandAnchor.getWorldPosition(hand);
             cn.tube.position.copy(hand).add(V(-0.05, 0.12, 0));
             cn.tube.rotation.set(0, 0, 0.35 * Math.sign(s.mesh.position.z || 1));
             if (!cn.tube.visible || !s._ch.inPlace) return;

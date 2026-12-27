@@ -11,8 +11,18 @@
     <script src="/src/ui/Flags.js"></script>
     <script src="/src/game/HeadModels.js"></script>
     <script src="/src/game/Heads.js"></script>
-    <script src="/src/game/PlayerModels.js"></script>
-    <script src="/src/game/PlayerKit.js"></script>
+    <script src="/src/game/HelmetModels.js"></script>
+    <script src="/src/game/GoalieStickModel.js"></script>
+    <script src="/src/game/Helmets.js"></script>
+    <script src="/src/game/GoalieMask.js"></script>
+    <script src="/src/game/GoalieGloves.js"></script>
+    <script src="/src/game/Player3DModel.js"></script>
+    <script src="/src/game/Player3DHeads.js"></script>
+    <script src="/src/game/Goalie3DModel.js"></script>
+    <script src="/src/game/Kits3D.js"></script>
+    <script src="/src/game/Player3D.js"></script>
+    <script src="/src/game/Goalie3D.js"></script>
+    <script src="/src/game/Bodies3D.js"></script>
     <script src="/src/data/player-stats.js"></script>
     <script src="/src/audio/Sirens.js"></script>
     <script src="/preview3d.js"></script>
@@ -66,13 +76,28 @@
                     <div class="player-edit-col" id="player-edit">
                         <div class="preview-col">
                             <div class="preview-box">
-                                <div id="preview3d" class="preview3d"></div>
+                                <div class="preview-stage"><div id="preview3d" class="preview3d"></div>
+                                    <figure id="kit-photo" class="kit-photo"><img alt=""><figcaption></figcaption></figure></div>
                                 <div class="preview-tools">
                                     <div class="seg small" id="view-seg">
                                         <button type="button" data-view="body" class="is-on">Corpo intero</button>
                                         <button type="button" data-view="face">Volto</button>
                                     </div>
-                                    <label class="check"><input type="checkbox" id="opt-helmet"> Casco</label>
+                                    <label class="check"><input type="checkbox" id="opt-helmet" checked> Casco</label>
+                                </div>
+                                <div class="preview-tools">
+                                    <div class="seg small" id="turn-seg">
+                                        <button type="button" data-turn="front">Davanti</button>
+                                        <button type="button" data-turn="back">Dietro</button>
+                                        <button type="button" data-turn="left">Fianco</button>
+                                        <button type="button" data-turn="spin" class="is-on">Gira</button>
+                                    </div>
+                                </div>
+                                <div class="preview-tools">
+                                    <div class="seg small" id="pose-seg">
+                                        <button type="button" data-pose="stand" class="is-on">In piedi</button>
+                                        <button type="button" data-pose="ready">In gioco</button>
+                                    </div>
                                 </div>
                                 <div class="preview-tools">
                                     <label class="kit-pick">Divisa <select id="kit-select" class="select small"></select></label>

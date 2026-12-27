@@ -118,6 +118,11 @@
         return g;
     }
 
+    // volto, barba e capelli per i corpi modellati (il portiere ha la maschera: niente barba)
+    function skaterHead(t, isGoalie) {
+        return { face: HEADS() ? HEADS().variantInfo(t.head).id : undefined, facial: isGoalie ? 'none' : t.facialHair !== 'none' ? t.facialHair : (t.stubble ? 'stubble' : 'none'), hair: t.hair };
+    }
+
     // Applica altezza, corporatura e volto al modello creato da createSkater()
     function applySkaterLook(sk) {
         if (!sk || sk.isRef || !sk.mesh) return;
@@ -131,13 +136,14 @@
         const bmi = t.weight / Math.pow(t.height / 100, 2);
         const w = clamp(Math.sqrt(bmi / 24), 0.88, 1.15);
         const wl = 1 + (w - 1) * 0.7;
-        if (sk.jerseyBones) {
+        if (sk.body3D) sk.body3D.setWidth(w);              // corpo modellato (src/game/Bodies3D.js)
+        else if (sk.jerseyBones) {
             // maglia modellata con la pelle (src/game/PlayerKit.js): si allargano le ossa di busto e bacino
             sk.jerseyBones[0].scale.set(w, 1, 1 + (w - 1) * 0.85);
             sk.jerseyBones[5].scale.set(w, 1, 1 + (w - 1) * 0.85);
         } else if (sk.torsoMesh) sk.torsoMesh.scale.set(w, 1, 1 + (w - 1) * 0.85);
         if (sk.shortsMesh) sk.shortsMesh.scale.set(w, 1, w);
-        [sk.leftLegPivot, sk.rightLegPivot].forEach(lp => { if (lp && lp.children[0]) lp.children[0].scale.set(wl, 1, wl); });
+        if (!sk.body3D) [sk.leftLegPivot, sk.rightLegPivot].forEach(lp => { if (lp && lp.children[0]) lp.children[0].scale.set(wl, 1, wl); });
         [sk.leftArmPivot, sk.rightArmPivot].forEach(ap => {
             if (!ap) return;
             if (ap.userData.baseX == null) ap.userData.baseX = ap.position.x;
@@ -1652,6 +1658,26 @@
         return pivot;
     }
 
+    // corpo modellato (src/game/Crowd3D.js): colore del palazzetto o della squadra, bandierina nella destra
+    function dressModelled(root, headGroup, torso, arms, isChild, female, opts) {
+        const r = Math.random, C3 = window.HIL_CROWD3D, gear = opts.gear !== false;
+        const guest = r() < GUEST_FAN_RATIO, clubId = guest ? matchConfig.guestClub : matchConfig.homeClub, theme = gear && clubId && TEAM_DATA.rosterThemes && TEAM_DATA.rosterThemes[clubId];
+        const wears = theme && r() < (guest ? 0.75 : 0.42), logo = wears && TEAM_DATA.logos && TEAM_DATA.logos[clubId];
+        const look = C3.fanLook({
+            child: isChild, female, base: torso && torso.material.color ? torso.material.color.getHex() : 0x334155, pants: opts.pants, cap: opts.cap, hair: pickHairColor(female, !isChild, r),
+            club: wears ? { primary: theme.primary, secondary: theme.secondary, logo: logo ? 'assets/logos/' + logo : null } : null
+        });
+        if (!C3.has(look.model)) return false;
+        const left = arms.find(a => a.position.z < 0), right = arms.find(a => a.position.z > 0);
+        if (!left || !right) return false;
+        C3.dress({ mesh: root, bodyPivot: headGroup.parent, headGroup, leftArmPivot: left, rightArmPivot: right }, look);
+        if (theme) {
+            root.userData.fanOf = guest ? 'guest' : 'home';
+            if (r() < (guest ? 0.3 : 0.15)) root.userData.flagPivot = addFlag(right, clubId);
+        }
+        return true;
+    }
+
     // Chiamata per ogni tifoso subito dopo maybeMakeCrowdChild(): headGroup è figlio di bodyPivot,
     // la testa è il primo figlio di headGroup e la calotta dei capelli il secondo; il busto è il primo
     // mesh di bodyPivot e le braccia sono i gruppi di bodyPivot (quello con z > 0 è il destro).
@@ -1672,6 +1698,7 @@
         // volto: testa modellata (anche anziani tra gli adulti), barba/baffi e colore dei capelli;
         // opts.look (giocatori del riscaldamento): il volto vero del giocatore, come in partita (playerTraits)
         const look = opts.look;
+        if (window.HIL_CROWD3D && arms.length === 2 && !look && opts.shoes !== false && opts.modelled !== false && dressModelled(root, headGroup, torso, arms, isChild, female, opts)) return;
         const hairColor = look ? look.hair : pickHairColor(female, adult, r);
         let facial = 'none';
         if (look) facial = look.facial || 'none';
@@ -1862,7 +1889,7 @@
             return ap;
         };
         const leftArmPivot = arm(-0.24), rightArmPivot = arm(0.24);
-        decorateCrowdMember(root, headGroup, false, { female: opts.female, gear: false, shoes: opts.skates ? false : undefined, look: opts.look });
+        decorateCrowdMember(root, headGroup, false, { female: opts.female, gear: false, pants: opts.pants, cap: opts.cap, shoes: opts.skates ? false : undefined, look: opts.look });
         // grembiule: telo sul davanti di busto e cosce, con il laccio in vita
         if (opts.apron != null) {
             const ts = torso.userData.torsoShape;
@@ -1880,7 +1907,7 @@
             tie.position.y = 0.2;
             bodyPivot.add(tie);
         }
-        if (opts.cap != null) {
+        if (opts.cap != null && !root.userData.person3D) {       // il corpo modellato ha già il suo berretto
             const capM = colorMat(opts.cap, 0.7);
             const crown = new THREE.Mesh(geo('capCrown', () => new THREE.SphereGeometry(0.155, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42)), capM);
             crown.position.set(-0.01, 0.03, 0);
@@ -1995,6 +2022,18 @@
             // impugnature sull'asta (nel sistema dell'asta): mano sinistra in cima, destra più in basso
             const grips = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -STICK.gap, 0)];
             const gw = new THREE.Vector3();
+            // corpo modellato (src/game/Crowd3D.js): felpa e pantaloni della squadra, volto e casco del giocatore
+            const C3 = window.HIL_CROWD3D;
+            const body3D = C3 && C3.warmup({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, tilt, {
+                scale: 0.94, lift: SKATE_LIFT, helmet: opts.helmet || (Math.random() < 0.5 ? 'cage' : 'visor'),
+                colors: { top: opts.top, pants: opts.shorts, trim: opts.socks, helmet: opts.helmetColor, skin: opts.head && window.HIL_REFEREE3D ? window.HIL_REFEREE3D.data.tones[opts.head.face] : undefined },
+                head: opts.head || { face: ['m_cau_y1', 'm_cau_y2', 'm_cau_m1'][Math.floor(Math.random() * 3)] },
+                crest: opts.crestClub && TEAM_DATA.logos && TEAM_DATA.logos[opts.crestClub] ? 'assets/logos/' + TEAM_DATA.logos[opts.crestClub] : undefined
+            });
+            if (body3D) {
+                out.lift = SKATE_LIFT;
+                return out;
+            }
             out.updateGrip = () => {
                 root.updateWorldMatrix(true, true);
                 arms.forEach((arm, i) => {
@@ -2169,5 +2208,5 @@
         fp.userData.cloth.rotation.x = sway * 0.25;
     }
 
-    window.HIL_PEOPLE = { dressStaff, playerTraits, traitsOf, findPlayerInfo, applySkaterLook, decorateCrowdMember, updateCrowdFlag, makeHand, makeHeadGeometry, applyHead, fitToSkull, skinMaterial, upgradeBody, addChestCrest, makePerson, SKATE_LIFT };
+    window.HIL_PEOPLE = { dressStaff, playerTraits, traitsOf, findPlayerInfo, skaterHead, applySkaterLook, decorateCrowdMember, updateCrowdFlag, makeHand, makeHeadGeometry, applyHead, fitToSkull, skinMaterial, upgradeBody, addChestCrest, makePerson, SKATE_LIFT };
 })();

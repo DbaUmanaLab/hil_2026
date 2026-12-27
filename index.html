@@ -2980,6 +2980,26 @@
     <script src="src/game/PoseBlend.js"></script>
     <script src="src/game/GoalieMask.js"></script>
     <script src="src/game/GoalieGloves.js"></script>
+    <!-- Corpi modellati (giocatore, portiere, arbitro): senza questi file restano i corpi di riserva -->
+    <script src="src/game/Player3DModel.js"></script>
+    <script src="src/game/Player3DHeads.js"></script>
+    <script src="src/game/Goalie3DModel.js"></script>
+    <script src="src/game/Referee3DModel.js"></script>
+    <script src="src/game/Kits3D.js"></script>
+    <script src="src/game/Player3D.js"></script>
+    <script src="src/game/Goalie3D.js"></script>
+    <script src="src/game/Referee3D.js"></script>
+    <script src="src/game/Bodies3D.js"></script>
+    <script src="src/game/People3D.js"></script>
+    <script src="src/game/people3d/uomo_1.js"></script>
+    <script src="src/game/people3d/uomo_2.js"></script>
+    <script src="src/game/people3d/donna_1.js"></script>
+    <script src="src/game/people3d/bimbo_1.js"></script>
+    <script src="src/game/people3d/coach_1.js"></script>
+    <script src="src/game/people3d/coach_2.js"></script>
+    <script src="src/game/people3d/attrezzista.js"></script>
+    <script src="src/game/people3d/warmup.js"></script>
+    <script src="src/game/Crowd3D.js"></script>
     <script src="src/game/Warmup.js"></script>
     <script>
         // --- SQUADRE E LEGHE: dati in src/data/teams.json, caricati da src/data/teams-loader.js (TEAM_DATA) ---
@@ -7889,7 +7909,14 @@
 
                 const leftArmPivot = buildTypingArm(-0.22);
                 const rightArmPivot = buildTypingArm(0.22);
-                window.HIL_PEOPLE.upgradeBody(official, bodyPivot, [leftArmPivot, rightArmPivot], { skinMat });
+                // corpo modellato con il cartellino al collo e le mani sulla tastiera (src/game/Crowd3D.js)
+                const C3 = window.HIL_CROWD3D, tkModel = isTodd ? 'uomo_1' : ['uomo_2', 'donna_1', 'uomo_1'][idx];
+                const tkBody = C3 && C3.dress({ mesh: official, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, {
+                    model: tkModel, height: tkModel === 'donna_1' ? 1.66 : 1.76, seated: true, shadow: true, type: [0.44, 0.87, 0.1],
+                    colors: { top: [0x1e3a8a, 0x334155, 0x1f2937][idx], pants: 0x111827, hair: isTodd ? 0x2a1d14 : [0x3b2a1c, 0x4a3222, 0x181210][idx] },
+                    badge: { role: 'CRONOMETRISTA', name: isTodd ? 'TODD' : '' }
+                });
+                if (!tkBody) window.HIL_PEOPLE.upgradeBody(official, bodyPivot, [leftArmPivot, rightArmPivot], { skinMat });
                 tkGroup.add(official);
 
                 const member = {
@@ -9127,6 +9154,9 @@
                 obj.castShadow = geo.boundingSphere.radius * sc > 0.055;
                 obj.receiveShadow = obj.castShadow;
             });
+            return makeContactShadow(root, isGoalie);
+        }
+        function makeContactShadow(root, isGoalie) {
             const cs = getContactShadowAssets();
             const blob = new THREE.Mesh(cs.geo, cs.mat);
             blob.rotation.x = -Math.PI / 2;
@@ -9962,7 +9992,79 @@
             return grp;
         }
 
+        // Stecca modellata nel gruppo dato (false se mancano i dati). thick: asta e pomello più spessi, riempiono il
+        // pugno dei guanti modellati (da 1,1 x 2,4 cm a 2,5 x 3 cm).
+        // Portiere (src/game/GoalieStickModel.js, da models/ccm_premier_goaliestick.blend): asta con la grafica della
+        // linea, paletta bianca con marchio, lama nera col nastro, pomello di gomma; ha l'angolo vero fra asta e lama,
+        // updateSkaterStickPose la appoggia piatta (stickMeta). Giocatori: lama coperta dal nastro, pomello bianco.
+        function fillModelStick(stickGroup, isGoalie, playerName, jerseyNum, thick) {
+            const GEAR = window.HIL_HELMETS, kind = isGoalie ? 'goalieStick' : 'stick', model = pickStickModel(playerName, jerseyNum, isGoalie);
+            if (!GEAR || !GEAR.has(kind)) return false;
+            stickGroup.clear();
+            const add = (role, mat) => { const m = new THREE.Mesh(GEAR.geometry(kind, role, 'hi'), mat); stickGroup.add(m); return m; };
+            const plain = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+            const shaft = add('shaft', getStickBrandMaterial(model));
+            if (isGoalie) {
+                add('paddle', new THREE.MeshStandardMaterial({ map: goaliePaddleTexture(), roughness: 0.4 }));
+                add('blade', plain(0x0c0c0e, 0.35, 0.2));
+                add('knob', plain(0x16161a, 0.85));
+                add('tape', plain(0xf0f0f0, 0.95));
+                stickGroup.userData.meta = GEAR.meta(kind);
+                return true;
+            }
+            const tapeBlack = model !== 'vortex' && (String(jerseyNum).length % 2 === 0);
+            add('blade', plain(tapeBlack ? 0x1a1a1d : 0xf0f0f0, 0.9));
+            const knob = add('knob', plain(0xf2f2f2, 0.9));
+            if (thick) { shaft.scale.set(2.2, 1, 1.25); knob.scale.set(2.2, 1, 1.25); }
+            return true;
+        }
+
+        // stato di partenza di un giocatore, portiere o arbitro (i pezzi del corpo li aggiunge chi lo costruisce)
+        function skaterState(clubId, teamSide, role, lineIndex, isGoalie, jerseyNum, playerName) {
+            return {
+                clubId, team: teamSide, role, jerseyNum, playerName, lineIndex,
+                isHuman: false, isGoalie, isRef: clubId === 'ref',
+                onIce: true, benchSlot: 0, lineChangeState: 'none',
+                velocity: new THREE.Vector3(0, 0, 0),
+                rotationY: teamSide === 'home' ? 0 : Math.PI,
+                walkCycle: Math.random() * Math.PI * 2,
+                shootAnim: 0, stunTimer: 0, goalieTargetX: 0, goalieReactTimer: 0, saveCooldown: 0
+            };
+        }
+
+        // Corpo modellato (src/game/Bodies3D.js) sugli stessi perni di createSkater; null: si usa il corpo di riserva
+        function createModelSkater(clubId, kitId, teamSide, role, lineIndex, isGoalie, jerseyNum, playerName) {
+            const B = window.HIL_BODIES3D, isRef = clubId === 'ref', kit = isRef ? null : CLUB_ROSTERS[clubId].kits[kitId];
+            if (!B) return null;
+            const css = h => '#' + (h >>> 0).toString(16).padStart(6, '0');
+            const kitName = isRef ? window.HIL_REFEREE3D && window.HIL_REFEREE3D.kitFor(refereeKit()) : B.kitOf(getKitJerseySrc(clubId, kitId));
+            if (!B.hasKit({ isRef, isGoalie, kit: kitName })) return null;
+            const info = isRef || !window.HIL_PEOPLE ? null : window.HIL_PEOPLE.findPlayerInfo(clubId, jerseyNum, playerName);
+            const b = B.skater({
+                isRef, isGoalie, kit: kitName, number: jerseyNum, name: playerName, club: clubId, helmet: window.HIL_PLAYER3D.helmetFor(info),
+                colors: isRef ? {} : { pants: css(kit.pants), glove: css(kit.glove), helmet: css(kit.helmet), accent: css(kit.primary === 0xffffff ? kit.pants : kit.primary) },
+                head: isRef ? {} : window.HIL_PEOPLE.skaterHead(window.HIL_PEOPLE.traitsOf(clubId, jerseyNum, playerName, isGoalie), isGoalie),
+                logo: isGoalie && getActiveQualityPreset().id !== 'low' ? gearLogoTexture('#111114', null).image : null, lod: 'lo'
+            });
+            let stickGroup = null;
+            if (!isRef) {
+                stickGroup = new THREE.Group();
+                if (!fillModelStick(stickGroup, isGoalie, playerName, jerseyNum, true)) return null;
+                stickGroup.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+                b.setStick(stickGroup);
+            }
+            const s = Object.assign(b.fields, skaterState(clubId, teamSide, role, lineIndex, isGoalie, jerseyNum, playerName), { stickGroup, body3D: b.body, fist: b.fist });
+            s.contactShadow = makeContactShadow(s.mesh, isGoalie);
+            if (!isRef) {
+                if (window.HIL_PEOPLE) window.HIL_PEOPLE.applySkaterLook(s);
+                setSkaterHockeyReadyPose(s, 0, 0);
+            }
+            return s;
+        }
+
         function createSkater(clubId, kitId, teamSide, role, lineIndex, isGoalie, jerseyNum = '21', playerName = 'LAGO') {
+            const modelled = createModelSkater(clubId, kitId, teamSide, role, lineIndex, isGoalie, jerseyNum, playerName);
+            if (modelled) return modelled;
             const root = new THREE.Group();
             const isRef = clubId === 'ref';
             const clubCfg = !isRef ? CLUB_ROSTERS[clubId] : null;
@@ -10440,37 +10542,7 @@
                         stickGroup.add(art);
                     });
                 }
-                if (isGoalie && GEAR && GEAR.has('goalieStick')) {
-                    // bastone del portiere modellato (src/game/GoalieStickModel.js, da models/ccm_premier_goaliestick.blend):
-                    // asta con la grafica della linea, paletta bianca con marchio, lama nera col nastro, pomello di gomma.
-                    // Ha l'angolo vero fra asta e lama: updateSkaterStickPose lo appoggia con la lama piatta (stickMeta)
-                    stickGroup.clear();
-                    const G = (role, mat) => new THREE.Mesh(GEAR.geometry('goalieStick', role, 'hi'), mat);
-                    stickGroup.add(
-                        G('shaft', getStickBrandMaterial(stickModel)),
-                        G('paddle', new THREE.MeshStandardMaterial({ map: goaliePaddleTexture(), roughness: 0.4 })),
-                        G('blade', new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.35, metalness: 0.2 })),
-                        G('knob', new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.85 })),
-                        G('tape', new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.95 }))
-                    );
-                    stickGroup.userData.meta = GEAR.meta('goalieStick');
-                    root.add(stickGroup);
-                }
-                if (!isGoalie && GEAR && GEAR.has('stick')) {
-                    // stecca modellata: asta con la grafica della linea scelta, lama coperta dal nastro, pomello bianco
-                    stickGroup.remove(shaft, knob);
-                    const tapeBlackM = stickModel !== 'vortex' && (String(jerseyNum).length % 2 === 0);
-                    const mShaft = new THREE.Mesh(GEAR.geometry('stick', 'shaft', 'hi'), getStickBrandMaterial(stickModel));
-                    const mKnob = new THREE.Mesh(GEAR.geometry('stick', 'knob', 'hi'), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.9 }));
-                    // con i guanti modellati asta e pomello più spessi (da 1,1 x 2,4 cm a 2,5 x 3 cm): riempiono il pugno
-                    if (KIT) { mShaft.scale.set(2.2, 1, 1.25); mKnob.scale.set(2.2, 1, 1.25); }
-                    stickGroup.add(
-                        mShaft,
-                        new THREE.Mesh(GEAR.geometry('stick', 'blade', 'hi'), new THREE.MeshStandardMaterial({ color: tapeBlackM ? 0x1a1a1d : 0xf0f0f0, roughness: 0.9 })),
-                        mKnob
-                    );
-                    root.add(stickGroup);
-                }
+                if (fillModelStick(stickGroup, isGoalie, playerName, jerseyNum, !!KIT)) root.add(stickGroup);
                 const bladeLen = isGoalie ? 0.46 : 0.34, bladeH = isGoalie ? 0.11 : 0.085;
                 const bladeGeo = createRoundedBoxGeometry(isGoalie ? 0.05 : 0.016, bladeH, bladeLen, 0.006, 4).clone();
                 const bp = bladeGeo.attributes.position;
@@ -10492,7 +10564,7 @@
                 }
             }
 
-            const skaterObj = {
+            const skaterObj = Object.assign(skaterState(clubId, teamSide, role, lineIndex, isGoalie, jerseyNum, playerName), {
                 mesh: root,
                 hipGroup,
                 bodyPivot,
@@ -10517,28 +10589,8 @@
                 rightArmPivot: rightArm.armPivot,
                 rightElbowPivot: rightArm.elbowPivot,
                 rightHandAnchor: rightArm.handAnchor,
-                stickGroup,
-                clubId,
-                team: teamSide,
-                role,
-                jerseyNum,
-                playerName,
-                lineIndex,
-                isHuman: false,
-                isGoalie,
-                isRef,
-                onIce: true,
-                benchSlot: 0,
-                lineChangeState: 'none',
-                velocity: new THREE.Vector3(0, 0, 0),
-                rotationY: teamSide === 'home' ? 0 : Math.PI,
-                walkCycle: Math.random() * Math.PI * 2,
-                shootAnim: 0,
-                stunTimer: 0,
-                goalieTargetX: 0,
-                goalieReactTimer: 0,
-                saveCooldown: 0
-            };
+                stickGroup
+            });
 
             skaterObj.contactShadow = finalizeSkaterShadows(root, isGoalie);
             // altezza, corporatura, barba/baffi e nazionalità del giocatore (src/game/People.js)
@@ -10570,14 +10622,16 @@
                 const stanceDrop = 0.72 - Math.cos(thZ) * (0.35 * Math.cos(thX) + 0.37 * Math.cos(thX + knX) * Math.cos(knZ));
                 const legY = s.legBaseY - stanceDrop;
                 // + rialzo misurato: pattini (stance) e gambali (farfalla) appoggiati al pavimento, non dentro
-                const lift = L(0.085, 0.14);
+                // (corpi modellati: misure loro, src/game/Bodies3D.js)
+                const BF = s.body3D ? window.HIL_BODIES3D.butterfly : { thigh: [0.3, -0.05], knee: [-1.6, 0, -1.35] };
+                const lift = s.body3D ? window.HIL_BODIES3D.goalieLift(k) : L(0.085, 0.14);
                 s.leftLegPivot.position.y = s.rightLegPivot.position.y = L(legY, 0.46) + lift;
                 s.hipGroup.position.y = L(legY + 0.03, 0.44) + lift;
                 s.bodyPivot.rotation.set(L(-0.2, -0.08), 0, 0);
-                s.leftLegPivot.rotation.set(L(thX, 0.3), 0, L(-thZ, 0.05));
-                s.leftKneePivot.rotation.set(L(knX, -1.6), 0, L(-knZ, -1.35));
-                s.rightLegPivot.rotation.set(L(thX, 0.3), 0, L(thZ, -0.05));
-                s.rightKneePivot.rotation.set(L(knX, -1.6), 0, L(knZ, 1.35));
+                s.leftLegPivot.rotation.set(L(thX, BF.thigh[0]), 0, L(-thZ, -BF.thigh[1]));
+                s.leftKneePivot.rotation.set(L(knX, BF.knee[0]), L(0, BF.knee[1]), L(-knZ, BF.knee[2]));
+                s.rightLegPivot.rotation.set(L(thX, BF.thigh[0]), 0, L(thZ, BF.thigh[1]));
+                s.rightKneePivot.rotation.set(L(knX, BF.knee[0]), L(0, -BF.knee[1]), L(knZ, -BF.knee[2]));
 
                 // guanto (sinistra): braccio aperto di lato e un po' avanti, avambraccio in avanti, mano al fianco
                 if (s.modelTrapper) {
@@ -11131,52 +11185,7 @@
         }
 
         // --- ALLENATORE E ATTREZZISTA IN PANCHINA (HOME & GUEST) ---
-        // oggetti tenuti in mano dallo staff, nel sistema del braccio (mano a y -0.45, davanti = -z):
-        // stanno appena sotto e davanti alla mano, così si vedono e non spariscono dentro le dita
-        function makeStaffHandProp(kind, staffCol) {
-            const g = new THREE.Group();
-            const std = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55 }, extra));
-            if (kind === 'bottle') {
-                // borraccia della squadra: corpo nel colore del club, tappo bianco col beccuccio
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.24, 12), std(staffCol.primary === 0x09090b ? 0x1f2937 : staffCol.primary, { roughness: 0.35 }));
-                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.038, 0.05, 12), std(0xf1f5f9));
-                cap.position.y = -0.145;
-                const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.05, 8), std(0xf1f5f9));
-                spout.position.y = -0.19;
-                g.add(body, cap, spout);
-                g.position.set(0, -0.56, -0.05);
-            } else if (kind === 'marker') {
-                const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.15, 8), std(0x111827));
-                const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.035, 8), std(0xdc2626));
-                tip.position.y = -0.09;
-                g.add(pen, tip);
-                g.position.set(0, -0.5, -0.07);
-                g.rotation.x = 0.9;
-            } else if (kind === 'stopwatch') {
-                const sw = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.02, 16), std(0xcbd5e1, { metalness: 0.7, roughness: 0.25 }));
-                const face = new THREE.Mesh(new THREE.CircleGeometry(0.034, 16), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
-                face.position.y = 0.011; face.rotation.x = -Math.PI / 2;
-                const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.02, 8), std(0x94a3b8, { metalness: 0.7 }));
-                btn.position.z = -0.05; btn.rotation.x = Math.PI / 2;
-                sw.add(face, btn);
-                sw.rotation.x = Math.PI / 2;            // quadrante rivolto in avanti
-                g.add(sw);
-                g.position.set(0, -0.5, -0.07);
-            } else if (kind === 'towel') {
-                // asciugamano bianco piegato a metà sulla mano
-                const towel = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.42, 0.03), std(0xf8fafc, { roughness: 0.95 }));
-                towel.position.set(0, -0.66, -0.02);
-                g.add(towel);
-            } else {
-                // rotolo di nastro (bianco o nero), grosso abbastanza da vedersi da lontano
-                const tape = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.026, 10, 18), std(Math.random() < 0.5 ? 0xf8fafc : 0x111827, { roughness: 0.8 }));
-                tape.position.set(0, -0.55, -0.07);
-                tape.rotation.y = Math.PI / 2;
-                g.add(tape);
-            }
-            return g;
-        }
-
+        // a mani libere: niente lavagnetta, bastoni o borracce
         function createBenchStaffMember(staffRole, clubId, teamSide) {
             const root = new THREE.Group();
             const isCoach = staffRole === 'coach';
@@ -11242,11 +11251,19 @@
 
             const leftArmPivot = buildStaffArm(-0.27);
             const rightArmPivot = buildStaffArm(0.27);
+            const crestClub = TEAM_DATA.logos && TEAM_DATA.logos[clubId] ? clubId : baseClubId;
+            const crestSrc = TEAM_DATA.logos && TEAM_DATA.logos[crestClub] ? 'assets/logos/' + TEAM_DATA.logos[crestClub] : '';
+            // corpo modellato coi colori dello staff e lo stemma (src/game/Crowd3D.js); senza i dati si usa quello di riserva
+            const C3 = window.HIL_CROWD3D, topCol = isCoach ? secondaryColor : primaryColor;
+            const body3D = C3 && C3.dress({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, {
+                model: isCoach ? (teamSide === 'home' ? 'coach_1' : 'coach_2') : 'attrezzista', height: isCoach ? 1.86 : 1.84, front: '-z', seated: false, lod: 'lo', shadow: true,
+                colors: { top: topCol, pants: isCoach ? topCol : 0x1a1f2b, trim: 0xe5e7eb, cap: topCol }, crest: crestSrc || undefined
+            });
+            if (!body3D) {
             window.HIL_PEOPLE.upgradeBody(root, bodyPivot, [leftArmPivot, rightArmPivot], { front: '-z', skinMat, shoeStyle: isCoach ? 'dress' : undefined });
             // vestiti: allenatore in tuta, completo o felpa; attrezzista sempre in tuta della squadra
             root.userData.skinMat = skinMat;
             window.HIL_PEOPLE.dressStaff(root, { role: staffRole, primary: primaryColor, secondary: secondaryColor });
-            const crestClub = TEAM_DATA.logos && TEAM_DATA.logos[clubId] ? clubId : baseClubId;
             // allenatore: giacca modellata (completo, tuta coi colori e lo stemma della squadra, felpa) al posto
             // di busto e maniche semplici (src/game/CoachGarments.js); gambe, pantaloni e scarpe restano.
             // L'attrezzista ha sempre la stessa tuta modellata.
@@ -11257,54 +11274,16 @@
                 : null;
             // stemma della squadra sul petto, lato sinistro della giacca (sulla giacca modellata è nella texture)
             if (!garment) window.HIL_PEOPLE.addChestCrest(bodyPivot, crestClub, { t: 0.57 });
-
-            // cosa tiene in mano, a caso per ogni partita: a volte niente (mani libere, con le loro pose),
-            // a volte la lavagnetta o il materiale. holds: { left, right, stick } guida pose e animazioni.
-            const holds = { left: null, right: null, stick: false };
-            const rr = Math.random();
-            if (isCoach) {
+            if (isCoach && !garment) {
                 const whistle = new THREE.Mesh(
                     new THREE.CylinderGeometry(0.022, 0.022, 0.055, 8),
                     new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
                 );
                 whistle.rotation.z = Math.PI / 2;
                 whistle.position.set(0, 0.52, -0.22);
-                if (!garment) bodyPivot.add(whistle);   // sulla giacca modellata niente fischietto sospeso davanti al petto
-
-                if (rr < 0.6) {                       // lavagnetta nella sinistra (60%)
-                    const boardTex = createRegulationRinkTexture(clubId);
-                    const clipboard = new THREE.Mesh(
-                        new THREE.BoxGeometry(0.32, 0.022, 0.44),
-                        new THREE.MeshBasicMaterial({ map: boardTex })
-                    );
-                    clipboard.position.set(0, -0.44, -0.14);
-                    clipboard.rotation.x = 0.35;
-                    leftArmPivot.add(clipboard);
-                    root.userData.clipboard = clipboard;
-                    holds.left = 'clipboard';
-                }
-                if (rr < 0.25) {                      // e qualche volta anche qualcosa nella destra
-                    const kind = ['marker', 'stopwatch', 'bottle'][Math.floor(Math.random() * 3)];
-                    const right = makeStaffHandProp(kind, staffCol);
-                    rightArmPivot.add(right);
-                    root.userData.handProp = right;
-                    holds.right = kind;
-                }
-            } else {
-                if (rr < 0.5) {                       // bastone di ricambio nella destra (50%)
-                    const spareStick = new THREE.Mesh(new THREE.BoxGeometry(0.032, 1.48, 0.042), getStickBrandMaterial('vortex'));
-                    spareStick.position.set(0, -0.35, -0.12);
-                    spareStick.rotation.x = 0.25;
-                    rightArmPivot.add(spareStick);
-                    holds.right = holds.stick = 'stick';
-                }
-                if (rr < 0.3 || (rr >= 0.5 && rr < 0.65)) {   // nastro, asciugamano o borraccia nella sinistra
-                    const kind = ['tape', 'towel', 'bottle'][Math.floor(Math.random() * 3)];
-                    leftArmPivot.add(makeStaffHandProp(kind, staffCol));
-                    holds.left = kind;
-                }
+                bodyPivot.add(whistle);   // sulla giacca modellata niente fischietto sospeso davanti al petto
             }
-            root.userData.holds = holds;
+            }
 
             scene.add(root);
             return {
@@ -11314,7 +11293,6 @@
                 leftArmPivot,
                 rightArmPivot,
                 staffRole,
-                holds,
                 team: teamSide,
                 phase: Math.random() * Math.PI * 2
             };
@@ -11366,7 +11344,7 @@
 
         // Animazioni dello staff in panchina durante l'intro della partita: ognuno passa a caso da una all'altra
         // (le braccia sono di un pezzo: rotation.x avanti/su, rotation.z verso l'esterno). Restituiscono la posa
-        // (braccia, busto, testa); il coach tiene la cartellina nella sinistra, l'attrezzista bastone e nastro.
+        // (braccia, busto, testa).
         const STAFF_INTRO_ANIMS = {
             // applauso: braccia avanti, le mani si incontrano davanti al petto
             clap: (t) => { const c = Math.abs(Math.sin(t * 9)); return { rx: 1.05, rz: -0.3 - c * 0.26, lx: 1.05, lz: 0.3 + c * 0.26, body: 0, head: 0, bob: c * 0.01 }; },
@@ -11378,47 +11356,28 @@
             pump: (t, rest) => { const k = Math.max(0, Math.sin(t * 5.5)); return { rx: 1.9 + k * 0.9, rz: 0.1, lx: rest.lx, lz: rest.lz || 0, body: 0.15, head: 0, bob: k * 0.025 }; },
             // in attesa: braccia lungo i fianchi, guarda in giro, sposta il peso
             look: (t, rest) => { const w = Math.sin(t * 0.7); return { rx: rest.rx * 0.4, rz: 0.06, lx: rest.lx, lz: -0.06, body: w * 0.25, head: Math.sin(t * 1.3) * 0.5, sway: Math.sin(t * 1.1) * 0.03 }; },
-            // attrezzista: batte il bastone sulla balaustra (l'applauso dell'hockey)
-            stickTap: (t, rest) => { const k = Math.abs(Math.sin(t * 6)); return { rx: 0.9 - k * 0.45, rz: 0.05, lx: rest.lx, lz: rest.lz || 0, body: 0, head: 0.1, bob: k * 0.008 }; },
-            // attrezzista: avvolge il nastro attorno a un bastone tenuto davanti
-            tape: (t) => ({ rx: 0.95, rz: -0.18, lx: 0.95 + Math.sin(t * 6) * 0.18, lz: 0.2 + Math.cos(t * 6) * 0.12, body: 0, head: 0.25 }),
-            // attrezzista: alza il bastone verso il pubblico
-            raiseStick: (t, rest) => ({ rx: 2.6 + Math.sin(t * 3) * 0.12, rz: 0.15, lx: rest.lx, lz: rest.lz || 0, body: -0.4, head: -0.3 })
         };
         const STAFF_INTRO_SETS = {
             coach: ['clap', 'point', 'wave', 'pump', 'look'],
-            equipment: ['stickTap', 'tape', 'raiseStick', 'clap', 'look']
+            equipment: ['clap', 'point', 'pump', 'look']
         };
         let benchCelebrateTeam = null;      // inquadratura della panchina che esulta dopo il gol
         // posa di riposo e partita: seguono il gioco solo con il busto e lo sguardo.
-        // Braccio con un oggetto: piegato avanti a tenerlo. Braccio libero: secondo lo "stile" del momento,
-        // che ogni tanto cambia (mani giunte davanti, dietro la schiena, sui fianchi, braccia sciolte).
-        const STAFF_REST = { coach: { rx: 0.15, rz: 0, lx: 0.75, lz: 0 }, equipment: { rx: 0.65, rz: 0, lx: 0.55, lz: 0 } };
-        const STAFF_HOLD_RX = { clipboard: 0.75, stick: 0.65, tape: 0.55, towel: 0.45, bottle: 0.5, marker: 0.55, stopwatch: 0.6 };
+        // Le braccia seguono lo "stile" del momento, che ogni tanto cambia (mani giunte davanti, dietro la schiena, sui fianchi, braccia sciolte).
         // per il braccio destro (rz positivo = verso l'esterno); il sinistro è speculare
         const STAFF_FREE_ARM = { down: [0.08, 0.04], clasp: [0.5, -0.36], behind: [-0.38, -0.12], hips: [-0.18, 0.42] };
         function staffRestPose(st, t) {
-            const h = st.holds || { left: 'clipboard', right: null };
-            const bothFree = !h.left && !h.right;
             if (!st.restStyle || t >= st.restUntil) {
-                const styles = (bothFree ? ['down', 'clasp', 'behind', 'hips', 'clasp', 'behind'] : ['down', 'behind', 'hips']).filter(s => s !== st.restStyle);
+                const styles = ['down', 'clasp', 'behind', 'hips', 'clasp', 'behind'].filter(s => s !== st.restStyle);
                 st.restStyle = styles[Math.floor(Math.random() * styles.length)];
                 st.restUntil = t + 9 + Math.random() * 16;
             }
             const free = STAFF_FREE_ARM[st.restStyle] || STAFF_FREE_ARM.down;
             const breathe = Math.sin(t * 1.3 + st.phase) * 0.02;
             return {
-                rx: h.right ? STAFF_HOLD_RX[h.right] : free[0] + breathe, rz: h.right ? 0 : free[1],
-                lx: h.left ? STAFF_HOLD_RX[h.left] : free[0] + breathe, lz: h.left ? 0 : -free[1]
+                rx: free[0] + breathe, rz: free[1],
+                lx: free[0] + breathe, lz: -free[1]
             };
-        }
-        // animazioni dell'intro che hanno senso con quello che ha in mano
-        function staffIntroSet(st) {
-            const set = STAFF_INTRO_SETS[st.staffRole] || STAFF_INTRO_SETS.coach;
-            const h = st.holds;
-            if (!h) return set;
-            return set.filter(n => (n !== 'stickTap' && n !== 'raiseStick' && n !== 'tape') || h.stick)
-                .concat(h.stick ? [] : ['point', 'pump']).filter((n, i, a) => a.indexOf(n) === i);
         }
 
         function updateBenchStaff(dt) {
@@ -11428,7 +11387,7 @@
             const inIntro = gameState === 'intro';
             benchStaff.forEach(st => {
                 if (st.isProp || st.inPhoto) return;          // inPhoto: nella foto dei campioni (Ceremony.js)
-                const rest = st.holds ? staffRestPose(st, t) : (STAFF_REST[st.staffRole] || STAFF_REST.coach);
+                const rest = staffRestPose(st, t);
                 const baseY = Math.PI / 2;
                 // sguardo verso il disco (avanti = -Z locale), limitato a quanto si gira una persona in panchina
                 let follow = 0;
@@ -11454,7 +11413,7 @@
                     mode = 'spotlight';
                     pose = { rx: 2.5 - Math.sin(t * 6) * 0.25, rz: 0, lx: 0.4, lz: 0, body: 0, head: 0 };
                 } else if (inIntro) {
-                    const set = staffIntroSet(st);
+                    const set = STAFF_INTRO_SETS[st.staffRole] || STAFF_INTRO_SETS.coach;
                     if (!st.introAnim || t >= st.introUntil) {
                         // nuova animazione, diversa dalla precedente; durata 3.5-6.5 s
                         const opts = set.filter(n => n !== st.introAnim);
@@ -12153,7 +12112,7 @@
         // dipende dal nome (lo stesso arbitro ha sempre la stessa faccia)
         function applyRefereeFace(ref, pick) {
             const H = window.HIL_HEADS;
-            if (!ref.headMesh || !H || !window.HIL_PEOPLE) return;
+            if (!(ref.headMesh || ref.body3D) || !H || !window.HIL_PEOPLE) return;
             let u = 2166136261;
             for (let i = 0; i < pick.name.length; i++) { u ^= pick.name.charCodeAt(i); u = Math.imul(u, 16777619); }
             u = (u >>> 0) / 4294967296;
@@ -12170,7 +12129,8 @@
             }
             if (variant == null) variant = H.pick(sex, 'adult', u);
             const facial = female ? 'none' : (u * 7) % 1 < 0.3 ? 'stubble' : 'none';
-            window.HIL_PEOPLE.applyHead(ref.headMesh, { variant, facial });
+            if (ref.body3D) ref.body3D.setLook({ head: { face: H.variantInfo(variant).id, facial } });
+            else window.HIL_PEOPLE.applyHead(ref.headMesh, { variant, facial });
             ref.refFemale = female;
         }
 
@@ -12203,7 +12163,8 @@
                 applyRefereeFace(ref, pick);
                 // divisa della gara: sostituisce i materiali di busto e maniche se cambia tipo di gara
                 const want = refereeKit();
-                if (ref.refKit && ref.refKit !== want) {
+                if (ref.body3D) ref.body3D.setLook({ kit: window.HIL_REFEREE3D.kitFor(want) });
+                else if (ref.refKit && ref.refKit !== want) {
                     const to = getRefereeMaterials(want);
                     const jm = ref.torsoMesh;
                     if (jm && jm.userData.setRefereeKit) jm.userData.setRefereeKit(REFEREE_KIT_SRC[want], to.sleeve.map);
@@ -14502,16 +14463,10 @@
                         from: [V(cp.x - 2.6, 1.75, cp.z - 1.5), head], to: [V(cp.x - 2.0, 1.7, cp.z + 0.4), head],
                         onStart: () => {
                             coach.override = { id: 'clap', pose: (t, rest) => STAFF_INTRO_ANIMS.clap(t, rest) };
-                            const cb = coach.mesh.userData.clipboard, hp = coach.mesh.userData.handProp;
-                            if (cb) cb.visible = false;
-                            if (hp) hp.visible = false;
                         },
                         update: () => { benchMatesOf(team).forEach(m => setSkaterBenchPose(m, true)); },
                         onEnd: () => {
                             coach.override = null;
-                            const cb = coach.mesh.userData.clipboard, hp = coach.mesh.userData.handProp;
-                            if (cb) cb.visible = true;
-                            if (hp) hp.visible = true;
                             placeBenchSkatersImmediate();
                         }
                     };
@@ -17305,16 +17260,19 @@
             cameraFocusPoint.active = true;
         }
         // Livelli di dettaglio delle persone (src/graphics/PeopleLod.js): oltre queste distanze apparenti il pubblico
-        // e i giocatori usano geometrie semplificate. cell: grana della semplificazione (frazione del raggio del pezzo).
+        // e i giocatori usano geometrie semplificate. bodies: i corpi
+        // modellati hanno il dettaglio pieno entro questa distanza (0: mai). cell: grana della semplificazione (frazione del raggio del pezzo).
         const PEOPLE_LOD = {
-            low: { crowd: 7, crowdCell: 0.22, crowdAbs: 0.03, players: 16, playersCell: 0.14, playersAbs: 0.02 },
-            medium: { crowd: 11, crowdCell: 0.18, crowdAbs: 0.025, players: 22, playersCell: 0.11, playersAbs: 0.016 },
-            high: { crowd: 15, crowdCell: 0.15, crowdAbs: 0.02, players: 28, playersCell: 0.09, playersAbs: 0.012 }
+            low: { crowd: 7, crowdCell: 0.22, crowdAbs: 0.03, players: 16, playersCell: 0.14, playersAbs: 0.02, bodies: 0, people: 3.5 },
+            medium: { crowd: 11, crowdCell: 0.18, crowdAbs: 0.025, players: 22, playersCell: 0.11, playersAbs: 0.016, bodies: 7, people: 6 },
+            high: { crowd: 15, crowdCell: 0.15, crowdAbs: 0.02, players: 28, playersCell: 0.09, playersAbs: 0.012, bodies: 11, people: 9 }
         };
         function updatePeopleLod() {
             if (!window.HIL_LOD) return;
             const L = PEOPLE_LOD[getActiveQualityPreset().id] || PEOPLE_LOD.medium;
             const players = skaters.concat(referees, [benchGoalies.home, benchGoalies.guest].filter(Boolean));
+            if (window.HIL_BODIES3D) window.HIL_BODIES3D.updateLod(players, camera, L.bodies);
+            if (window.HIL_CROWD3D) window.HIL_CROWD3D.updateLod(crowdMembers.concat(benchStaff), camera, L.people, L.bodies > 0);
             window.HIL_LOD.update(camera, [
                 { list: crowdMembers, near: L.crowd, cell: L.crowdCell, abs: L.crowdAbs },
                 { list: players, near: L.players, cell: L.playersCell, abs: L.playersAbs }

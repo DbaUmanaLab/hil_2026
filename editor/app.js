@@ -314,6 +314,8 @@
                 <div class="field full"><span class="lbl">Barba e baffi</span>
                     <div class="seg" data-seg="facialHair">${FACIAL.map(([k, n]) => `<button type="button" data-v="${k}" class="${(p.facialHair || 'none') === k ? 'is-on' : ''}" ${female && k !== 'none' ? 'disabled' : ''}>${n}</button>`).join('')}</div>
                     ${p.pos === 'G' ? '<span class="help">Il portiere gioca con la maschera: in partita la barba non si vede.</span>' : ''}</div>
+                ${p.pos !== 'G' ? `<div class="field full"><span class="lbl">Casco</span>
+                    <div class="seg" data-seg="helmet"><button type="button" data-v="visor" class="${p.helmet !== 'cage' ? 'is-on' : ''}">Con visiera</button><button type="button" data-v="cage" class="${p.helmet === 'cage' ? 'is-on' : ''}">Con griglia</button></div></div>` : ''}
             </div>
         </div>
 
@@ -525,7 +527,15 @@
     let previewTimer = 0;
     function schedulePreview() {
         clearTimeout(previewTimer);
-        previewTimer = setTimeout(() => { if (preview) preview.update(player(), team(), state.kit); }, 40);
+        previewTimer = setTimeout(() => { if (preview) preview.update(player(), team(), state.kit); showKitPhoto(); }, 40);
+    }
+    // la foto della maglia accanto al modello, per confrontarle a colpo d'occhio
+    function showKitPhoto() {
+        const t = team(), src = ((t && t.jerseys) || [])[Object.keys((t && t.kits) || {}).indexOf(state.kit)], box = $('#kit-photo');
+        box.hidden = !src;
+        if (!src) return;
+        box.querySelector('img').src = '/' + encodeURI(src);
+        box.querySelector('figcaption').textContent = src.split('/').pop();
     }
     function renderKitSelect() {
         const t = team();
@@ -800,6 +810,7 @@
         renderTeamList();
         try {
             preview = new window.PlayerPreview($('#preview3d'));
+            preview.onDrag = () => document.querySelectorAll('#turn-seg button').forEach(b => b.classList.remove('is-on'));
             preview.onViewChange = v => document.querySelectorAll('#view-seg button').forEach(b => b.classList.toggle('is-on', b.dataset.view === v));
         } catch (e) {
             $('#preview3d').innerHTML = '<p class="empty">Anteprima 3D non disponibile su questo computer.</p>';
@@ -830,6 +841,12 @@
         $('#btn-game').addEventListener('click', openGame);
         $('#view-seg').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b && preview) preview.setView(b.dataset.view); });
         $('#opt-helmet').addEventListener('change', e => { if (preview) { preview.helmet = e.target.checked; schedulePreview(); } });
+        const choose = (box, key, fn) => $(box).addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b || !preview) return;
+            fn(b.dataset[key]); $(box).querySelectorAll('button').forEach(x => x.classList.toggle('is-on', x === b));
+        });
+        choose('#turn-seg', 'turn', v => preview.turn(v));
+        choose('#pose-seg', 'pose', v => { preview.pose = v; schedulePreview(); });
         $('#kit-select').addEventListener('change', e => { state.kit = e.target.value; schedulePreview(); });
         document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (state.dirty.size) save(); } });
         window.addEventListener('beforeunload', e => { if (state.dirty.size) { e.preventDefault(); e.returnValue = ''; } });

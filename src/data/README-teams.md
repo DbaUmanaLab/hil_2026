@@ -58,6 +58,7 @@ Ogni elemento di `players`:
 | `id` | codice unico nella squadra (es. `"lago-edoardo"`): lo usa `lineup`. Non cambia se cambia il nome |
 | `num`, `first`, `name` | numero di maglia, nome, cognome (in MAIUSCOLO) |
 | `pos` | ruolo: `G` portiere, `C` centro, `LW` ala sinistra, `RW` ala destra, `D` difensore |
+| `helmet` | facoltativo, giocatori di movimento: `visor` (casco con visiera, valore di serie) o `cage` (casco con griglia) |
 | `nat` | nazionalità, codice ISO a 2 lettere (`"IT"`, `"FR"`, ...): bandiera nel roster e in partita. Le bandiere disponibili sono in `src/ui/Flags.js` |
 | `gender` | `"M"` o `"F"` (giocatrice: volto femminile, niente barba) |
 | `height`, `weight` | altezza in cm e peso in kg: statura e corporatura del modello 3D e peso nei contrasti |

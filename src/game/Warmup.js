@@ -19,7 +19,7 @@
         if (shorts === shirt) shorts = (shirt === 0xffffff ? 0x14235a : 0x111827);
         const gloves = kit && kit.glove != null ? kit.glove : 0x111114;
         const socks = kit && kit.socks != null ? kit.socks : shirt;      // calzettoni della divisa, come in partita
-        return { shirt, shorts, socks, gloves };
+        return { shirt, shorts, socks, gloves, helmet: kit ? kit.helmet : undefined };
     }
 
     // giocatori di movimento della rosa, senza doppioni (uno può comparire in due linee)
@@ -39,7 +39,9 @@
         const look = t ? { variant: t.head, hair: t.hair, facial: t.facialHair !== 'none' ? t.facialHair : (t.stubble ? 'stubble' : 'none') } : null;
         const p = P.makePerson({
             female: t ? t.female : false, top: c.shirt, hoodie: true, shorts: c.shorts, socks: c.socks,
-            skates: true, stick: true, gloves: c.gloves, crestClub: clubId, crestSize: 0.22, skin: 0xd6a38a, look
+            skates: true, stick: true, gloves: c.gloves, crestClub: clubId, crestSize: 0.22, skin: 0xd6a38a, look,
+            // corpo modellato: casco e volto del giocatore, come in partita
+            helmet: window.HIL_PLAYER3D ? window.HIL_PLAYER3D.helmetFor(info) : undefined, helmetColor: c.helmet, head: t && P.skaterHead ? P.skaterHead(t, false) : undefined
         });
         if (t) {
             // altezza come in partita (tutto il modello in scala, piedi a terra); peso: busto più o meno largo
