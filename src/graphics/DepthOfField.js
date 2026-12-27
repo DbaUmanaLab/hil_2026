@@ -42,31 +42,36 @@
                     wsum += w;
                 }
             }
-            gl_FragColor = vec4(acc / wsum, 1.0);
+            gl_FragColor = vec4(acc / wsum, c0.a);     // l'alfa segna le lampade (Composer.js)
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
         }`;
 
+    function createPass() {
+        if (mat) return;
+        mat = new THREE.ShaderMaterial({
+            uniforms: {
+                tColor: { value: null }, tDepth: { value: null },
+                cameraNear: { value: 0.1 }, cameraFar: { value: 1000 }, focusDist: { value: 3 },
+                strength: { value: 1.4 }, maxR: { value: 6 }, amount: { value: 1 }, texel: { value: new THREE.Vector2(1, 1) }
+            },
+            vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false
+        });
+        quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+        quad.frustumCulled = false;
+        passScene = new THREE.Scene();
+        passScene.add(quad);
+        passCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    }
+
     function ensure(renderer) {
+        createPass();
         renderer.getDrawingBufferSize(tmpV);
         const w = Math.max(1, Math.floor(tmpV.x)), h = Math.max(1, Math.floor(tmpV.y));
         if (!rt) {
             rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true });
             rt.depthTexture = new THREE.DepthTexture(w, h);
             rt.depthTexture.type = THREE.UnsignedIntType;
-            mat = new THREE.ShaderMaterial({
-                uniforms: {
-                    tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture },
-                    cameraNear: { value: 0.1 }, cameraFar: { value: 1000 }, focusDist: { value: 3 },
-                    strength: { value: 1.4 }, maxR: { value: 6 }, amount: { value: 1 }, texel: { value: new THREE.Vector2(1 / w, 1 / h) }
-                },
-                vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false
-            });
-            quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
-            quad.frustumCulled = false;
-            passScene = new THREE.Scene();
-            passScene.add(quad);
-            passCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         }
         if (size.x !== w || size.y !== h) {
             rt.setSize(w, h);
@@ -77,24 +82,42 @@
         mat.uniforms.maxR.value = Math.max(3, h * 0.0062);
     }
 
+    // dissolvenza d'ingresso; true se c'è qualcosa da sfocare
+    function fade(focusPoint, dt) {
+        amount = focusPoint ? Math.min(1, amount + (dt || 0.016) * 4) : 0;
+        return amount > 0;
+    }
+    function blur(renderer, camera, focusPoint, color, depth, out) {
+        camera.getWorldDirection(tmpDir);
+        const u = mat.uniforms;
+        u.tColor.value = color; u.tDepth.value = depth;
+        u.focusDist.value = Math.max(0.3, tmpV.copy(focusPoint).sub(camera.position).dot(tmpDir));
+        u.cameraNear.value = camera.near;
+        u.cameraFar.value = camera.far;
+        u.amount.value = amount;
+        renderer.setRenderTarget(out);
+        renderer.render(passScene, passCam);
+    }
+    // solo la sfocatura, su una scena già disegnata (passaggio dell'EffectComposer, src/graphics/Composer.js)
+    function apply(renderer, camera, focusPoint, color, depth, out) {
+        createPass();
+        mat.uniforms.texel.value.set(1 / out.width, 1 / out.height);
+        mat.uniforms.maxR.value = Math.max(3, out.height * 0.0062);
+        size.x = 0;                                          // render() rimette le sue misure
+        blur(renderer, camera, focusPoint, color, depth, out);
+        stats.frames++;
+    }
+
     // focusPoint: Vector3 da tenere a fuoco, oppure null (niente sfocatura). Ritorna false se non ha disegnato.
     function render(renderer, scene, camera, focusPoint, dt) {
-        amount = focusPoint ? Math.min(1, amount + (dt || 0.016) * 4) : 0;
+        fade(focusPoint, dt);
         if (!focusPoint || failed || !camera.isPerspectiveCamera) return false;
         try {
             ensure(renderer);
-            camera.getWorldDirection(tmpDir);
-            const f = tmpV.copy(focusPoint).sub(camera.position).dot(tmpDir);
-            const u = mat.uniforms;
-            u.focusDist.value = Math.max(0.3, f);
-            u.cameraNear.value = camera.near;
-            u.cameraFar.value = camera.far;
-            u.amount.value = amount;
             const prev = renderer.getRenderTarget();
             renderer.setRenderTarget(rt);
             renderer.render(scene, camera);
-            renderer.setRenderTarget(prev);
-            renderer.render(passScene, passCam);
+            blur(renderer, camera, focusPoint, rt.texture, rt.depthTexture, prev);
             stats.frames++;
             return true;
         } catch (e) {
@@ -105,5 +128,5 @@
     }
 
     const stats = { frames: 0 };
-    window.HIL_DOF = { render, stats };
+    window.HIL_DOF = { render, apply, fade, stats };
 })();

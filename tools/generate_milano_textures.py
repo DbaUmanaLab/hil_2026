@@ -86,9 +86,7 @@ def board_strip(panels, w=4096, h=256, widths=None):
     d.rectangle([0, 0, w, top_cap], fill=(230, 232, 236))
     d.rectangle([0, h - kick, w, h], fill=(232, 200, 40))
     arr = np.asarray(img).astype(np.float32)
-    for _ in range(160):
-        sx, sy = random.randint(0, w - 60), random.randint(h - kick + 4, h - 5)
-        arr[sy:sy + random.randint(2, 4), sx:sx + random.randint(8, 60), :3] *= random.uniform(0.35, 0.7)
+    # segni d'uso: li aggiunge il gioco (tools/generate_board_wear.py, src/graphics/RinkBoards.js)
     return Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA')
 
 

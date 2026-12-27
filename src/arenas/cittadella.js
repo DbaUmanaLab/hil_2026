@@ -280,7 +280,7 @@
         ledBody.instanceMatrix.needsUpdate = true; ledLens.instanceMatrix.needsUpdate = true;
         targetGroup.add(ledBody, ledLens);
         if (!lowQ) {
-            const ledGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xf2f7ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending });
+            const ledGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: window.HIL_LINEAR ? 0xfff0d8 : 0xf2f7ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending });
             ledSpots.forEach(({ p, z }) => {
                 const spr = new THREE.Sprite(ledGlowMat);
                 spr.scale.set(2.4, 2.4, 1);
@@ -461,7 +461,7 @@
         // ---------- 11. montanti dei vetri (lato tribuna) e paletti della rete bassa sui fondi (dietro le porte
         //            non ci sono vetri, solo le reti: index.html, ARENA_FILE_TEX.cittadella.endNets)
         const postPositions = [];
-        for (let z = -28.5; z <= 28.51; z += 2.375) postPositions.push([-18.13, 1.15, z, 1.05]);
+        for (let z = -28.5; z <= 28.51; z += 2.375) postPositions.push([-18.085, 1.15, z, 1.05]);
         [-1, 1].forEach(dir => { for (let x = -10.5; x <= 10.51; x += 5.25) postPositions.push([x, 1.15, dir * 36.13, 1.35]); });
         const glassPosts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1, 0.06), steelMat, postPositions.length);
         postPositions.forEach(([x, y, z, h], i) => {
@@ -1355,7 +1355,7 @@
                 const day = mode === 'day';
                 o.dayCasters.forEach(m => { m.castShadow = day && info.shadows; });
                 o.nightGlow.forEach(m => { m.visible = !day; });
-                o.lightMat.color.setHex(day ? 0x8d8a84 : 0xffffff);            // LED spenti di giorno
+                o.lightMat.color.setHex(day ? 0x8d8a84 : (window.HIL_VAULT && window.HIL_VAULT.active ? 0xfff0d8 : 0xffffff)).multiplyScalar(day ? 1 : o.lightMat.userData.fxBoost || 1);            // LED spenti di giorno
                 o.winMat.color.setHex(day ? 0xfbfdff : 0x23324d);               // finestrelle sul lato panchine
                 o.vaultGlassMat.color.setHex(day ? 0xf6faff : o.nightPvc);   // di giorno il cielo, di sera come il telo
                 o.vaultGlassMat.opacity = day ? 0.96 : 1;
@@ -1364,7 +1364,7 @@
                     m.emissive.setHex(day ? 0xf7f4ec : 0xd8e2ef);
                     m.emissiveIntensity = day ? 0.42 : 0.2;
                 });
-                if (!day) {
+                if (!day && !(window.HIL_VAULT && window.HIL_VAULT.active)) {
                     // nuova illuminazione a LED: luce bianca fredda e più forte
                     if (typeof mainDirLight !== 'undefined' && mainDirLight) { mainDirLight.color.setHex(0xf3f7ff); mainDirLight.intensity *= 1.15; }
                     if (typeof sceneAmbientLight !== 'undefined' && sceneAmbientLight) { sceneAmbientLight.color.setHex(0xeef3ff); sceneAmbientLight.intensity *= 1.2; }

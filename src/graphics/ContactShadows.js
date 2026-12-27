@@ -21,6 +21,23 @@
         return mat;
     }
 
+    // Lo stesso per l'alone del disco, che ha il centro chiaro e il bordo scuro: in luce lineare il chiaro coprirebbe
+    // troppo e lo scuro sparirebbe (e sul bianco è proprio il bordo a far trovare il disco)
+    function evenOutHalo(mat) {
+        if (!window.HIL_LINEAR) return mat;
+        mat.onBeforeCompile = sh => {
+            sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+                #ifndef TONE_MAPPING
+                    {
+                        float a = min(gl_FragColor.a, 0.98);
+                        gl_FragColor.a = mix(1.0 - pow(1.0 - a, 2.3), pow(a, 1.7), clamp(dot(gl_FragColor.rgb, vec3(0.3333)), 0.0, 1.0));
+                    }
+                #endif`);
+        };
+        mat.customProgramCacheKey = () => 'hilHalo';
+        return mat;
+    }
+
     let blobGeo = null, blobMat = null;
     function personAssets() {
         if (blobMat) return;
@@ -87,5 +104,5 @@
         m.name = 'goal_contact'; m.renderOrder = 1;
         return m;
     }
-    window.HIL_CONTACT = { person, goal, evenOut };
+    window.HIL_CONTACT = { person, goal, evenOut, evenOutHalo };
 })();

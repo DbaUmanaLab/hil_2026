@@ -426,11 +426,7 @@ def board_strip(panels, w=4096, h=256, widths=None):
     d.rectangle([0, h - kick, w, h], fill=(242, 190, 26))
     d.line([0, h - kick, w, h - kick], fill=(196, 150, 10), width=3)
     arr = np.asarray(img).astype(np.float32)
-    for _ in range(140):  # segni di dischi e pattini sul battiscopa
-        sx = random.randint(0, w - 60)
-        sy = random.randint(h - kick + 6, h - 6)
-        ln = random.randint(8, 60)
-        arr[sy:sy + random.randint(2, 4), sx:sx + ln, :3] *= random.uniform(0.35, 0.7)
+    # segni d'uso: li aggiunge il gioco (tools/generate_board_wear.py, src/graphics/RinkBoards.js)
     for _ in range(60):
         sx, sy = random.randint(0, w - 30), random.randint(top_cap, h - kick - 4)
         arr[sy:sy + 3, sx:sx + random.randint(6, 26), :3] *= 0.85

@@ -35,8 +35,12 @@
     <script src="src/graphics/PostFX.js"></script>
     <script src="src/graphics/ArenaMaterials.js"></script>
     <script src="src/graphics/ContactShadows.js"></script>
+    <script src="src/graphics/VaultLights.js"></script>
+    <script src="src/graphics/RinkBoards.js"></script>
     <!-- grafica Ultra: DecalGeometry (addons di three in locale) per i segni dei pattini -->
     <script src="src/vendor/three-addons.min.js"></script>
+    <!-- EffectComposer (addons di three): bagliore dei fari e uscita finale in Alta -->
+    <script src="src/graphics/Composer.js"></script>
     <script src="src/graphics/SkidMarks.js"></script>
     <script src="src/graphics/PeopleLod.js"></script>
     <!-- fisica: three-mesh-bvh (raycast accelerati, linea di porta) e Rapier caricato a parte (src/game/Physics.js) -->
@@ -4206,12 +4210,16 @@
         function sceneExposure(v) {
             return v * (window.HIL_LINEAR && window.HIL_LINEAR_TUNE ? window.HIL_LINEAR_TUNE.exposure : 1);
         }
+        function applyVaultLights(preset, night) {
+            return window.HIL_VAULT.apply({ scene, preset, night, outdoor: currentArenaOutdoor, main: mainDirLight, hemi: sceneHemiLight, ambient: sceneAmbientLight, ceiling: arenaCeilingLights });
+        }
         function applyTimeOfDay() {
             if (!mainDirLight || !sceneAmbientLight || !nightLighting) return;
             const preset = getActiveQualityPreset();
             const day = isDaytimeMatch() && !!arenaDaylight;
             const N = nightLighting;
             if (day) {
+                applyVaultLights(preset, false);
                 const D = arenaDaylight;
                 const sun = new THREE.Vector3().fromArray(D.sunDir).normalize();
                 const center = new THREE.Vector3().fromArray(D.center || [0, 0, 0]);
@@ -4264,6 +4272,8 @@
                 }
                 arenaCeilingLights.forEach((pt, idx) => { pt.visible = idx < preset.arenaLights; });
                 arenaNightBeams.forEach(b => { b.visible = !currentArenaOutdoor; });
+                // Alta e Ultra al coperto: emisferica, luce principale inclinata e faretti caldi (src/graphics/VaultLights.js)
+                applyVaultLights(preset, true);
                 if (preset.shadows) aimRinkShadow(preset);
                 if (renderer) renderer.toneMappingExposure = sceneExposure(0.7 * (ARENA_NIGHT_EXPOSURE[matchConfig.arena] || 1));
                 if (currentArenaOutdoor) applyOutdoorSky(true);
@@ -4607,7 +4617,7 @@
             rects.forEach(r => [].concat(r.mesh.material).forEach(m => m && winMats.add(m)));
             const remember = m => {
                 if (m.userData.night) return m.userData.night;
-                m.userData.night = { color: m.color ? m.color.getHex() : null, emi: m.emissive ? m.emissive.getHex() : null, ei: m.emissiveIntensity };
+                m.userData.night = { color: m.color ? m.color.getHex() : null, hdr: m.color ? m.color.clone() : null, emi: m.emissive ? m.emissive.getHex() : null, ei: m.emissiveIntensity };
                 return m.userData.night;
             };
             registerArenaDaylight({
@@ -4629,7 +4639,7 @@
                     glowObjs.forEach(o => { o.visible = !day; });
                     lampMats.forEach(m => {
                         const n = remember(m);
-                        if (m.isMeshBasicMaterial) m.color.setHex(day ? 0x8d8a84 : n.color);
+                        if (m.isMeshBasicMaterial) { if (day) m.color.setHex(0x8d8a84); else m.color.copy(n.hdr); }   // hdr: l'esadecimale taglierebbe le lampade a 1
                         else m.emissiveIntensity = day ? n.ei * 0.12 : n.ei;      // fari e lampade spenti
                     });
                     winMats.forEach(m => {                                          // cielo luminoso dalle finestre
@@ -4821,6 +4831,7 @@
 
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatio));
             renderer.setSize(window.innerWidth, window.innerHeight);
+            window.HIL_COMPOSER.setSize(renderer);
 
             renderer.shadowMap.enabled = preset.shadows;
             if (preset.shadows && typeof THREE !== 'undefined') {
@@ -5058,7 +5069,7 @@
                 await nextFrame();                       // la schermata si aggiorna prima della ricostruzione
                 applyGraphicsQuality(level, true);
                 // shader compilati subito, non durante la misura
-                try { if (renderer && scene && camera) renderer.compile(scene, camera); } catch (e) {}
+                try { if (renderer && scene && camera) compileScene(false); } catch (e) {}
                 const s = stage++;
                 const r = await measureFrameRate((p, deltas) => {
                     barEl.style.width = `${Math.min(92, ((s + p) / STAGES_EST) * 92)}%`;
@@ -7255,8 +7266,8 @@
                 window.HIL_POSTFX.setReflectivity(floorRefl, rinkWidth / 2, rinkLength / 2);
             }
 
-            const boardHeight = 1.15;
-            const boardThick = 0.25;
+            const boardHeight = window.HIL_BOARDS.HEIGHT;
+            const boardThick = window.HIL_BOARDS.THICK;       // forma, bordo e usura: src/graphics/RinkBoards.js
             const glassH = 1.05;
             const cleanType = isVicenza ? 'vicenza_clean' : (isMilano ? 'milano_clean' : (isAsiago ? 'asiago_clean' : 'cittadella_clean'));
             const centerType = isVicenza ? 'vicenza_center' : (isMilano ? 'milano_center' : (isAsiago ? 'asiago_center' : 'cittadella_center'));
@@ -7290,9 +7301,9 @@
                 { z: 0, len: 20.0, mat: centerBoardMat },
                 { z: 19.25, len: 18.5, mat: cleanBoardMat }
             ].forEach((sec, si) => {
-                if (si === 1) { buildPenaltyBoxBoards(sec, leftX, boardHeight, boardThick, glassH, glassMat, fileArena, preset); return; }
+                if (si === 1) { buildPenaltyBoxBoards(sec, leftX, boardHeight, boardThick, glassH, glassMat, fileArena, preset, arenaId); return; }
                 const citMat = fileArena && fileBoardMat(fileArena, ['boards_a.jpg', 'boards_center.jpg', 'boards_b.jpg'][si], sec.len, 0);
-                const b = new THREE.Mesh(new THREE.BoxGeometry(boardThick, boardHeight, sec.len), citMat || sec.mat);
+                const b = window.HIL_BOARDS.straight(sec.len, -1, 0, citMat || sec.mat, arenaId);
                 b.position.set(leftX, boardHeight / 2, sec.z);
                 b.castShadow = preset.shadows;
                 b.receiveShadow = preset.shadows;
@@ -7306,8 +7317,8 @@
 
             [-1, 1].forEach(dirZ => {
                 const endZ = dirZ * (rinkLength / 2 + boardThick / 2);
-                const endB = new THREE.Mesh(new THREE.BoxGeometry(straightEndLen, boardHeight, boardThick),
-                    (fileArena && fileBoardMat(fileArena, dirZ < 0 ? 'boards_b.jpg' : 'boards_a.jpg', straightEndLen, dirZ < 0 ? 0.37 : 0.12)) || cleanBoardMat);
+                const endB = window.HIL_BOARDS.straight(straightEndLen, 0, dirZ,
+                    (fileArena && fileBoardMat(fileArena, dirZ < 0 ? 'boards_b.jpg' : 'boards_a.jpg', straightEndLen, dirZ < 0 ? 0.37 : 0.12)) || cleanBoardMat, arenaId);
                 endB.position.set(0, boardHeight / 2, endZ);
                 endB.castShadow = preset.shadows;
                 endB.receiveShadow = preset.shadows;
@@ -7334,11 +7345,9 @@
                 { cx: -cxOff, cz: czOff, startAng: -Math.PI / 2 }
             ];
             corners.forEach(c => {
-                const curveBoard = new THREE.Mesh(
-                    new THREE.CylinderGeometry(cornerRadius + boardThick, cornerRadius + boardThick, boardHeight, 24, 1, true, c.startAng, Math.PI / 2),
-                    (fileArena && fileCornerMat(fileArena)) || cleanBoardMat
-                );
+                const curveBoard = window.HIL_BOARDS.corner(cornerRadius, c.startAng, (fileArena && fileCornerMat(fileArena)) || cleanBoardMat, arenaId);
                 curveBoard.position.set(c.cx, boardHeight / 2, c.cz);
+                curveBoard.castShadow = curveBoard.receiveShadow = preset.shadows;
                 arenaGroup.add(curveBoard);
 
                 if (fileArena && fileArena.endNets) {
@@ -7378,7 +7387,7 @@
                 { z: 22.0, len: 13.0 }
             ].forEach((sec, si) => {
                 const citMat = fileArena && fileBoardMat(fileArena, si === 1 ? 'boards_center.jpg' : (si === 0 ? 'boards_b.jpg' : 'boards_a.jpg'), sec.len, si === 1 ? 0.33 : 0.5);
-                const b = new THREE.Mesh(new THREE.BoxGeometry(boardThick, boardHeight, sec.len), citMat || cleanBoardMat);
+                const b = window.HIL_BOARDS.straight(sec.len, 1, 0, citMat || cleanBoardMat, arenaId);
                 b.position.set(rightX, boardHeight / 2, sec.z);
                 b.castShadow = preset.shadows;
                 b.receiveShadow = preset.shadows;
@@ -7414,15 +7423,19 @@
                 const centerZ = (b.zStart + b.zEnd) / 2;
                 const seg1Len = (b.gateZ - 0.75) - b.zStart;
                 const seg2Len = b.zEnd - (b.gateZ + 0.75);
+                // un solo striscione da un capo all'altro della panchina, porta compresa: le scritte non si spezzano
+                const benchMat = (z0, len) => (fileArena && fileBoardMat(fileArena, b.gateZ > 0 ? 'boards_a.jpg' : 'boards_b.jpg', len, (z0 - b.zStart) / 18.5)) || cleanBoardMat;
 
                 if (seg1Len > 0) {
-                    const front1 = new THREE.Mesh(new THREE.BoxGeometry(boardThick, 0.92, seg1Len), (fileArena && fileBoardMat(fileArena, 'boards_a.jpg', seg1Len * 1.25, 0.6)) || cleanBoardMat);
-                    front1.position.set(rightX, 0.46, b.zStart + seg1Len / 2);
+                    const front1 = window.HIL_BOARDS.straight(seg1Len, 1, 0, benchMat(b.zStart, seg1Len), arenaId, true);
+                    front1.position.set(rightX, boardHeight / 2, b.zStart + seg1Len / 2);
+                    front1.castShadow = front1.receiveShadow = preset.shadows;
                     arenaGroup.add(front1);
                 }
                 if (seg2Len > 0) {
-                    const front2 = new THREE.Mesh(new THREE.BoxGeometry(boardThick, 0.92, seg2Len), (fileArena && fileBoardMat(fileArena, 'boards_b.jpg', seg2Len * 1.25, 0.1)) || cleanBoardMat);
-                    front2.position.set(rightX, 0.46, b.zEnd - seg2Len / 2);
+                    const front2 = window.HIL_BOARDS.straight(seg2Len, 1, 0, benchMat(b.gateZ + 0.75, seg2Len), arenaId, true);
+                    front2.position.set(rightX, boardHeight / 2, b.zEnd - seg2Len / 2);
+                    front2.castShadow = front2.receiveShadow = preset.shadows;
                     arenaGroup.add(front2);
                 }
                 // porta della panchina: chiusa, si apre solo per i cambi (updatePenaltyDoors)
@@ -7430,8 +7443,8 @@
                     const ext = b.gateZ > 0 ? 1 : -1;                  // cerniera dal lato della linea centrale
                     const pivot = new THREE.Group();
                     pivot.position.set(rightX, 0, b.gateZ - ext * 0.75);
-                    const door = new THREE.Mesh(new THREE.BoxGeometry(boardThick, 0.92, 1.5), (fileArena && fileBoardMat(fileArena, 'boards_center.jpg', 1.5 * 1.25, 0.3)) || cleanBoardMat);
-                    door.position.set(0, 0.46, ext * 0.75);
+                    const door = window.HIL_BOARDS.straight(1.5, 1, 0, benchMat(b.gateZ - 0.75, 1.5), arenaId, true);
+                    door.position.set(0, boardHeight / 2, ext * 0.75);
                     door.castShadow = preset.shadows;
                     pivot.add(door);
                     arenaGroup.add(pivot);
@@ -7490,10 +7503,8 @@
                 buildTimekeepersTable(builtGroup);
                 buildPenaltyBoxes(builtGroup, arenaId);
                 buildArenaCrowd(builtGroup, arenaId);
-                if (getActiveQualityPreset().ultra) {
-                    if (window.HIL_POSTFX) window.HIL_POSTFX.boostEmitters(builtGroup);
-                    applyUltraShadows(builtGroup);
-                }
+                if (usesPostFx()) window.HIL_POSTFX.boostEmitters(builtGroup);
+                if (getActiveQualityPreset().ultra) applyUltraShadows(builtGroup);
                 applyScoreboardLayout();
                 if (!arenaDaylight && arenaSupportsDay(arenaId)) {
                     try { setupGenericDaylight(builtGroup, arenaId); } catch (e) { console.error('[giorno] ' + arenaId, e); }
@@ -8759,10 +8770,10 @@
             drawPuckFace(null);
             if (matchConfig && matchConfig.homeClub) setPuckSticker(matchConfig.homeClub);
 
-            puckHalo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+            puckHalo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), window.HIL_CONTACT.evenOutHalo(new THREE.MeshBasicMaterial({
                 map: createPuckHaloTexture(), color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false,
                 polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-            }));
+            })));
             puckHalo.rotation.x = -Math.PI / 2;           // steso sul pavimento
             puckHalo.renderOrder = 4;
             scene.add(puckHalo);
@@ -11678,7 +11689,7 @@
                 const e = t * t * (3 - 2 * t);
                 s.mesh.position.x = 17.15 + (BENCH_WALK_X + 0.15 - 17.15) * e;
                 s.mesh.position.z += (s.vaultZ - s.mesh.position.z) * Math.min(1, dt * 10);
-                s.mesh.position.y = Math.sin(Math.PI * t) * 0.78 + 0.12 * e;
+                s.mesh.position.y = Math.sin(Math.PI * t) * 1.0 + 0.12 * e;     // balaustra alta 1,15 m
                 s.rotationY = -Math.PI / 2;
                 s.mesh.rotation.y = s.rotationY;
                 // rollio laterale: il corpo si inclina sopra la balaustra come nello scavalco "di fianco"
@@ -12450,7 +12461,7 @@
             const pts = [];
             const wp = new THREE.Vector3();
             crowdMembers.forEach(m => {
-                if (!m || !m.mesh || m.isTimekeeper) return;
+                if (!m || !m.mesh || m.isTimekeeper || m.doorTeam) return;
                 m.mesh.getWorldPosition(wp);
                 const outX = Math.abs(wp.x) > rinkWidth / 2 + 1.2, outZ = Math.abs(wp.z) > rinkLength / 2 + 1.0;
                 if (!outX && !outZ) return;
@@ -13573,7 +13584,7 @@
 
         // Balaustra centrale del lato cronometristi divisa in tre pezzi più due porte (una per panca puniti).
         // La texture di ogni pezzo riprende esattamente il tratto della balaustra intera che sostituisce.
-        function buildPenaltyBoxBoards(sec, leftX, boardHeight, boardThick, glassH, glassMat, fileArena, preset) {
+        function buildPenaltyBoxBoards(sec, leftX, boardHeight, boardThick, glassH, glassMat, fileArena, preset, arenaId) {
             const Z0 = sec.z - sec.len / 2, Z1 = sec.z + sec.len / 2;
             const pieceMat = (z0, z1) => {
                 const len = z1 - z0;
@@ -13594,7 +13605,7 @@
             cuts.push([z, Z1]);
             const hideGlass = fileArena && (fileArena.glassBoards || fileArena.noSideGlass || fileArena.noGlass);
             cuts.forEach(([z0, z1]) => {
-                const b = new THREE.Mesh(new THREE.BoxGeometry(boardThick, boardHeight, z1 - z0), pieceMat(z0, z1));
+                const b = window.HIL_BOARDS.straight(z1 - z0, -1, 0, pieceMat(z0, z1), arenaId, true);
                 b.position.set(leftX, boardHeight / 2, (z0 + z1) / 2);
                 b.castShadow = preset.shadows;
                 b.receiveShadow = preset.shadows;
@@ -13610,7 +13621,7 @@
                 const ext = dz > 0 ? 1 : -1;
                 const pivot = new THREE.Group();
                 pivot.position.set(leftX, 0, hingeZ);
-                const door = new THREE.Mesh(new THREE.BoxGeometry(boardThick, boardHeight, PENALTY_DOOR_HALF * 2), pieceMat(dz - PENALTY_DOOR_HALF, dz + PENALTY_DOOR_HALF));
+                const door = window.HIL_BOARDS.straight(PENALTY_DOOR_HALF * 2, -1, 0, pieceMat(dz - PENALTY_DOOR_HALF, dz + PENALTY_DOOR_HALF), arenaId, true);
                 door.position.set(0, boardHeight / 2, ext * PENALTY_DOOR_HALF);
                 pivot.add(door);
                 arenaGroup.add(pivot);
@@ -13629,7 +13640,7 @@
             if (!root) return;
             root.updateMatrixWorld(true);
             const fans = new Set();
-            crowdMembers.forEach(m => { if (m && m.mesh && !m.isTimekeeper) m.mesh.traverse(o => fans.add(o)); });
+            crowdMembers.forEach(m => { if (m && m.mesh && !m.isTimekeeper && !m.doorTeam) m.mesh.traverse(o => fans.add(o)); });
             root.traverse(o => {
                 if (!o.isMesh || !o.material) return;
                 if (fans.has(o)) { o.castShadow = false; o.receiveShadow = true; return; }
@@ -13698,24 +13709,69 @@
                         grp.add(side, post);
                     });
                 }
-                // cartello sopra la panca: PANCA PUNITI + sigla della squadra
-                const c = document.createElement('canvas');
-                c.width = 512; c.height = 128;
-                const x = c.getContext('2d');
-                const club = CLUB_ROSTERS[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
-                const col = (ROSTER_THEMES[club && club.id] || ROSTER_THEMES.cittadella).primary;
-                x.fillStyle = '#0b1226'; x.fillRect(0, 0, 512, 128);
-                x.fillStyle = col; x.fillRect(0, 0, 18, 128); x.fillRect(494, 0, 18, 128);
-                x.fillStyle = '#facc15'; x.font = '900 46px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-                x.fillText(_t('PANCA PUNITI'), 256, 50);
-                x.fillStyle = '#e2e8f0'; x.font = 'bold 30px Arial, sans-serif';
-                x.fillText(CLUB_ABBR[club && club.id] || _t(team === 'home' ? 'CASA' : 'OSPITI'), 256, 98);
-                const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
-                sign.position.set(-20.6, 2.45, cz);
-                sign.rotation.y = Math.PI / 2;
-                grp.add(sign);
+                grp.add(createPenaltyDoorAttendant(team));
                 targetGroup.add(grp);
             });
+        }
+
+        // addetto alla porta della panca puniti: in piedi dietro la balaustra, dal lato in cui la porta si apre,
+        // col cartellino al collo. Si gira e accompagna la porta quando un giocatore entra o esce (updateCrowd).
+        function createPenaltyDoorAttendant(team) {
+            const cz = penaltyBoxZ(team), out = cz > 0 ? 1 : -1, female = team === 'guest';
+            const topCol = 0x1b2a4a, pantsCol = 0x111827, hairCol = female ? 0x4a3222 : 0x181210;
+            const jacketMat = new THREE.MeshStandardMaterial({ color: topCol, roughness: 0.55 });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: pantsCol, roughness: 0.75 });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xecc4b0, roughness: 0.6 });
+            const root = new THREE.Group();
+            root.position.set(-18.72, 0.12, cz + out * 0.93);
+            [-0.12, 0.12].forEach(lz => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.076, 0.84, 10), pantsMat);
+                leg.position.set(0, 0.42, lz);
+                root.add(leg);
+            });
+            const bodyPivot = new THREE.Group();
+            bodyPivot.position.y = 0.84;
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.6, 12), jacketMat);
+            torso.position.y = 0.3;
+            const headGroup = new THREE.Group();
+            headGroup.position.y = 0.72;
+            const head = new THREE.Mesh(window.HIL_PEOPLE.makeHeadGeometry(0.145, false), skinMat);
+            head.userData.skinMat = skinMat;
+            headGroup.add(head);
+            bodyPivot.add(torso, headGroup);
+            root.add(bodyPivot);
+            window.HIL_PEOPLE.applyHead(head, { female, age: 'adult', facial: 'none', hair: hairCol });
+            const [leftArmPivot, rightArmPivot] = [-0.25, 0.25].map(sideZ => {
+                const arm = new THREE.Group();
+                arm.position.set(0, 0.53, sideZ);
+                const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.056, 0.44, 8), jacketMat);
+                sleeve.position.y = -0.22;
+                const hand = window.HIL_PEOPLE.makeHand(skinMat, sideZ, 'relaxed', '+x');
+                hand.position.y = -0.45;
+                arm.add(sleeve, hand);
+                bodyPivot.add(arm);
+                return arm;
+            });
+            const C3 = window.HIL_CROWD3D;
+            const body = C3 && C3.dress({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, {
+                model: female ? 'donna_1' : 'uomo_2', height: female ? 1.68 : 1.78, seated: false, shadow: true,
+                colors: { top: topCol, pants: pantsCol, hair: hairCol },
+                badge: { role: female ? 'ADDETTA' : 'ADDETTO' }
+            });
+            if (!body) window.HIL_PEOPLE.upgradeBody(root, bodyPivot, [leftArmPivot, rightArmPivot], { skinMat });
+            crowdMembers.push({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, baseY: 0.12, phase: out * 1.3, standing: true, doorTeam: team, doorSide: out });
+            return root;
+        }
+        function posePenaltyDoorAttendant(fan, time) {
+            const d = penaltyDoors[fan.doorTeam], open = d ? d.open : 0, idle = Math.sin(time * 1.6 + fan.phase);
+            fan.mesh.rotation.y = fan.doorSide * open * 0.75;      // verso la porta
+            fan.bodyPivot.rotation.z = idle * 0.012;
+            fan.headGroup.rotation.y = Math.sin(time * 0.7 + fan.phase) * 0.22 * (1 - open);
+            const near = fan.doorSide > 0 ? fan.leftArmPivot : fan.rightArmPivot, far = near === fan.leftArmPivot ? fan.rightArmPivot : fan.leftArmPivot;
+            near.rotation.z = 0.1 + idle * 0.02 + open * 0.95;     // la mano sulla porta
+            far.rotation.z = 0.1 - idle * 0.02;
+            fan.leftArmPivot.rotation.x = 0.07;
+            fan.rightArmPivot.rotation.x = -0.07;
         }
 
         // le porte si aprono quando qualcuno ci passa davanti
@@ -16881,6 +16937,7 @@
                 const cheerAll = Math.min(1, crowdCheerTimer * 1.4);
 
                 crowdMembers.forEach(fan => {
+                    if (fan.doorTeam) { posePenaltyDoorAttendant(fan, time); return; }
                     if (fan.isTimekeeper && fan.waving) {
                         const w = Math.sin(time * 7.5);
                         fan.rightArmPivot.rotation.set(0.25 * w, 0, 2.55);
@@ -16935,6 +16992,7 @@
                 });
             } else {
                 crowdMembers.forEach(fan => {
+                    if (fan.doorTeam) { posePenaltyDoorAttendant(fan, time); return; }
                     if (fan.isTimekeeper && fan.waving) {
                         const w = Math.sin(time * 7.5);
                         fan.rightArmPivot.rotation.set(0.25 * w, 0, 2.55);
@@ -17011,7 +17069,7 @@
                 updateCrowd(dt);
                 updateBenchStaff(dt);
                 updateDynamicArenaLights(dt);
-                renderer.render(scene, camera);
+                drawScene(dt, null);
                 return;
             }
 
@@ -17156,11 +17214,22 @@
             updatePeopleLod();
             const fp = cameraFocusPoint && cameraFocusPoint.active ? cameraFocusPoint : null;
             if (cameraFocusPoint) cameraFocusPoint.active = false;
+            drawScene(dt, fp);
+        }
+        // la scena passa dal post-processing? (gli shader vanno compilati per la sua render target)
+        function usesPostFx() {
+            const p = getActiveQualityPreset();
+            return !!p.ultra || (p.id === 'high' && window.HIL_COMPOSER.active);
+        }
+        function compileScene(async) { return window.HIL_COMPOSER.compile(renderer, scene, camera, usesPostFx(), async); }
+        function drawScene(dt, fp) {
             const preset = getActiveQualityPreset();
             const hi = preset.id === 'high';
-            // grafica Ultra: occlusione ambientale, bagliore e profondità di campo in un'unica pipeline
-            // (src/graphics/PostFX.js); in Alta (o se non è disponibile) resta la sola profondità di campo
+            // Ultra: occlusione ambientale, riflessi, bagliore e profondità di campo (src/graphics/PostFX.js).
+            // Alta: EffectComposer con bagliore dei fari e profondità di campo (src/graphics/Composer.js).
+            // Se non sono disponibili resta la sola profondità di campo, poi il disegno diretto.
             if (preset.ultra && window.HIL_POSTFX && window.HIL_POSTFX.render(renderer, scene, camera, fp, dt)) return;
+            if (hi && window.HIL_COMPOSER.render(renderer, scene, camera, fp, dt)) return;
             if (!(hi && window.HIL_DOF && window.HIL_DOF.render(renderer, scene, camera, fp, dt))) renderer.render(scene, camera);
         }
 
@@ -17250,8 +17319,7 @@
                 if (token !== arenaWarmupToken) return;
                 try { await loadArenaModule(matchConfig.arena); } catch (e) { /* palazzetto di riserva */ }
                 try {
-                    if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
-                    else renderer.compile(scene, camera);
+                    await compileScene(true);
                 } catch (e) { console.warn('[palazzetto] compilazione', e); }
                 if (token !== arenaWarmupToken) return;
                 const texs = new Set();
@@ -17713,8 +17781,7 @@
             setTimeout(() => {                          // il velo è comparso (.18 s): si può bloccare il disegno
                 try { applyTimeOfDay(); } catch (e) { console.error(e); }
                 try {
-                    if (renderer && renderer.compileAsync) renderer.compileAsync(scene, camera).then(done, done);
-                    else { if (renderer) renderer.compile(scene, camera); done(); }
+                    Promise.resolve(renderer && compileScene(true)).then(done, done);
                 } catch (e) { done(); }
             }, 220);
         }
@@ -19295,6 +19362,7 @@
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
                 renderer.setSize(window.innerWidth, window.innerHeight);
+                window.HIL_COMPOSER.setSize(renderer);
             });
 
             const gfxBtn = document.getElementById('gfx-quality-btn');

@@ -133,6 +133,13 @@
             else console.warn('three-compat: ' + n + ' non trovata nello shader');
         });
 
+        // faretti: fuori dal cono non c'è niente da calcolare (three valuta comunque tutto il materiale). Con le due
+        // file lungo la volta (VaultLights.js) quasi ogni punto è raggiunto da uno o due faretti su dieci.
+        const frag = THREE.ShaderChunk.lights_fragment_begin, at = frag.indexOf('getSpotLightInfo('), call = 'RE_Direct( directLight,';
+        const cut = at < 0 ? -1 : frag.indexOf(call, at);
+        if (cut > 0) THREE.ShaderChunk.lights_fragment_begin = frag.slice(0, cut) + 'if ( directLight.visible ) ' + frag.slice(cut);
+        else console.warn('three-compat: faretti non trovati nello shader');
+
         // ------------------------------------------------------------ texture di colore in sRGB
         const COLOR_SLOTS = ['map', 'emissiveMap', 'specularColorMap', 'sheenColorMap'];
         const fixTexture = t => {

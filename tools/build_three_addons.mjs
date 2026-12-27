@@ -2,6 +2,7 @@
 // esposti in window.THREE_ADDONS e collegati al THREE globale di src/vendor/three.min.js:
 //   DecalGeometry (three/addons/geometries/DecalGeometry.js) -> segni dei pattini sul pavimento (grafica Ultra)
 //   RoomEnvironment (three/addons/environments/RoomEnvironment.js) -> riflessi di base, grafica Alta e Ultra
+//   EffectComposer, RenderPass, UnrealBloomPass, OutputPass (three/addons/postprocessing) -> src/graphics/Composer.js
 //
 // Uso:  npm run build:addons   (dopo aver cambiato la versione di "three" in package.json)
 import { build } from 'esbuild';
@@ -21,7 +22,7 @@ const threeGlobal = {
 };
 
 await build({
-    stdin: { contents: "export { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js'; export { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';", resolveDir: root },
+    stdin: { contents: "export { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js'; export { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; export { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'; export { RenderPass } from 'three/addons/postprocessing/RenderPass.js'; export { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'; export { OutputPass } from 'three/addons/postprocessing/OutputPass.js';", resolveDir: root },
     bundle: true,
     format: 'iife',
     globalName: 'THREE_ADDONS',
@@ -29,7 +30,7 @@ await build({
     target: 'es2020',
     legalComments: 'none',
     plugins: [threeGlobal],
-    banner: { js: `/* three.js ${version} addons (DecalGeometry, RoomEnvironment) - MIT License - https://threejs.org - generato da tools/build_three_addons.mjs */` },
+    banner: { js: `/* three.js ${version} addons (DecalGeometry, RoomEnvironment, EffectComposer, RenderPass, UnrealBloomPass, OutputPass) - MIT License - https://threejs.org - generato da tools/build_three_addons.mjs */` },
     outfile: path.join(root, 'src/vendor/three-addons.min.js'),
     logLevel: 'info'
 });

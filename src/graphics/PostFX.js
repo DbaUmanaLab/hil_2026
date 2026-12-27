@@ -8,15 +8,12 @@
 //  - occlusione ambientale (AO) stile SAO/GTAO dalla sola profondità: posizioni e normali ricostruite
 //    in spazio vista, campioni a spirale in un raggio fisso in metri, sfocatura che rispetta i bordi.
 //    Scurisce i contatti (pattini sul pavimento, giocatori fra loro, balaustre, gradinate, panchine);
-//  - bagliore (bloom) delle parti molto luminose (fari, tabellone, riflessi sul pavimento): soglia
-//    morbida e catena di riduzioni/ingrandimenti (dual Kawase) fino a 1/16, sommata all'indietro.
+//  - bagliore (bloom) dei fari: l'UnrealBloomPass di src/graphics/Composer.js, lo stesso dell'Alta;
 //  - riflessi sul pavimento (SSR, screen space reflections) solo sui pixel della pista: il raggio riflesso dal
 //    pavimento (normale nota, verso l'alto) si segue sullo schermo contro la profondità, a passi crescenti e
 //    senza rumore casuale, con affinamento a bisezione; sfumano verso i bordi dello schermo, con la distanza e
 //    guardando dall'alto (Fresnel). Intensità tenue e secondo il fondo (setReflectivity): giocatori appena
 //    accennati, i fari si vedono di più perché sono più luminosi; poi una sfocatura a metà risoluzione.
-//  - bagliore selettivo: soglia alta, così brillano solo le sorgenti di luce rese "HDR" con boostEmitters
-//    (fari, lampade, LED dei tabelloni) e non maglie bianche o pavimento.
 // Il passaggio finale compone colore, AO, riflessi, bagliore e la profondità di campo dei primi piani
 // (la stessa di src/graphics/DepthOfField.js, che resta come riserva), poi tone mapping e spazio colore;
 // infine l'antialiasing FXAA (bordi sottili come le maglie delle reti delle porte).
@@ -43,9 +40,6 @@
         msaa: 2,                 // campioni MSAA della scena (letto alla creazione; 4 = qualità di prima)
         ssrSteps: 20,            // passi del raggio riflesso (prima 30) e affinamenti a bisezione (prima 5)
         ssrRefine: 4,
-        bloomThreshold: 2.1,     // luminanza dopo l'esposizione (1 = bianco pieno): solo le sorgenti rese HDR
-        bloomKnee: 0.5,
-        bloomStrength: 0.3,
         ssrOn: 1,
         ssrStrength: 0.22,       // per il pavimento più lucido; setReflectivity(k) lo scala per il fondo
         ssrMaxDist: 14,          // metri lungo il raggio riflesso
@@ -58,7 +52,7 @@
     };
 
     let failed = false;
-    let rt = null, aoRT = null, aoBlurRT = null, bloomRT = [], ssrRT = null, ssrBlurRT = null, ldrRT = null;
+    let rt = null, aoRT = null, aoBlurRT = null, bloom = null, ssrRT = null, ssrBlurRT = null, ldrRT = null;
     let reflectivity = 1;
     const rinkHalf = new THREE.Vector2(18, 36);
     let mats = null, quad = null, passScene = null, passCam = null;
@@ -154,56 +148,6 @@
             }
             float ao = acc / max(w, 1e-4);
             gl_FragColor = vec4(ao, ao, ao, 1.0);
-        }`;
-
-    // ---------------------------------------------------------------- bagliore
-    const BRIGHT_FRAG = `
-        uniform sampler2D tColor;
-        uniform float threshold, knee, exposure;
-        uniform vec2 texel;
-        varying vec2 vUv;
-        vec3 pick(vec2 uv) {
-            vec3 c = texture2D(tColor, uv).rgb * exposure;
-            // pixel non validi (NaN/infinito da qualche materiale): il bagliore li allargherebbe a quadrati neri
-            if (any(isnan(c)) || any(isinf(c))) return vec3(0.0);
-            float l = max(c.r, max(c.g, c.b));
-            float s = clamp(l - threshold + knee, 0.0, 2.0 * knee);
-            s = s * s / (4.0 * knee + 1e-4);
-            return c * max(s, l - threshold) / max(l, 1e-4);
-        }
-        void main() {
-            // 4 campioni: la riduzione a metà non sfarfalla sui punti luce piccoli
-            vec3 c = pick(vUv + texel * vec2(-0.5, -0.5)) + pick(vUv + texel * vec2(0.5, -0.5))
-                   + pick(vUv + texel * vec2(-0.5, 0.5)) + pick(vUv + texel * vec2(0.5, 0.5));
-            gl_FragColor = vec4(min(c * 0.25, vec3(30.0)), 1.0);
-        }`;
-    const DOWN_FRAG = `
-        uniform sampler2D tSrc;
-        uniform vec2 texel;          // della sorgente
-        varying vec2 vUv;
-        void main() {
-            vec3 c = texture2D(tSrc, vUv).rgb * 4.0;
-            c += texture2D(tSrc, vUv + texel * vec2(-1.0, -1.0)).rgb;
-            c += texture2D(tSrc, vUv + texel * vec2(1.0, -1.0)).rgb;
-            c += texture2D(tSrc, vUv + texel * vec2(-1.0, 1.0)).rgb;
-            c += texture2D(tSrc, vUv + texel * vec2(1.0, 1.0)).rgb;
-            gl_FragColor = vec4(c / 8.0, 1.0);
-        }`;
-    const UP_FRAG = `
-        uniform sampler2D tSrc;
-        uniform vec2 texel;          // della sorgente
-        varying vec2 vUv;
-        void main() {
-            vec3 c = vec3(0.0);
-            c += texture2D(tSrc, vUv + texel * vec2(-2.0, 0.0)).rgb;
-            c += texture2D(tSrc, vUv + texel * vec2(2.0, 0.0)).rgb;
-            c += texture2D(tSrc, vUv + texel * vec2(0.0, -2.0)).rgb;
-            c += texture2D(tSrc, vUv + texel * vec2(0.0, 2.0)).rgb;
-            c += texture2D(tSrc, vUv + texel * vec2(-1.0, -1.0)).rgb * 2.0;
-            c += texture2D(tSrc, vUv + texel * vec2(1.0, -1.0)).rgb * 2.0;
-            c += texture2D(tSrc, vUv + texel * vec2(-1.0, 1.0)).rgb * 2.0;
-            c += texture2D(tSrc, vUv + texel * vec2(1.0, 1.0)).rgb * 2.0;
-            gl_FragColor = vec4(c / 12.0, 1.0);
         }`;
 
     // ---------------------------------------------------------------- riflessi sul pavimento (SSR)
@@ -327,8 +271,8 @@
     // ---------------------------------------------------------------- composizione finale
     const COMPOSITE_FRAG = `
         #include <packing>
-        uniform sampler2D tColor, tDepth, tAO, tBloom, tSSR;
-        uniform float cameraNear, cameraFar, focusDist, dofStrength, maxR, dofAmount, bloomStrength, aoOn, ssrStrength;
+        uniform sampler2D tColor, tDepth, tAO, tSSR;
+        uniform float cameraNear, cameraFar, focusDist, dofStrength, maxR, dofAmount, aoOn, ssrStrength;
         uniform vec2 texel;
         varying vec2 vUv;
         float viewZ(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar); }
@@ -360,7 +304,7 @@
             ao = mix(ao, sqrt(ao), clamp(dot(texture2D(tColor, vUv).rgb, vec3(0.3333)), 0.0, 1.0) * aoOn);
             if (aoOn > 1.5) { gl_FragColor = vec4(vec3(texture2D(tAO, vUv).r), 1.0); return; }   // debug: solo l'AO
             vec4 refl = texture2D(tSSR, vUv);
-            col = col * ao + safe(refl.rgb * refl.a) * ssrStrength + safe(texture2D(tBloom, vUv).rgb) * bloomStrength;
+            col = col * ao + safe(refl.rgb * refl.a) * ssrStrength;
             gl_FragColor = vec4(col, 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -403,13 +347,10 @@
                 aoBlur: shader(AO_BLUR_FRAG, {
                     tAO: { value: null }, tDepth: { value: rt.depthTexture }, cameraNear: { value: 0.1 }, cameraFar: { value: 1000 }, texel: v2()
                 }),
-                bright: shader(BRIGHT_FRAG, { tColor: { value: rt.texture }, threshold: { value: CFG.bloomThreshold }, knee: { value: CFG.bloomKnee }, exposure: { value: 1 }, texel: v2() }),
-                down: shader(DOWN_FRAG, { tSrc: { value: null }, texel: v2() }),
-                up: shader(UP_FRAG, { tSrc: { value: null }, texel: v2() }),
                 composite: shader(COMPOSITE_FRAG, {
-                    tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tAO: { value: null }, tBloom: { value: null }, tSSR: { value: null },
+                    tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tAO: { value: null }, tSSR: { value: null },
                     cameraNear: { value: 0.1 }, cameraFar: { value: 1000 }, focusDist: { value: 3 }, dofStrength: { value: CFG.dofStrength },
-                    maxR: { value: 6 }, dofAmount: { value: 0 }, bloomStrength: { value: CFG.bloomStrength }, aoOn: { value: 1 }, ssrStrength: { value: 0 }, texel: v2()
+                    maxR: { value: 6 }, dofAmount: { value: 0 }, aoOn: { value: 1 }, ssrStrength: { value: 0 }, texel: v2()
                 }),
                 ssr: shader(SSR_FRAG, {
                     tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, cameraNear: { value: 0.1 }, cameraFar: { value: 1000 },
@@ -421,12 +362,6 @@
                 fxaa: shader(FXAA_FRAG, { tInput: { value: null }, texel: v2() })
             };
             mats.fxaa.toneMapped = false;
-            // l'ingrandimento del bagliore si somma al livello sotto
-            mats.up.blending = THREE.CustomBlending;
-            mats.up.blendEquation = THREE.AddEquation;
-            mats.up.blendSrc = THREE.OneFactor;
-            mats.up.blendDst = THREE.OneFactor;
-            mats.up.transparent = true;
             mats.composite.toneMapped = true;
             quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mats.composite);
             quad.frustumCulled = false;
@@ -448,11 +383,9 @@
             ldrRT.texture.colorSpace = renderer.outputColorSpace;
             mats.ssrBlur.uniforms.texel.value.set(1 / hw, 1 / hh);
             mats.fxaa.uniforms.texel.value.set(1 / w, 1 / h);
-            bloomRT.forEach(t => t.dispose());
-            bloomRT = [1, 2, 3, 4].map(k => target(Math.max(1, w >> k), Math.max(1, h >> k), true));
+            if (bloom) bloom.setSize(w, h);
             mats.ao.uniforms.texel.value.set(1 / w, 1 / h);
             mats.aoBlur.uniforms.texel.value.set(1 / hw, 1 / hh);
-            mats.bright.uniforms.texel.value.set(1 / w, 1 / h);
             mats.composite.uniforms.texel.value.set(1 / w, 1 / h);
             // sfocatura massima della profondità di campo: circa lo 0,6% dell'altezza
             mats.composite.uniforms.maxR.value = Math.max(3, h * 0.0062);
@@ -487,28 +420,7 @@
             ab.tAO.value = aoRT.texture; ab.cameraNear.value = near; ab.cameraFar.value = far;
             pass(renderer, mats.aoBlur, aoBlurRT);
 
-            // bagliore: soglia a metà, giù fino a 1/16, poi su sommando ogni livello. Il bagliore torna nel
-            // colore prima dell'esposizione: si divide qui per non contarla due volte
             const ex = renderer.toneMappingExposure || 1;
-            mats.bright.uniforms.exposure.value = ex;
-            mats.bright.uniforms.threshold.value = CFG.bloomThreshold;
-            mats.composite.uniforms.bloomStrength.value = CFG.bloomStrength / ex;
-            pass(renderer, mats.bright, bloomRT[0]);
-            for (let i = 1; i < bloomRT.length; i++) {
-                const src = bloomRT[i - 1];
-                mats.down.uniforms.tSrc.value = src.texture;
-                mats.down.uniforms.texel.value.set(1 / src.width, 1 / src.height);
-                pass(renderer, mats.down, bloomRT[i]);
-            }
-            renderer.autoClear = false;
-            for (let i = bloomRT.length - 1; i > 0; i--) {
-                const src = bloomRT[i];
-                mats.up.uniforms.tSrc.value = src.texture;
-                mats.up.uniforms.texel.value.set(1 / src.width, 1 / src.height);
-                pass(renderer, mats.up, bloomRT[i - 1]);
-            }
-            renderer.autoClear = prevAuto;
-
             // riflessi sul pavimento (metà risoluzione) e sfocatura
             const ssrK = CFG.ssrOn ? CFG.ssrStrength * reflectivity : 0;
             if (ssrK > 0.001) {
@@ -525,16 +437,22 @@
                 pass(renderer, mats.ssrBlur, ssrBlurRT);
             }
 
+            // bagliore dei fari, sommato alla scena: lo stesso UnrealBloomPass dell'Alta (Composer.js). Dopo i riflessi,
+            // che così prendono la lampada e non il suo alone
+            if (CFG.bloomOn && window.HIL_COMPOSER) {
+                if (!bloom) bloom = window.HIL_COMPOSER.bloom(rt.width, rt.height);
+                window.HIL_COMPOSER.tune(bloom);
+                bloom.render(renderer, null, rt, dt, false);
+            }
+
             // composizione a schermo
             const c = mats.composite.uniforms;
             c.tAO.value = aoBlurRT.texture;
-            c.tBloom.value = bloomRT[0].texture;
             c.tSSR.value = ssrBlurRT.texture;
             c.ssrStrength.value = ssrK / ex;
             c.cameraNear.value = near; c.cameraFar.value = far;
             c.dofAmount.value = dofAmount;
             c.aoOn.value = CFG.aoOn;
-            if (!CFG.bloomOn) c.bloomStrength.value = 0;
             if (focusPoint) {
                 camera.getWorldDirection(tmpDir);
                 c.focusDist.value = Math.max(0.3, tmpV.copy(focusPoint).sub(camera.position).dot(tmpDir));
@@ -564,7 +482,8 @@
     // Riflessi del pavimento ancorati al palazzetto: la mappa d'ambiente vale per il punto della ripresa, e senza
     // correzione i fari riflessi scivolerebbero sulla pista insieme alla telecamera. Il raggio riflesso si interseca con
     // una scatola grande come il palazzetto (soffitto all'altezza dei fari) e si legge la mappa verso quel punto.
-    const boxU = { hilBoxPos: { value: new THREE.Vector3(0, 2.2, 0) }, hilBoxHalf: { value: new THREE.Vector3(24, 9, 42) } };
+    const boxU = { hilBoxPos: { value: new THREE.Vector3(0, 2.2, 0) }, hilBoxHalf: { value: new THREE.Vector3(24, 9, 42) },
+        hilLampShine: { value: new THREE.Vector2(0.32, 1) } };   // riflesso delle lampade: fuori dal cono, totale
     function anchorReflections(mat) {
         mat.onBeforeCompile = sh => {
             Object.assign(sh.uniforms, boxU);
@@ -572,7 +491,7 @@
             const chunk = THREE.ShaderChunk.envmap_physical_pars_fragment;
             if (!chunk.includes(line)) return;
             sh.fragmentShader = sh.fragmentShader.replace('#include <envmap_physical_pars_fragment>',
-                'uniform vec3 hilBoxPos, hilBoxHalf;\n' + chunk.replace(line, line + `
+                'uniform vec3 hilBoxPos, hilBoxHalf;\nuniform vec2 hilLampShine;\n' + chunk.replace(line, line + `
                     {
                         vec3 wp = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition;
                         vec3 inv = 1.0 / (reflectVec + vec3(1e-5));
@@ -580,6 +499,18 @@
                         vec3 far = max(lo, hi);
                         reflectVec = normalize(wp + reflectVec * max(min(min(far.x, far.y), far.z), 0.0) - hilBoxPos);
                     }`));
+            // riflesso dei faretti (VaultLights.js) anche fuori dal loro cono: una lampada si specchia nella vernice
+            // anche dove non illumina il pavimento. Dentro il cono lo calcola già three.
+            sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+                #if NUM_SPOT_LIGHTS > 0 && defined( USE_CLEARCOAT )
+                    for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
+                        vec3 lv = normalize( spotLights[ i ].position - geometryPosition );
+                        float out_ = 1.0 - getSpotAttenuation( spotLights[ i ].coneCos, spotLights[ i ].penumbraCos, dot( lv, spotLights[ i ].direction ) );
+                        float nl = saturate( dot( geometryClearcoatNormal, lv ) );
+                        if ( out_ * nl > 0.0 ) clearcoatSpecularDirect += spotLights[ i ].color * out_ * nl * hilLampShine.x * BRDF_GGX_Clearcoat( lv, geometryViewDir, geometryClearcoatNormal, material );
+                    }
+                    clearcoatSpecularDirect *= hilLampShine.y;
+                #endif`);
         };
         mat.customProgramCacheKey = () => 'hilAnchoredReflections';
         return mat;
@@ -656,13 +587,24 @@
         const c = m.color;
         return Math.max(c.r, c.g, c.b) >= 0.82 && Math.min(c.r, c.g, c.b) >= 0.55;     // solo bianchi/caldi luminosi
     }
+    // l'alone va ai fari in alto, non alle superfici bianche luminose vicine alla pista (porte, targhe, LED)
+    const box = new THREE.Box3(), boxC = new THREE.Vector3();
+    function isHigh(o) {
+        o.updateWorldMatrix(true, false);
+        const src = o.isInstancedMesh ? o : o.geometry;
+        if (!src.boundingBox) src.computeBoundingBox();
+        return box.copy(src.boundingBox).applyMatrix4(o.matrixWorld).getCenter(boxC).y > 4;
+    }
     function boostEmitters(root, k = CFG.emitterBoost) {
         if (!root) return 0;
         let n = 0;
         root.traverse(o => {
             if (!(o.isMesh || o.isInstancedMesh) || !o.material) return;
             (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
-                if (m.userData.fxBoost || !isEmitter(m)) return;
+                if (!m.userData.fxBoost && !isEmitter(m)) return;
+                // prima del salto: lo stesso materiale può stare su un oggetto basso e poi su un faro
+                if (window.HIL_COMPOSER && isHigh(o)) window.HIL_COMPOSER.markLamp(m);
+                if (m.userData.fxBoost) return;
                 m.userData.fxBoost = k;
                 m.color.multiplyScalar(k);
                 m.toneMapped = true;
