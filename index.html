@@ -34,6 +34,7 @@
     <script src="src/graphics/DepthOfField.js"></script>
     <script src="src/graphics/PostFX.js"></script>
     <script src="src/graphics/ArenaMaterials.js"></script>
+    <script src="src/graphics/ContactShadows.js"></script>
     <!-- grafica Ultra: DecalGeometry (addons di three in locale) per i segni dei pattini -->
     <script src="src/vendor/three-addons.min.js"></script>
     <script src="src/graphics/SkidMarks.js"></script>
@@ -4154,24 +4155,24 @@
         function arenaSupportsDay(id) { return !!ARENA_CATALOG[id]; }
         function isDaytimeMatch() { return matchConfig.timeOfDay === 'day' && arenaSupportsDay(matchConfig.arena); }
         function captureNightLighting() {
-            const c = mainDirLight.shadow.camera;
             nightLighting = {
                 pos: mainDirLight.position.clone(), color: mainDirLight.color.getHex(), intensity: mainDirLight.intensity,
-                cam: { left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far },
-                bias: mainDirLight.shadow.bias, normalBias: mainDirLight.shadow.normalBias, radius: mainDirLight.shadow.radius,
                 amb: sceneAmbientLight.color.getHex(), ambI: sceneAmbientLight.intensity,
                 sky: sceneHemiLight.color.getHex(), ground: sceneHemiLight.groundColor.getHex(), hemiI: sceneHemiLight.intensity
             };
         }
-        function setSunShadowSize(size) {
+        function setSunShadowSize(w, h = w) {
             const sh = mainDirLight.shadow;
-            if (sh.mapSize.width === size) return;
-            sh.mapSize.set(size, size);
+            if (sh.mapSize.width === w && sh.mapSize.height === h) return;
+            sh.mapSize.set(w, h);
             if (sh.map) { sh.map.dispose(); sh.map = null; }
         }
-        // inquadra con la camera dell'ombra tutto il palazzetto visto dal sole (anche gli spalti e le pareti)
-        function fitSunShadowCamera(bounds) {
+        // inquadra con la camera dell'ombra il volume indicato, visto dalla luce (margini in metri; above: spazio
+        // in più verso la luce, per ciò che sta sopra il volume e fa ombra)
+        function fitSunShadowCamera(bounds, margin = 1, above = 2) {
+            const c = mainDirLight.shadow.camera;
             const tmp = new THREE.OrthographicCamera();
+            tmp.up.copy(c.up);
             tmp.position.copy(mainDirLight.position);
             tmp.lookAt(mainDirLight.target.position);
             tmp.updateMatrixWorld(true);
@@ -4182,10 +4183,20 @@
                 v.set(i & 1 ? bounds.max[0] : bounds.min[0], i & 2 ? bounds.max[1] : bounds.min[1], i & 4 ? bounds.max[2] : bounds.min[2]).applyMatrix4(inv);
                 x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z);
             }
-            const c = mainDirLight.shadow.camera;
-            c.left = x0 - 1; c.right = x1 + 1; c.bottom = y0 - 1; c.top = y1 + 1;
-            c.near = Math.max(0.5, -z1 - 2); c.far = -z0 + 2;
+            c.left = x0 - margin; c.right = x1 + margin; c.bottom = y0 - margin; c.top = y1 + margin;
+            c.near = Math.max(0.5, -z1 - above); c.far = -z0 + 2;
             c.updateProjectionMatrix();
+        }
+        // Sera: la luce principale scende quasi a piombo dai fari e la sua ombra copre esattamente la pista. La camera
+        // è allineata al lato lungo (con l'"alto" di default era ruotata di 38° e gli angoli restavano senza ombre) e la
+        // mappa ha le proporzioni della pista, 1:2: 2048 x 4096 vale come una 4096 x 4096 (1,8 cm per texel) a metà costo.
+        function aimRinkShadow(preset) {
+            const sh = mainDirLight.shadow, w = preset.id === 'high' ? 2048 : 1024;
+            setSunShadowSize(w, w * 2);
+            sh.bias = -0.0005; sh.normalBias = 0.02;
+            sh.radius = preset.id === 'high' ? 3 : 2;            // sfumatura in texel
+            sh.camera.up.set(0, 0, -1);
+            fitSunShadowCamera({ min: [-rinkWidth / 2, 0, -rinkLength / 2], max: [rinkWidth / 2, 2.2, rinkLength / 2] }, 0.2, 7);
         }
         // esposizione della telecamera: con il colore lineare (grafica alta, src/graphics/three-compat.js)
         // le stesse luci rendono un'immagine un po' più scura nei toni medi, compensata qui
@@ -4225,10 +4236,11 @@
                 arenaNightBeams.forEach(b => { b.visible = false; });
                 if (preset.shadows) {
                     setSunShadowSize(preset.id === 'high' ? 4096 : Math.max(2048, preset.shadowMapSize));
-                    mainDirLight.shadow.bias = -0.0006;
-                    mainDirLight.shadow.normalBias = 0.05;
+                    mainDirLight.shadow.bias = -0.0005;
+                    mainDirLight.shadow.normalBias = 0.02;
                     mainDirLight.shadow.radius = 1.6;
-                    fitSunShadowCamera(D.bounds);
+                    mainDirLight.shadow.camera.up.set(0, 1, 0);
+                    fitSunShadowCamera(D.bounds);               // di giorno serve tutto il palazzetto: è il tetto a fare ombra
                 }
                 if (renderer) renderer.toneMappingExposure = sceneExposure(D.exposure || 0.74);
                 if (currentArenaOutdoor) applyOutdoorSky(false);
@@ -4252,11 +4264,7 @@
                 }
                 arenaCeilingLights.forEach((pt, idx) => { pt.visible = idx < preset.arenaLights; });
                 arenaNightBeams.forEach(b => { b.visible = !currentArenaOutdoor; });
-                setSunShadowSize(preset.shadowMapSize);
-                mainDirLight.shadow.bias = N.bias; mainDirLight.shadow.normalBias = N.normalBias; mainDirLight.shadow.radius = N.radius;
-                const c = mainDirLight.shadow.camera;
-                Object.assign(c, N.cam);
-                c.updateProjectionMatrix();
+                if (preset.shadows) aimRinkShadow(preset);
                 if (renderer) renderer.toneMappingExposure = sceneExposure(0.7 * (ARENA_NIGHT_EXPOSURE[matchConfig.arena] || 1));
                 if (currentArenaOutdoor) applyOutdoorSky(true);
                 else if (dayLightingOn) {
@@ -4711,7 +4719,7 @@
         // colore lineare (Alta e Ultra) si decide all'avvio, quindi passare da Bassa o Media ad Alta o Ultra richiede un riavvio.
         // Il pulviscolo nell'aria (granelli sotto i fari e nei fasci di sole) c'è solo in Ultra.
         // ombre dell'Ultra (sole e due fari): vedi applyUltraShadows
-        const ULTRA_SHADOW_SIZE = 2048, ULTRA_SPOT_SHADOW_SIZE = 1024;
+        const ULTRA_SPOT_SHADOW_SIZE = 1024;
         QUALITY_PRESETS.ultra = Object.assign({}, QUALITY_PRESETS.high, { label: 'Ultra', ultra: true, dustCount: QUALITY_PRESETS.high.dustCount });
         Object.keys(QUALITY_PRESETS).forEach(k => { if (!QUALITY_PRESETS[k].ultra) QUALITY_PRESETS[k].dustCount = 0; });
 
@@ -4823,15 +4831,7 @@
 
             if (mainDirLight) {
                 mainDirLight.castShadow = preset.shadows;
-                const shadowSize = preset.ultra ? ULTRA_SHADOW_SIZE : preset.shadowMapSize;
-                if (preset.shadows && mainDirLight.shadow.mapSize.width !== shadowSize) {
-                    mainDirLight.shadow.mapSize.width = shadowSize;
-                    mainDirLight.shadow.mapSize.height = shadowSize;
-                    if (mainDirLight.shadow.map) {
-                        mainDirLight.shadow.map.dispose();
-                        mainDirLight.shadow.map = null;
-                    }
-                }
+                if (preset.shadows && !dayLightingOn) aimRinkShadow(preset);
             }
 
             if (typeof THREE !== 'undefined') {
@@ -6810,7 +6810,7 @@
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatio));
             renderer.outputColorSpace = window.HIL_OUTPUT_COLORSPACE || THREE.LinearSRGBColorSpace;   // vedi src/graphics/three-compat.js
             renderer.shadowMap.enabled = preset.shadows;
-            renderer.shadowMap.type = THREE.PCFShadowMap;   // morbidezza data da shadow.radius
+            renderer.shadowMap.type = THREE.PCFShadowMap;   // già morbida (shadow.radius); three r187 ha tolto PCFSoftShadowMap e userebbe questa
             renderer.toneMapping = preset.id === 'low' && !window.HIL_LINEAR ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
             // Esposizione più bassa: con ACES + luci sommate a 1.08 (e anche a 0.82) l'immagine risultava bruciata e slavata
             renderer.toneMappingExposure = sceneExposure(0.7);
@@ -6835,18 +6835,7 @@
             mainDirLight = new THREE.DirectionalLight(0xffffff, 0.95 * LEGACY_LIGHT_SCALE);
             mainDirLight.position.set(-7, 42, 9);
             mainDirLight.castShadow = preset.shadows;
-            mainDirLight.shadow.mapSize.width = preset.shadowMapSize;
-            mainDirLight.shadow.mapSize.height = preset.shadowMapSize;
-            mainDirLight.shadow.camera.near = 18;
-            mainDirLight.shadow.camera.far = 75;
-            mainDirLight.shadow.camera.left = -24;
-            mainDirLight.shadow.camera.right = 24;
-            mainDirLight.shadow.camera.top = 42;
-            mainDirLight.shadow.camera.bottom = -42;
-            mainDirLight.shadow.bias = -0.0004;
-            mainDirLight.shadow.normalBias = 0.025;
-            mainDirLight.shadow.radius = 2.5;
-            if (preset.ultra) mainDirLight.shadow.mapSize.set(ULTRA_SHADOW_SIZE, ULTRA_SHADOW_SIZE);
+            if (preset.shadows) aimRinkShadow(preset);
             scene.add(mainDirLight);
             captureNightLighting();
             ensureUltraLights(preset);
@@ -8790,8 +8779,8 @@
             shG.fillRect(0, 0, 64, 64);
             puckShadowMesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(puckPhysics.radius * 2.8, puckPhysics.radius * 2.8),
-                new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shC), transparent: true, opacity: 0.8, depthWrite: false,
-                    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+                window.HIL_CONTACT.evenOut(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shC), transparent: true, opacity: 0.8, depthWrite: false,
+                    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))
             );
             puckShadowMesh.rotation.x = -Math.PI / 2;
             puckShadowMesh.position.y = 0.003;
@@ -9070,33 +9059,6 @@
             return geom;
         }
 
-        // Ombra di contatto morbida sotto ogni giocatore: ancora i modelli al pavimento
-        // anche con la qualità "Bassa" (dove le ombre dinamiche sono disattivate).
-        let contactShadowGeo = null;
-        let contactShadowMat = null;
-        function getContactShadowAssets() {
-            if (!contactShadowMat) {
-                const c = document.createElement('canvas');
-                c.width = c.height = 128;
-                const ctx = c.getContext('2d');
-                const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
-                g.addColorStop(0, 'rgba(0,0,0,0.62)');
-                g.addColorStop(0.45, 'rgba(0,0,0,0.32)');
-                g.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = g;
-                ctx.fillRect(0, 0, 128, 128);
-                contactShadowMat = new THREE.MeshBasicMaterial({
-                    map: new THREE.CanvasTexture(c),
-                    transparent: true,
-                    depthWrite: false,
-                    polygonOffset: true,
-                    polygonOffsetFactor: -2
-                });
-                contactShadowGeo = new THREE.PlaneGeometry(1, 1);
-            }
-            return { geo: contactShadowGeo, mat: contactShadowMat };
-        }
-
         // Ombre: proiettano solo i volumi principali (i dettagli minuscoli come ruote,
         // cinghie e barre della gabbia non cambiano l'ombra ma costerebbero draw call).
         function finalizeSkaterShadows(root, isGoalie) {
@@ -9112,16 +9074,8 @@
             });
             return makeContactShadow(root, isGoalie);
         }
-        function makeContactShadow(root, isGoalie) {
-            const cs = getContactShadowAssets();
-            const blob = new THREE.Mesh(cs.geo, cs.mat);
-            blob.rotation.x = -Math.PI / 2;
-            blob.position.y = 0.012;
-            blob.scale.set(isGoalie ? 1.35 : 1.05, isGoalie ? 1.25 : 1.15, 1);
-            blob.renderOrder = 1;
-            root.add(blob);
-            return blob;
-        }
+        // ombra di contatto: src/graphics/ContactShadows.js
+        function makeContactShadow(root, isGoalie) { return window.HIL_CONTACT.person(root, isGoalie); }
 
         function createTorsoGeometry(isGoalie) {
             const [radSegs, hSegs] = getActiveQualityPreset().torsoSegs;
@@ -15788,7 +15742,6 @@
                     s.stunTimer = Math.max(0, s.stunTimer - dt);
                     s.mesh.rotation.z = 0;
                     s.leanZ = 0;
-                    if (s.contactShadow) s.contactShadow.visible = false;
                     s.mesh.rotation.x = Math.PI / 2;
                     s.mesh.position.y = 0.35;
                     s.velocity.multiplyScalar(0.9);

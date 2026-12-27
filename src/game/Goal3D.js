@@ -71,6 +71,7 @@
         for (const k in parts) {
             const m = new THREE.Mesh(...parts[k]); m.name = 'goal_' + k; m.castShadow = m.receiveShadow = k !== 'net'; root.add(m);
         }
+        root.add(window.HIL_CONTACT.goal(parts.frame[0]));      // ombra di contatto sotto pali e base
         return root;
     }
     window.HIL_GOAL3D = { create };
