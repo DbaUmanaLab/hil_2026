@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/*TITLE*/</title>
+<style>
+:root { --bg:#10141c; --panel:#181e29; --line:#2c3546; --text:#eef1f6; --dim:#9aa6ba; --on:#c8102e; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+body { display:grid; grid-template-columns:minmax(0,1fr) 330px; }
+#stage { position:relative; min-width:0; height:100vh; }
+canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+canvas:active { cursor:grabbing; }
+#err { position:absolute; left:16px; top:16px; right:16px; color:#ffb4b4; }
+aside { height:100vh; overflow:auto; background:var(--panel); border-left:1px solid var(--line); padding:18px; }
+h1 { font-size:18px; margin:0 0 14px; }
+h2 { font-size:13px; font-weight:600; color:var(--dim); margin:18px 0 6px; }
+.seg { display:flex; gap:6px; flex-wrap:wrap; }
+button, select, .file { font:inherit; color:var(--text); background:#222a38; border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer; }
+.seg button { flex:1 1 auto; }
+button:hover, .file:hover { border-color:#53617a; }
+button[aria-pressed=true] { background:var(--on); border-color:var(--on); }
+button:focus-visible, select:focus-visible, input:focus-visible + span { outline:2px solid #fff; outline-offset:2px; }
+.file { display:inline-block; } .file input { position:absolute; opacity:0; width:1px; height:1px; }
+table { width:100%; border-collapse:collapse; }
+td { padding:3px 0; border-top:1px solid var(--line); }
+td:first-child { width:30px; color:var(--dim); font-variant-numeric:tabular-nums; }
+td button { border:0; background:none; padding:5px 0; width:100%; text-align:left; }
+tr.sel td button { font-weight:700; }
+td:last-child { width:92px; } td select { padding:4px 6px; width:100%; }
+p { color:var(--dim); margin:8px 0 0; }
+@media (max-width:800px) { body { display:block; } #stage { height:62vh; } aside { height:auto; border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="err" role="alert"></div></div>
+<aside>
+  <h1>/*H1*/</h1>
+  <div class="seg" id="mode"></div>
+  <div id="controls"></div>
+</aside>
+/*SCRIPTS*/
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), D = window.PREVIEW, V3 = THREE.Vector3, GOALIE = D.who === 'goalie';
+const API = GOALIE ? HIL_GOALIE3D : HIL_REFEREE3D;
+const KITS = GOALIE ? [['cittadella_1', 'white', 'Bianca'], ['cittadella_2', 'red', 'Rossa'], ['cittadella_3', 'vintage', 'Vintage']]
+    : [['referee_italia', '', 'Italia'], ['referee_spain', '', 'Spagna'], ['referee_france', '', 'Francia'], ['referee_international', '', 'Internazionale']];
+const POSES = GOALIE ? [['stand', 'In piedi'], ['stance', 'Attesa'], ['butterfly', 'Farfalla'], ['glove', 'Parata di guanto']]
+    : [['stand', 'In piedi'], ['skate', 'Pattinata'], ['penalty', 'Penalità'], ['goal', 'Gol valido']];
+const VIEWS = { tre: ['Tre quarti', .45, .10], front: ['Davanti', 0, .06], side: ['Lato', 1.57, .06], back: ['Dietro', Math.PI, .08], face: ['Volto', .45, .02] };
+const S = { mode: 'one', kit: 0, pose: GOALIE ? 'stance' : 'stand', view: 'tre', player: 0, mask: '', gloves: '' };
+
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: /[?&#]shot/.test(location.href) }); }
+catch (e) { $('err').textContent = 'WebGL non è disponibile in questo browser: attiva l\'accelerazione grafica e ricarica la pagina.'; return; }
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x222b3a);
+scene.fog = new THREE.Fog(0x222b3a, 12, 30);
+{   // riflessi: una stanza scura con pannelli luminosi, come i fari di un palazzetto
+    const room = new THREE.Scene(), box = new THREE.BoxGeometry();
+    const wall = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0x3a4250, side: THREE.BackSide })); wall.scale.set(20, 9, 20); room.add(wall);
+    for (const [x, y, z, w, d] of [[-4, 4, -4, 5, 1], [4, 4, -4, 5, 1], [-4, 4, 4, 5, 1], [4, 4, 4, 5, 1], [0, 4, 0, 1, 7]]) {
+        const l = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9, 8.6) })); l.position.set(x, y, z); l.scale.set(w, .1, d); room.add(l);
+    }
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, .03).texture; scene.environmentIntensity = .55;
+}
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x5a5f6b, .7));
+const sun = new THREE.DirectionalLight(0xfff6ea, 2.3); sun.position.set(-3, 6, -4.5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .012;
+Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 3, bottom: -3, near: 1, far: 16 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xcfe0ff, 1.4); rim.position.set(4, 4, 5); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x44688f, roughness: .85 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+
+// ---------------------------------------------------------------- bastone del portiere: come placeModelGoalieStick (index.html)
+function makeStick() {
+    const g = new THREE.Group(), add = (r, c, ro) => { const m = new THREE.Mesh(HIL_HELMETS.geometry('goalieStick', r, 'hi'), new THREE.MeshStandardMaterial({ color: c, roughness: ro })); m.castShadow = true; g.add(m); };
+    add('shaft', 0x16181d, .35); add('paddle', 0xf4f5f7, .4); add('blade', 0x0c0c0e, .35); add('knob', 0x16161a, .85); add('tape', 0xf0f0f0, .95);
+    return g;
+}
+function placeStick(sg, H) {
+    const m = HIL_HELMETS.meta('goalieStick'), heel = new V3(...m.heel), toe = new V3(...m.toe), grip = new V3(0, -.18, 0);
+    const e1 = grip.clone().sub(heel), len = e1.length(); e1.normalize();
+    const bl = new V3(...m.bladeDir).normalize(), cosB = bl.dot(e1), e2 = bl.clone().addScaledVector(e1, -cosB).normalize(), e3 = new V3().crossVectors(e1, e2);
+    const tx = H.x * .45 - .1, ty = .01, dy = H.y - ty, dx = tx - H.x, P = new V3(tx, ty, H.z - Math.sqrt(Math.max(.0025, len * len - dy * dy - dx * dx)));
+    const s = H.clone().sub(P).normalize(), r = Math.hypot(s.x, s.z), a = Math.atan2(s.z, s.x), k = Math.acos(Math.max(-1, Math.min(1, cosB / Math.max(r, 1e-4))));
+    const f = Math.cos(a + k) < Math.cos(a - k) ? a + k : a - k, f2 = new V3(Math.cos(f), 0, Math.sin(f)); f2.addScaledVector(s, -f2.dot(s)).normalize();
+    sg.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(s, f2, new V3().crossVectors(s, f2)).multiply(new THREE.Matrix4().makeBasis(e1, e2, e3).transpose()));
+    sg.position.copy(H).sub(grip.applyQuaternion(sg.quaternion));
+    sg.position.y += .006 - (sg.position.y + Math.min(heel.applyQuaternion(sg.quaternion).y, toe.applyQuaternion(sg.quaternion).y));
+}
+
+// ---------------------------------------------------------------- pose
+const set = (o, x, y, z) => o.rotation.set(x, y || 0, z || 0);
+// posa del portiere di index.html: k 0 attesa, 1 farfalla
+function goaliePose(P, k) {
+    const L = (a, b) => a + (b - a) * k, thX = .62, knX = -1.02, thZ = .26, knZ = .18;
+    const legY = .85 - (.72 - Math.cos(thZ) * (.35 * Math.cos(thX) + .37 * Math.cos(thX + knX) * Math.cos(knZ)));
+    P.legL.position.y = P.legR.position.y = L(legY, .46); P.hip.position.y = L(legY + .03, .44);
+    set(P.body, L(-.2, -.08)); set(P.head, L(.08, -.02));
+    set(P.legL, L(thX, .3), 0, L(-thZ, .05)); set(P.kneeL, L(knX, -1.6), 0, L(-knZ, -1.35)); set(P.legR, L(thX, .3), 0, L(thZ, -.05)); set(P.kneeR, L(knX, -1.6), 0, L(knZ, 1.35));
+    if (k) for (const [s, g] of [['L', -1], ['R', 1]]) {     // farfalla: stinchi a terra verso i pali, gambali rivolti al tiratore
+        P['leg' + s].rotation.set(.55, 0, g * .12); P['leg' + s].position.y = .45;
+        P['knee' + s].quaternion.copy(P['leg' + s].quaternion).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.06, 0, g * 1.46)));
+    }
+    set(P.armL, L(.35, .3), -.3, L(-.75, -.6)); set(P.elbowL, L(.9, .85), .5, 0); set(P.armR, L(.08, .62), .15, L(.3, .28)); set(P.elbowR, L(.55, .3));
+}
+function skatingLegs(P, l, r) {
+    const R = API.rest, depth = ([a, z, k]) => (R.knee * Math.cos(a) + R.skate * Math.cos(a - k)) * Math.cos(z), drop = R.knee + R.skate - Math.max(depth(l), depth(r));
+    for (const [s, [a, z, k]] of [['L', l], ['R', r]]) { set(P['leg' + s], a, 0, z); set(P['knee' + s], -k); set(P['skate' + s], k - a, 0, -z * .55); P['leg' + s].position.y = .85 - drop; }
+    P.hip.position.y = .88 - drop;
+}
+const POSE = GOALIE ? {
+    stand(P) { set(P.legL, .04, 0, -.1); set(P.legR, .04, 0, .1); set(P.kneeL, -.08); set(P.kneeR, -.08); set(P.armL, .1, 0, -.3); set(P.elbowL, .35); set(P.armR, .1, 0, .3); set(P.elbowR, .35); },
+    stance: P => goaliePose(P, 0), butterfly: P => goaliePose(P, 1),
+    glove(P) { goaliePose(P, 0); set(P.body, -.16, .12, .1); set(P.armL, .75, -.3, -1.35); set(P.elbowL, .55, .3, 0); set(P.head, .1, .35, -.05); }
+} : {
+    stand(P) { skatingLegs(P, [.04, -.08, .08], [.04, .08, .08]); set(P.body, -.04); set(P.armL, .02, 0, -.13); set(P.elbowL, .22); set(P.armR, .02, 0, .13); set(P.elbowR, .22); },
+    skate(P) { skatingLegs(P, [.55, -.02, .95], [-.2, .42, .4]); set(P.body, -.32, .1, .02); set(P.head, .26, -.1); set(P.armL, -.55, 0, -.16); set(P.elbowL, .7); set(P.armR, .6, 0, .14); set(P.elbowR, .9); },
+    penalty(P) { skatingLegs(P, [.12, -.09, .22], [.08, .1, .18]); set(P.body, -.05); set(P.head, .04, .1); set(P.armR, 3.0, 0, .1); set(P.elbowR, .1); set(P.armL, .1, 0, -.15); set(P.elbowL, .3); },
+    goal(P) { skatingLegs(P, [.3, -.1, .5], [.26, .12, .46]); set(P.body, -.24, -.15); set(P.head, .1, .25); set(P.armL, 1.3, 0, -.45); set(P.elbowL, .08); set(P.armR, .1, 0, .16); set(P.elbowR, .5); }
+};
+// quota del punto più basso: il modello appoggia sempre a terra
+function lowest(p) {
+    const m = p.meshes.gear, n = m.geometry.attributes.position.count, v = new V3(); let y = 9;
+    p.root.updateMatrixWorld(true); m.skeleton.update();
+    for (let i = 0; i < n; i += 2) { m.getVertexPosition(i, v); y = Math.min(y, v.y); }
+    return y;
+}
+
+// ---------------------------------------------------------------- in scena
+const actors = [];
+function spawn(n) {
+    while (actors.length > n) scene.remove(actors.pop().root);
+    while (actors.length < n) {
+        const p = API.create({ club: 'cittadella', kit: KITS[0][0] }), root = new THREE.Group(), g = GOALIE ? makeStick() : null;
+        root.add(p.root); if (g) root.add(g); scene.add(root); actors.push({ p, g, root });
+    }
+}
+function dress(a, kit, player) {
+    const r = D.roster[player], k = D.kits && D.kits[KITS[kit][1]], o = a.opts || (a.opts = {});
+    a.p.setLook({ kit: KITS[kit][0], colors: GOALIE ? { pants: k.pants, accent: k.primary === '#ffffff' ? k.pants : k.primary } : {}, number: r.num, name: r.name, mask: S.mask || undefined, gloves: S.gloves || undefined,
+        head: { face: r.face, facial: r.facialHair || 'none', hair: r.hairColor } });
+}
+function apply() {
+    const all = S.mode === 'all', n = all ? KITS.length : 1; spawn(n);
+    actors.forEach((a, i) => {
+        const P = a.p.pivots, R = API.rest; a.root.position.set(0, 0, 0); a.p.root.position.set(0, 0, 0);
+        for (const k in P) P[k].rotation.set(0, 0, 0);
+        P.hip.position.y = .88; P.legL.position.y = P.legR.position.y = .85;
+        dress(a, all ? i : S.kit, all ? (S.player + i) % D.roster.length : S.player);
+        for (const s of 'LR') if (API.wrist) a.p.hands[s].quaternion.copy(API.wrist[s]); if (GOALIE && S.pose === 'stand') { a.p.hands.L.rotation.set(0, 0, 0); a.p.hands.R.rotation.set(0, 1.2, 0); }
+        POSE[S.pose](P); a.low = lowest(a.p); a.p.root.position.y = .002 - a.low; a.p.root.updateMatrixWorld(true);
+        if (a.g) { a.g.visible = S.pose !== 'stand'; placeStick(a.g, API.gripPoint(a.p, new V3())); }
+        if (all) a.root.position.x = (i - (n - 1) / 2) * (GOALIE ? 1.9 : 1.45);
+    });
+    ui();
+}
+const camera = new THREE.PerspectiveCamera(30, 1, .05, 60), cam = { yaw: .55, pitch: .1, dist: 5, target: new V3(0, 1, 0) };
+function setView(v) {
+    S.view = v; const [, yaw, pitch] = VIEWS[v], all = S.mode === 'all', aspect = Math.max(.35, $('stage').clientWidth / $('stage').clientHeight);
+    cam.yaw = all && v === 'tre' ? .16 : yaw; cam.pitch = pitch; scene.updateMatrixWorld(true);
+    if (v === 'face' && !all) { cam.target.copy(actors[0].p.pivots.head.localToWorld(new V3(0, .14, -.06))); cam.dist = 1.25; }
+    else { cam.target.set(0, S.pose === 'butterfly' ? .62 : S.pose === 'penalty' ? 1.15 : GOALIE ? .82 : .95, 0); cam.dist = all ? Math.max(6, (GOALIE ? 11.5 : 11.5) / aspect) : Math.max(S.pose === 'penalty' || GOALIE ? 5.2 : 4.4, 4.0 / aspect); }
+    ui();
+}
+const cv = $('c'), ptr = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); });
+cv.addEventListener('pointermove', e => {
+    const o = ptr.get(e.pointerId); if (!o) return;
+    const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / l); pinch = l; return; }
+    if (e.buttons & 2 || e.shiftKey) {
+        const k = cam.dist * .0009; cam.target.add(new V3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(-dx * k)).add(new V3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(dy * k));
+    } else { cam.yaw += dx * .008; cam.pitch = Math.min(1.45, Math.max(-.3, cam.pitch + dy * .006)); }
+    S.view = ''; ui();
+});
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { ptr.delete(e.pointerId); pinch = 0; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+const zoom = k => { cam.dist = Math.min(18, Math.max(.45, cam.dist * k)); };
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
+
+
+// ---------------------------------------------------------------- comandi
+const segs = [];
+function fill(box, items, get, set) {
+    for (const [v, label] of items) { const b = document.createElement('button'); b.textContent = label; b.dataset.v = v; b.onclick = () => set(v); box.append(b); }
+    segs.push([box, get]);
+}
+function group(title, items, get, set) {
+    const h = document.createElement('h2'), b = document.createElement('div'); h.textContent = title; b.className = 'seg'; $('controls').append(h, b); fill(b, items, get, set);
+}
+const one = f => v => { const all = S.mode === 'all'; S.mode = 'one'; f(v); apply(); if (all) setView('tre'); else if (S.view === 'face') setView('face'); };
+fill($('mode'), [['one', GOALIE ? 'Un portiere' : 'Un arbitro'], ['all', GOALIE ? 'Tutte le maglie' : 'Tutte le divise']], () => S.mode, v => { S.mode = v; apply(); setView(S.view && S.view !== 'face' ? S.view : 'tre'); });
+group(GOALIE ? 'Portiere' : 'Volto', D.roster.map((r, i) => [i, r.label]), () => S.player, v => { S.player = +v; apply(); if (S.view === 'face') setView('face'); });
+group(GOALIE ? 'Maglia' : 'Divisa', KITS.map((k, i) => [i, k[2]]), () => S.mode === 'one' ? S.kit : -1, one(v => { S.kit = +v; }));
+group('Posa', POSES, () => S.pose, v => { S.pose = v; apply(); setView(S.view || 'tre'); });
+group('Vista', Object.entries(VIEWS).map(([k, v]) => [k, v[0]]), () => S.view, v => { if (v === 'face' && S.mode === 'all') { S.mode = 'one'; apply(); } setView(v); });
+if (GOALIE) {
+    group('Disegno della maschera', [['', 'Del portiere'], ...HIL_GOALIE_MASK.DESIGNS.map(d => [d.id, d.name])], () => S.mask, v => { S.mask = v; apply(); });
+    const N = { 'pro-red': 'Rosso', 'pro-black': 'Nero', 'chevron-navy': 'Frecce blu', 'split-red': 'Diviso rosso', 'retro-blue': 'Retrò blu', 'clean-white': 'Bianco', stealth: 'Scuro' };
+    group('Guanti', [['', 'Del portiere'], ...HIL_GOALIE_GLOVES.STYLES.map(s => [s.id, N[s.id] || s.id])], () => S.gloves, v => { S.gloves = v; apply(); });
+}
+function ui() { for (const [box, get] of segs) for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))); }
+function frame() {
+    const w = $('stage').clientWidth, h = $('stage').clientHeight;
+    const sz = renderer.getSize(new THREE.Vector2()); if (sz.x !== w || sz.y !== h) renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    const cp = Math.cos(cam.pitch);
+    camera.position.set(-Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), -Math.cos(cam.yaw) * cp).multiplyScalar(cam.dist).add(cam.target);
+    camera.position.y = Math.max(.04, camera.position.y); camera.lookAt(cam.target);
+    renderer.render(scene, camera);
+}
+apply(); setView('tre');
+renderer.setAnimationLoop(frame);
+window.PREVIEW_API = { S, cam, apply, setView, frame, renderer, actors, API };
+})();
+</script>
+</body>
+</html>

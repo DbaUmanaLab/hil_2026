@@ -74,6 +74,27 @@ KITS = {
         mask=[(140, 176, 0, .18, (28, 122, 52)), (232, 298, 0, .47, (18, 18, 18)), (327, 354, 0, .55, (18, 18, 18)), (422, 450, 0, .55, (18, 18, 18))],
         yoke=.1, bands=.79, sleeve=dict(kind='photo', tilt=.05), num=(28, 140, 62), edge=(255, 255, 255)),
 }
+# Divise ufficiali degli arbitri (assets/jerseys/referee_*.png). Le righe si disegnano dritte, con passo e colori della
+# foto, e dalla foto arrivano solo i marchi. Misure in pixel della foto:
+#   top, hem    colletto e orlo; mid: centro del petto
+#   stripes     (centro di una riga nera, passo, larghezza); fade: righe che nascono sfumando fra due quote
+#   yoke        spalle nere sopra la spezzata (distanza dal centro, quota); raglan: la stessa cosa fino alla manica
+#   red         riga colorata: (x0, x1, colore), interrotta fra le quote di gap; patch: poligoni coperti
+#   stamp       marchi copiati dalla foto (x0, y0, x1, y1); base: nero dell'orlo da quella quota
+#   arm         maniche, 0 cucitura - 1 polso: (inizio, fine, colore); edge: filetti neri; side: riga lungo il braccio
+BLACK, WHITE = (20, 20, 22), (240, 240, 243)
+REFEREES = {
+    'referee_italia': dict(top=88, hem=500, mid=217, stripes=(217, 45.5, 25), yoke=[(0, 96), (55, 96), (145, 138), (400, 170)],
+                           patch=[([(158, 50), (272, 50), (232, 146), (204, 146)], BLACK)], collar=(26, 146), stamp=[(121, 181, 312, 223), (197, 224, 238, 255)],
+                           arm=[(.27, .42, (228, 81, 30))], cuff=.955),
+    'referee_spain': dict(top=70, hem=545, mid=217, stripes=(178.5, 70, 35), red=(299, 323, (226, 30, 32)), gap=(158, 228), collar=(26, 96),
+                          patch=[([(196, 40), (236, 40), (236, 74), (222, 82), (210, 82), (196, 74)], BLACK)], yoke=None, stamp=[(108, 62, 236, 218), (291, 160, 341, 224)], arm=[], side=(226, 30, 32), cuff=.90),
+    'referee_france': dict(top=72, hem=500, mid=215, stripes=(215 - 33, 66, 33), fade=(238, 282), raglan=[(0, 70), (40, 80), (86, 115), (110, 150), (121, 200), (124, 245), (125, 252)], yoke=None,
+                           patch=[], stamp=[(262, 138, 314, 198)], base=470, arm=[(-.2, .11, BLACK), (.11, .40, (225, 37, 27))], cuff=.92),
+    'referee_international': dict(top=80, hem=500, mid=217, stripes=(217, 45.5, 25), yoke=[(0, 98), (60, 98), (145, 140), (400, 172)],
+                                  patch=[], collar=(40, 122), stamp=[(253, 155, 299, 217)], arm=[(.27, .42, (141, 198, 63))], cuff=.955),
+}
+KITS.update({k: dict(num=BLACK, edge=WHITE) for k in REFEREES})
 
 
 def smooth(a, b, x):
@@ -117,7 +138,7 @@ def body(a, alpha, k, player):
     v = (ys - k['top']) / size
     mid = np.median([(L(y) + R(y)) / 2 for y in ys])
     m = (np.arange(BW) + .5 - BW / 2) / (BW * .497) * GEO['half']                     # metri dal centro del petto
-    xs = mid + m * ppm
+    xs = mid + m * ppm / GEO.get('wide', 1)                                        # wide: maglia del portiere, più larga
     front = np.array([sample(b, min(max(y, 0), k['hem']), xs.clip(0, a.shape[1] - 1.01)) for y in ys])
     lo, hi = np.array([L(y) for y in ys])[:, None], np.array([R(y) for y in ys])[:, None]
     inside = np.minimum(xs[None] - lo, hi - xs[None])                              # pixel della foto dal bordo del busto
@@ -188,20 +209,72 @@ def sleeve(a, alpha, k):
     return Image.fromarray(out.clip(0, 255).astype('uint8'))
 
 
+def referee_body(a, k):
+    ppm = (k['hem'] - k['top']) / (GEO['collar'] - GEO['bottom'])
+    ys = (k['top'] + (GEO['collar'] - np.linspace(GEO['top'], GEO['bottom'], H)) * ppm)[:, None]
+    m = ((np.arange(BW) + .5 - BW / 2) / (BW * .497) * GEO['half'])[None]; xs = k['mid'] + m * ppm / GEO.get('wide', 1); d = np.abs(xs - k['mid'])
+    Y, X = np.broadcast_to(ys, (H, BW)), np.broadcast_to(xs, (H, BW)); D = np.abs(X - k['mid'])
+    b, w = np.array(BLACK, float), np.array(WHITE, float)
+    def put(img, mask, col): img[:] = img * (1 - mask[..., None]) + np.array(col, float) * mask[..., None]
+    c, per, wide = k['stripes']; line = smooth(wide / 2 + .5, wide / 2 - .5, np.abs((X - c + per / 2) % per - per / 2))
+    if 'fade' in k: line = line * smooth(*k['fade'], Y)
+    out = []
+    for back in (False, True):
+        img = np.tile(w, (H, BW, 1)); put(img, line, b)
+        if 'red' in k: x0, x1, col = k['red']; q = X if not back else 2 * k['mid'] - X; put(img, smooth(x0 - per * .28, x0 - per * .28 + 1, q) * smooth(x1 + per * .28, x1 + per * .28 - 1, q), w); put(img, smooth(x0 - .5, x0 + .5, q) * smooth(x1 + .5, x1 - .5, q), col)
+        if not back:
+            p = Image.fromarray(a[..., :3].astype('uint8')); dr = ImageDraw.Draw(p)
+            for poly, col in k['patch']: dr.polygon(poly, fill=tuple(col))
+            src = np.array(p).astype(float)
+            def photo(x0, y0, x1, y1, soft):
+                on = (ys[:, 0] >= y0) & (ys[:, 0] <= y1); cols = (xs[0] >= x0) & (xs[0] <= x1)
+                r = np.array([sample(src, y, xs[0][cols]) for y in ys[on, 0]]); f = np.minimum(smooth(0, soft, xs[0][cols] - x0) * smooth(0, soft, x1 - xs[0][cols]), 1)[None] * (smooth(0, soft, ys[on] - y0) * smooth(0, soft, y1 - ys[on]))
+                img[np.ix_(on, cols)] = img[np.ix_(on, cols)] * (1 - f[..., None]) + r * f[..., None]
+            if 'gap' in k: y0, y1 = k['gap']; x0, x1, _ = k['red']; put(img, smooth(x0 - 3, x0 - 1, X) * smooth(x1 + 3, x1 + 1, X) * smooth(.8, -.8, y0 - 14 * (1 - np.abs(2 * (X - x0) / (x1 - x0) - 1)) - Y) * smooth(.8, -.8, Y - y1 + 14 * (1 - np.abs(2 * (X - x0) / (x1 - x0) - 1))), w)
+            if 'collar' in k: r, y1 = k['collar']; put(img, smooth(.7, -.7, np.abs(X - k['mid']) - np.interp(Y, (k['top'], y1), (r * 2.1, r * .45))) * smooth(y1 + 1, y1 - 1, Y), b)
+        for q in ('yoke', 'raglan'):
+            if k.get(q): put(img, smooth(.8, -.8, Y - np.interp(D, *zip(*k[q]))), b)
+        if not back:
+            for r in k['stamp']: photo(*r, 1.5)
+        if 'base' in k: put(img, smooth(k['base'] - .7, k['base'] + .7, Y), b)
+        out.append(img)
+    return Image.fromarray(np.concatenate(out, 1).clip(0, 255).astype('uint8'))
+
+
+def referee_sleeve(k):
+    t = ((np.linspace(GEO['arm0'], GEO['arm1'], H) - GEO['arm0'] - .009) / (GEO['arm1'] - GEO['arm0'] - .016))[:, None]; u = ((np.linspace(0, 1, SW * 2) - .02) / .96)[None]
+    T, U = np.broadcast_to(t, (H, SW * 2)), np.broadcast_to(u, (H, SW * 2)); img = np.tile(np.array(WHITE, float), (H, SW * 2, 1))
+    def put(mask, col): img[:] = img * (1 - mask[..., None]) + np.array(col, float) * mask[..., None]
+    per = .4; put(smooth(per / 4 + .006, per / 4 - .006, np.abs((U - .2 + per / 2) % per - per / 2)), BLACK)
+    if 'side' in k: put(smooth(.156, .144, U), WHITE); put(smooth(.126, .114, U), k['side'])
+    for t0, t1, col in k['arm']:
+        put(smooth(t0 - .014, t0 - .010, T) * smooth(t1 + .014, t1 + .010, T), BLACK); put(smooth(t0 - .002, t0 + .002, T) * smooth(t1 + .002, t1 - .002, T), col)
+    put(smooth(k['cuff'] - .003, k['cuff'] + .003, T), BLACK)
+    return Image.fromarray(img.clip(0, 255).astype('uint8'))
+
+
+def write(root, out, name, fmt, player=None):
+    a = np.array(Image.open(os.path.join(root, 'assets', 'jerseys', name + '.png')).convert('RGBA')).astype(float)
+    alpha = a[..., 3] > 230
+    if name in REFEREES:
+        referee_body(a, REFEREES[name]).save(os.path.join(out, name + '_body.' + fmt), quality=90)
+        referee_sleeve(REFEREES[name]).save(os.path.join(out, name + '_sleeve.' + fmt), quality=90)
+        print('scritto', name); return
+    body(a, alpha, KITS[name], player).save(os.path.join(out, name + '_body.' + fmt), quality=90)
+    sleeve(a, alpha, KITS[name]).save(os.path.join(out, name + '_sleeve.' + fmt), quality=90)
+    print('scritto', name)
+
+
 def main():
     p = argparse.ArgumentParser(description='Texture delle divise per il giocatore 3D')
     p.add_argument('root'); p.add_argument('out')
-    p.add_argument('--kit', nargs='+', choices=sorted(KITS), default=sorted(KITS))
+    p.add_argument('--kit', nargs='+', choices=sorted(KITS), default=sorted(set(KITS) - set(REFEREES)))
     p.add_argument('--player', nargs=2, metavar=('NOME', 'NUMERO'))
     p.add_argument('--format', choices=('png', 'jpg'), default='png')
     o = p.parse_args()
     os.makedirs(o.out, exist_ok=True)
     for name in o.kit:
-        a = np.array(Image.open(os.path.join(o.root, 'assets', 'jerseys', name + '.png')).convert('RGBA')).astype(float)
-        alpha = a[..., 3] > 230
-        body(a, alpha, KITS[name], o.player).save(os.path.join(o.out, name + '_body.' + o.format), quality=90)
-        sleeve(a, alpha, KITS[name]).save(os.path.join(o.out, name + '_sleeve.' + o.format), quality=90)
-        print('scritto', name)
+        write(o.root, o.out, name, o.format, o.player)
 
 
 if __name__ == '__main__':

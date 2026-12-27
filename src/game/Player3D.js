@@ -9,11 +9,13 @@
 //                                   number: '21', name: 'LAGO', lod: 'hi' });
 //   scene.add(p.root); p.pivots.armL.rotation.x = 0.6; p.setHelmet('visor');
 //   const b = HIL_PLAYER3D.attach(root, pivots, opts);     // sui perni di un pattinatore già esistente
+//
+// Lo stesso motore serve a portiere e arbitro: HIL_PLAYER3D.define(DATI, SPEC), vedi src/game/Goalie3D.js e
+// src/game/Referee3D.js.
 // =====================================================================
 (function () {
-    const DATA = window.HIL_PLAYER3D_DATA, HEADS = window.HIL_PLAYER3D_HEADS;
-    if (!DATA || !HEADS || typeof THREE === 'undefined') return;
-    const DIR = 'assets/player3d/';
+    const HEADS = window.HIL_PLAYER3D_HEADS;
+    if (!window.HIL_PLAYER3D_DATA || !HEADS || typeof THREE === 'undefined') return;
     const HELMETS = ['visor', 'cage'];
     const DEFAULT_HELMET = 'visor';
 
@@ -22,6 +24,22 @@
         for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
         return new Type(u8.buffer);
     }
+
+    const texCache = {};
+    function tex(path, color) {
+        if (!texCache[path]) {
+            const t = new THREE.TextureLoader().load(path);
+            t.anisotropy = 8;
+            if (color && THREE.ColorManagement.enabled) t.colorSpace = THREE.SRGBColorSpace;
+            texCache[path] = t;
+        }
+        return texCache[path];
+    }
+
+    // SPEC: { dir, prefix, helmets: elenco delle varianti di casco o null, defaultHelmet, rest: perni a riposo,
+    //         gear(o, lib): materiale dell'attrezzatura, hands: { L, R } quaternioni dei polsi (perni aggiunti ai gomiti) }
+    function define(DATA, SPEC) {
+    const DIR = SPEC.dir;
 
     // ---------- geometrie: le parti che condividono il materiale sono unite (una chiamata di disegno ciascuna)
     // tint: quale colore della squadra riceve la parte (0 pantaloni, 1 guanti, 2 casco, 3 nessuno)
@@ -43,7 +61,7 @@
         const n = parts.reduce((s, P) => s + P.n, 0), [lo, hi] = DATA.range;
         const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2);
         const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), extra = new Float32Array(group === 'gear' ? n : n * 3);
-        const index = [], c = new THREE.Color();
+        const index = [], c = new THREE.Color(), art = group === 'gear' && parts.some(P => P.art) ? new Float32Array(n * 2) : null;
         let o = 0;
         for (const P of parts) {
             const q = decode(P.pos, Int16Array), m = decode(P.nrm, Int8Array), t = decode(P.uv, Uint16Array);
@@ -53,6 +71,7 @@
                 nrm[o * 3 + i] = m[i] / 127;
             }
             for (let i = 0; i < t.length; i++) uv[o * 2 + i] = t[i] / 65535;
+            if (art && P.art) { const w = decode(P.art, Uint16Array); for (let i = 0; i < w.length; i++) art[o * 2 + i] = w[i] / 65535; }
             si.set(decode(P.si, Uint8Array), o * 4);
             sw.set(decode(P.sw, Uint8Array), o * 4);
             if (group === 'gear') extra.fill(TINT[P.mat], o, o + P.n);
@@ -71,6 +90,7 @@
         g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
         g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
         if (group === 'gear') g.setAttribute('hilTint', new THREE.BufferAttribute(extra, 1));
+        if (art) g.setAttribute('hilArt', new THREE.BufferAttribute(art, 2));
         if (group === 'cage' || group === 'visor') {
             g.setAttribute('color', new THREE.BufferAttribute(extra, 3));
             g.userData.hilLinearColors = true;              // già nello spazio giusto (src/graphics/three-compat.js)
@@ -95,10 +115,17 @@
         }
         const q = decode(HEADS.variants[v].pos, Int16Array), m = decode(HEADS.variants[v].nrm, Int8Array);
         const k = HEADS.posRange / 32767, s = DATA.head.scale, o = DATA.head.pos, jh = DATA.joints.indexOf('head'), jb = DATA.joints.indexOf('body');
+        const N = DATA.head.neck, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
         const pos = new Float32Array(q.length), nrm = new Float32Array(q.length), si = new Uint8Array(q.length / 3 * 4), sw = new Uint8Array(si.length);
         for (let i = 0, j = 0; i < q.length; i += 3, j += 4) {      // volto verso +X -> davanti -Z
             const y = q[i + 1] * k, t = Math.min(1, Math.max(0, (-1.1 - y) / 0.95)), w = Math.round(t * t * (3 - 2 * t) * 255);
-            pos[i] = q[i + 2] * k * s + o[0]; pos[i + 1] = y * s + o[1]; pos[i + 2] = -q[i] * k * s + o[2];
+            let f = q[i] * k, w1 = 1;
+            if (N) {                                                // collo dentro il colletto, nuca sotto la maschera (NECK nel generatore)
+                const u = sm(-1.15, -1.75, y);
+                w1 = 1 - u * (1 - N.k); f = (f + u * N.fwd) * w1;
+                if (f < 0) f *= 1 - (1 - N.skull) * sm(-0.75, -0.35, y);
+            }
+            pos[i] = q[i + 2] * k * w1 * s + o[0]; pos[i + 1] = y * s + o[1]; pos[i + 2] = -f * s + o[2];
             nrm[i] = m[i + 2] / 127; nrm[i + 1] = m[i + 1] / 127; nrm[i + 2] = -m[i] / 127;
             si[j] = jh; si[j + 1] = jb; sw[j] = 255 - w; sw[j + 1] = w;
         }
@@ -113,17 +140,6 @@
     }
 
     // ---------- materiali
-    const texCache = {};
-    function tex(path, color) {
-        if (!texCache[path]) {
-            const t = new THREE.TextureLoader().load(path);
-            t.anisotropy = 8;
-            if (color && THREE.ColorManagement.enabled) t.colorSpace = THREE.SRGBColorSpace;
-            texCache[path] = t;
-        }
-        return texCache[path];
-    }
-
     const matCache = {};
     const cached = (key, make) => matCache[key] || (matCache[key] = make());
 
@@ -154,6 +170,7 @@
     }
 
     // nome e numero: sovrapposizione per giocatore sulla metà destra (dietro) della texture condivisa della divisa
+    const gear = o => SPEC.gear ? SPEC.gear(o, lib) : gearMaterial(o.colors);
     function bodyMaterial(kit, num, name, lod) {
         num = num == null ? '' : String(num); name = String(name || '').toUpperCase();
         return cached(['body', kit, num, name, lod].join('|'), () => {
@@ -217,10 +234,23 @@
     const JOINTS = DATA.joints;
     const inverses = JOINTS.map((_, i) => new THREE.Matrix4().fromArray(DATA.bind[i]).invert());
 
+    // polsi: posizione nel sistema del gomito, dalle matrici di legame
+    const HAND = {};
+    for (const s of 'LR') {
+        const h = JOINTS.indexOf('hand' + s);
+        if (h >= 0) HAND['hand' + s] = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(DATA.bind[h])).applyMatrix4(inverses[JOINTS.indexOf('elbow' + s)]);
+    }
+
     // pivots: { hip, body, head, armL, elbowL, armR, elbowR, legL, kneeL, skateL, legR, kneeR, skateR }
     function attach(root, pivots, opts = {}) {
-        const lod = opts.lod === 'lo' ? 'lo' : 'hi', o = Object.assign({ kit: 'cittadella_1', colors: {}, head: {} }, opts), added = [];
+        const lod = opts.lod === 'lo' ? 'lo' : 'hi', o = Object.assign({ kit: Object.keys(DATA.kits)[0], colors: {}, head: {} }, opts), added = [], hands = {};
         const bones = JOINTS.map(j => {
+            if (HAND[j] && !pivots[j]) {                    // polso: perno in più in fondo all'avambraccio, il gioco non lo conosce
+                const h = hands[j.slice(-1)] = new THREE.Object3D();
+                h.position.copy(HAND[j]); if (SPEC.hands) h.quaternion.copy(SPEC.hands[j.slice(-1)]);
+                pivots['elbow' + j.slice(-1)].add(h); added.push(h);
+                return h;
+            }
             const p = pivots[j], s = p.scale.x;
             if (Math.abs(s - 1) < 1e-4) return p;           // il perno del pattino nel gioco è ingrandito: si compensa
             const b = new THREE.Object3D();
@@ -231,38 +261,45 @@
         const skinned = (name, mat, geo) => {
             const m = new THREE.SkinnedMesh(geo || geometry(name, lod), mat);
             m.bind(skeleton, new THREE.Matrix4());
-            m.name = 'player3d_' + name;
+            m.name = SPEC.prefix + name;
             m.frustumCulled = false; m.castShadow = name !== 'glass'; m.receiveShadow = name !== 'glass';
             root.add(m); added.push(m);
             return (meshes[name] = m);
         };
         skinned('body', bodyMaterial(o.kit, o.number, o.name, lod));
         skinned('sleeve', sleeveMaterial(o.kit));
-        skinned('gear', gearMaterial(o.colors));
-        skinned('cage', hardMaterial());
-        skinned('visor', hardMaterial());
-        skinned('glass', glassMaterial()).renderOrder = 3;
+        skinned('gear', gear(o));
+        const H = SPEC.helmets || [];
+        if (H.includes('cage')) skinned('cage', hardMaterial());
+        if (H.includes('visor')) { skinned('visor', hardMaterial()); skinned('glass', glassMaterial()).renderOrder = 3; }
         const head = skinned('head', headMaterial(o.head), headGeometry(o.head.face));
 
         const api = {
-            root, pivots, meshes,
+            root, pivots, meshes, hands,
             setHelmet(h) {
-                h = HELMETS.includes(h) ? h : DEFAULT_HELMET;
+                if (!SPEC.helmets) return;
+                h = SPEC.helmets.includes(h) ? h : SPEC.defaultHelmet;
                 api.helmet = h;
-                meshes.cage.visible = h === 'cage';
-                meshes.visor.visible = meshes.glass.visible = h === 'visor';
+                if (meshes.cage) meshes.cage.visible = h === 'cage';
+                if (meshes.visor) meshes.visor.visible = meshes.glass.visible = h === 'visor';
             },
             setKit(kit, colors) {
                 o.kit = kit; if (colors) o.colors = colors;
                 meshes.body.material = bodyMaterial(o.kit, o.number, o.name, lod);
                 meshes.sleeve.material = sleeveMaterial(o.kit);
-                meshes.gear.material = gearMaterial(o.colors);
+                meshes.gear.material = gear(o);
             },
             setPlayer(number, name, h) {
                 o.number = number; o.name = name; o.head = h || o.head;
                 meshes.body.material = bodyMaterial(o.kit, o.number, o.name, lod);
                 head.geometry = headGeometry(o.head.face);
                 head.material = headMaterial(o.head);
+                meshes.gear.material = gear(o);
+            },
+            setLook(look) {                                 // tutte le opzioni di create insieme
+                Object.assign(o, look);
+                api.setPlayer(o.number, o.name, o.head);
+                meshes.sleeve.material = sleeveMaterial(o.kit);
             },
             dispose() {                                     // geometrie e materiali sono condivisi: restano
                 added.forEach(x => x.parent && x.parent.remove(x));
@@ -276,10 +313,11 @@
     // perni con le stesse posizioni a riposo di createSkater (index.html)
     function createPivots(root) {
         const P = {}, add = (n, parent, x, y, z) => { const q = P[n] = new THREE.Object3D(); q.position.set(x, y, z); parent.add(q); return q; };
-        add('hip', root, 0, 0.88, 0); add('body', P.hip, 0, 0.10, 0); add('head', P.body, 0, 0.72, 0);
+        const R = SPEC.rest;
+        add('hip', root, 0, 0.88, 0); add('body', P.hip, 0, 0.10, 0); add('head', P.body, 0, R.head, 0);
         for (const [s, g] of [['L', -1], ['R', 1]]) {
-            add('arm' + s, P.body, g * 0.265, 0.58, 0); add('elbow' + s, P['arm' + s], 0, -0.29, 0);
-            add('leg' + s, root, g * 0.128, 0.85, 0); add('knee' + s, P['leg' + s], 0, -0.35, 0); add('skate' + s, P['knee' + s], 0, -0.2825, 0);
+            add('arm' + s, P.body, g * R.shoulder, 0.58, 0); add('elbow' + s, P['arm' + s], 0, -R.elbow, 0);
+            add('leg' + s, root, g * 0.128, 0.85, 0); add('knee' + s, P['leg' + s], 0, -R.knee, 0); add('skate' + s, P['knee' + s], 0, -R.skate, 0);
         }
         return P;
     }
@@ -288,12 +326,18 @@
         return attach(root, createPivots(root), opts);
     }
 
-    window.HIL_PLAYER3D = {
-        create, attach, createPivots,
-        grip: DATA.grip,                                    // presa della stecca nel sistema dei gomiti (asta lungo Z)
+    const lib = { decode, tex, cached, dir: DIR, data: DATA };
+    return { create, attach, createPivots, hands: HAND, rest: SPEC.rest, kits: Object.keys(DATA.kits), data: DATA };
+    }
+
+    window.HIL_PLAYER3D = Object.assign(define(window.HIL_PLAYER3D_DATA, {
+        dir: 'assets/player3d/', prefix: 'player3d_', helmets: HELMETS, defaultHelmet: DEFAULT_HELMET,
+        rest: { head: 0.72, shoulder: 0.265, elbow: 0.29, knee: 0.35, skate: 0.2825 }
+    }), {
+        define,
+        grip: window.HIL_PLAYER3D_DATA.grip,                // presa della stecca nel sistema dei gomiti (asta lungo Z)
         helmets: HELMETS, defaultHelmet: DEFAULT_HELMET,
         // campo facoltativo "helmet" del giocatore in src/data/teams.json: 'visor' | 'cage'
-        helmetFor: player => (player && HELMETS.includes(player.helmet) ? player.helmet : DEFAULT_HELMET),
-        kits: Object.keys(DATA.kits)
-    };
+        helmetFor: player => (player && HELMETS.includes(player.helmet) ? player.helmet : DEFAULT_HELMET)
+    });
 })();

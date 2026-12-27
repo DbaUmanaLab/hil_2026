@@ -105,10 +105,10 @@ def outside():
     uv_template(root, cache, d)
     heads_js(root, d)
     sys.path.insert(0, os.path.join(root, 'tools'))
-    from generate_kit_textures import KITS, GEO
+    from generate_kit_textures import KITS, GEO, REFEREES
     col = lambda c: '#%02x%02x%02x' % c
     with open(os.path.join(cache, 'kits.json'), 'w') as f:       # colori di nome e numero, disegnati dal gioco
-        json.dump({'geo': GEO, 'kits': {k: {'num': col(v['num']), 'edge': col(v['edge'])} for k, v in KITS.items()}}, f)
+        json.dump({'geo': GEO, 'kits': {k: {'num': col(v['num']), 'edge': col(v['edge'])} for k, v in KITS.items() if k not in REFEREES}}, f)
     r = subprocess.run([o.blender, '--background', '--factory-startup', '--python-exit-code', '3', '--python', os.path.abspath(__file__), '--', root])
     if r.returncode:
         sys.exit('Blender: errore ' + str(r.returncode))
