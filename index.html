@@ -17238,7 +17238,7 @@
             window.HIL_ARENASHADOW.begin({ scene, main: mainDirLight, arena: arenaGroup, people: benchStaff.map(st => st.mesh), rink: { x: rinkWidth / 2, y: rinkLength / 2 }, cheering: crowdCheerTimer > 0 });
             window.HIL_PEOPLESHADOW.update({
                 camera, focus: fp, rink: { x: rinkWidth / 2, y: rinkLength / 2 }, crowd: crowdMembers.map(m => m.mesh),
-                people: skaters.concat(referees, benchStaff, [benchGoalies.home, benchGoalies.guest]).map(s => s && s.mesh)
+                people: skaters.concat(referees, benchStaff, [benchGoalies.home, benchGoalies.guest]).map(s => s && s.mesh).concat(window.HIL_WARMUP ? window.HIL_WARMUP.meshes() : [])
             });
             drawScene(dt, fp);
             window.HIL_ARENASHADOW.end();

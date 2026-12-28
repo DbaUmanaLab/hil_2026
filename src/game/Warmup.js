@@ -104,6 +104,11 @@
                 });
             });
         });
+        // ombra in pista e su sé stessi, come i giocatori in partita (vetri e visiere no)
+        if (!lowQ) pairs.forEach(pair => pair.players.forEach(p => p.mesh.traverse(m => {
+            const t = m.isMesh && (Array.isArray(m.material) ? m.material[0] : m.material);
+            if (t && !t.isMeshBasicMaterial && !(t.transparent && t.opacity < 0.5)) m.castShadow = m.receiveShadow = true;
+        })));
         state = { group, pairs, featured, time: 0, puckGeo, puckMat };
         update(0);
     }
@@ -184,5 +189,8 @@
     // giocatori da presentare in primo piano: { person, team, clubId, info: scheda di teams.json }
     function featured() { return state ? state.featured.slice() : []; }
 
-    window.HIL_WARMUP = { start, update, stop, featured, isActive: () => !!state };
+    // modelli in pista, per le ombre delle persone (src/graphics/PeopleShadows.js)
+    function meshes() { return state ? [].concat(...state.pairs.map(pair => pair.players.map(p => p.mesh))) : []; }
+
+    window.HIL_WARMUP = { start, update, stop, featured, meshes, isActive: () => !!state };
 })();
