@@ -21,14 +21,15 @@
         s.clipId = c; s.clipLast = t; s.clipFrame = frame;
         s.stickAz = c.az ? num(c.az, i, j, f) : null;
         if (c.stick && s.stickGroup) { pos(s.stickGroup, c.stick.p); quat(s.stickGroup, c.stick.q); s.stickGroup.userData.hold = 0.09; s.stickMode = c.name; s.stickHand = c.hand; }
-        if (c.gstick && s.stickGroup) {                          // portiere con la stecca alzata: impugnata dal bloccatore
+        s.stickUp = c.gw ? num(c.gw, i, j, f) : 0; if (s.stickUp) { quat(UPQ, c.gstick); s.stickUpQ = (s.stickUpQ || new THREE.Quaternion()).copy(UPQ.quaternion); }                   // portiere: stecca che si solleva da terra (stick)
+        if (c.gstick && !c.gw && s.stickGroup) {                          // portiere con la stecca alzata: impugnata dal bloccatore
             const g = s.stickGroup; quat(g, c.gstick); s.mesh.updateMatrixWorld(true);
             g.position.copy(s.mesh.worldToLocal(s.rightHandAnchor.getWorldPosition(H))).sub(q.set(0, -0.18, 0).applyQuaternion(g.quaternion)); s.stickMode = c.name; s.stickHand = null;
         }
         if (!s.isGoalie) s.contactFrame = frame;                // il punto più basso tocca terra
         return c.x ? num(c.x, i, j, f) : 0;
     }
-    const H = V(), P = V(), e1 = V(), b = V(), e2 = V(), e3 = V(), q = V(), M = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), BACK = new THREE.Vector3(0, 0, 1);
+    const UPQ = { quaternion: new THREE.Quaternion() }, H = V(), P = V(), e1 = V(), b = V(), e2 = V(), e3 = V(), q = V(), M = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), BACK = new THREE.Vector3(0, 0, 1);
     const ss = (a, c, x) => { x = Math.min(1, Math.max(0, (x - a) / (c - a))); return x * x * (3 - 2 * x); };
     function stick(s) {
         const sg = s.stickGroup, F = sg.userData.frame, az = s.stickAz;
@@ -43,9 +44,10 @@
         e3.copy(BACK).addScaledVector(e1, -e1.z).normalize(); e2.crossVectors(e3, e1);
         Q2.setFromRotationMatrix(M.makeBasis(e1, e2, e3).multiply(F.Lt));
         sg.quaternion.copy(Q1).slerp(Q2, ss(0.65, 1.2, az));
+        const w = s.stickUp || 0; if (w) sg.quaternion.slerp(s.stickUpQ, w);
         sg.position.copy(H).sub(q.copy(F.grip).applyQuaternion(sg.quaternion));
         const low = Math.min(q.copy(F.heel).applyQuaternion(sg.quaternion).y, q.copy(F.toe).applyQuaternion(sg.quaternion).y);
-        sg.position.y += base + 0.006 - (sg.position.y + low);
+        const dy0 = base + 0.006 - (sg.position.y + low); sg.position.y += dy0 > 0 ? dy0 : dy0 * (1 - w);      // sollevata: resta nella mano, ma non entra nel pavimento
     }
     const SW = k => /[LR]$/.test(k) ? k.slice(0, -1) + (k.endsWith('L') ? 'R' : 'L') : k, mq = a => a.map(r => [r[0], -r[1], -r[2], r[3]]), mp = a => a.map(r => [-r[0], r[1], r[2]]);
     const twins = new Map();

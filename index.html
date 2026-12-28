@@ -3016,6 +3016,7 @@
     <script src="src/game/people3d/warmup.js"></script>
     <script src="src/game/Crowd3D.js"></script>
     <script src="src/game/FanMovesData.js"></script>
+    <script src="src/game/SaveMovesData.js"></script>
     <script src="src/game/FanMeet.js"></script>
     <script src="src/game/LineupMovesData.js"></script>
     <script src="src/graphics/Seats3DModel.js"></script>
@@ -10485,8 +10486,7 @@
                 // Stance come i portieri veri: piedi molto larghi, ginocchia piegate, stinchi aperti verso
                 // l'esterno con i gambali quasi verticali, bacino basso e busto quasi dritto; guanto aperto di lato
                 // all'altezza del fianco, bloccatore davanti all'anca con la stecca a terra davanti ai pattini.
-                // fuori dal gioco la farfalla la decide solo chi anima il portiere (presa del disco: s.poseButterfly)
-                const k = gameState === 'playing' ? (s.butterfly || 0) : (s.poseButterfly || 0);
+                const k = gameState === 'playing' ? (s.butterfly || 0) : 0;
                 if (s.clipFrame != null) {                      // dopo una mossa dal video: pattini e testa tornano dritti
                     s.mesh.position.y = 0;
                     if (s.leftSkate) { s.leftSkate.rotation.set(0, 0, 0); s.rightSkate.rotation.set(0, 0, 0); }
@@ -10727,30 +10727,13 @@
             sg.position.y += 0.006 - (sg.position.y + low);
         }
 
-        // colpetti del bastone a terra (dopo la parata): s.stickTapLift = angolo di cui la lama si alza ruotando
-        // il bastone attorno alla mano che lo impugna (asse orizzontale perpendicolare all'asta)
-        function applyGoalieStickTap(s) {
-            const lift = s.stickTapLift || 0;
-            if (lift <= 0) return;
-            const sg = s.stickGroup, T = _gs;
-            s.rightHandAnchor.getWorldPosition(T.H);
-            s.mesh.worldToLocal(T.H);
-            T.s.set(0, -1, 0).applyQuaternion(sg.quaternion);                 // dall'impugnatura verso la lama
-            T.b.crossVectors(T.s, T.q.set(0, 1, 0));
-            if (T.b.lengthSq() < 1e-6) return;
-            T.b.normalize();
-            const q = new THREE.Quaternion().setFromAxisAngle(T.b, lift);
-            sg.quaternion.premultiply(q);
-            sg.position.sub(T.H).applyQuaternion(q).add(T.H);
-        }
-
         function updateSkaterStickPose(s) {
             if (!s || !s.stickGroup || !s.leftHandAnchor || !s.rightHandAnchor) return;
             if (window.HIL_POSE) window.HIL_POSE.stickFollowsHands(s);
             s.mesh.updateMatrixWorld(true);
             if (s.isGoalie && s.stickGroup.userData.meta) {
                 placeModelGoalieStick(s);
-                if (s.stickAz != null && s.clipFrame === window.HIL_POSE.frame) window.HIL_CLIPS.stick(s); else applyGoalieStickTap(s);   // mossa dal video
+                if (s.stickAz != null && s.clipFrame === window.HIL_POSE.frame) window.HIL_CLIPS.stick(s);   // mossa dal video
                 return;
             }
             if (s.isGoalie) {
@@ -10774,7 +10757,6 @@
                 // la lama appoggia a terra: il suo punto più basso (tallone o punta) sul pavimento
                 const low = Math.min(...[0.02, -0.44].map(z => new THREE.Vector3(0, -1.295, z).applyQuaternion(s.stickGroup.quaternion).y));
                 s.stickGroup.position.y += 0.006 - (s.stickGroup.position.y + low);
-                applyGoalieStickTap(s);
                 return;
             }
 
@@ -13298,7 +13280,7 @@
             puck.visible = false;
             const step = 2 * clip.v * HANDSHAKE.every;      // distanza in fila: un incontro ogni 'every' secondi
             // si entra a saluti già iniziati; il portiere chiude la fila, staccato: quello di casa resta alle spalle della telecamera
-            const place = (s, i) => ({ s, x0: -clip.v * (HANDSHAKE.first - HANDSHAKE.every) - (s.isGoalie ? i + 3 : i) * step + (i % 2 ? 0.05 : -0.05) * Math.random(), seed: Math.random() * 6 });
+            const place = (s, i) => ({ s, i, x0: -clip.v * (HANDSHAKE.first - HANDSHAKE.every) - (s.isGoalie ? i + 3 : i) * step + (i % 2 ? 0.05 : -0.05) * Math.random(), seed: Math.random() * 6 });
             // finita la stretta ognuno torna dov'era: le formazioni si vedono ancora alle spalle degli arbitri
             const back = home.concat(guest, referees).map(s => ({ s, p: s.mesh.position.clone(), r: s.rotationY, m: s.mesh.rotation.clone() }));
             handshake = { t: 0, home: home.map(place), guest: guest.map(place), back };
@@ -13330,6 +13312,15 @@
             nextSpotlight();
             updatePlayerSpotlight(0);
         }
+        // Che saluto fa chi: cambia a ogni avversario, e le coppie che si incontrano nello stesso momento ne fanno di diversi.
+        // Tutti i saluti durano uguale e cominciano e finiscono nella stessa posa della stretta normale
+        function handshakeClip(homeIdx, guestIdx, isHome) {
+            const M = window.HIL_FAN_MOVES, type = (((guestIdx - homeIdx) % 3) + 3) % 3;
+            if (type === 1) return M.pugno_mano || M.stretta;
+            if (type === 2 && M.pacca && M.cenno) return ((homeIdx + guestIdx) % 2 === 0) === isHome ? M.pacca : M.cenno;     // uno dà la pacca, l'altro ringrazia col capo
+            return M.stretta;
+        }
+
         function updateHandshake(dt) {
             const h = handshake, M = window.HIL_FAN_MOVES, v = M.stretta.v, end = (M.stretta.n - 1) / M.stretta.fps;
             h.t += dt;
@@ -13341,11 +13332,11 @@
                 s.mesh.rotation.set(0, s.rotationY, 0);
                 if (s.isGoalie) { setSkaterHockeyReadyPose(s, 0, 0); return; }
                 // secondi dall'incontro più vicino: negativi se deve ancora arrivare
-                let near = Infinity;
-                other.forEach(o => { if (!o.s.isGoalie) { const t = h.t + (p.x0 + o.x0) / (2 * v); if (Math.abs(t) < Math.abs(near)) near = t; } });
+                let near = Infinity, rival = 0;
+                other.forEach(o => { if (!o.s.isGoalie) { const t = h.t + (p.x0 + o.x0) / (2 * v); if (Math.abs(t) < Math.abs(near)) { near = t; rival = o.i; } } });
                 const t = M.stretta.via + near;
                 if (t < -0.15 || t > end + 0.1) window.HIL_CLIPS.apply(s, M.fila, h.t + p.seed);
-                else window.HIL_CLIPS.apply(s, M.stretta, Math.max(0, Math.min(end, t)));
+                else window.HIL_CLIPS.apply(s, dir > 0 ? handshakeClip(p.i, rival, true) : handshakeClip(rival, p.i, false), Math.max(0, Math.min(end, t)));
                 s._stickFrame = -1;
             });
             walk(h.home, h.guest, 1);
@@ -13467,12 +13458,11 @@
             return p;
         }
 
-        const GOALIE_FREEZE_TIME = 2.6;
+        const GOALIE_FREEZE_TIME = 2.6;                    // almeno: l'arbitro deve indicare il punto dell'ingaggio
+        const GOALIE_FREEZE_LEAD = 0.25;                   // il tempo di voltarsi verso il campo, poi parte il gesto
         const _freezeQ = new THREE.Quaternion(), _freezeN = new THREE.Vector3(), _freezeUp = new THREE.Vector3(0, 1, 0);
-        // varianti della presa, a caso ma mai la stessa due volte di fila:
-        // tap = guantone alzato e colpi di bastone a terra; kneel = resta in farfalla col disco stretto al petto e poi si
-        // rialza; show = guantone teso in alto verso l'arbitro; flip = fa saltare il disco dal guantone e lo riprende
-        const GOALIE_FREEZE_VARIANTS = ['tap', 'kneel', 'show', 'flip'];
+        // dopo la presa: gesti dal video (src/game/SaveMovesData.js), a caso ma mai lo stesso due volte di fila
+        const GOALIE_FREEZE_VARIANTS = Object.keys(window.HIL_SAVE_MOVES);
         let lastGoalieFreezeVariant = null;
         let goalieFreeze = null;
         function startGoalieFreeze(g) {
@@ -13481,7 +13471,7 @@
             const vOpts = GOALIE_FREEZE_VARIANTS.filter(v => v !== lastGoalieFreezeVariant);
             const variant = lastGoalieFreezeVariant = vOpts[Math.floor(Math.random() * vOpts.length)];
             goalieFreeze = {
-                g, t: 0, variant,
+                g, t: 0, variant, clip: window.HIL_SAVE_MOVES[variant],
                 spot: { x: side * FACEOFF_DOT_X, z: Math.sign(ownGoalZ) * FACEOFF_DOT_Z },
                 face: g.team === 'home' ? 0 : Math.PI          // verso il centro pista
             };
@@ -13521,85 +13511,36 @@
                 s.mesh.rotation.z *= 0.85;
                 setSkaterHockeyReadyPose(s, Math.min(0.3, s.velocity.length() * 0.05) * Math.sin(t * 9 + s.walkCycle), 0);
             });
-            // il portiere si gira verso il centro, mostra il disco nel guantone e batte il bastone a terra
-            // (alza la lama ruotando il polso e la sbatte giù, a colpi regolari)
+            // il portiere si gira verso il centro col disco nel guantone
             let dr = f.face - g.rotationY;
             while (dr > Math.PI) dr -= Math.PI * 2;
             while (dr < -Math.PI) dr += Math.PI * 2;
             g.rotationY += dr * Math.min(1, dt * 6);
             g.mesh.rotation.y = g.rotationY;
             const k = Math.min(1, f.t / 0.35);
-            const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-            // in ginocchio: scende subito in farfalla, si rialza nell'ultimo mezzo secondo e poco più
-            const kneel = f.variant === 'kneel' ? sm(f.t / 0.25) * (1 - sm((f.t - (GOALIE_FREEZE_TIME - 0.75)) / 0.55)) : 0;
-            g.poseButterfly = kneel;
+            const rate = f.clip.rate || 1, dur = (f.clip.n - 1) / f.clip.fps / rate;
             setSkaterHockeyReadyPose(g, 0, 0);
-            g.mesh.position.y = 0;
-            g.stickTapLift = 0;
-            let puckLift = 0;                                                      // solo il lancio di "flip" lo alza
-            if (f.variant === 'kneel') {
-                // guantone stretto al petto sopra il disco, testa china su di lui
-                g.leftArmPivot.rotation.set(0.35 + kneel * 0.8, -0.1, -0.75 + kneel * 1.05);
-                g.leftElbowPivot.rotation.set(0.9 + kneel * 0.75, 0.2 - 3.0 * kneel, 0);     // tasca girata in fuori: il disco si vede
-                g.bodyPivot.rotation.x = -0.08 + kneel * 0.18;
-                if (g.headGroup) g.headGroup.rotation.set(-0.35 * kneel, 0, 0);
-            } else if (f.variant === 'show') {
-                // guantone teso in alto verso l'arbitro, con un piccolo scatto del polso, busto un po' indietro
-                const wig = f.t > 0.4 ? Math.sin((f.t - 0.4) * 9) * 0.08 : 0;
-                g.leftArmPivot.rotation.set(0.6 + k * 2.4, -0.1, -0.12 * k + wig);     // un po' di lato: non copre la maschera
-                g.leftElbowPivot.rotation.set(0.05, -2.75 * k, 0);                       // tasca verso l'arbitro e la telecamera
-                g.bodyPivot.rotation.x = -0.05 - 0.1 * k;
-                if (g.headGroup) g.headGroup.rotation.set(0.12 * k, 0, 0);
-            } else if (f.variant === 'flip') {
-                // guantone davanti al petto, fa saltare il disco due volte e lo riprende al volo
-                g.leftArmPivot.rotation.set(0.6 + k * 1.3, -0.1, 0.2);
-                g.leftElbowPivot.rotation.set(0.45, 0, 0);
-                const ft = f.t - 0.45, period = 0.75;
-                if (ft > 0 && ft < period * 2) {
-                    const p = (ft % period) / period;
-                    puckLift += 4 * 0.55 * p * (1 - p);                             // parabola alta 55 cm
-                    g.leftArmPivot.rotation.x -= Math.max(0, 0.15 - p) * 1.2;       // il polso dà il colpetto
-                }
-                g.bodyPivot.rotation.x = -0.05 * k;
-                if (g.headGroup) g.headGroup.rotation.set(-0.1 * k, 0, 0);
-            } else {
-                g.leftArmPivot.rotation.set(0.6 + k * 2.15, -0.1, 0.28 - 0.38 * k);   // guantone alzato col disco, di fianco alla testa
-                g.leftElbowPivot.rotation.set(0.1, -2.75 * k, 0);               // avambraccio ruotato: la tasca col disco guarda avanti
-                // ciclo del colpo (0,42 s): la lama sale piano, scende di scatto, resta un attimo a terra
-                const tapT = Math.max(0, f.t - 0.3);
-                const ph = (tapT / 0.42) % 1;
-                const up = ph < 0.55 ? (ph / 0.55) : Math.max(0, 1 - (ph - 0.55) / 0.1);
-                const lift = tapT > 0 ? up * up * (3 - 2 * up) * 0.42 : 0;
-                g.rightArmPivot.rotation.x += lift * 0.55;                      // la mano accompagna il colpo
-                g.rightElbowPivot.rotation.x += lift * 0.3;
-                g.stickTapLift = lift;
-                const tapCycle = Math.floor(tapT / 0.42);
-                if (tapT > 0 && ph >= 0.65 && f.tapDone !== tapCycle) {
-                    f.tapDone = tapCycle;
-                    if (window.gameAudio && window.gameAudio.playStickTap) window.gameAudio.playStickTap();
-                }
-                g.bodyPivot.rotation.x = -0.05 * k;
-                if (g.headGroup) g.headGroup.rotation.set(-0.2 * k, 0, 0);
-            }
+            window.HIL_CLIPS.apply(g, f.clip, Math.max(0, f.t - GOALIE_FREEZE_LEAD) * rate);
             updateSkaterStickPose(g);
-            f.puckLift = puckLift;
             placeFrozenPuck(f);          // di nuovo dopo i raccordi delle pose (animate), sul guantone come viene disegnato
             puckPhysics.velocity.set(0, 0, 0);
-            // primo piano dal davanti (più basso se il portiere è in ginocchio, più largo se alza il guantone)
+            // primo piano dal davanti: segue la testa, che scende e risale col gesto
             const fwd = new THREE.Vector3(-Math.sin(f.face), 0, -Math.cos(f.face));
             const sideV = new THREE.Vector3(fwd.z, 0, -fwd.x);
             const gp = g.mesh.position;
-            const back = f.variant === 'show' ? 3.2 : 2.9;
-            const camTarget = gp.clone().addScaledVector(fwd, back - k * 0.4).addScaledVector(sideV, 0.9);
-            camTarget.y = 1.3 - kneel * 0.35;
-            camera.position.lerp(camTarget, 0.08);
-            camera.lookAt(gp.x, 1.35 - kneel * 0.4 + (f.variant === 'show' ? 0.2 : 0), gp.z);
+            const eye = Math.max(0.6, g.headGroup.getWorldPosition(_freezeN).y - 0.45);
+            f.look = f.look == null ? eye : f.look + (eye - f.look) * (1 - Math.exp(-5 * dt));
+            const camTarget = gp.clone().addScaledVector(fwd, 3.1 - k * 0.3).addScaledVector(sideV, 0.9);
+            camTarget.y = f.look + 0.05;
+            if (f.cut) camera.position.lerp(camTarget, 0.08);
+            else { camera.position.copy(camTarget); f.cut = true; }       // stacco netto: il gesto più bello è nel primo mezzo secondo
+            camera.lookAt(gp.x, f.look, gp.z);
 
-            if (f.t >= GOALIE_FREEZE_TIME) finishGoalieFreeze();
+            if (f.t >= Math.max(GOALIE_FREEZE_TIME, dur + GOALIE_FREEZE_LEAD)) finishGoalieFreeze();
         }
 
         // disco nel guantone: steso sul palmo, al centro della tasca (asse del disco lungo la normale del palmo, che nel
-        // guantone modellato è +X del polso), appena fuori dalla superficie; il lancio di "flip" parte da lì
+        // guantone modellato è +X del polso), appena fuori dalla superficie
         function placeFrozenPuck(f) {
             const g = f && f.g;
             if (!g || !g.leftHandAnchor) return;
@@ -13614,7 +13555,6 @@
                 puck.rotation.set(0, 0, 0);
                 puck.position.y += 0.03;
             }
-            puck.position.y += f.puckLift || 0;
         }
 
         function finishGoalieFreeze() {
@@ -13623,11 +13563,10 @@
             document.getElementById('cut-overlay').classList.add('hidden');
             if (f) {
                 f.g.mesh.position.y = 0;
-                f.g.stickTapLift = 0;
-                f.g.poseButterfly = 0;
                 if (f.g.headGroup) f.g.headGroup.rotation.x = 0;     // il cenno della presa non resta in partita
                 puck.rotation.set(0, 0, 0);          // il disco torna piatto per l'ingaggio
                 setSkaterHockeyReadyPose(f.g, 0, 0);
+                if (f.g._pb) f.g._pb.my = 0;         // la posa si raccorda, l'altezza del gesto non resta
                 faceoffSpot = f.spot;
             }
             startFaceoffNow();
