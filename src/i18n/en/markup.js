@@ -107,7 +107,7 @@ I18N.add('en', {
     'Giocatore chiave': 'Key player',
     'CENTRO': 'CENTER',
     'Ingresso in Pista': 'Taking the Rink',
-    'Saluto al Pubblico': 'Saluting the Crowd',
+    'Stretta di mano': 'Handshake',
     'PRIMA DELL\'INGAGGIO': 'BEFORE THE FACEOFF',
     'IL PUBBLICO': 'THE CROWD',
     'INGAGGIO': 'FACEOFF',

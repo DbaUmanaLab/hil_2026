@@ -10,6 +10,9 @@
     'use strict';
 
     let state = null;
+    // passaggi con il gesto dal video (src/game/PlayMotionsData.js, 'prima'); false: i passaggi scritti a mano di prima
+    let video = true;
+    const clip = () => window.HIL_CLIPS && window.HIL_PLAY_MOVES && window.HIL_PLAY_MOVES.prima;
 
     function kitColors(clubId, kitId) {
         const club = typeof CLUB_ROSTERS !== 'undefined' && CLUB_ROSTERS[clubId];
@@ -109,6 +112,13 @@
             const t = m.isMesh && (Array.isArray(m.material) ? m.material[0] : m.material);
             if (t && !t.isMeshBasicMaterial && !(t.transparent && t.opacity < 0.5)) m.castShadow = m.receiveShadow = true;
         })));
+        if (video && clip()) pairs.forEach(pair => {
+            const ok = pair.players.every(p => p.mesh.userData.person3D && p.mesh.userData.person3D.gesture);
+            const sticks = ok && pair.players.map(p => { const g = new THREE.Group(); return fillModelStick(g, false, p.info ? p.info.name : '', p.info ? p.info.num : 0, true) ? g : null; });
+            if (!ok || sticks.includes(null)) return;
+            sticks.forEach(g => g.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = !lowQ; }));
+            startPassing(pair, sticks);
+        });
         state = { group, pairs, featured, time: 0, puckGeo, puckMat };
         update(0);
     }
@@ -122,6 +132,53 @@
         return 0;
     }
 
+    // --- passaggi dal video: ognuno aspetta con la stecca pronta, riceve, a volte tiene un attimo il disco, lo rigioca di prima
+    function startPassing(pair, sticks) {
+        pair.passing = true; pair.phase = 'hold'; pair.t = 0; pair.keep = 0.6 + Math.random();
+        const c = clip();
+        pair.players.forEach((p, i) => {
+            if (p.stickGroup) p.stickGroup.visible = false;
+            p.g = p.mesh.userData.person3D.gesture(sticks[i]);
+            p.yaw0 = p.mesh.rotation.y; p.go = i === pair.holder ? 'hold' : 'wait'; p.ct = p.go === 'hold' ? c.come[1] : 0;
+            p.g.pose(c, p.ct, 1);
+        });
+    }
+    function updatePassing(pair, dt, T) {
+        const c = clip(), GET = c.come[1], END = (c.n - 1) / c.fps, me = pair.players[pair.holder], mate = pair.players[1 - pair.holder];
+        pair.players.forEach(p => {
+            p.mesh.position.z = p.base.z + Math.sin(T * 0.6 + p.phase) * 0.2;
+            p.mesh.position.x = p.base.x + Math.sin(T * 0.45 + p.phase * 1.7) * 0.15;
+            p.mesh.rotation.y = p.yaw0 - c.aim * 0.7;                // di fianco quanto basta perché la pala spinga verso il compagno
+            if (p.go === 'play') { p.ct += dt; if (p.ct >= END) { p.go = 'wait'; p.ct = 0; p.g.cut(0.4); } }
+        });
+        pair.t += dt;
+        if (pair.phase === 'hold') {
+            if (me.go === 'hold') {                                  // controlla il disco avanti e indietro, poi lo gioca
+                const n = Math.max(1, Math.round(pair.keep / 0.7));
+                me.ct = GET - 0.05 + 0.05 * Math.cos(Math.min(pair.t, n * 0.7) / 0.7 * Math.PI * 2);
+                if (pair.t >= n * 0.7) { me.go = 'play'; me.ct = GET; }
+            }
+            if (me.go === 'play' && me.ct >= c.hit) {
+                me.g.puck(c, c.hit, pair.from); mate.g.puck(c, GET, pair.to);
+                pair.phase = 'travel'; pair.t = me.ct - c.hit; pair.travel = Math.min(0.8, Math.max(0.42, pair.from.distanceTo(pair.to) / 10));
+            }
+        }
+        if (pair.phase === 'travel') {
+            const left = pair.travel - pair.t;
+            if (mate.go === 'wait' && left <= GET) { mate.go = 'get'; }
+            if (mate.go === 'get') mate.ct = Math.max(0, GET - left);
+            if (left <= 0) {
+                pair.phase = 'hold'; pair.t = -left; pair.holder = 1 - pair.holder;
+                const one = Math.random() < 0.55; mate.go = one ? 'play' : 'hold'; mate.ct = one ? GET - left : GET; pair.keep = 0.6 + Math.random() * 1.1;
+            }
+        }
+        pair.players.forEach(p => p.g.pose(c, p.go === 'wait' ? 0.03 + 0.03 * Math.sin(T * 1.7 + p.phase) : p.ct, dt));
+        const own = pair.players[pair.holder];
+        if (pair.phase === 'hold') own.g.puck(c, own.ct, pair.puck.position);
+        else { mate.g.puck(c, GET, pair.to); pair.puck.position.lerpVectors(pair.from, pair.to, Math.min(1, pair.t / pair.travel)); pair.puck.rotation.y += dt * 12; }
+        pair.puck.position.y = pair.puckY;
+    }
+
     function bladePos(p, out) {
         p.stickBlade.getWorldPosition(out);
         return out;
@@ -133,6 +190,7 @@
         const T = state.time;
         // 1) pose: piccoli spostamenti sul posto, come chi pattina piano mentre si passa il disco
         state.pairs.forEach(pair => {
+            if (pair.passing) return updatePassing(pair, dt, T);
             pair.players.forEach(p => {
                 p.mesh.position.z = p.base.z + Math.sin(T * 0.6 + p.phase) * 0.35;
                 p.mesh.position.x = p.base.x + Math.sin(T * 0.45 + p.phase * 1.7) * 0.25;
@@ -149,6 +207,7 @@
         state.group.updateMatrixWorld(true);
         // 2) dischi: sulla lama di chi lo tiene, oppure in viaggio verso la lama del compagno
         state.pairs.forEach(pair => {
+            if (pair.passing) return;
             pair.t += dt;
             const holder = pair.players[pair.holder], other = pair.players[1 - pair.holder];
             if (pair.phase === 'hold') {
@@ -192,5 +251,5 @@
     // modelli in pista, per le ombre delle persone (src/graphics/PeopleShadows.js)
     function meshes() { return state ? [].concat(...state.pairs.map(pair => pair.players.map(p => p.mesh))) : []; }
 
-    window.HIL_WARMUP = { start, update, stop, featured, meshes, isActive: () => !!state };
+    window.HIL_WARMUP = { start, update, stop, featured, meshes, isActive: () => !!state, passing: { start: startPassing, update: updatePassing }, get video() { return video; }, set video(v) { video = !!v; } };
 })();

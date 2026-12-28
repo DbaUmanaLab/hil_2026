@@ -1,4 +1,5 @@
-"""Il marcatore sotto i tifosi, da videos/on goal crowd player interactions.mp4, e l'arbitro prima della partita, da videos/referee pre match.mp4 -> src/game/FanMovesData.js
+"""Il marcatore sotto i tifosi, da videos/on goal crowd player interactions.mp4, e gli arbitri prima della partita, da videos/referee pre match.mp4 e videos/referee line up.mp4,
+e la stretta di mano fra le squadre, da videos/line up handshake.mp4 -> src/game/FanMovesData.js
 (nel gioco: src/game/FanMeet.js, che mette in scena anche il bimbo e chi lo accompagna).
 
 Stesso metodo di tools/generate_contact_moves.py: pose chiave lette sui fotogrammi (30 al secondo), il resto con la cinematica inversa.
@@ -41,11 +42,26 @@ M = {
    [338, dict(tor=[0, .05, .02], HR=[.32, -.26, -.34], HL=[-.30, -.36, -.28], head=[.20, 0])], [346, dict(HR=[.16, -.12, -.44], HL=[-.14, -.14, -.42], tor=[-.05, .05, 0])], [354, dict(HR=[.14, .04, -.42], HL=[-.10, .02, -.42], head=[.10, -.02])],
    [362, dict(HR=[.34, .24, -.34], HL=[-.22, .18, -.36], tor=[-.18, .03, 0])], [371, dict(HR=[.36, .25, -.32], HL=[-.24, .17, -.35], head=[-.35, -.04])], [382, dict(HR=[.28, .02, -.44], HL=[-.18, -.04, -.44], tor=[-.22, .06, 0], head=[-.50, 0])],
    [392, dict(HR=[.26, -.10, -.46], HL=[-.16, -.18, -.44])], [402, dict(HR=[.38, -.04, -.42], HL=[-.18, -.16, -.44], tor=[-.28, .08, .02])], [411, dict(HR=[.42, -.22, -.36], HL=[-.22, -.34, -.32], head=[-.65, .08])], [421, dict(WR=[.60, 1.21, 0], HL=[-.28, -.46, -.14], tor=[-.24, .08, .05], head=[-.80, .15])], [445, dict(head=[-.70, .12])]]),
+ # il primo arbitro a centro pista: fischietto alla bocca, accende il microfono alla cintura e annuncia con la mano aperta
+ 'annuncio': dict(name='Accende il microfono e annuncia', src='referee line up.mp4', base=dict(REF, aL=[-.20, 0, 0], aR=[.20, 0, 0], tor=[0, .10, 0], HL=[-.08, -.47, -.25], HR=[.08, -.48, -.25], eL=[-1, -.4, .2], eR=[1, -.4, .2]), keys=[
+   [1394, dict(head=[0, .38])], [1408, dict(HR=[.05, -.46, -.26])], [1414, dict(HR=[.12, -.34, -.30])], [1424, dict(HR=[.06, .08, -.23], head=[0, .24], eR=[.6, -1, .1])], [1434, dict(HR=[.08, .06, -.24])],
+   [1444, dict(HR=[.07, -.49, -.25], HL=[-.07, -.49, -.25], head=[0, .26], eR=[1, -.4, .2])], [1456, dict(HR=[.13, -.50, -.23], HL=[-.05, -.42, -.27], head=[0, .12])], [1465, dict(tor=[0, .08, 0])],
+   [1474, dict(HR=[.35, -.50, -.18], HL=[-.08, -.41, -.27], head=[.05, -.04], tor=[0, .04, 0])], [1484, dict(HR=[.31, -.55, -.20], head=[0, .06])], [1494, dict(HR=[.33, -.53, -.22], head=[-.04, .12], tor=[0, .08, 0])], [1504, dict(HR=[.34, -.55, -.18], HL=[-.10, -.39, -.27])],
+   [1514, dict(HR=[.38, -.49, -.20], head=[.03, 0], tor=[.03, .05, 0])], [1524, dict(HR=[.36, -.53, -.18], HL=[-.08, -.41, -.27], head=[.06, .06])], [1534, dict(HR=[.38, -.49, -.22], head=[0, .02])], [1544, dict(HR=[.35, -.42, -.32], HL=[-.05, -.34, -.31], head=[-.03, .08], tor=[0, .08, 0])], [1556, dict(HR=[.36, -.46, -.28])]]),
+ # le due file si sfilano accanto destra contro destra, stecca nella sinistra: la mano va avanti, stringe, lascia. Al fotogramma 'via' i due sono affiancati;
+ # comincia e finisce nella stessa posa, così un incontro si attacca all'altro
+ 'stretta': dict(name='Stretta di mano fra le squadre', src='line up handshake.mp4', v=.58, via=17019, base=dict(C, stick='L', g=.14, toe=[0, .3, -1], hip=[0, .82, 0], pel=[0, .04, 0], tor=[-.10, .10, 0], aL=[-.13, 0, .03], aR=[.13, 0, -.03], HL=[-.27, -.44, -.20], dir=[-.10, -.76, -.64], eL=[-.8, -.5, .4], eR=[.8, -.7, .2], head=[-.18, .06]), keys=[
+   [16998, dict(WR=[.36, 1.08, -.34])], [17001, dict(WR=[.39, 1.05, -.30], tor=[-.06, .13, .02])], [17006, dict(WR=[.39, 1.02, -.20], head=[-.30, .14], hip=[.015, .81, 0])], [17010, dict(WR=[.39, 1.07, -.124], head=[-.38, .08])],
+   [17015, dict(WR=[.39, 1.02, -.03], tor=[-.14, .11, .02], head=[-.44, .14])], [17019, dict(WR=[.39, 1.04, .04], tor=[-.20, .10, 0], head=[-.40, .08], hip=[0, .82, 0])], [17022, dict(WR=[.38, 1.04, .07])],
+   [17025, dict(WR=[.36, 1.0, 0], tor=[-.16, .10, 0], head=[-.28, .06])], [17029, dict(WR=[.36, 1.0, -.16], hip=[-.015, .81, 0], head=[-.20, .04])], [17034, dict(WR=[.36, 1.06, -.30], tor=[-.10, .10, 0], head=[-.18, .06])], [17037, dict(WR=[.36, 1.08, -.34], hip=[0, .82, 0])]]),
+ # in fila, lontano dal prossimo avversario: scivola con la destra lungo il fianco
+ 'fila': dict(name='In fila', src='line up handshake.mp4', v=.58, loop=16850, close=.5, base=dict(C, stick='L', g=.14, toe=[0, .3, -1], hip=[0, .82, 0], pel=[0, .04, 0], tor=[0, .10, 0], aL=[-.13, 0, .03], aR=[.13, 0, -.03], HL=[-.27, -.44, -.20], HR=[.29, -.46, -.14], dir=[-.10, -.76, -.64], eL=[-.8, -.5, .4], eR=[.8, -.4, .4], head=[-.12, .04]), keys=[
+   [16850, dict()], [16875, dict(hip=[.015, .81, 0], head=[-.22, .08], HR=[.29, -.45, -.18])], [16900, dict(hip=[-.01, .82, 0], head=[-.05, .02], tor=[-.05, .11, 0])], [16925, dict(hip=[0, .815, 0], head=[-.16, .06], HR=[.29, -.46, -.14])]]),
 }
 if __name__ == '__main__':
     root = sys.argv[1]; out = {}
     for k, m in M.items():
-        c, miss = build(world(m['keys'], m['base']), base=m['base'], src=30); c.update(name=m['name'], src=m.get('src', SRC), v=0, rate=1, sfps=30)
+        c, miss = build(world(m['keys'], m['base']), base=m['base'], loop=m.get('loop'), close=m.get('close', .4), src=30); c.update(name=m['name'], src=m.get('src', SRC), v=m.get('v', 0), rate=1, sfps=30)
         if 'via' in m: c['via'] = round((m['via']-m['keys'][0][0])/30, 4)
         out[k] = c; print(k, round((c['n']-1)/c['fps'], 2), 's', miss)
     f = os.path.join(root, 'src/game/FanMovesData.js'); s = json.dumps(out, separators=(',', ':'), ensure_ascii=False)

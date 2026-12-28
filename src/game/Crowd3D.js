@@ -148,6 +148,34 @@
         };
     }
 
+    // ---------------------------------------------------------------- gesti dai video sul corpo in felpa
+    // il gesto si legge su un giocatore di gara senza corpo (stesse misure di quello del gioco): da lì angoli, stecca e punti
+    // dell'asta dove stanno le mani
+    const TURN = ['hip', 'body', 'head', 'legL', 'kneeL', 'skateL', 'legR', 'kneeR', 'skateR', 'armL', 'elbowL', 'armR', 'elbowR'];
+    let ghost = null;
+    function readClip(c, t, out) {
+        if (!ghost) {
+            const mesh = new THREE.Group(), G = window.HIL_PLAYER3D.createPivots(mesh), hand = e => { const h = new THREE.Object3D(); h.position.set(0, -0.35, -0.01); e.add(h); return h; };
+            ghost = { G, s: { mesh, hipGroup: G.hip, bodyPivot: G.body, headGroup: G.head, leftLegPivot: G.legL, leftKneePivot: G.kneeL, leftSkate: G.skateL, rightLegPivot: G.legR, rightKneePivot: G.kneeR, rightSkate: G.skateR,
+                leftArmPivot: G.armL, leftElbowPivot: G.elbowL, rightArmPivot: G.armR, rightElbowPivot: G.elbowR, leftHandAnchor: hand(G.elbowL), rightHandAnchor: hand(G.elbowR), stickGroup: new THREE.Group() } };
+            mesh.add(ghost.s.stickGroup);
+        }
+        const { G, s } = ghost;
+        window.HIL_CLIPS.apply(s, c, t); s.mesh.position.set(0, 0, 0); s.mesh.updateMatrixWorld(true);
+        TURN.forEach(k => out.q[k].copy(G[k].quaternion));
+        out.shift.set(G.hip.position.x, 0, G.hip.position.z); out.sp.copy(s.stickGroup.position); out.sq.copy(s.stickGroup.quaternion);
+        M2.copy(s.stickGroup.matrixWorld).invert();
+        out.gL = clamp(T.setFromMatrixPosition(s.leftHandAnchor.matrixWorld).applyMatrix4(M2).y, -1.05, 0.14);
+        out.gR = clamp(T.setFromMatrixPosition(s.rightHandAnchor.matrixWorld).applyMatrix4(M2).y, -1.05, 0.14);
+        return out;
+    }
+    const newPose = () => ({ q: Object.fromEntries(TURN.map(k => [k, new THREE.Quaternion()])), shift: V(), sp: V(), sq: new THREE.Quaternion(), gL: 0, gR: 0 });
+    // out = da a verso b
+    function mixPose(a, b, k, out) {
+        TURN.forEach(j => out.q[j].copy(a.q[j]).slerp(b.q[j], k));
+        out.shift.lerpVectors(a.shift, b.shift, k); out.sp.lerpVectors(a.sp, b.sp, k); out.sq.copy(a.sq).slerp(b.sq, k); out.gL = mix(a.gL, b.gL, k); out.gR = mix(a.gR, b.gR, k);
+    }
+
     // ---------------------------------------------------------------- riscaldamento
     // g: mesh, bodyPivot, headGroup, leftArmPivot, rightArmPivot; tilt: gruppo della stecca (asta lungo -Y, lama in fondo)
     function warmup(g, tilt, o) {
@@ -155,16 +183,49 @@
         if (!has('warmup') || !B3 || !B3.armOnStick) return null;
         const B = build(Object.assign({ model: 'warmup', lod: 'lo', shadow: true }, o), '+x'), { p, rig, rest, P, len } = B, D = p.data, k = o.scale || 0.94;
         strip(g); g.mesh.add(p.root); p.root.scale.setScalar(k); p.root.position.y = -(o.lift || 0);
-        const A = len('kneeL'), S = len('skateL'), UP = len('elbowL'), FO = len('handL'), grip = {}, st = {};
+        const A = len('kneeL'), S = len('skateL'), UP = len('elbowL'), FO = len('handL'), S0 = S, grip = {}, st = {};
         for (const s of 'LR') { const G = D.grip[s]; grip[s] = [G[0], G[1] - FO, G[2]]; st[s] = { phi: null, arm: P['arm' + s].quaternion, elbow: P['elbow' + s].quaternion }; }
         // gambe piegate e un po' aperte, da hockey
         const pose = { L: [0.55, -0.15, 0.95], R: [0.42, 0.17, 0.85] }, reachY = ([a, b, c]) => (A * Math.cos(a) + S * Math.cos(a - c)) * Math.cos(b), drop = A + S - Math.max(reachY(pose.L), reachY(pose.R));
         for (const s of 'LR') { const [a, b, c] = pose[s]; P['leg' + s].position.y = rest['leg' + s].y - drop; P['leg' + s].rotation.set(a, 0, b); P['knee' + s].rotation.set(-c, 0, 0); P['skate' + s].rotation.set(c - a, 0, -b * 0.8); }
         P.hip.position.y = rest.hip.y - drop;
+        // gesto dai video: stick è la stecca di gara, figlia di p.root (stesso sistema del gesto)
+        let gesture = null;
+        const pl0 = V(), WHEELS = [-0.17, -0.06, 0.1], HOLD = { L: V(-0.9, -0.45, 0.1).normalize(), R: V(0.75, -0.6, 0.45).normalize() };
+        function syncClip() {
+            const S = gesture.shown;
+            TURN.forEach(k => P[k].quaternion.copy(S.q[k]));
+            P.hip.position.copy(rest.hip).add(S.shift); for (const s of 'LR') P['leg' + s].position.copy(rest['leg' + s]).add(S.shift);
+            rig.updateMatrixWorld(true);
+            // il bacino scende finché le ruote più basse toccano terra
+            let low = 9; for (const s of 'LR') for (const z of WHEELS) low = Math.min(low, T.set(0, -(rest['leg' + s].y - A - S0), z).applyMatrix4(P['skate' + s].matrixWorld).y);
+            P.hip.position.y -= low; for (const s of 'LR') P['leg' + s].position.y -= low;
+            rig.updateMatrixWorld(true);
+            const st0 = gesture.stick; st0.position.copy(S.sp); st0.quaternion.copy(S.sq);
+            // spalle più strette di quelle di gara: dove una mano non arriva, l'asta si inclina verso di lei attorno alla pala
+            W.set(-0.02, -1.31, -0.09).applyQuaternion(st0.quaternion).add(st0.position);
+            for (let i = 0; i < 8; i++) {
+                const s = i % 2 ? 'L' : 'R'; T.set(0, S['g' + s], 0).applyQuaternion(st0.quaternion).add(st0.position);
+                pl0.setFromMatrixPosition(P['arm' + s].matrixWorld).sub(T); const far = pl0.length() - (UP - grip[s][1]) * 0.95;
+                if (far <= 0) continue;
+                T.sub(W); const L = T.length(); a.crossVectors(T, pl0).normalize();
+                q.setFromAxisAngle(a, far / L); st0.quaternion.premultiply(q); st0.position.sub(W).applyQuaternion(q).add(W);
+            }
+            st0.updateMatrix(); st0.updateMatrixWorld(true);
+            M2.copy(P.body.matrixWorld).invert().multiply(st0.matrix); a.setFromMatrixColumn(M2, 1).normalize();
+            for (const s of 'LR') {
+                T.set(0, S['g' + s], 0).applyMatrix4(M2); want.copy(HOLD[s]);
+                const c = st[s]; let best = 9e9, phi = 0; const lo = c.phi == null ? -1.2 : c.phi - 0.12, hi = c.phi == null ? 1.21 : c.phi + 0.121;
+                for (let v = lo; v <= hi; v += 0.12) { const e = B3.armOnStick(P['arm' + s].position, T, a, want, v, grip[s], null, UP); if (e < best) { best = e; phi = v; } }
+                c.phi = clamp(phi, -1.4, 1.4); B3.armOnStick(P['arm' + s].position, T, a, want, c.phi, grip[s], c, UP);
+            }
+            rig.updateMatrixWorld(true);
+        }
         const a = V(), want = V(), PREF = { L: V(-0.9, -0.45, 0).normalize(), R: V(0.75, -0.6, 0.45).normalize() }, at = [0.02, -0.33];
         function sync() {
             const b = g.bodyPivot.quaternion, h = g.headGroup.quaternion;
             P.body.quaternion.set(b.z, b.y, -b.x, b.w).multiply(q.setFromAxisAngle(x.set(1, 0, 0), -0.16)); P.head.quaternion.set(h.z, h.y, -h.x, h.w).multiply(q.setFromAxisAngle(x, 0.08));
+            if (gesture) return syncClip();
             rig.updateMatrixWorld(true); g.mesh.updateWorldMatrix(true, true);
             M2.multiplyMatrices(p.root.matrixWorld, P.body.matrixWorld).invert().multiply(tilt.matrixWorld);     // stecca nel sistema del busto
             a.setFromMatrixColumn(M2, 1).normalize();
@@ -181,6 +242,19 @@
         // la testa ha uno scheletro suo, sugli stessi perni: si aggiorna da sola dopo quello del corpo
         sync();
         const body = control(p, Object.assign({ model: 'warmup', lod: 'lo', shadow: true }, o), D);
+        // body.gesture(stecca): da qui in poi il corpo segue i gesti dai video. pose(clip, t): secondo t del gesto; cut(d): dal
+        // gesto mostrato ora al prossimo in d secondi; puck(clip, t, out): dov'è il disco sulla pala (mondo)
+        body.gesture = stick => {
+            p.root.add(stick); st.L.phi = st.R.phi = null;
+            const now = newPose(), from = newPose(), to = newPose(); let k = 1, over = 1;
+            gesture = {
+                stick, shown: now,
+                cut(d) { mixPose(now, now, 0, from); k = 0; over = d; },
+                pose(c, t, dt) { readClip(c, t, to); k = Math.min(1, k + dt / over); mixPose(from, to, smooth(k, 0, 1), now); if (k >= 1) mixPose(to, to, 0, now); },
+                puck(c, t, out) { const x = clamp(t * c.fps, 0, c.n - 1.001), i = Math.floor(x); g.mesh.updateWorldMatrix(true, true); return p.root.localToWorld(out.fromArray(c.blade[i]).lerp(W.fromArray(c.blade[i + 1]), x - i)); }
+            };
+            return gesture;
+        };
         g.mesh.userData.person3D = body;
         return body;
     }

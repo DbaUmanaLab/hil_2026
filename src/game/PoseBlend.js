@@ -215,6 +215,6 @@
             list.forEach(s => blendSkater(s, dt, updateStick));
         },
         // la prossima posa si applica senza raccordo (teletrasporti, cambi di scena)
-        reset(s) { if (s && s._pb) s._pb.frame = null; }
+        reset(s) { if (s && s._pb) s._pb.frame = s._pb.shownQ = s._pb.hdq = null; }
     };
 })();

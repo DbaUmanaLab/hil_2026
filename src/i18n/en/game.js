@@ -117,7 +117,7 @@ I18N.add('en', {
     'Scontro al vertice': 'Top-of-the-table clash',
     'Play-off': 'Playoffs',
     'Coppa': 'Cup',
-    'Saluto al Pubblico • {0}': 'Greeting the Crowd • {0}',
+    'Stretta di mano • {0}': 'Handshake • {0}',
     'Squadra Ospite • Ingresso in Pista': 'Away Team • Taking the Rink',
     'Squadra di Casa • Ingresso in Pista': 'Home Team • Taking the Rink',
 

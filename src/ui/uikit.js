@@ -183,6 +183,7 @@
     // =====================================================================
     // livelli in ordine di priorità: vince il primo visibile
     const LAYERS = [
+        { sel: '#pace-ask' },                           // scelta del ritmo di gioco al primo avvio
         { sel: '#telemetry-consent' },                  // richiesta del consenso alle statistiche (src/analytics/Telemetry.js)
         { sel: '#credits-screen' },                     // crediti dalla schermata iniziale: Esc preme "Indietro"
         { sel: '.cp-overlay' },

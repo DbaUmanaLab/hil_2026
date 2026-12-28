@@ -26,10 +26,11 @@ slim = {'variants': [{k: v[k] for k in ('id', 'sex', 'age', 'eth', 'tex')} for v
 heads = dict(H3, variants=[v for v in H3['variants'] if v['id'] in faces])
 import glob
 EXTRA = [f.replace(os.sep, '/')[len(root.rstrip('/\\')) + 1:] for p in ('goalie3d/kits/cittadella_1_*', 'referee3d/kits/referee_italia*') for f in glob.glob(R('assets', p))]
-img = {f: uri(R(f)) for f in ['assets/player3d/gear.jpg', 'assets/player3d/gear_mask.png', 'assets/player3d/kits/cittadella_1_body.jpg', 'assets/player3d/kits/cittadella_1_sleeve.jpg', 'assets/player3d/kits/cittadella_2_body.jpg', 'assets/player3d/kits/cittadella_2_sleeve.jpg'] + ['assets/%s/%s' % (d, f) for d in ('goalie3d', 'referee3d') for f in ('gear.jpg', 'gear_mask.png')] + ['assets/people3d/%s%s' % (m, e) for m in ('bimbo_1', 'donna_1') for e in ('.jpg', '_mask.png')] + EXTRA + hd['masks'] + [v['tex'] for v in slim['variants']]}
+img = {f: uri(R(f)) for f in ['assets/player3d/gear.jpg', 'assets/player3d/gear_mask.png', 'assets/player3d/kits/cittadella_1_body.jpg', 'assets/player3d/kits/cittadella_1_sleeve.jpg', 'assets/player3d/kits/cittadella_2_body.jpg', 'assets/player3d/kits/cittadella_2_sleeve.jpg'] + ['assets/%s/%s' % (d, f) for d in ('goalie3d', 'referee3d') for f in ('gear.jpg', 'gear_mask.png')] + ['assets/people3d/%s%s' % (m, e) for m in ('bimbo_1', 'donna_1', 'warmup') for e in ('.jpg', '_mask.png')] + ['assets/people3d/warmup_lo.jpg', 'assets/logos/cittadella.png'] + EXTRA + hd['masks'] + [v['tex'] for v in slim['variants']]}
 js = [text('src/vendor/three.min.js'),
       'window.HIL_HEAD_DATA=' + J(slim) + ';window.HIL_PLAYER3D_HEADS=' + J(heads) + ';window.HIL_HELMET_DATA=' + J({'stick': data('src/game/HelmetModels.js', 'HIL_HELMET_DATA')['stick']}) +
       ';window.PREVIEW=' + J({'player': {k: q.get(k) for k in ('num', 'name', 'face', 'facialHair', 'hairColor')}, 'goalie': {k: gk.get(k) for k in ('num', 'name', 'face', 'facialHair', 'hairColor')}, 'others': [{k: p.get(k) for k in ('num', 'name', 'face', 'facialHair', 'hairColor')} for p in others], 'kits': team['kits']}) + ';window.CONTACT_MOVES=' + J(data('src/game/ContactMovesData.js', 'HIL_CONTACT_MOVES')) + ';window.PLAY_MOVES=' + J(data('src/game/PlayMotionsData.js', 'HIL_PLAY_MOVES')) + ';window.SHOT=' + J(json.loads(text('tools/shot_motion.json'))) + ';',
+      'window.HIL_PLAY_MOVES=window.PLAY_MOVES;',
       'window.PREVIEW_IMG=' + J(img) + ''';
 (function () {   // immagini dal file stesso; le foto sono sRGB, le maschere (png) dati
     const load = THREE.TextureLoader.prototype.load;
@@ -41,7 +42,7 @@ js = [text('src/vendor/three.min.js'),
 })();''',
       text('src/game/GoalieStickModel.js'), text('src/game/Player3DModel.js'), text('src/game/Goalie3DModel.js'), text('src/game/Referee3DModel.js'), text('src/game/Heads.js'), text('src/game/Helmets.js'), text('src/game/Player3D.js'), text('src/game/Goalie3D.js'), text('src/game/Referee3D.js'), text('src/game/Bodies3D.js'), text('src/game/PoseContact.js'), text('src/game/MotionClipsData.js'), text('src/game/MotionClips.js'), text('src/game/PoseBlend.js'),
       # il piccolo tifoso al vetro
-      text('src/game/people3d/bimbo_1.js'), text('src/game/people3d/donna_1.js'), text('src/game/People3D.js'), text('src/game/Crowd3D.js'), text('src/game/FanMovesData.js'), text('src/game/LineupMovesData.js'), text('src/game/FanMeet.js'),
+      text('src/game/people3d/bimbo_1.js'), text('src/game/people3d/donna_1.js'), text('src/game/people3d/warmup.js'), text('src/game/People3D.js'), text('src/game/Crowd3D.js'), text('src/game/FanMovesData.js'), text('src/game/LineupMovesData.js'), text('src/game/FanMeet.js'), text('src/game/Warmup.js'),
       # le pose del gioco, senza modifiche
       "var gameState = 'playing', puck = null, clock = { t: 0, getElapsed() { return this.t; } };\n" + ''.join(next(l for l in game.split('\n') if k in l) + '\n' for k in ('const LEG_UPPER', 'const SHOT_ANIM_TIME', 'const STICK_DOWN_STATES', 'const _gs =')) +
       game[game.index('        const GOAL_CELEBRATIONS'):game.index('        let celebrationHistory')] +

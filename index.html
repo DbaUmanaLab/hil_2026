@@ -2580,7 +2580,7 @@
                 <div class="tc-strip"></div>
             </div>
             <div id="intro-both-card" class="hidden bx-match">
-                <div id="intro-both-arena" class="mt-kicker">Saluto al Pubblico</div>
+                <div id="intro-both-arena" class="mt-kicker">Stretta di mano</div>
                 <div class="mt-row">
                     <div class="mt-side mt-home">
                         <span id="intro-both-home-name" class="mt-name bx-display">CITTADELLA HP</span>
@@ -5245,8 +5245,9 @@
         let tourTimer = 0;
         let introTimer = 0;
         let introPhase = 'guest_enter';
-        let saluteTimer = 0;
-        let saluteTapCount = -1;     // battute di stecca già suonate nel saluto
+        let lineupTimer = 0;
+        const LINEUP_SHOT_DURATION = 2.2;   // squadre schierate, prima dei protagonisti
+        let handshake = null;               // { t, home, guest } durante la stretta di mano fra le squadre
         let introLineupData = [];
 
         // Ingaggio a Centro Pista (Faceoff)
@@ -12417,7 +12418,8 @@
             introTimer = 0;
             introPhase = 'guest_enter';
             if (window.gameAudio) window.gameAudio.playPaDing();
-            saluteTimer = 0;
+            lineupTimer = 0;
+            handshake = null;
             introLineupData = [];
 
             puck.position.set(0, puckPhysics.height / 2, 0);
@@ -12428,7 +12430,7 @@
             const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
             const arenaInfo = ARENA_CATALOG[matchConfig.arena];
 
-            introBothArena.textContent = _t('Saluto al Pubblico • {0}', arenaInfo.shortTitle);
+            introBothArena.textContent = _t('Stretta di mano • {0}', arenaInfo.shortTitle);
             introBothHomeLogo.innerHTML = getClubLogoSVG(homeClub.id, 'w-12 h-12 sm:w-14 sm:h-14');
             setTeamNameWithFlag(introBothHomeName, homeClub.id, homeClub.name);
             introBothGuestLogo.innerHTML = getClubLogoSVG(guestClub.id, 'w-12 h-12 sm:w-14 sm:h-14');
@@ -12514,12 +12516,14 @@
                 setTeamNameWithFlag(introSingleName, homeClub.id, homeClub.name);
             } else {
                 introSingleCard.classList.add('hidden');
-                introBothCard.classList.remove('hidden');
+                introBothCard.classList.toggle('hidden', mode !== 'both');
+                if (mode === 'both') restartAnim(introBothCard);
             }
         }
 
         function updateIntro(dt) {
             if (introPhase === 'spotlight') { updatePlayerSpotlight(dt); return; }
+            if (introPhase === 'handshake') { updateHandshake(dt); return; }
             introTimer += dt;
             if (introPhase === 'guest_enter' && introTimer >= 3.7) {
                 introPhase = 'home_enter';
@@ -12581,37 +12585,15 @@
                 }
             });
 
-            if (allDone && introPhase !== 'salute') {
-                introPhase = 'salute';
-                saluteTimer = 0;
-                saluteTapCount = -1;
-                updateIntroBanner('both');
+            // tutti schierati: un'inquadratura larga sulle formazioni, ognuno coi suoi gesti, poi i protagonisti
+            if (allDone && introPhase !== 'lineup') {
+                introPhase = 'lineup';
+                lineupTimer = 0;
+                updateIntroBanner('none');
             }
-
-            if (introPhase === 'salute') {
-                saluteTimer += dt;
-                // saluto: tutti battono la lama della stecca sul pavimento a tempo (alzata breve, colpo secco)
-                const SALUTE_BPS = 2.6;
-                const beat = saluteTimer * SALUTE_BPS;
-                if (Math.floor(beat - 0.6) > saluteTapCount) {
-                    saluteTapCount = Math.floor(beat - 0.6);
-                    if (window.gameAudio && window.gameAudio.playStickTap) window.gameAudio.playStickTap();
-                }
-                introLineupData.forEach((item, idx) => {
-                    const s = item.skater;
-                    setSkaterHockeyReadyPose(s, 0, 0);
-                    // qualcuno un filo in anticipo o in ritardo, come in un saluto vero
-                    const ph = ((beat + ((idx * 37) % 7) * 0.012) % 1 + 1) % 1;
-                    const lift = ph < 0.48 ? Math.sin((ph / 0.48) * Math.PI / 2)
-                        : (ph < 0.6 ? 1 - (ph - 0.48) / 0.12 : 0);
-                    s.rightArmPivot.rotation.x += lift * 0.34;
-                    s.leftArmPivot.rotation.x += lift * 0.16;
-                    s.bodyPivot.rotation.x -= lift * 0.05;
-                    updateSkaterStickPose(s);
-                });
-                if (saluteTimer >= 2.6) {
-                    startPlayerSpotlight();
-                }
+            if (introPhase === 'lineup') {
+                lineupTimer += dt;
+                if (lineupTimer >= LINEUP_SHOT_DURATION) { startPlayerSpotlight(); return; }
             }
 
             if (introPhase === 'guest_enter') {
@@ -12621,7 +12603,7 @@
                 camera.position.lerp(new THREE.Vector3(6, 6.2, 13.5), 0.07);
                 camera.lookAt(8, 1.5, 5.5);
             } else {
-                const camX = Math.sin(saluteTimer * 0.8) * 6;
+                const camX = Math.sin(lineupTimer * 0.8) * 6;
                 camera.position.lerp(new THREE.Vector3(camX, 5.2, 11.5), 0.08);
                 camera.lookAt(0, 1.9, 0);
             }
@@ -12632,8 +12614,9 @@
             introOverlay.classList.add('hidden');
             document.getElementById('spot-card').classList.add('hidden');
             playerSpotlight = null;
+            if (handshake) { handshake = null; puck.visible = true; }
             endFans();
-            restorePuckCamFov();                          // intro saltata durante il primo piano del disco
+            restorePuckCamFov();                          // stretta di mano, o intro saltata durante il primo piano del disco
             skaters.forEach(s => {
                 if (s.onIce || s.isGoalie) {
                     setSkaterHockeyReadyPose(s, 0, 0);
@@ -13040,10 +13023,13 @@
                 const staff = benchStaff.find(st => st.staffRole === 'coach' && st.team === team);
                 if (coach && staff) list.push({ isCoach: true, team, clubId, coach, staff, mesh: staff.mesh });
             });
+            // poi le squadre si danno la mano
+            if (handshakeRows()) list.push({ isHandshake: true });
             // dopo i giocatori chiave vengono presentati i due arbitri della partita,
             // schierati a centro pista sul lato delle panchine, rivolti verso il centro
-            // uno dei due è ancora alla balaustra: un piccolo tifoso si è addormentato in piedi (dal video)
-            const fanZ = prepareFans('home') ? fanSpot(-12) : null, atGlass = fanZ === null ? -1 : Math.floor(Math.random() * referees.length);
+            // il primo accende il microfono e annuncia (refAnnounce), il secondo è ancora alla balaustra: un piccolo
+            // tifoso si è addormentato in piedi. Tutti e due dai video
+            const fanZ = prepareFans('home') ? fanSpot(-12) : null, atGlass = fanZ === null ? -1 : 1;
             referees.forEach((ref, i) => {
                 ref.mesh.position.set(12.0, 0, i === 0 ? -1.3 : 1.3);
                 ref.velocity.set(0, 0, 0);
@@ -13162,6 +13148,11 @@
             if (window.gameAudio && window.gameAudio.playCrowdOoh) window.gameAudio.playCrowdOoh(0.8);
         }
 
+        // gesto con cui si presenta il primo arbitro (src/game/FanMovesData.js); null per chiunque altro
+        const REF_ANNOUNCE_WHISTLE = 1.05;             // la mano arriva alla bocca: qui si sente il fischio
+        function refAnnounce(sk) {
+            return sk.isRef && sk === referees[0] && sk.body3D && window.HIL_CLIPS && window.HIL_FAN_MOVES ? window.HIL_FAN_MOVES.annuncio : null;
+        }
         function showRefereeSpotlightCard(ref, quiet) {
             const card = document.getElementById('spot-card');
             const parts = (ref.fullName || 'Arbitro').split(' ');
@@ -13179,7 +13170,7 @@
             card.classList.remove('hidden', 'is-in');
             void card.offsetWidth;
             card.classList.add('is-in');
-            if (n === 1 && !quiet && window.gameAudio) window.gameAudio.playWhistle(true);
+            if (n === 1 && !quiet && !refAnnounce(ref) && window.gameAudio) window.gameAudio.playWhistle(true);
         }
 
         function updatePlayerSpotlight(dt) {
@@ -13188,7 +13179,8 @@
             sp.t += dt;
             const sk = sp.list[sp.idx];
             introLineupData.forEach(it => poseInLine(it, dt));
-            const dur = sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : SPOTLIGHT_DURATION;
+            const announce = refAnnounce(sk);
+            const dur = announce ? (announce.n - 1) / announce.fps : sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : SPOTLIGHT_DURATION;
             const k = Math.min(1, sp.t / dur);
             if (sk.isRefFans) {
                 updateFans(dt);
@@ -13258,10 +13250,15 @@
             sk.rotationY = Math.atan2(-fwd.x, -fwd.z);
             sk.mesh.rotation.y = sk.rotationY;
             const camTarget = sk.mesh.position.clone()
-                .addScaledVector(fwd, 3.0 - k * 0.6)
-                .addScaledVector(side, 1.0 - k * 0.5);
+                .addScaledVector(fwd, announce ? 2.1 - k * 0.4 : 3.0 - k * 0.6)
+                .addScaledVector(side, announce ? 0.55 - k * 0.4 : 1.0 - k * 0.5);
             camTarget.y = 1.6 - k * 0.15;
-            camera.position.lerp(camTarget, sp.t < 0.8 ? 0.07 : 0.12);
+            if (announce) {
+                window.HIL_CLIPS.apply(sk, announce, sp.t);
+                if (sp.t >= REF_ANNOUNCE_WHISTLE && sp.t - dt < REF_ANNOUNCE_WHISTLE && window.gameAudio) window.gameAudio.playWhistle(true);
+            }
+            if (announce && sp.t <= dt * 1.5) camera.position.copy(camTarget);      // stacco netto: il gesto si vede dall'inizio
+            else camera.position.lerp(camTarget, sp.t < 0.8 ? 0.07 : 0.12);
             camera.lookAt(sk.mesh.position.x, 1.25, sk.mesh.position.z);
             focusCameraOn(sk.mesh.position.x, 1.25, sk.mesh.position.z);
             if (sk.headGroup && sk.clipFrame !== (window.HIL_POSE && window.HIL_POSE.frame)) sk.headGroup.rotation.y = 0;
@@ -13269,11 +13266,95 @@
             if (sp.t >= dur) {
                 if (sk.isRefFans) { endFans(); sk.ref.mesh.position.set(12.0, 0, referees.indexOf(sk.ref) === 0 ? -1.3 : 1.3); }
                 if (sk.isPuckCam) restorePuckCamFov();
-                sp.idx++;
-                sp.t = 0;
-                if (sp.idx >= sp.list.length) finishIntro();
-                else showSpotlightCard(sp.list[sp.idx]);
+                nextSpotlight();
             }
+        }
+
+        function nextSpotlight() {
+            const sp = playerSpotlight;
+            sp.idx++;
+            sp.t = 0;
+            if (sp.idx >= sp.list.length) finishIntro();
+            else if (sp.list[sp.idx].isHandshake) startHandshake();
+            else showSpotlightCard(sp.list[sp.idx]);
+        }
+
+        // --- STRETTA DI MANO FRA LE SQUADRE ---
+        // Le due file si sfilano accanto a centro pista, destra contro destra, e ognuno stringe la mano a chi incrocia
+        // (gesti 'stretta' e 'fila' di src/game/FanMovesData.js, dal video). Gli incontri vengono dalle posizioni vere dei
+        // giocatori: chi è affiancato è sempre all'istante 'via' del gesto.
+        const HANDSHAKE = { d: 5.6, first: 0.9, every: 1.3, gap: 0.42 };
+        function handshakeRows() {
+            if (!window.HIL_CLIPS || !window.HIL_FAN_MOVES || !window.HIL_FAN_MOVES.stretta) return null;
+            const row = team => introLineupData.filter(it => it.team === team && (it.skater.isGoalie || it.skater.body3D)).map(it => it.skater).sort((a, b) => (a.isGoalie ? 1 : 0) - (b.isGoalie ? 1 : 0));
+            const home = row('home'), guest = row('guest');
+            return home.length && guest.length ? { home, guest } : null;
+        }
+        function startHandshake() {
+            const { home, guest } = handshakeRows(), clip = window.HIL_FAN_MOVES.stretta;
+            document.getElementById('spot-card').classList.add('hidden');
+            introPhase = 'handshake';
+            updateIntroBanner('both');
+            puck.visible = false;
+            const step = 2 * clip.v * HANDSHAKE.every;      // distanza in fila: un incontro ogni 'every' secondi
+            // si entra a saluti già iniziati; il portiere chiude la fila, staccato: quello di casa resta alle spalle della telecamera
+            const place = (s, i) => ({ s, x0: -clip.v * (HANDSHAKE.first - HANDSHAKE.every) - (s.isGoalie ? i + 3 : i) * step + (i % 2 ? 0.05 : -0.05) * Math.random(), seed: Math.random() * 6 });
+            // finita la stretta ognuno torna dov'era: le formazioni si vedono ancora alle spalle degli arbitri
+            const back = home.concat(guest, referees).map(s => ({ s, p: s.mesh.position.clone(), r: s.rotationY, m: s.mesh.rotation.clone() }));
+            handshake = { t: 0, home: home.map(place), guest: guest.map(place), back };
+            referees.forEach((ref, i) => {
+                ref.mesh.position.set(i === 0 ? -0.9 : 0.9, 0, -3.4);
+                ref.velocity.set(0, 0, 0);
+                ref.rotationY = Math.PI;
+                ref.mesh.rotation.y = Math.PI;
+                setSkaterHockeyReadyPose(ref, 0, 0);
+                if (window.HIL_POSE) window.HIL_POSE.reset(ref);
+            });
+            handshake.home.concat(handshake.guest).forEach(p => { p.s.velocity.set(0, 0, 0); p.s.leanZ = 0; if (window.HIL_POSE) window.HIL_POSE.reset(p.s); });
+            restorePuckCamFov();
+            puckCamSavedFov = camera.fov;
+            camera.fov = 34;
+            camera.updateProjectionMatrix();
+            updateHandshake(0);
+        }
+        function endHandshake() {
+            handshake.back.forEach(({ s, p, r, m }) => {
+                s.mesh.position.copy(p); s.rotationY = r; s.mesh.rotation.copy(m);
+                if (window.HIL_POSE) window.HIL_POSE.reset(s);
+            });
+            handshake = null;
+            puck.visible = true;
+            restorePuckCamFov();
+            introBothCard.classList.add('hidden');
+            introPhase = 'spotlight';
+            nextSpotlight();
+            updatePlayerSpotlight(0);
+        }
+        function updateHandshake(dt) {
+            const h = handshake, M = window.HIL_FAN_MOVES, v = M.stretta.v, end = (M.stretta.n - 1) / M.stretta.fps;
+            h.t += dt;
+            if (h.t >= HANDSHAKE.d) { endHandshake(); return; }
+            const walk = (row, other, dir) => row.forEach(p => {
+                const s = p.s;
+                s.mesh.position.set(dir * (p.x0 + v * h.t), 0, -dir * HANDSHAKE.gap);
+                s.rotationY = -dir * Math.PI / 2;
+                s.mesh.rotation.set(0, s.rotationY, 0);
+                if (s.isGoalie) { setSkaterHockeyReadyPose(s, 0, 0); return; }
+                // secondi dall'incontro più vicino: negativi se deve ancora arrivare
+                let near = Infinity;
+                other.forEach(o => { if (!o.s.isGoalie) { const t = h.t + (p.x0 + o.x0) / (2 * v); if (Math.abs(t) < Math.abs(near)) near = t; } });
+                const t = M.stretta.via + near;
+                if (t < -0.15 || t > end + 0.1) window.HIL_CLIPS.apply(s, M.fila, h.t + p.seed);
+                else window.HIL_CLIPS.apply(s, M.stretta, Math.max(0, Math.min(end, t)));
+                s._stickFrame = -1;
+            });
+            walk(h.home, h.guest, 1);
+            walk(h.guest, h.home, -1);
+            const k = h.t / HANDSHAKE.d, e = k * k * (3 - 2 * k);
+            // si guarda lungo il corridoio fra le due file: di lato le mani resterebbero nascoste dietro ai corpi
+            camera.position.set(-4.7 - 1.9 * e, 2.5 - 0.2 * e, 1.7 - 1.5 * e);
+            camera.lookAt(-0.8 - 1.0 * e, 1.08, 0);
+            focusCameraOn(-1.5, 1.2, 0);
         }
 
         // --- INGAGGIO A CENTRO PISTA (FACEOFF) ---

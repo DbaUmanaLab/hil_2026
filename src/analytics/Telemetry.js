@@ -234,11 +234,11 @@
         o.querySelector('[data-tc="no"]').onclick = () => done(false);
         setTimeout(() => { const b = o.querySelector('[data-tc="yes"]'); if (window.UIKit) window.UIKit.focus(b); else b.focus(); }, 50);
     }
-    // dopo l'avviso iniziale e l'eventuale test delle prestazioni, se il giocatore non ha ancora scelto
+    // dopo l'avviso iniziale, l'eventuale test delle prestazioni e la scelta del ritmo di gioco, se il giocatore non ha ancora scelto
     function askWhenReady() {
         if (state !== null) return;
         const t = setInterval(() => {
-            if (window.disclaimerOpen || window.perfBenchOpen) return;
+            if (window.disclaimerOpen || window.perfBenchOpen || window.paceAskPending) return;
             clearInterval(t);
             if (state === null) ask();
         }, 400);
