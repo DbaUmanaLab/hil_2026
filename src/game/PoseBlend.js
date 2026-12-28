@@ -45,7 +45,8 @@
     const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
     const hand = q0 && V(), grip = q0 && V(), tip = q0 && V(), ax = q0 && V(), up = q0 && V(), q1 = q0 && Q(), q2 = q0 && Q();
     const BLADE = q0 && new THREE.Vector3(0, -1.3, -0.1);
-    function handAt(s) { s.mesh.updateMatrixWorld(true); return s.mesh.worldToLocal(s.rightHandAnchor.getWorldPosition(hand)); }
+    const holder = s => (s.stickHand === 'L' && s.clipFrame === frame && s._stickFrame !== frame ? s.leftHandAnchor : s.rightHandAnchor);      // chi tiene la stecca
+    function handAt(s) { s.mesh.updateMatrixWorld(true); return s.mesh.worldToLocal(holder(s).getWorldPosition(hand)); }
     // punto dell'asta tenuto dalla mano destra, nel sistema della stecca
     const gripOf = (s, out) => out.copy(hand).sub(s.stickGroup.position).applyQuaternion(q1.copy(s.stickGroup.quaternion).invert());
     function blendStick(s, st, dt, follows, updateStick, rawGrip) {
@@ -55,7 +56,7 @@
         if (follows) gripOf(s, grip); else { grip.copy(rawGrip); }
         if (st.mode !== undefined && st.mode !== mode && st.shownQ) {
             st.dq = q2.copy(sg.quaternion).invert().premultiply(st.shownQ).clone(); if (st.dq.w < 0) st.dq.set(-st.dq.x, -st.dq.y, -st.dq.z, -st.dq.w);
-            st.dg = st.shownG.clone().sub(grip); st.mt = 0;
+            st.dg = (holder(s) === s.leftHandAnchor && st.shownL || st.shownG).clone().sub(grip); st.mt = 0;
             st.md = 0.22 + 0.14 * 2 * Math.acos(Math.min(1, st.dq.w));
         }
         st.mode = mode;
@@ -74,7 +75,7 @@
         if (moved || s.contactFrame === frame) {              // la pala non attraversa il pavimento
             s.mesh.getWorldQuaternion(q1).invert(); up.set(0, 1, 0).applyQuaternion(q1);
             tip.copy(BLADE).sub(grip).applyQuaternion(sg.quaternion);
-            const len = tip.length(), floor = 0.03 - s.rightHandAnchor.getWorldPosition(ax).y, y = tip.dot(up);
+            const len = tip.length(), floor = 0.03 - holder(s).getWorldPosition(ax).y, y = tip.dot(up);
             if (y < floor && Math.abs(floor) < len) {
                 ax.copy(tip).addScaledVector(up, -y);
                 if (ax.lengthSq() < 1e-4) ax.set(0, 0, -1).addScaledVector(up, up.z);
@@ -83,12 +84,13 @@
             }
         }
         if (moved) sg.position.copy(hand).sub(tip.copy(grip).applyQuaternion(sg.quaternion));
-        st.shownQ = (st.shownQ || Q()).copy(sg.quaternion); st.shownG = (st.shownG || V()).copy(grip);
+        st.shownQ = (st.shownQ || Q()).copy(sg.quaternion);
+        for (const [k, a] of [['shownG', s.rightHandAnchor], ['shownL', s.leftHandAnchor]]) st[k] = (st[k] || V()).copy(s.mesh.worldToLocal(a.getWorldPosition(ax))).sub(sg.position).applyQuaternion(q1.copy(sg.quaternion).invert());
     }
     // peso dell'appoggio a terra: pieno nell'esultanza e nel mezzo secondo dopo, poi si scioglie
     function contact(s, st, dt) {
         st.lift = s.contactLift = 0;
-        const C = window.HIL_CONTACT;
+        const C = window.HIL_GROUND;
         if (!C || !api.smooth || s.contactFrame == null) return;
         st.out = s.contactFrame === frame ? 0 : (st.out == null ? 9 : st.out + dt);
         const w = 1 - smoothstep(0.5, 0.85, st.out);
@@ -118,12 +120,14 @@
         if (own && !follows) { handAt(s); gripOf(s, st.raw || (st.raw = V())); }
         // pattinata dal video: il ciclo è già continuo e veloce, smussarlo lo impasterebbe. Dopo il raccordo iniziale si segue da vicino
         const mo = s.skateMixer && s.moFrame === frame ? smoothstep(0, 0.45, s.moT || 0) : -1;
-        const tight = n => mo <= 0 ? 0 : 240 * mo * (LEGS.has(n) ? s.moLeg : s.moUp);
+        // gesto da un video (src/game/MotionClips.js): come sopra, e per un po' dopo che è finito
+        const clip = api.smooth && s.clipFrame === frame, was = api.smooth && s.clipFrame != null && frame - s.clipFrame < 60;
+        const tight = n => clip ? 90 * smoothstep(0.1, 0.6, s.clipT) : mo <= 0 ? 0 : 240 * mo * (LEGS.has(n) ? s.moLeg : s.moUp);
         JOINTS.forEach(n => {
             const o = s[n];
             if (!o) return;
             const p = st.j[n] || (st.j[n] = [o.rotation.x, o.rotation.y, o.rotation.z]);
-            if (mo >= 0) {
+            if (mo >= 0 || was) {
                 q0.setFromEuler(e0.set(p[0], p[1], p[2], o.rotation.order));
                 q0.slerp(o.quaternion, 1 - Math.exp(-(rateFor(q0.angleTo(o.quaternion)) + tight(n)) * dt));
                 o.quaternion.copy(q0);
@@ -133,23 +137,30 @@
             AXES.forEach((ax, i) => { p[i] = follow(p[i], o.rotation[ax], dt); o.rotation[ax] = p[i]; });
         });
         // altezze (in metri: pesate ×4 per scegliere la morbidezza) e rotazione del corpo intero (scivolata di pancia)
-        const lt = mo <= 0 ? 0 : 240 * mo * s.moLeg;
-        const near = (cur, tgt) => mo > 0 ? cur + (tgt - cur) * (1 - Math.exp(-(rateFor(Math.abs(tgt - cur) * 4) + lt) * dt)) : follow(cur, tgt, dt, 4);
+        const lt = clip ? tight() : mo <= 0 ? 0 : 240 * mo * s.moLeg;
+        const near = (cur, tgt) => mo > 0 || clip ? cur + (tgt - cur) * (1 - Math.exp(-(rateFor(Math.abs(tgt - cur) * 4) + lt) * dt)) : follow(cur, tgt, dt, 4);
         if (s.hipGroup) { st.hip = near(st.hip, s.hipGroup.position.y); s.hipGroup.position.y = st.hip; }
         if (s.leftLegPivot) { st.legL = near(st.legL, s.leftLegPivot.position.y); s.leftLegPivot.position.y = st.legL; }
         if (s.rightLegPivot) { st.legR = near(st.legR, s.rightLegPivot.position.y); s.rightLegPivot.position.y = st.legR; }
-        if (s.skateMixer && s.hipGroup) {
-            sideways(s).forEach(([o, k, rest], i) => { st.side[i] = near(st.side[i], mo >= 0 ? o.position[k] : rest); o.position[k] = st.side[i]; });
-            if (mo < 0) q0.identity(); else q0.copy(s.hipGroup.quaternion);
+        if ((s.skateMixer || was) && s.hipGroup) {
+            sideways(s).forEach(([o, k, rest], i) => { st.side[i] = near(st.side[i], mo >= 0 || clip ? o.position[k] : rest); o.position[k] = st.side[i]; });
+            if (mo < 0 && !clip) q0.identity(); else q0.copy(s.hipGroup.quaternion);
             st.hq.slerp(q0, 1 - Math.exp(-(26 + lt) * dt)); s.hipGroup.quaternion.copy(st.hq);
             // testa: finita la pattinata, l'inclinazione rimasta si scioglie (se nel frattempo non la muove un'altra posa)
             const h = s.headGroup && s.headGroup.rotation;
-            if (h && mo >= 0) st.head = [h.x, h.z];
+            if (was && h) {
+                const H = s.headGroup.quaternion, shown = st.hdq || (st.hdq = (st.hdLast || H).clone());
+                if (!clip && st.hdOut && st.hdOut.angleTo(H) < 1e-6) H.identity();      // nessuno l'ha riscritta: torna dritta
+                shown.slerp(H, 1 - Math.exp(-(12 + (clip ? tight() : 0)) * dt)); H.copy(shown); st.hdOut = (st.hdOut || Q()).copy(H);
+            } else st.hdq = null;
+            if (was) st.head = null;
+            else if (h && mo >= 0) st.head = [h.x, h.z];
             else if (h && st.head) {
                 if (Math.abs(h.x - st.head[0]) > 1e-6 || Math.abs(h.z - st.head[1]) > 1e-6) st.head = null;
                 else { st.head = st.head.map(v => Math.abs(v) < 0.002 ? 0 : v * Math.exp(-9 * dt)); h.x = st.head[0]; h.z = st.head[1]; if (!st.head[0] && !st.head[1]) st.head = null; }
             }
         }
+        if (api.smooth && s.headGroup) st.hdLast = (st.hdLast || Q()).copy(s.headGroup.quaternion);
         st.my = follow(st.my, s.mesh.position.y, dt, 4); s.mesh.position.y = st.my;
         st.mrx = follow(st.mrx, s.mesh.rotation.x, dt); s.mesh.rotation.x = st.mrx;
 
@@ -173,7 +184,7 @@
     }
 
     const api = window.HIL_POSE = {
-        smooth: false,
+        smooth: true,                                    // stecca senza scatti, corpo appoggiato a terra nelle esultanze
         get frame() { return frame; },
         tick() { frame++; },
         // segna che la stecca di s, in questo frame, segue le mani

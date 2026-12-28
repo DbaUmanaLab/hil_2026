@@ -167,7 +167,8 @@
             "passing": 83,
             "defense": 77,
             "stamina": 86
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "baldan-samuele",
@@ -193,7 +194,8 @@
             "defense": 78,
             "stamina": 84
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bergamo-giovanni-mario",
@@ -218,7 +220,8 @@
             "passing": 79,
             "defense": 78,
             "stamina": 85
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bertagna-colton-bernard",
@@ -295,7 +298,8 @@
             "defense": 76,
             "stamina": 86
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "niceforo-francesco",
@@ -320,7 +324,8 @@
             "passing": 78,
             "defense": 75,
             "stamina": 84
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "grigoletto-marco",
@@ -345,7 +350,8 @@
             "passing": 80,
             "defense": 83,
             "stamina": 84
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "roffo-luca",
@@ -421,7 +427,8 @@
             "passing": 77,
             "defense": 71,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "beltrame-lorenzo",
@@ -446,7 +453,8 @@
             "passing": 80,
             "defense": 77,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bortolan-elia",
@@ -469,7 +477,8 @@
             "passing": 75,
             "defense": 67,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "torni-tommaso",
@@ -492,7 +501,8 @@
             "passing": 77,
             "defense": 71,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -685,7 +695,8 @@
             "defense": 80,
             "stamina": 83
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "dal-sasso-davide",
@@ -710,7 +721,8 @@
             "passing": 75,
             "defense": 81,
             "stamina": 81
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "vendrame-tobia",
@@ -735,7 +747,8 @@
             "passing": 78,
             "defense": 92,
             "stamina": 88
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "farmer-illan",
@@ -785,7 +798,8 @@
             "passing": 69,
             "defense": 80,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "campulla-francesco",
@@ -811,7 +825,8 @@
             "defense": 81,
             "stamina": 83
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "miglioranzi-enrico",
@@ -862,7 +877,8 @@
             "passing": 72,
             "defense": 75,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "centofante-filippo",
@@ -888,7 +904,8 @@
             "defense": 72,
             "stamina": 76
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "trevisan-lorenzo",
@@ -913,7 +930,8 @@
             "passing": 72,
             "defense": 74,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "albanti-mattia",
@@ -938,7 +956,8 @@
             "passing": 75,
             "defense": 79,
             "stamina": 83
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "dell-uomo-lorenzo",
@@ -1083,7 +1102,8 @@
             "passing": 83,
             "defense": 76,
             "stamina": 84
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "quartuccio-riccardo",
@@ -1109,7 +1129,8 @@
             "defense": 77,
             "stamina": 84
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "lavrisa-marcel",
@@ -1134,7 +1155,8 @@
             "passing": 85,
             "defense": 80,
             "stamina": 85
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "meconi-ruggero",
@@ -1184,7 +1206,8 @@
             "passing": 86,
             "defense": 74,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "anastasi-alessandro-carlo",
@@ -1209,7 +1232,8 @@
             "passing": 83,
             "defense": 74,
             "stamina": 81
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "brianzoni-pietro-andrea",
@@ -1235,7 +1259,8 @@
             "defense": 74,
             "stamina": 83
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "sesana-ettore",
@@ -1286,7 +1311,8 @@
             "passing": 79,
             "defense": 72,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "grandelli-mattia",
@@ -1311,7 +1337,8 @@
             "passing": 74,
             "defense": 66,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "novara-nicola",
@@ -1336,7 +1363,8 @@
             "passing": 77,
             "defense": 72,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gallivanone-mattia",
@@ -1408,7 +1436,8 @@
             "passing": 76,
             "defense": 69,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "melis-leonardo",
@@ -1431,7 +1460,8 @@
             "passing": 78,
             "defense": 67,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "facchetti-jago",
@@ -1478,7 +1508,8 @@
             "defense": 65,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -1621,7 +1652,8 @@
             "defense": 72,
             "stamina": 80
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "rodeghiero-davide",
@@ -1646,7 +1678,8 @@
             "passing": 79,
             "defense": 75,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tessari-matteo",
@@ -1671,7 +1704,8 @@
             "passing": 83,
             "defense": 76,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rossetto-alessandro",
@@ -1696,7 +1730,8 @@
             "passing": 81,
             "defense": 84,
             "stamina": 81
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lazzari-tommaso-enzo",
@@ -1721,7 +1756,8 @@
             "passing": 71,
             "defense": 71,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rossetto-gabriele",
@@ -1772,7 +1808,8 @@
             "defense": 73,
             "stamina": 77
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "lazzari-leo",
@@ -1822,7 +1859,8 @@
             "passing": 70,
             "defense": 66,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "panozzo-matteo",
@@ -1872,7 +1910,8 @@
             "passing": 72,
             "defense": 66,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rossi-marco",
@@ -1898,7 +1937,8 @@
             "defense": 74,
             "stamina": 73
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "stella-gianluca",
@@ -1922,7 +1962,8 @@
             "defense": 66,
             "stamina": 70
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bau-gianluca",
@@ -1992,7 +2033,8 @@
             "defense": 71,
             "stamina": 72
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -2184,7 +2226,8 @@
             "defense": 72,
             "stamina": 77
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "marcon",
@@ -2207,7 +2250,8 @@
             "passing": 75,
             "defense": 63,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "toniolo",
@@ -2230,7 +2274,8 @@
             "passing": 74,
             "defense": 64,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zanon",
@@ -2253,7 +2298,8 @@
             "passing": 71,
             "defense": 65,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "berton",
@@ -2301,7 +2347,8 @@
             "defense": 61,
             "stamina": 69
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "ceccato",
@@ -2324,7 +2371,8 @@
             "passing": 39,
             "defense": 60,
             "stamina": 42
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "pierobon",
@@ -2347,7 +2395,8 @@
             "passing": 66,
             "defense": 62,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "meneghetti",
@@ -2370,7 +2419,8 @@
             "passing": 61,
             "defense": 69,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -2504,7 +2554,8 @@
             "passing": 76,
             "defense": 71,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sabaini-giovanni",
@@ -2556,7 +2607,8 @@
             "defense": 72,
             "stamina": 72
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "carrer-simone",
@@ -2581,7 +2633,8 @@
             "passing": 76,
             "defense": 76,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ederle-pietro",
@@ -2606,7 +2659,8 @@
             "passing": 69,
             "defense": 66,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zabbari-raffaele",
@@ -2681,7 +2735,8 @@
             "passing": 72,
             "defense": 74,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "carretta-giulio",
@@ -2707,7 +2762,8 @@
             "defense": 66,
             "stamina": 68
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "lupi-pietro",
@@ -2733,7 +2789,8 @@
             "defense": 60,
             "stamina": 70
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "magnabosco-marco",
@@ -2783,7 +2840,8 @@
             "passing": 66,
             "defense": 71,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "montanari-stefano",
@@ -2806,7 +2864,8 @@
             "passing": 69,
             "defense": 66,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zampieri-morgan",
@@ -2829,7 +2888,8 @@
             "passing": 63,
             "defense": 57,
             "stamina": 65
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "righetti-tegeser-giovanni",
@@ -2876,7 +2936,8 @@
             "defense": 63,
             "stamina": 65
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "krampera-alessandro",
@@ -2899,7 +2960,8 @@
             "passing": 56,
             "defense": 68,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lazzari-luca",
@@ -2922,7 +2984,8 @@
             "passing": 59,
             "defense": 58,
             "stamina": 65
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "montolli-riccardo",
@@ -2969,7 +3032,8 @@
             "defense": 69,
             "stamina": 67
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -3091,7 +3155,8 @@
             "passing": 71,
             "defense": 70,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "frizzera-patrik",
@@ -3117,7 +3182,8 @@
             "defense": 69,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bernardoni-niki",
@@ -3168,7 +3234,8 @@
             "passing": 73,
             "defense": 76,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "castagneri-fabrizio",
@@ -3193,7 +3260,8 @@
             "passing": 68,
             "defense": 68,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ustignani-andrea",
@@ -3218,7 +3286,8 @@
             "passing": 67,
             "defense": 67,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "guerzoni-moreno",
@@ -3268,7 +3337,8 @@
             "passing": 71,
             "defense": 76,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mucchetti-ivo-perseo",
@@ -3294,7 +3364,8 @@
             "defense": 60,
             "stamina": 67
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "mazzoni-robin",
@@ -3319,7 +3390,8 @@
             "passing": 66,
             "defense": 59,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "folli-francesco",
@@ -3344,7 +3416,8 @@
             "passing": 71,
             "defense": 61,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "corazzari-riccardo",
@@ -3369,7 +3442,8 @@
             "passing": 64,
             "defense": 67,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "perpignani-alessio",
@@ -3439,7 +3513,8 @@
             "passing": 59,
             "defense": 58,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "marchiando-jacopo",
@@ -3462,7 +3537,8 @@
             "passing": 61,
             "defense": 69,
             "stamina": 65
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "carli-michelangelo",
@@ -3509,7 +3585,8 @@
             "defense": 59,
             "stamina": 66
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -3670,7 +3747,8 @@
             "passing": 79,
             "defense": 66,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "carron-daniele",
@@ -3696,7 +3774,8 @@
             "defense": 69,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "pietrobon-mattia",
@@ -3721,7 +3800,8 @@
             "passing": 69,
             "defense": 75,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "marchet-gabriele",
@@ -3771,7 +3851,8 @@
             "passing": 66,
             "defense": 64,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "guerriero-mattia",
@@ -3846,7 +3927,8 @@
             "passing": 61,
             "defense": 59,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ballan-filippo",
@@ -3871,7 +3953,8 @@
             "passing": 71,
             "defense": 58,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "marchet-mattia",
@@ -3896,7 +3979,8 @@
             "passing": 64,
             "defense": 61,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "de-angelis-leonardo",
@@ -3922,7 +4006,8 @@
             "defense": 68,
             "stamina": 66
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "ometto-diego",
@@ -3946,7 +4031,8 @@
             "defense": 53,
             "stamina": 63
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "vesentini-gabriele",
@@ -3970,7 +4056,8 @@
             "defense": 57,
             "stamina": 64
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -4088,7 +4175,8 @@
             "defense": 68,
             "stamina": 70
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "fumagalli-morgan",
@@ -4113,7 +4201,8 @@
             "passing": 63,
             "defense": 63,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zdesar-alen",
@@ -4138,7 +4227,8 @@
             "passing": 76,
             "defense": 66,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "milanese-mattia",
@@ -4164,7 +4254,8 @@
             "defense": 72,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "cioccolanti-samuele",
@@ -4190,7 +4281,8 @@
             "defense": 61,
             "stamina": 69
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "ovsec-enrico",
@@ -4215,7 +4307,8 @@
             "passing": 67,
             "defense": 63,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mocellin-lorenzo",
@@ -4290,7 +4383,8 @@
             "passing": 57,
             "defense": 59,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "scrimali-claudio",
@@ -4315,7 +4409,8 @@
             "passing": 61,
             "defense": 58,
             "stamina": 63
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mattiussi-michele",
@@ -4340,7 +4435,8 @@
             "passing": 65,
             "defense": 58,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "delpiano-nicolas",
@@ -4412,7 +4508,8 @@
             "defense": 55,
             "stamina": 64
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -4597,7 +4694,8 @@
             "passing": 73,
             "defense": 66,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "podda-alessio",
@@ -4623,7 +4721,8 @@
             "defense": 73,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "stricker-david-enrico-andrea",
@@ -4648,7 +4747,8 @@
             "passing": 67,
             "defense": 62,
             "stamina": 65
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lilli-matteo",
@@ -4674,7 +4774,8 @@
             "defense": 62,
             "stamina": 66
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "lucchesi-alessio",
@@ -4724,7 +4825,8 @@
             "passing": 70,
             "defense": 70,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sarasso-riccardo",
@@ -4749,7 +4851,8 @@
             "passing": 65,
             "defense": 60,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "simonelli-luca",
@@ -4774,7 +4877,8 @@
             "passing": 61,
             "defense": 58,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bastianoni-giampaolo",
@@ -4800,7 +4904,8 @@
             "defense": 57,
             "stamina": 65
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "cecchini-federico",
@@ -4825,7 +4930,8 @@
             "passing": 63,
             "defense": 60,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "dell-antico-lorenzo",
@@ -4849,7 +4955,8 @@
             "defense": 55,
             "stamina": 61
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "ciotti-matteo",
@@ -4919,7 +5026,8 @@
             "defense": 55,
             "stamina": 63
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -5033,7 +5141,8 @@
             "passing": 68,
             "defense": 57,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zago-matteo",
@@ -5058,7 +5167,8 @@
             "passing": 64,
             "defense": 59,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tessari-sascha-primo",
@@ -5161,7 +5271,8 @@
             "defense": 53,
             "stamina": 63
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "carli-simone",
@@ -5186,7 +5297,8 @@
             "passing": 70,
             "defense": 51,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "vellar-massimo",
@@ -5236,7 +5348,8 @@
             "passing": 64,
             "defense": 49,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sartori-filippo",
@@ -5261,7 +5374,8 @@
             "passing": 62,
             "defense": 48,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rigoni-filippo",
@@ -5286,7 +5400,8 @@
             "passing": 65,
             "defense": 50,
             "stamina": 60
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -5395,7 +5510,8 @@
             "passing": 89,
             "defense": 73,
             "stamina": 81
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gabillet-karl",
@@ -5420,7 +5536,8 @@
             "passing": 82,
             "defense": 75,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "allo-louis",
@@ -5445,7 +5562,8 @@
             "passing": 82,
             "defense": 74,
             "stamina": 83
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "le-bohellec-leon",
@@ -5470,7 +5588,8 @@
             "passing": 77,
             "defense": 84,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "clisson-julien",
@@ -5547,7 +5666,8 @@
             "passing": 81,
             "defense": 72,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gregoire-clement",
@@ -5572,7 +5692,8 @@
             "passing": 76,
             "defense": 77,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "cuzin-leo",
@@ -5598,7 +5719,8 @@
             "defense": 65,
             "stamina": 76
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "clisson-edouard",
@@ -5623,7 +5745,8 @@
             "passing": 73,
             "defense": 70,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mahieu-matteo",
@@ -5648,7 +5771,8 @@
             "passing": 78,
             "defense": 66,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "faucherand-theo",
@@ -5852,7 +5976,8 @@
             "passing": 84,
             "defense": 72,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gonzalo-jimenez",
@@ -5877,7 +6002,8 @@
             "passing": 79,
             "defense": 77,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "skacel-kamil",
@@ -5902,7 +6028,8 @@
             "passing": 74,
             "defense": 67,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "venin-angus",
@@ -5953,7 +6080,8 @@
             "passing": 75,
             "defense": 70,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ponsard-antoine",
@@ -5979,7 +6107,8 @@
             "defense": 74,
             "stamina": 73
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "coetzee-johannes-willem",
@@ -6004,7 +6133,8 @@
             "passing": 71,
             "defense": 61,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "klein-hugo",
@@ -6055,7 +6185,8 @@
             "passing": 80,
             "defense": 63,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "langlait-mickael",
@@ -6081,7 +6212,8 @@
             "defense": 70,
             "stamina": 70
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -6255,7 +6387,8 @@
             "passing": 74,
             "defense": 66,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "aphecetche-lucas",
@@ -6280,7 +6413,8 @@
             "passing": 69,
             "defense": 69,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "toulouze-dorian",
@@ -6305,7 +6439,8 @@
             "passing": 70,
             "defense": 76,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "boitard-baptiste",
@@ -6356,7 +6491,8 @@
             "passing": 77,
             "defense": 64,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "barrere-quentin",
@@ -6382,7 +6518,8 @@
             "defense": 74,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -6570,7 +6707,8 @@
             "defense": 69,
             "stamina": 77
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "gaboriau-alexandre",
@@ -6595,7 +6733,8 @@
             "passing": 80,
             "defense": 81,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "trocmet-oscar",
@@ -6620,7 +6759,8 @@
             "passing": 82,
             "defense": 68,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "hallard-charly",
@@ -6671,7 +6811,8 @@
             "passing": 68,
             "defense": 70,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "voile-melvin",
@@ -6697,7 +6838,8 @@
             "defense": 75,
             "stamina": 73
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "perrot-yves",
@@ -6722,7 +6864,8 @@
             "passing": 65,
             "defense": 64,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "perez-joao",
@@ -6747,7 +6890,8 @@
             "passing": 78,
             "defense": 65,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bernard-pauline",
@@ -6772,7 +6916,8 @@
             "passing": 73,
             "defense": 65,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "perez-pablo",
@@ -6821,7 +6966,8 @@
             "passing": 68,
             "defense": 62,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -6963,7 +7109,8 @@
             "passing": 81,
             "defense": 77,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "kerkhove-joan",
@@ -6989,7 +7136,8 @@
             "defense": 75,
             "stamina": 77
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "lascoux-lucas",
@@ -7014,7 +7162,8 @@
             "passing": 78,
             "defense": 74,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "faucherand-theo",
@@ -7116,7 +7265,8 @@
             "passing": 83,
             "defense": 68,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "hamon-lambert",
@@ -7141,7 +7291,8 @@
             "passing": 76,
             "defense": 77,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "caillat-jules",
@@ -7166,7 +7317,8 @@
             "passing": 76,
             "defense": 66,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "richard-evan",
@@ -7192,7 +7344,8 @@
             "defense": 67,
             "stamina": 71
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "caspani-matteo",
@@ -7217,7 +7370,8 @@
             "passing": 73,
             "defense": 68,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "machy-elliot",
@@ -7242,7 +7396,8 @@
             "passing": 68,
             "defense": 71,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "isnard-theo",
@@ -7265,7 +7420,8 @@
             "passing": 66,
             "defense": 64,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ramaye-minien-guillaume",
@@ -7405,7 +7561,8 @@
             "passing": 66,
             "defense": 64,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "duchemin-sebastien",
@@ -7430,7 +7587,8 @@
             "passing": 72,
             "defense": 71,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "janil-jonathan",
@@ -7507,7 +7665,8 @@
             "passing": 66,
             "defense": 63,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rage-antoine",
@@ -7532,7 +7691,8 @@
             "passing": 65,
             "defense": 72,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rayapin-antoine",
@@ -7557,7 +7717,8 @@
             "passing": 59,
             "defense": 64,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "devin-pierre-antoine",
@@ -7580,7 +7741,8 @@
             "passing": 57,
             "defense": 58,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -7690,7 +7852,8 @@
             "passing": 75,
             "defense": 69,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rodrigues-hugo",
@@ -7741,7 +7904,8 @@
             "passing": 71,
             "defense": 70,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "deneuchatel-arthur",
@@ -7766,7 +7930,8 @@
             "passing": 76,
             "defense": 77,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "vitovec-miroslav",
@@ -7791,7 +7956,8 @@
             "passing": 67,
             "defense": 69,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "dupont-matthieu",
@@ -7816,7 +7982,8 @@
             "passing": 73,
             "defense": 66,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tran-louis",
@@ -7842,7 +8009,8 @@
             "defense": 69,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bernad-jakub",
@@ -7867,7 +8035,8 @@
             "passing": 72,
             "defense": 75,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "maujean-matteo",
@@ -7892,7 +8061,8 @@
             "passing": 69,
             "defense": 64,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "garcia-prieto-nathan",
@@ -7943,7 +8113,8 @@
             "passing": 70,
             "defense": 61,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "deneuchatel-martin",
@@ -7992,7 +8163,8 @@
             "defense": 62,
             "stamina": 66
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "chaumet-mathias",
@@ -8145,7 +8317,8 @@
             "passing": 68,
             "defense": 73,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bouchut-baptiste",
@@ -8171,7 +8344,8 @@
             "defense": 69,
             "stamina": 79
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "levillain-florian",
@@ -8297,7 +8471,8 @@
             "passing": 66,
             "defense": 67,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "baldwin-david",
@@ -8323,7 +8498,8 @@
             "defense": 77,
             "stamina": 73
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "vyoral-jan",
@@ -8348,7 +8524,8 @@
             "passing": 70,
             "defense": 72,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "candellier-matheo",
@@ -8371,7 +8548,8 @@
             "passing": 62,
             "defense": 62,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ledon-tanguy",
@@ -8394,7 +8572,8 @@
             "passing": 66,
             "defense": 60,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -8537,7 +8716,8 @@
             "defense": 63,
             "stamina": 72
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "delaroche",
@@ -8562,7 +8742,8 @@
             "passing": 66,
             "defense": 64,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "hard",
@@ -8587,7 +8768,8 @@
             "passing": 74,
             "defense": 69,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -8703,7 +8885,8 @@
             "passing": 75,
             "defense": 68,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "fiedler-ondrej",
@@ -8755,7 +8938,8 @@
             "defense": 69,
             "stamina": 77
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "jancso-david",
@@ -8780,7 +8964,8 @@
             "passing": 80,
             "defense": 75,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "saint-jacques-simon",
@@ -8830,7 +9015,8 @@
             "passing": 70,
             "defense": 65,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -8953,7 +9139,8 @@
             "defense": 59,
             "stamina": 67
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "rigoni-francesco",
@@ -8979,7 +9166,8 @@
             "defense": 64,
             "stamina": 70
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "longhini-davide",
@@ -9055,7 +9243,8 @@
             "passing": 68,
             "defense": 57,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "agerde-matteo",
@@ -9080,7 +9269,8 @@
             "passing": 62,
             "defense": 58,
             "stamina": 65
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tessari-nicola",
@@ -9130,7 +9320,8 @@
             "passing": 65,
             "defense": 64,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "stona-andrea",
@@ -9155,7 +9346,8 @@
             "passing": 62,
             "defense": 56,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zenobini-luca",
@@ -9205,7 +9397,8 @@
             "passing": 64,
             "defense": 53,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "martello-giovanni",
@@ -9230,7 +9423,8 @@
             "passing": 69,
             "defense": 61,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rigoni-tommaso",
@@ -9253,7 +9447,8 @@
             "passing": 56,
             "defense": 52,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "pesavento-luca",
@@ -9277,7 +9472,8 @@
             "defense": 51,
             "stamina": 56
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "pertile-simone",
@@ -9300,7 +9496,8 @@
             "passing": 57,
             "defense": 51,
             "stamina": 56
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -9421,7 +9618,8 @@
             "passing": 74,
             "defense": 60,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "janus-filip-edward",
@@ -9446,7 +9644,8 @@
             "passing": 69,
             "defense": 58,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "quattrini-giovanni",
@@ -9471,7 +9670,8 @@
             "passing": 64,
             "defense": 61,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "accardo-filippo",
@@ -9497,7 +9697,8 @@
             "defense": 66,
             "stamina": 68
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "rossi-francesco",
@@ -9547,7 +9748,8 @@
             "passing": 56,
             "defense": 61,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "randa-fabio",
@@ -9622,7 +9824,8 @@
             "passing": 59,
             "defense": 52,
             "stamina": 58
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "accardo-jacopo",
@@ -9647,7 +9850,8 @@
             "passing": 67,
             "defense": 55,
             "stamina": 60
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "badessi-emanuele",
@@ -9673,7 +9877,8 @@
             "defense": 52,
             "stamina": 60
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "aceti-alice",
@@ -9698,7 +9903,8 @@
             "passing": 61,
             "defense": 64,
             "stamina": 58
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "squatriti-flavio",
@@ -9746,7 +9952,8 @@
             "defense": 52,
             "stamina": 59
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "ingrao-gianmaria",
@@ -9770,7 +9977,8 @@
             "defense": 58,
             "stamina": 57
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "brescia-nazario",
@@ -9952,7 +10160,8 @@
             "passing": 63,
             "defense": 58,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "da-rin-mattia",
@@ -9977,7 +10186,8 @@
             "passing": 61,
             "defense": 61,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "caner-tommaso",
@@ -10002,7 +10212,8 @@
             "passing": 62,
             "defense": 65,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "de-conti-filippo",
@@ -10028,7 +10239,8 @@
             "defense": 54,
             "stamina": 62
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bianchin-daniele",
@@ -10053,7 +10265,8 @@
             "passing": 58,
             "defense": 53,
             "stamina": 63
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bortoluzzi-edoardo",
@@ -10104,7 +10317,8 @@
             "defense": 63,
             "stamina": 67
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bianchin-mattia",
@@ -10291,7 +10505,8 @@
             "defense": 62,
             "stamina": 63
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "cavanna-simone",
@@ -10341,7 +10556,8 @@
             "passing": 58,
             "defense": 69,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "persano-lorenzo",
@@ -10366,7 +10582,8 @@
             "passing": 54,
             "defense": 61,
             "stamina": 63
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bagnasco-riccardo",
@@ -10391,7 +10608,8 @@
             "passing": 62,
             "defense": 56,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "traverso-nicolo",
@@ -10416,7 +10634,8 @@
             "passing": 57,
             "defense": 57,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "dameri-stefano",
@@ -10441,7 +10660,8 @@
             "passing": 59,
             "defense": 66,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gaggero-tommaso",
@@ -10466,7 +10686,8 @@
             "passing": 53,
             "defense": 54,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lazzarini-paolo",
@@ -10491,7 +10712,8 @@
             "passing": 50,
             "defense": 54,
             "stamina": 58
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "barisone-giacomo",
@@ -10516,7 +10738,8 @@
             "passing": 54,
             "defense": 54,
             "stamina": 58
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "oddone-federico",
@@ -10589,7 +10812,8 @@
             "defense": 59,
             "stamina": 58
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -10732,7 +10956,8 @@
             "defense": 59,
             "stamina": 61
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "cecchi-giorgio",
@@ -10757,7 +10982,8 @@
             "passing": 62,
             "defense": 57,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "simonelli-luca",
@@ -10782,7 +11008,8 @@
             "passing": 59,
             "defense": 58,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "giorgetti-dario",
@@ -10808,7 +11035,8 @@
             "defense": 63,
             "stamina": 62
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "soluri-leonardo",
@@ -10934,7 +11162,8 @@
             "passing": 54,
             "defense": 50,
             "stamina": 56
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "viti-tommaso",
@@ -10960,7 +11189,8 @@
             "defense": 50,
             "stamina": 54
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "rodio-matteo",
@@ -10985,7 +11215,8 @@
             "passing": 58,
             "defense": 53,
             "stamina": 55
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bernardelli-maria-elena",
@@ -11010,7 +11241,8 @@
             "passing": 54,
             "defense": 57,
             "stamina": 53
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "chirico-samuele",
@@ -11033,7 +11265,8 @@
             "passing": 51,
             "defense": 53,
             "stamina": 52
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bertini-elia",
@@ -11056,7 +11289,8 @@
             "passing": 60,
             "defense": 50,
             "stamina": 53
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "crivellari-alessio",
@@ -11080,7 +11314,8 @@
             "defense": 45,
             "stamina": 52
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "zippo-aurora",
@@ -11270,7 +11505,8 @@
             "defense": 59,
             "stamina": 65
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "paul-jonathan-taylor",
@@ -11296,7 +11532,8 @@
             "defense": 56,
             "stamina": 64
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "boccoli-gregorio",
@@ -11321,7 +11558,8 @@
             "passing": 68,
             "defense": 66,
             "stamina": 65
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "franzini-luca",
@@ -11372,7 +11610,8 @@
             "defense": 54,
             "stamina": 59
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "salto-sergio",
@@ -11397,7 +11636,8 @@
             "passing": 52,
             "defense": 57,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bertei-baldini-michele",
@@ -11422,7 +11662,8 @@
             "passing": 65,
             "defense": 61,
             "stamina": 63
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "de-feudis-francesca",
@@ -11448,7 +11689,8 @@
             "defense": 49,
             "stamina": 54
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "navarro-matias-german",
@@ -11473,7 +11715,8 @@
             "passing": 51,
             "defense": 53,
             "stamina": 56
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rotondo-marco",
@@ -11498,7 +11741,8 @@
             "passing": 50,
             "defense": 54,
             "stamina": 54
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "boni-rahul",
@@ -11523,7 +11767,8 @@
             "passing": 60,
             "defense": 59,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "capelli-giorgio",
@@ -11546,7 +11791,8 @@
             "passing": 56,
             "defense": 47,
             "stamina": 51
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "cocco-carlo-davide",
@@ -11570,7 +11816,8 @@
             "defense": 47,
             "stamina": 51
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "colombi-alex",
@@ -11617,7 +11864,8 @@
             "defense": 47,
             "stamina": 52
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "giorgini-daria",
@@ -11710,7 +11958,8 @@
             "passing": 48,
             "defense": 47,
             "stamina": 55
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ramorino-alessandro",
@@ -11733,7 +11982,8 @@
             "passing": 49,
             "defense": 51,
             "stamina": 52
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "todeschini-lorenzo",
@@ -11756,7 +12006,8 @@
             "passing": 48,
             "defense": 50,
             "stamina": 52
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -11871,7 +12122,8 @@
             "passing": 63,
             "defense": 57,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lauriola-francesco",
@@ -11923,7 +12175,8 @@
             "defense": 58,
             "stamina": 64
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "aleardi-giacomo",
@@ -11948,7 +12201,8 @@
             "passing": 57,
             "defense": 67,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "manzoli-gianluca",
@@ -11973,7 +12227,8 @@
             "passing": 58,
             "defense": 55,
             "stamina": 60
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mollica-pierluigi",
@@ -11999,7 +12254,8 @@
             "defense": 53,
             "stamina": 62
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "lanza-flavio",
@@ -12024,7 +12280,8 @@
             "passing": 60,
             "defense": 56,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "maestri-luca",
@@ -12049,7 +12306,8 @@
             "passing": 57,
             "defense": 63,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tonnerre-matthieu",
@@ -12074,7 +12332,8 @@
             "passing": 53,
             "defense": 52,
             "stamina": 60
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "apollonio-simone",
@@ -12150,7 +12409,8 @@
             "defense": 60,
             "stamina": 57
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "monteleone-federico",
@@ -12196,7 +12456,8 @@
             "passing": 50,
             "defense": 55,
             "stamina": 53
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rosselot-penice-gonzalo-adrian",
@@ -12219,7 +12480,8 @@
             "passing": 53,
             "defense": 50,
             "stamina": 54
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tarin-martinez-david",
@@ -12427,7 +12689,8 @@
             "passing": 58,
             "defense": 55,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "milani-mauro",
@@ -12452,7 +12715,8 @@
             "passing": 61,
             "defense": 63,
             "stamina": 65
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "campiotti-pereira-leonor",
@@ -12477,7 +12741,8 @@
             "passing": 64,
             "defense": 52,
             "stamina": 58
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "fadini-matteo",
@@ -12502,7 +12767,8 @@
             "passing": 58,
             "defense": 54,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "palombi-luca",
@@ -12527,7 +12793,8 @@
             "passing": 67,
             "defense": 51,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "vezzoli-alex",
@@ -12552,7 +12819,8 @@
             "passing": 60,
             "defense": 62,
             "stamina": 60
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "spadoni-adriano",
@@ -12577,7 +12845,8 @@
             "passing": 56,
             "defense": 50,
             "stamina": 55
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "franzoni-giulio",
@@ -12629,7 +12898,8 @@
             "defense": 53,
             "stamina": 57
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "pierani-riccardo",
@@ -12655,7 +12925,8 @@
             "defense": 59,
             "stamina": 57
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "rossetti-elia",
@@ -12702,7 +12973,8 @@
             "defense": 47,
             "stamina": 55
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -12881,7 +13153,8 @@
             "passing": 66,
             "defense": 57,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "calabrese-valerio",
@@ -12906,7 +13179,8 @@
             "passing": 60,
             "defense": 66,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "cedroni-cristiano",
@@ -12932,7 +13206,8 @@
             "defense": 55,
             "stamina": 63
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "barocci-letizia",
@@ -12957,7 +13232,8 @@
             "passing": 64,
             "defense": 53,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "fiandra-alessandro",
@@ -12982,7 +13258,8 @@
             "passing": 68,
             "defense": 55,
             "stamina": 60
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "picca-gianmarco",
@@ -13007,7 +13284,8 @@
             "passing": 60,
             "defense": 60,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "virgili-simone",
@@ -13058,7 +13336,8 @@
             "passing": 54,
             "defense": 52,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "colombo-jacopo",
@@ -13108,7 +13387,8 @@
             "passing": 56,
             "defense": 62,
             "stamina": 56
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "fiorio-asia",
@@ -13132,7 +13412,8 @@
             "defense": 46,
             "stamina": 54
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "cinicola-vincenzo",
@@ -13155,7 +13436,8 @@
             "passing": 62,
             "defense": 45,
             "stamina": 55
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "acevedo-ailen-romina",
@@ -13179,7 +13461,8 @@
             "defense": 50,
             "stamina": 56
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "amici-lara",
@@ -13202,7 +13485,8 @@
             "passing": 59,
             "defense": 56,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "calderone-sebastian-matteo",
@@ -13225,7 +13509,8 @@
             "passing": 54,
             "defense": 49,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "dominizi-federico",
@@ -13319,7 +13604,8 @@
             "defense": 50,
             "stamina": 54
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "wisniewski-ondrej-jan",
@@ -13343,7 +13629,8 @@
             "defense": 56,
             "stamina": 57
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -13477,7 +13764,8 @@
             "passing": 57,
             "defense": 57,
             "stamina": 63
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gamberini-lorenzo",
@@ -13502,7 +13790,8 @@
             "passing": 68,
             "defense": 59,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bolognesi-giacomo",
@@ -13527,7 +13816,8 @@
             "passing": 64,
             "defense": 57,
             "stamina": 63
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "folli-francesco",
@@ -13552,7 +13842,8 @@
             "passing": 56,
             "defense": 64,
             "stamina": 63
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "dezoteux-arthur",
@@ -13577,7 +13868,8 @@
             "passing": 57,
             "defense": 53,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "poltronieri-mattia",
@@ -13627,7 +13919,8 @@
             "passing": 63,
             "defense": 53,
             "stamina": 60
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "samaranayake-dinuni-thaveesha",
@@ -13678,7 +13971,8 @@
             "passing": 57,
             "defense": 49,
             "stamina": 54
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gonni-greta",
@@ -13730,7 +14024,8 @@
             "defense": 53,
             "stamina": 52
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "cicognani-luca",
@@ -13801,7 +14096,8 @@
             "passing": 48,
             "defense": 45,
             "stamina": 52
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "babini-lorenzo",
@@ -13824,7 +14120,8 @@
             "passing": 60,
             "defense": 46,
             "stamina": 50
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bianco-eleonora",
@@ -13847,7 +14144,8 @@
             "passing": 50,
             "defense": 46,
             "stamina": 53
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bianco-sergio",
@@ -13870,7 +14168,8 @@
             "passing": 58,
             "defense": 47,
             "stamina": 50
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "biancoli-giacomo",
@@ -13894,7 +14193,8 @@
             "defense": 47,
             "stamina": 53
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "danieli-roberto",
@@ -13964,7 +14264,8 @@
             "passing": 51,
             "defense": 47,
             "stamina": 50
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "galvani-andrea",
@@ -14011,7 +14312,8 @@
             "passing": 50,
             "defense": 44,
             "stamina": 51
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "servadei-pietro",
@@ -14035,7 +14337,8 @@
             "defense": 57,
             "stamina": 54
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "toschi-luca",
@@ -14058,7 +14361,8 @@
             "passing": 53,
             "defense": 45,
             "stamina": 51
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "vecchi-samuele",
@@ -14082,7 +14386,8 @@
             "defense": 56,
             "stamina": 56
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "zappi-mattia",
@@ -14105,7 +14410,8 @@
             "passing": 54,
             "defense": 47,
             "stamina": 54
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -14239,7 +14545,8 @@
             "passing": 72,
             "defense": 55,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mendola-emanuel",
@@ -14265,7 +14572,8 @@
             "defense": 56,
             "stamina": 64
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "di-candia-lorenzo",
@@ -14290,7 +14598,8 @@
             "passing": 66,
             "defense": 56,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "pastorek-dalibor",
@@ -14315,7 +14624,8 @@
             "passing": 63,
             "defense": 63,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "stalla-daniel",
@@ -14340,7 +14650,8 @@
             "passing": 57,
             "defense": 54,
             "stamina": 62
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "chisena-ilaria",
@@ -14365,7 +14676,8 @@
             "passing": 59,
             "defense": 54,
             "stamina": 60
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "krystkowski-lukasz",
@@ -14416,7 +14728,8 @@
             "passing": 63,
             "defense": 60,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "amedei-salvatore",
@@ -14466,7 +14779,8 @@
             "passing": 59,
             "defense": 50,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lanzone-nayra",
@@ -14492,7 +14806,8 @@
             "defense": 46,
             "stamina": 58
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bitri-giuseppe",
@@ -14657,7 +14972,8 @@
             "defense": 53,
             "stamina": 62
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "prelato-nicolo",
@@ -14682,7 +14998,8 @@
             "passing": 54,
             "defense": 51,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "benedetto-simone",
@@ -14707,7 +15024,8 @@
             "passing": 59,
             "defense": 54,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "botto-enrico",
@@ -14732,7 +15050,8 @@
             "passing": 60,
             "defense": 62,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "spoletti-fabio",
@@ -14783,7 +15102,8 @@
             "defense": 50,
             "stamina": 57
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "sette-giorgio",
@@ -14808,7 +15128,8 @@
             "passing": 52,
             "defense": 48,
             "stamina": 58
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "d-alessandro-pietro",
@@ -14833,7 +15154,8 @@
             "passing": 54,
             "defense": 58,
             "stamina": 58
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "saletta-jacopo",
@@ -14908,7 +15230,8 @@
             "passing": 58,
             "defense": 50,
             "stamina": 53
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "galliano-desiree",
@@ -14934,7 +15257,8 @@
             "defense": 54,
             "stamina": 56
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "battaglino-chiara",
@@ -15003,7 +15327,8 @@
             "passing": 52,
             "defense": 45,
             "stamina": 50
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "doimo-giulia",
@@ -15027,7 +15352,8 @@
             "defense": 50,
             "stamina": 49
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "miegge-mauro",
@@ -15051,7 +15377,8 @@
             "defense": 50,
             "stamina": 53
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "pons-andrea",
@@ -15074,7 +15401,8 @@
             "passing": 50,
             "defense": 42,
             "stamina": 48
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -15215,7 +15543,8 @@
             "passing": 70,
             "defense": 59,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "franzini-diego",
@@ -15241,7 +15570,8 @@
             "defense": 57,
             "stamina": 62
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "viaroli-jacopo",
@@ -15266,7 +15596,8 @@
             "passing": 59,
             "defense": 56,
             "stamina": 63
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "valesi-juan-david",
@@ -15292,7 +15623,8 @@
             "defense": 60,
             "stamina": 64
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "longoni-jacopo",
@@ -15317,7 +15649,8 @@
             "passing": 61,
             "defense": 50,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ceriati-tobias",
@@ -15392,7 +15725,8 @@
             "passing": 55,
             "defense": 62,
             "stamina": 60
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "medici-sofia",
@@ -15418,7 +15752,8 @@
             "defense": 49,
             "stamina": 55
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "longoni-niccolo",
@@ -15469,7 +15804,8 @@
             "passing": 56,
             "defense": 50,
             "stamina": 56
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "godani-matteo",
@@ -15494,7 +15830,8 @@
             "passing": 52,
             "defense": 57,
             "stamina": 55
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tarantola-tobia",
@@ -15563,7 +15900,8 @@
             "passing": 50,
             "defense": 44,
             "stamina": 50
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -15698,7 +16036,8 @@
             "passing": 60,
             "defense": 55,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "russo-davide",
@@ -15723,7 +16062,8 @@
             "passing": 55,
             "defense": 54,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lo-bianco-alessio",
@@ -15773,7 +16113,8 @@
             "passing": 61,
             "defense": 61,
             "stamina": 63
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "messina-roberto",
@@ -15798,7 +16139,8 @@
             "passing": 57,
             "defense": 52,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sciortino-andrea",
@@ -15824,7 +16166,8 @@
             "defense": 50,
             "stamina": 57
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "provenzano-luca",
@@ -15849,7 +16192,8 @@
             "passing": 56,
             "defense": 50,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gambino-salvatore",
@@ -15875,7 +16219,8 @@
             "defense": 58,
             "stamina": 60
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "milazzo-giorgio",
@@ -15900,7 +16245,8 @@
             "passing": 50,
             "defense": 47,
             "stamina": 53
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ferraro-simone",
@@ -15999,7 +16345,8 @@
             "passing": 48,
             "defense": 51,
             "stamina": 50
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "napoli-daniele",
@@ -16023,7 +16370,8 @@
             "defense": 51,
             "stamina": 53
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -16166,7 +16514,8 @@
             "defense": 54,
             "stamina": 62
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "buizo-montesinos-julio-manuel",
@@ -16191,7 +16540,8 @@
             "passing": 63,
             "defense": 56,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "montanari-devis",
@@ -16217,7 +16567,8 @@
             "defense": 58,
             "stamina": 62
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "fabrizioli-luca",
@@ -16267,7 +16618,8 @@
             "passing": 69,
             "defense": 55,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tomassini-riccardo",
@@ -16342,7 +16694,8 @@
             "passing": 62,
             "defense": 63,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "giulietti-giovanni",
@@ -16367,7 +16720,8 @@
             "passing": 59,
             "defense": 50,
             "stamina": 57
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zamagni-eraldo",
@@ -16392,7 +16746,8 @@
             "passing": 59,
             "defense": 48,
             "stamina": 56
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zamagni-enrico",
@@ -16417,7 +16772,8 @@
             "passing": 62,
             "defense": 50,
             "stamina": 56
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "valdinoci-mezzapesa-gabriele",
@@ -16489,7 +16845,8 @@
             "passing": 54,
             "defense": 45,
             "stamina": 55
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "anzivino-edoardo",
@@ -16512,7 +16869,8 @@
             "passing": 53,
             "defense": 52,
             "stamina": 53
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "berardi-federico",
@@ -16535,7 +16893,8 @@
             "passing": 51,
             "defense": 55,
             "stamina": 55
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "giacobone-gian-andrea",
@@ -16558,7 +16917,8 @@
             "passing": 60,
             "defense": 56,
             "stamina": 52
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "giovanetti-mauro",
@@ -16582,7 +16942,8 @@
             "defense": 45,
             "stamina": 55
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "maioli-filippo",
@@ -16630,7 +16991,8 @@
             "defense": 54,
             "stamina": 52
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -16796,7 +17158,8 @@
             "passing": 56,
             "defense": 53,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mancini-gabriele",
@@ -16822,7 +17185,8 @@
             "defense": 53,
             "stamina": 61
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "niglia-francesco",
@@ -16873,7 +17237,8 @@
             "passing": 61,
             "defense": 52,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sisto-giuseppe",
@@ -16898,7 +17263,8 @@
             "passing": 55,
             "defense": 51,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "todaro-francesco-andrea",
@@ -16923,7 +17289,8 @@
             "passing": 55,
             "defense": 51,
             "stamina": 55
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "toriello-matteo",
@@ -16949,7 +17316,8 @@
             "defense": 57,
             "stamina": 59
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "cailleau-pierre",
@@ -16974,7 +17342,8 @@
             "passing": 46,
             "defense": 47,
             "stamina": 54
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "genova-mauro",
@@ -16999,7 +17368,8 @@
             "passing": 61,
             "defense": 46,
             "stamina": 52
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bramante-graziano",
@@ -17024,7 +17394,8 @@
             "passing": 59,
             "defense": 43,
             "stamina": 56
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "schino-marialaura",
@@ -17073,7 +17444,8 @@
             "defense": 49,
             "stamina": 53
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "cressati-luca",
@@ -17143,7 +17515,8 @@
             "passing": 56,
             "defense": 47,
             "stamina": 49
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "simonetti-elio",
@@ -17166,7 +17539,8 @@
             "passing": 58,
             "defense": 44,
             "stamina": 51
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -17321,7 +17695,8 @@
             "defense": 54,
             "stamina": 64
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "mucchetti-ivo-perseo",
@@ -17347,7 +17722,8 @@
             "defense": 53,
             "stamina": 63
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "carminucci-riccardo",
@@ -17372,7 +17748,8 @@
             "passing": 64,
             "defense": 56,
             "stamina": 61
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sparvieri-christian",
@@ -17423,7 +17800,8 @@
             "defense": 55,
             "stamina": 60
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "forlini-piergiorgio",
@@ -17473,7 +17851,8 @@
             "passing": 62,
             "defense": 53,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "stanciu-luca",
@@ -17498,7 +17877,8 @@
             "passing": 63,
             "defense": 58,
             "stamina": 59
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "luzi-alessio",
@@ -17548,7 +17928,8 @@
             "passing": 58,
             "defense": 45,
             "stamina": 55
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "de-luca-simone",
@@ -17599,7 +17980,8 @@
             "defense": 56,
             "stamina": 55
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bugari-romolo",
@@ -17645,7 +18027,8 @@
             "passing": 55,
             "defense": 52,
             "stamina": 50
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "fratalocchi-michele",
@@ -17668,7 +18051,8 @@
             "passing": 55,
             "defense": 44,
             "stamina": 51
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "funari-andrea",
@@ -17714,7 +18098,8 @@
             "passing": 58,
             "defense": 43,
             "stamina": 53
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ruggieri-daniele",
@@ -17738,7 +18123,8 @@
             "defense": 44,
             "stamina": 49
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -17920,7 +18306,8 @@
             "passing": 79,
             "defense": 70,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "merli-marvin",
@@ -17945,7 +18332,8 @@
             "passing": 84,
             "defense": 72,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "voulfson-timothy",
@@ -17971,7 +18359,8 @@
             "defense": 78,
             "stamina": 80
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "sperandio-rudy",
@@ -17996,7 +18385,8 @@
             "passing": 73,
             "defense": 70,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "de-silva-filippo",
@@ -18021,7 +18411,8 @@
             "passing": 68,
             "defense": 66,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "cecchet-enrico",
@@ -18046,7 +18437,8 @@
             "passing": 74,
             "defense": 68,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "simionato-matteo",
@@ -18121,7 +18513,8 @@
             "passing": 73,
             "defense": 64,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ferro-mikael",
@@ -18147,7 +18540,8 @@
             "defense": 63,
             "stamina": 69
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "geronazzo-cristian",
@@ -18172,7 +18566,8 @@
             "passing": 66,
             "defense": 70,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "campello-alberto",
@@ -18196,7 +18591,8 @@
             "defense": 61,
             "stamina": 69
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bendoricchio-mattia",
@@ -18266,7 +18662,8 @@
             "passing": 72,
             "defense": 56,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "vissa-dario",
@@ -18312,7 +18709,8 @@
             "passing": 68,
             "defense": 69,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "roncato-niccolo",
@@ -18358,7 +18756,8 @@
             "passing": 71,
             "defense": 62,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zevrain-giulio",
@@ -18382,7 +18781,8 @@
             "defense": 58,
             "stamina": 64
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "stokes-ryder",
@@ -18406,7 +18806,8 @@
             "defense": 64,
             "stamina": 69
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "sniezknivskyi-pavlo",
@@ -18429,7 +18830,8 @@
             "passing": 72,
             "defense": 58,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -18551,7 +18953,8 @@
             "passing": 72,
             "defense": 65,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ghiglione-dylan",
@@ -18576,7 +18979,8 @@
             "passing": 72,
             "defense": 68,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "demicheli-daniele",
@@ -18601,7 +19005,8 @@
             "passing": 67,
             "defense": 67,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "oddone-marco",
@@ -18652,7 +19057,8 @@
             "passing": 61,
             "defense": 67,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lusignani-nicola",
@@ -18677,7 +19083,8 @@
             "passing": 70,
             "defense": 62,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "melis-leonardo",
@@ -18702,7 +19109,8 @@
             "passing": 68,
             "defense": 64,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "crisci-edoardo-fabrizio",
@@ -18753,7 +19161,8 @@
             "passing": 66,
             "defense": 62,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "morgavi-gabriele",
@@ -18804,7 +19213,8 @@
             "passing": 69,
             "defense": 66,
             "stamina": 64
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -18939,7 +19349,8 @@
             "defense": 77,
             "stamina": 85
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "andrysek-jan",
@@ -18965,7 +19376,8 @@
             "defense": 75,
             "stamina": 84
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "perez-morera-alex",
@@ -18990,7 +19402,8 @@
             "passing": 80,
             "defense": 78,
             "stamina": 85
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sihvonen-anton-simo-petteri",
@@ -19040,7 +19453,8 @@
             "passing": 83,
             "defense": 74,
             "stamina": 85
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "diez-fernandez-mario",
@@ -19090,7 +19504,8 @@
             "passing": 78,
             "defense": 74,
             "stamina": 85
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sandoval-vera-hugo",
@@ -19142,7 +19557,8 @@
             "defense": 69,
             "stamina": 78
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "banos-quiroga-andres",
@@ -19167,7 +19583,8 @@
             "passing": 75,
             "defense": 73,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rodriguez-hernandez-giovanni",
@@ -19192,7 +19609,8 @@
             "passing": 82,
             "defense": 70,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "fernandez-betancor-marco-luis",
@@ -19217,7 +19635,8 @@
             "passing": 83,
             "defense": 78,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zasadny-pawel",
@@ -19263,7 +19682,8 @@
             "passing": 76,
             "defense": 67,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "briganty-ruiz-fernando",
@@ -19286,7 +19706,8 @@
             "passing": 70,
             "defense": 75,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -19421,7 +19842,8 @@
             "passing": 71,
             "defense": 73,
             "stamina": 81
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "galvan-torres-pedro-jaime",
@@ -19446,7 +19868,8 @@
             "passing": 74,
             "defense": 70,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "fernandez-perez-gabriel",
@@ -19471,7 +19894,8 @@
             "passing": 84,
             "defense": 74,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "diez-fernandez-nicolas",
@@ -19522,7 +19946,8 @@
             "defense": 72,
             "stamina": 76
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "benito-liventseva-daniel",
@@ -19599,7 +20024,8 @@
             "defense": 77,
             "stamina": 77
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "luna-luna-nicolas",
@@ -19624,7 +20050,8 @@
             "passing": 71,
             "defense": 64,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "fernandez-arrondo-miquel",
@@ -19649,7 +20076,8 @@
             "passing": 71,
             "defense": 64,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -19792,7 +20220,8 @@
             "passing": 81,
             "defense": 74,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "contreras-lopez-aitor",
@@ -19817,7 +20246,8 @@
             "passing": 82,
             "defense": 70,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "garcia-zarandieta-duclos-anton",
@@ -19843,7 +20273,8 @@
             "defense": 80,
             "stamina": 78
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "mas-lu-leonardo",
@@ -19869,7 +20300,8 @@
             "defense": 68,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "juesas-mansilla-alberto",
@@ -19919,7 +20351,8 @@
             "passing": 78,
             "defense": 68,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "iglesias-carballeira-pablo",
@@ -19944,7 +20377,8 @@
             "passing": 76,
             "defense": 76,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "picon-mostaza-lucas",
@@ -20019,7 +20453,8 @@
             "passing": 70,
             "defense": 64,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "caba-aguirre-miguel",
@@ -20045,7 +20480,8 @@
             "defense": 72,
             "stamina": 71
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "jimenez-rabinal-guillermo",
@@ -20092,7 +20528,8 @@
             "defense": 68,
             "stamina": 69
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "de-la-hoz-gimenez-raul",
@@ -20115,7 +20552,8 @@
             "passing": 69,
             "defense": 67,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "leon-parada-sebastian-andres",
@@ -20138,7 +20576,8 @@
             "passing": 62,
             "defense": 69,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -20350,7 +20789,8 @@
             "passing": 72,
             "defense": 79,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tassino-vecino-facundo",
@@ -20375,7 +20815,8 @@
             "passing": 72,
             "defense": 67,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "buchman-roan",
@@ -20400,7 +20841,8 @@
             "passing": 79,
             "defense": 72,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mbeinjock-thio-eric",
@@ -20425,7 +20867,8 @@
             "passing": 78,
             "defense": 70,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gayoso-sansinena-asier",
@@ -20450,7 +20893,8 @@
             "passing": 83,
             "defense": 79,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "morales-delgado-marcos",
@@ -20475,7 +20919,8 @@
             "passing": 69,
             "defense": 67,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "feliu-varela-diego",
@@ -20526,7 +20971,8 @@
             "defense": 66,
             "stamina": 71
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "de-la-cruz-zotes-manel",
@@ -20551,7 +20997,8 @@
             "passing": 71,
             "defense": 71,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "morales-casanova-ignacio",
@@ -20574,7 +21021,8 @@
             "passing": 66,
             "defense": 62,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -20759,7 +21207,8 @@
             "passing": 67,
             "defense": 70,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "valero-lahuerta-alex",
@@ -20810,7 +21259,8 @@
             "defense": 65,
             "stamina": 72
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "pons-bauza-de-mirabo-alvaro",
@@ -20836,7 +21286,8 @@
             "defense": 63,
             "stamina": 73
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "jerez-martin-jaime",
@@ -20861,7 +21312,8 @@
             "passing": 64,
             "defense": 63,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "serrano-truyols-fernando",
@@ -20886,7 +21338,8 @@
             "passing": 67,
             "defense": 72,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "jimenez-marti-mauro",
@@ -20911,7 +21364,8 @@
             "passing": 66,
             "defense": 69,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bejarano-delgado-jean-paul",
@@ -20934,7 +21388,8 @@
             "passing": 53,
             "defense": 60,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -21070,7 +21525,8 @@
             "defense": 71,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "silvestre-martin-david",
@@ -21096,7 +21552,8 @@
             "defense": 73,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "dominguez-arnal-alex",
@@ -21147,7 +21604,8 @@
             "passing": 73,
             "defense": 78,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rubia-de-la-torre-miguel",
@@ -21197,7 +21655,8 @@
             "passing": 72,
             "defense": 68,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "cerezo-campos-david",
@@ -21223,7 +21682,8 @@
             "defense": 67,
             "stamina": 72
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "soto-garcia-ramon",
@@ -21248,7 +21708,8 @@
             "passing": 72,
             "defense": 74,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "masot-garcia-joel",
@@ -21298,7 +21759,8 @@
             "passing": 68,
             "defense": 63,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gonzalez-garcia-angel",
@@ -21348,7 +21810,8 @@
             "passing": 66,
             "defense": 71,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -21489,7 +21952,8 @@
             "passing": 74,
             "defense": 62,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "darkistade-garcia-eneko",
@@ -21515,7 +21979,8 @@
             "defense": 64,
             "stamina": 70
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "darkistade-garcia-gorka",
@@ -21540,7 +22005,8 @@
             "passing": 62,
             "defense": 61,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "garcia-olivenza-israel",
@@ -21565,7 +22031,8 @@
             "passing": 71,
             "defense": 72,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lopez-miguel-aimar",
@@ -21590,7 +22057,8 @@
             "passing": 65,
             "defense": 62,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lopez-miguel-aimar-29",
@@ -21756,7 +22224,8 @@
             "passing": 74,
             "defense": 68,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "kluzek-griffin-daniel",
@@ -21781,7 +22250,8 @@
             "passing": 76,
             "defense": 64,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "morrison-justin-mark-christopher",
@@ -21806,7 +22276,8 @@
             "passing": 74,
             "defense": 67,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "garcia-edo-isaac",
@@ -21882,7 +22353,8 @@
             "defense": 61,
             "stamina": 76
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "borja-hueso-alejandro",
@@ -21907,7 +22379,8 @@
             "passing": 71,
             "defense": 66,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "garcia-edo-nicolas",
@@ -21933,7 +22406,8 @@
             "defense": 73,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -22068,7 +22542,8 @@
             "passing": 74,
             "defense": 66,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "del-val-munoz-alex",
@@ -22093,7 +22568,8 @@
             "passing": 68,
             "defense": 65,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "arrabal-bellella-ivan",
@@ -22119,7 +22595,8 @@
             "defense": 65,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "gonzalez-sanz-marcos",
@@ -22144,7 +22621,8 @@
             "passing": 70,
             "defense": 72,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "esgueva-gonzalez-alejandro",
@@ -22219,7 +22697,8 @@
             "passing": 64,
             "defense": 60,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "melgar-segovia-daniel",
@@ -22245,7 +22724,8 @@
             "defense": 70,
             "stamina": 73
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "mercere-lisandro",
@@ -22394,7 +22874,8 @@
             "passing": 71,
             "defense": 68,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "coronas-ruiz-david",
@@ -22444,7 +22925,8 @@
             "passing": 74,
             "defense": 70,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "budia-segues-adrian",
@@ -22469,7 +22951,8 @@
             "passing": 75,
             "defense": 72,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "torras-punzano-lluis",
@@ -22494,7 +22977,8 @@
             "passing": 67,
             "defense": 65,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "najar-santamaria-marc",
@@ -22545,7 +23029,8 @@
             "defense": 66,
             "stamina": 72
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "budia-segues-sergi",
@@ -22570,7 +23055,8 @@
             "passing": 65,
             "defense": 73,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "medina-holgado-ivan",
@@ -22595,7 +23081,8 @@
             "passing": 64,
             "defense": 62,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "medina-holgado-sergio",
@@ -22647,7 +23134,8 @@
             "defense": 60,
             "stamina": 70
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -22764,7 +23252,8 @@
             "passing": 70,
             "defense": 73,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bernard-david",
@@ -22790,7 +23279,8 @@
             "defense": 84,
             "stamina": 79
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bernard-jakub",
@@ -22815,7 +23305,8 @@
             "passing": 74,
             "defense": 84,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "brandejsky-jiri",
@@ -22841,7 +23332,8 @@
             "defense": 86,
             "stamina": 76
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "cizek-vaclav",
@@ -22892,7 +23384,8 @@
             "defense": 75,
             "stamina": 78
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "hajek-ales",
@@ -22917,7 +23410,8 @@
             "passing": 77,
             "defense": 76,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ruka-roman",
@@ -23030,7 +23524,8 @@
             "passing": 80,
             "defense": 86,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mikhailov-martin",
@@ -23100,7 +23595,8 @@
             "defense": 67,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "popela-lukas",
@@ -23125,7 +23621,8 @@
             "passing": 79,
             "defense": 79,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "pouska-martin",
@@ -23150,7 +23647,8 @@
             "passing": 76,
             "defense": 79,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "pribyl-adam",
@@ -23175,7 +23673,8 @@
             "passing": 76,
             "defense": 83,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rigoni-luca",
@@ -23200,7 +23699,8 @@
             "passing": 66,
             "defense": 72,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "rubes-tomas",
@@ -23226,7 +23726,8 @@
             "defense": 76,
             "stamina": 80
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "sinagl-petr",
@@ -23251,7 +23752,8 @@
             "passing": 74,
             "defense": 72,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "toman-milan",
@@ -23276,7 +23778,8 @@
             "passing": 67,
             "defense": 71,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tvrznik-martin",
@@ -23429,7 +23932,8 @@
             "defense": 69,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "altrichter-martin",
@@ -23473,7 +23977,8 @@
             "passing": 78,
             "defense": 81,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bernard-jakub",
@@ -23498,7 +24003,8 @@
             "passing": 71,
             "defense": 76,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "filip-matyas",
@@ -23549,7 +24055,8 @@
             "passing": 77,
             "defense": 73,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "hasek-petr",
@@ -23575,7 +24082,8 @@
             "defense": 75,
             "stamina": 76
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "jindrak-filip",
@@ -23669,7 +24177,8 @@
             "passing": 73,
             "defense": 67,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "lorenz-tomas",
@@ -23695,7 +24204,8 @@
             "defense": 73,
             "stamina": 65
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "lukes-martin",
@@ -23739,7 +24249,8 @@
             "passing": 74,
             "defense": 67,
             "stamina": 70
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "mikhailov-martin",
@@ -23783,7 +24294,8 @@
             "passing": 65,
             "defense": 72,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "plos-lukas",
@@ -23860,7 +24372,8 @@
             "defense": 69,
             "stamina": 70
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "poul-matej",
@@ -23885,7 +24398,8 @@
             "passing": 77,
             "defense": 84,
             "stamina": 81
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "pribyl-adam",
@@ -23910,7 +24424,8 @@
             "passing": 75,
             "defense": 81,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sinagl-petr",
@@ -23935,7 +24450,8 @@
             "passing": 69,
             "defense": 64,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "slavicek-vladimir",
@@ -24005,7 +24521,8 @@
             "passing": 73,
             "defense": 68,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tittl-filip",
@@ -24030,7 +24547,8 @@
             "passing": 69,
             "defense": 65,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "toth-daniel",
@@ -24081,7 +24599,8 @@
             "passing": 78,
             "defense": 81,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "tvrznik-martin",
@@ -24131,7 +24650,8 @@
             "passing": 65,
             "defense": 74,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -24258,7 +24778,8 @@
             "defense": 77,
             "stamina": 76
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "bilek-dominik",
@@ -24283,7 +24804,8 @@
             "passing": 76,
             "defense": 81,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bilek-filip",
@@ -24308,7 +24830,8 @@
             "passing": 75,
             "defense": 77,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "brotanek-tomas",
@@ -24334,7 +24857,8 @@
             "defense": 64,
             "stamina": 71
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "dobner-miroslav",
@@ -24359,7 +24883,8 @@
             "passing": 76,
             "defense": 63,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "gabriska-ondrej",
@@ -24429,7 +24954,8 @@
             "defense": 78,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "hejpetr-jakub",
@@ -24492,7 +25018,8 @@
             "passing": 82,
             "defense": 73,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "kvasnicka-matej",
@@ -24517,7 +25044,8 @@
             "passing": 73,
             "defense": 66,
             "stamina": 68
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "marcinek-vojta",
@@ -24568,7 +25096,8 @@
             "defense": 64,
             "stamina": 69
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "ramert-jan",
@@ -24620,7 +25149,8 @@
             "defense": 77,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "slavicek-simon",
@@ -24645,7 +25175,8 @@
             "passing": 70,
             "defense": 69,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "stejskal-jiri",
@@ -24670,7 +25201,8 @@
             "passing": 72,
             "defense": 75,
             "stamina": 71
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "stipek-viktor",
@@ -24696,7 +25228,8 @@
             "defense": 69,
             "stamina": 70
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "straka-david",
@@ -24746,7 +25279,8 @@
             "passing": 76,
             "defense": 67,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "strnadek-matej",
@@ -24796,7 +25330,8 @@
             "passing": 73,
             "defense": 61,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "volevecky-tomas",
@@ -24840,7 +25375,8 @@
             "passing": 73,
             "defense": 72,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -24941,7 +25477,8 @@
             "passing": 80,
             "defense": 70,
             "stamina": 81
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "brida-michal",
@@ -25017,7 +25554,8 @@
             "passing": 76,
             "defense": 70,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "hrachovina-dominik",
@@ -25086,7 +25624,8 @@
             "passing": 81,
             "defense": 76,
             "stamina": 81
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "kasik-libor",
@@ -25130,7 +25669,8 @@
             "passing": 69,
             "defense": 65,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "korenek-michal",
@@ -25174,7 +25714,8 @@
             "passing": 72,
             "defense": 62,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "patak-alexandr",
@@ -25200,7 +25741,8 @@
             "defense": 69,
             "stamina": 72
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "pospisil-dominik",
@@ -25245,7 +25787,8 @@
             "defense": 66,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "rajnoch-jakub",
@@ -25289,7 +25832,8 @@
             "passing": 74,
             "defense": 77,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "sindelek-filip",
@@ -25314,7 +25858,8 @@
             "passing": 68,
             "defense": 79,
             "stamina": 72
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "siska-marek",
@@ -25340,7 +25885,8 @@
             "defense": 70,
             "stamina": 69
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "tomastik-adam",
@@ -25392,7 +25938,8 @@
             "defense": 79,
             "stamina": 76
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "uricar-jan",
@@ -25417,7 +25964,8 @@
             "passing": 68,
             "defense": 75,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "valasek-lukas",
@@ -25442,7 +25990,8 @@
             "passing": 76,
             "defense": 76,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "vaverka-filip",
@@ -25467,7 +26016,8 @@
             "passing": 66,
             "defense": 57,
             "stamina": 66
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zamorsky-petr",
@@ -25661,7 +26211,8 @@
             "stamina": 83
           },
           "club": "Vicenza Hockey",
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "campulla-lorenzo",
@@ -25687,7 +26238,8 @@
             "defense": 76,
             "stamina": 84
           },
-          "club": "Quanta Club"
+          "club": "Quanta Club",
+          "skating": "one"
         },
         {
           "id": "ederle-pietro",
@@ -25713,7 +26265,8 @@
             "defense": 66,
             "stamina": 69
           },
-          "club": "Bludogs Montorio Verona"
+          "club": "Bludogs Montorio Verona",
+          "skating": "one"
         },
         {
           "id": "masiero-giacomo",
@@ -25739,7 +26292,8 @@
             "defense": 74,
             "stamina": 79
           },
-          "club": "Legnaro PGS2000"
+          "club": "Legnaro PGS2000",
+          "skating": "one"
         },
         {
           "id": "sesana-ettore",
@@ -25818,7 +26372,8 @@
             "defense": 84,
             "stamina": 81
           },
-          "club": "Asiago Vipers"
+          "club": "Asiago Vipers",
+          "skating": "one"
         },
         {
           "id": "calore-elia",
@@ -25844,7 +26399,8 @@
             "defense": 66,
             "stamina": 76
           },
-          "club": "Legnaro PGS2000"
+          "club": "Legnaro PGS2000",
+          "skating": "one"
         },
         {
           "id": "dal-ben-riccardo",
@@ -25870,7 +26426,8 @@
             "defense": 72,
             "stamina": 75
           },
-          "club": "Sporting Treviso"
+          "club": "Sporting Treviso",
+          "skating": "one"
         },
         {
           "id": "delfino-andrea",
@@ -25897,7 +26454,8 @@
             "stamina": 83
           },
           "club": "Vicenza Hockey",
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "dal-sasso-davide",
@@ -25923,7 +26481,8 @@
             "defense": 81,
             "stamina": 81
           },
-          "club": "Vicenza Hockey"
+          "club": "Vicenza Hockey",
+          "skating": "one"
         },
         {
           "id": "bellini-andrea",
@@ -25949,7 +26508,8 @@
             "defense": 66,
             "stamina": 69
           },
-          "club": "HC Granducato"
+          "club": "HC Granducato",
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -26077,7 +26637,8 @@
             "passing": 85,
             "defense": 81,
             "stamina": 84
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "novak-kyle",
@@ -26124,7 +26685,8 @@
             "passing": 82,
             "defense": 80,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "chavira-itan",
@@ -26147,7 +26709,8 @@
             "passing": 81,
             "defense": 77,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "dellamorte-nicholas",
@@ -26193,7 +26756,8 @@
             "passing": 76,
             "defense": 84,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "savage-scott",
@@ -26240,7 +26804,8 @@
             "defense": 74,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "kraft-tyler",
@@ -26310,7 +26875,8 @@
             "defense": 80,
             "stamina": 83
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "maczynski-mike",
@@ -26491,7 +27057,8 @@
             "defense": 75,
             "stamina": 73
           },
-          "club": "BOMBARDIERS"
+          "club": "BOMBARDIERS",
+          "skating": "one"
         },
         {
           "id": "vyoral-jan",
@@ -26515,7 +27082,8 @@
             "defense": 72,
             "stamina": 71
           },
-          "club": "PRÉDATEURS"
+          "club": "PRÉDATEURS",
+          "skating": "one"
         },
         {
           "id": "sebek-patrik",
@@ -26538,7 +27106,8 @@
             "passing": 79,
             "defense": 85,
             "stamina": 82
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zboril-mikulas",
@@ -26585,7 +27154,8 @@
             "passing": 80,
             "defense": 74,
             "stamina": 85
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "loskot-marek",
@@ -26633,7 +27203,8 @@
             "passing": 81,
             "defense": 74,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "cik-jakub",
@@ -26657,7 +27228,8 @@
             "defense": 73,
             "stamina": 82
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "strycek-pavel",
@@ -26681,7 +27253,8 @@
             "defense": 81,
             "stamina": 77
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "senkerik-petr",
@@ -26704,7 +27277,8 @@
             "passing": 75,
             "defense": 81,
             "stamina": 76
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "muller-jakub",
@@ -26727,7 +27301,8 @@
             "passing": 72,
             "defense": 82,
             "stamina": 82
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "polak-vojtech",
@@ -26919,7 +27494,8 @@
             "passing": 84,
             "defense": 80,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "duncan-cam",
@@ -26943,7 +27519,8 @@
             "passing": 87,
             "defense": 85,
             "stamina": 86
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "cousins-carter",
@@ -26968,7 +27545,8 @@
             "defense": 80,
             "stamina": 82
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "heide-chase",
@@ -26993,7 +27571,8 @@
             "defense": 86,
             "stamina": 84
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "adams-hudson",
@@ -27042,7 +27621,8 @@
             "passing": 86,
             "defense": 76,
             "stamina": 80
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "normand-lucas",
@@ -27090,7 +27670,8 @@
             "passing": 81,
             "defense": 81,
             "stamina": 85
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "arsenault-xavier",
@@ -27114,7 +27695,8 @@
             "passing": 73,
             "defense": 83,
             "stamina": 84
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -27261,7 +27843,8 @@
             "passing": 76,
             "defense": 82,
             "stamina": 84
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "koncir",
@@ -27308,7 +27891,8 @@
             "defense": 86,
             "stamina": 85
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "kristin-miroslav",
@@ -27331,7 +27915,8 @@
             "passing": 79,
             "defense": 87,
             "stamina": 74
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "repka",
@@ -27400,7 +27985,8 @@
             "passing": 73,
             "defense": 75,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "loydl",
@@ -27424,7 +28010,8 @@
             "defense": 72,
             "stamina": 83
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "mrazik-andrej",
@@ -27447,7 +28034,8 @@
             "passing": 84,
             "defense": 76,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bednaric-andrej",
@@ -27471,7 +28059,8 @@
             "defense": 72,
             "stamina": 78
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "duris",
@@ -27494,7 +28083,8 @@
             "passing": 75,
             "defense": 76,
             "stamina": 82
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -27638,7 +28228,8 @@
             "passing": 77,
             "defense": 86,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "fontanille-theo",
@@ -27686,7 +28277,8 @@
             "passing": 77,
             "defense": 80,
             "stamina": 82
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bouchut-baptiste",
@@ -27711,7 +28303,8 @@
             "defense": 81,
             "stamina": 77
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "gonzalez-valentin",
@@ -27760,7 +28353,8 @@
             "stamina": 77
           },
           "club": "Yéti's Grenoble",
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "hamon-lambert",
@@ -27784,7 +28378,8 @@
             "defense": 77,
             "stamina": 78
           },
-          "club": "Diables Rethelois"
+          "club": "Diables Rethelois",
+          "skating": "one"
         },
         {
           "id": "machy-elliot",
@@ -27808,7 +28403,8 @@
             "defense": 71,
             "stamina": 74
           },
-          "club": "Yéti's Grenoble"
+          "club": "Yéti's Grenoble",
+          "skating": "one"
         },
         {
           "id": "godano-marius",
@@ -27832,7 +28428,8 @@
             "passing": 80,
             "defense": 76,
             "stamina": 84
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "ladonne-benoit",
@@ -27881,7 +28478,8 @@
             "passing": 79,
             "defense": 80,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "pasquier-sebastien",
@@ -28051,7 +28649,8 @@
             "passing": 86,
             "defense": 79,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "collaud-corentin",
@@ -28075,7 +28674,8 @@
             "passing": 85,
             "defense": 85,
             "stamina": 86
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "page-lionel",
@@ -28099,7 +28699,8 @@
             "passing": 83,
             "defense": 74,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "frossard-lukas",
@@ -28123,7 +28724,8 @@
             "passing": 82,
             "defense": 83,
             "stamina": 79
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "pouilly-bastien",
@@ -28197,7 +28799,8 @@
             "defense": 80,
             "stamina": 75
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "berset-bryan",
@@ -28221,7 +28824,8 @@
             "passing": 80,
             "defense": 87,
             "stamina": 81
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "boillat-maxime",
@@ -28270,7 +28874,8 @@
             "passing": 83,
             "defense": 75,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bieri-yannick",
@@ -28294,7 +28899,8 @@
             "passing": 73,
             "defense": 82,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "christe-julien",
@@ -28319,7 +28925,8 @@
             "defense": 79,
             "stamina": 78
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         }
       ],
       "lineup": {
@@ -28490,7 +29097,8 @@
             "passing": 74,
             "defense": 70,
             "stamina": 78
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "finkeldey-max",
@@ -28538,7 +29146,8 @@
             "passing": 78,
             "defense": 83,
             "stamina": 69
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "kirchner-sean-oliver",
@@ -28562,7 +29171,8 @@
             "passing": 72,
             "defense": 73,
             "stamina": 75
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "coetzee-jw",
@@ -28587,7 +29197,8 @@
             "defense": 74,
             "stamina": 74
           },
-          "model": 2
+          "model": 2,
+          "skating": "one"
         },
         {
           "id": "liechti-sean",
@@ -28611,7 +29222,8 @@
             "passing": 69,
             "defense": 71,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "hilbert-valerik",
@@ -28635,7 +29247,8 @@
             "passing": 76,
             "defense": 82,
             "stamina": 77
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "zeferinu-josua",
@@ -28684,7 +29297,8 @@
             "passing": 72,
             "defense": 68,
             "stamina": 67
-          }
+          },
+          "skating": "one"
         },
         {
           "id": "bajorat-vigo",
@@ -28733,7 +29347,8 @@
             "passing": 64,
             "defense": 78,
             "stamina": 73
-          }
+          },
+          "skating": "one"
         }
       ],
       "lineup": {

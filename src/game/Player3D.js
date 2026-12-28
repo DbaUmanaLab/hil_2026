@@ -66,6 +66,9 @@
         const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2);
         const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), extra = new Float32Array(tinted ? n : n * 3);
         const index = [], c = new THREE.Color(), art = tinted && parts.some(P => P.art) ? new Float32Array(n * 2) : null;
+        // SPEC.apart: parti che si toccano solo a gambe chiuse (gambali del portiere): via i triangoli che le uniscono
+        const LEG = { kneeL: -1, skateL: -1, kneeR: 1, skateR: 1 };
+        const sides = v => { let k = 0; for (let j = 1; j < 4; j++) if (sw[v * 4 + j] > sw[v * 4 + k]) k = j; return LEG[DATA.joints[si[v * 4 + k]]] || 0; };
         let o = 0;
         for (const P of parts) {
             const q = decode(P.pos, Int16Array), m = decode(P.nrm, Int8Array), t = decode(P.uv, Uint16Array);
@@ -83,7 +86,12 @@
                 c.setHex(HARD[P.mat]);
                 for (let i = 0; i < P.n; i++) c.toArray(extra, (o + i) * 3);
             }
-            for (const i of decode(P.index, Uint16Array)) index.push(i + o);
+            const ix = decode(P.index, Uint16Array), side = SPEC.apart ? sides : null;
+            for (let i = 0; i < ix.length; i += 3) {
+                const a = ix[i] + o, b = ix[i + 1] + o, d = ix[i + 2] + o;
+                if (side && side(a) * side(b) + side(b) * side(d) + side(a) * side(d) < 0) continue;       // salda una gamba all'altra
+                index.push(a, b, d);
+            }
             o += P.n;
         }
         const g = new THREE.BufferGeometry();

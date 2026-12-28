@@ -2947,7 +2947,11 @@
     <script src="src/game/CoachGarments.js"></script>
     <script src="src/game/Tactics.js"></script>
     <script src="src/game/LightsUp.js"></script>
+    <script src="src/game/PoseContact.js"></script>
+    <script src="src/game/MotionClipsData.js"></script>
+    <script src="src/game/MotionClips.js"></script>
     <script src="src/game/PoseBlend.js"></script>
+    <script src="src/game/GoalieAnimator.js"></script>
     <script src="src/game/GoalieMask.js"></script>
     <script src="src/game/GoalieGloves.js"></script>
     <!-- Corpi modellati (giocatore, portiere, arbitro): senza questi file restano i corpi di riserva -->
@@ -3619,20 +3623,18 @@
 
         const HOME_CLUB_ARENAS = TEAM_DATA.homeArenas;
 
-        // Catalogo di 12 Esultanze Diverse dei Giocatori al Gol
+        // Esultanze del marcatore, dal video (src/game/MotionClipsData.js). glide: quanto scivola intanto (1 = 7 m/s)
         const GOAL_CELEBRATIONS = [
-            { id: 'stick_ride', name: 'Cavalcata sul Bastone' },
-            { id: 'knee_slide', name: 'Scivolata sulle Ginocchia' },
-            { id: 'sniper', name: 'Tiro da Cecchino' },
-            { id: 'canoe', name: 'Remata in Canoa' },
-            { id: 'sword', name: 'Spada nel Fodero' },
-            { id: 'fist_pump', name: 'Pugno al Cielo' },
-            { id: 'bow', name: 'Inchino al Pubblico' },
-            { id: 'spin_jump', name: 'Pirouette Volante 360°' },
-            { id: 'airplane', name: 'Volo ad Aeroplano' },
-            { id: 'belly_slide', name: 'Tuffo a Pesce' },
-            { id: 'air_guitar', name: 'Assolo di Chitarra' },
-            { id: 'huddle', name: 'Abbraccio di Squadra' }
+            { id: 'pugno_ginocchio', name: 'Pugno in ginocchio', glide: 0.35 },
+            { id: 'lazo', name: 'Braccio a lazo', glide: 0.5 },
+            { id: 'strappo', name: 'Strappo della maglia', glide: 0.3 },
+            { id: 'chitarra', name: 'Chitarra', glide: 0.4 },
+            { id: 'bacio', name: 'Bacio in ginocchio', glide: 0.3 },
+            { id: 'saluto', name: 'Saluto militare', glide: 0.4 },
+            { id: 'pompa', name: 'Fucile a pompa', glide: 0 },
+            { id: 'tribuna', name: 'Bacio alla tribuna', glide: 0.55 },
+            { id: 'nome', name: 'Il nome sulla schiena', glide: 0.45, back: true },
+            { id: 'cuore', name: 'Pugno sul cuore', glide: 0.4 }
         ];
         let currentGoalCelebration = GOAL_CELEBRATIONS[0];
         let celebrationHistory = [];
@@ -10449,6 +10451,12 @@
                 // all'altezza del fianco, bloccatore davanti all'anca con la stecca a terra davanti ai pattini.
                 // fuori dal gioco la farfalla la decide solo chi anima il portiere (presa del disco: s.poseButterfly)
                 const k = gameState === 'playing' ? (s.butterfly || 0) : (s.poseButterfly || 0);
+                if (s.clipFrame != null) {                      // dopo una mossa dal video: pattini e testa tornano dritti
+                    s.mesh.position.y = 0;
+                    if (s.leftSkate) { s.leftSkate.rotation.set(0, 0, 0); s.rightSkate.rotation.set(0, 0, 0); }
+                    if (s.headGroup) s.headGroup.rotation.set(0, s.headGroup.rotation.y, 0);
+                    if (window.HIL_POSE && window.HIL_POSE.frame - s.clipFrame > 60) s.clipFrame = null;
+                }
                 const L = (a, b) => a + (b - a) * k;
                 if (s.legBaseY === undefined) s.legBaseY = s.leftLegPivot.position.y;
                 const thX = 0.62, knX = -1.02, thZ = 0.26, knZ = 0.18;          // stance: coscia avanti e fuori, stinco indietro e fuori
@@ -10704,7 +10712,11 @@
             if (!s || !s.stickGroup || !s.leftHandAnchor || !s.rightHandAnchor) return;
             if (window.HIL_POSE) window.HIL_POSE.stickFollowsHands(s);
             s.mesh.updateMatrixWorld(true);
-            if (s.isGoalie && s.stickGroup.userData.meta) { placeModelGoalieStick(s); applyGoalieStickTap(s); return; }
+            if (s.isGoalie && s.stickGroup.userData.meta) {
+                placeModelGoalieStick(s);
+                if (s.stickAz != null && s.clipFrame === window.HIL_POSE.frame) window.HIL_CLIPS.stick(s); else applyGoalieStickTap(s);   // mossa dal video
+                return;
+            }
             if (s.isGoalie) {
                 // il portiere tiene la stecca con il solo bloccatore, sopra la paletta (y -0,18 nel sistema della
                 // stecca): la lama (centro a y -1,24, sotto -1,295) va a terra al centro, davanti ai pattini
@@ -10776,9 +10788,17 @@
         function applyGoalCelebrationPose(s, t, isScorer) {
             if (!s) return;
             resetLegHeight(s);
-            const celebId = currentGoalCelebration ? currentGoalCelebration.id : 'fist_pump';
+            const clip = isScorer && !s.isGoalie && window.HIL_CLIPS && currentGoalCelebration ? window.HIL_VIDEO_MOVES.cel[currentGoalCelebration.id] : null;
 
-            if (!isScorer || s.isGoalie) {
+            if (clip) {
+                // il gesto parte dal suo inizio: t è l'orologio di chi chiama (la pausa non lo fa ripartire)
+                const gap = t - (s.celLast === undefined ? -99 : s.celLast);
+                s.celT = s.celClip !== clip || gap > 3 || gap < 0 ? 0 : s.celT + Math.min(gap, 0.1);
+                s.celClip = clip; s.celLast = t;
+                window.HIL_CLIPS.apply(s, clip, s.celT);
+                return;
+            }
+            {
                 const bounce = Math.abs(Math.sin(t * 9.5 + s.lineIndex)) * 0.12;
                 s.mesh.position.y = bounce;
                 s.hipGroup.position.y = 0.86;
@@ -10801,239 +10821,9 @@
                     s.mesh.worldToLocal(handPos);
                     s.stickGroup.position.copy(handPos);
                     s.stickGroup.rotation.set(Math.PI + 0.35 + wave * 0.4, 0.25, -0.25);
+                    s.stickMode = 'festa';
                 }
-                return;
-            }
-
-            if (celebId === 'stick_ride') {
-                const gallop = Math.abs(Math.sin(t * 11)) * 0.16;
-                s.mesh.position.y = gallop;
-                s.hipGroup.position.y = 0.78;
-                s.bodyPivot.rotation.set(-0.14, 0, Math.sin(t * 11) * 0.06);
-                s.leftLegPivot.rotation.set(0.42 - Math.sin(t * 11) * 0.25, 0, 0.22);
-                s.leftKneePivot.rotation.set(-0.75, 0, 0);
-                s.rightLegPivot.rotation.set(0.42 + Math.sin(t * 11) * 0.25, 0, -0.22);
-                s.rightKneePivot.rotation.set(-0.75, 0, 0);
-                s.leftArmPivot.rotation.set(0.85, -0.15, 0.08);
-                s.leftElbowPivot.rotation.set(0.55, 0, 0);
-                s.rightArmPivot.rotation.set(2.45 - Math.sin(t * 14) * 0.25, 0.1, -0.2);
-                s.rightElbowPivot.rotation.set(0.25, 0, 0);
-                if (s.stickGroup) {
-                    s.stickGroup.position.set(0, 0.62, -0.15);
-                    s.stickGroup.rotation.set(Math.PI / 2 - 0.18 + Math.sin(t * 11) * 0.08, 0, 0);
-                }
-            } else if (celebId === 'knee_slide') {
-                s.mesh.position.y = 0;
-                s.hipGroup.position.y = 0.48;
-                s.bodyPivot.rotation.set(0.18, 0, 0);
-                s.leftLegPivot.rotation.set(0.25, 0, 0.16);
-                s.leftKneePivot.rotation.set(-1.75, 0, 0);
-                s.rightLegPivot.rotation.set(0.25, 0, -0.16);
-                s.rightKneePivot.rotation.set(-1.75, 0, 0);
-                const pump = Math.sin(t * 14) * 0.35;
-                s.leftArmPivot.rotation.set(1.3, -0.4, 0.9);
-                s.leftElbowPivot.rotation.set(0.2, 0, 0);
-                s.rightArmPivot.rotation.set(2.3 - pump, 0.2, -0.35);
-                s.rightElbowPivot.rotation.set(0.4 - pump * 0.5, 0, 0);
-                if (s.stickGroup) {
-                    s.mesh.updateMatrixWorld(true);
-                    const handPos = new THREE.Vector3();
-                    s.rightHandAnchor.getWorldPosition(handPos);
-                    s.mesh.worldToLocal(handPos);
-                    s.stickGroup.position.copy(handPos);
-                    s.stickGroup.rotation.set(Math.PI + 0.4, 0.2, -0.3);
-                }
-            } else if (celebId === 'sniper') {
-                const recoil = Math.max(0, Math.sin(t * 9)) * 0.14;
-                s.mesh.position.y = 0;
-                s.hipGroup.position.y = 0.72;
-                s.bodyPivot.rotation.set(-0.12 + recoil, -0.35, 0);
-                s.leftLegPivot.rotation.set(0.45, 0, 0.12);
-                s.leftKneePivot.rotation.set(-0.85, 0, 0);
-                s.rightLegPivot.rotation.set(-0.35, 0, -0.12);
-                s.rightKneePivot.rotation.set(-1.15, 0, 0);
-                s.leftArmPivot.rotation.set(1.35 + recoil, -0.35, 0.1);
-                s.leftElbowPivot.rotation.set(0.35, 0, 0);
-                s.rightArmPivot.rotation.set(1.15 + recoil, 0.25, -0.15);
-                s.rightElbowPivot.rotation.set(0.85, 0, 0);
-                updateSkaterStickPose(s);
-            } else if (celebId === 'canoe') {
-                const paddle = Math.sin(t * 8);
-                s.mesh.position.y = 0;
-                s.hipGroup.position.y = 0.24;
-                s.bodyPivot.rotation.set(-0.08, -paddle * 0.55, paddle * 0.08);
-                s.leftLegPivot.rotation.set(1.45, 0, 0.14);
-                s.leftKneePivot.rotation.set(-0.25, 0, 0);
-                s.rightLegPivot.rotation.set(1.45, 0, -0.14);
-                s.rightKneePivot.rotation.set(-0.25, 0, 0);
-                s.leftArmPivot.rotation.set(1.05 - paddle * 0.45, -0.25, 0.15);
-                s.leftElbowPivot.rotation.set(0.45, 0, 0);
-                s.rightArmPivot.rotation.set(1.05 + paddle * 0.45, 0.25, -0.15);
-                s.rightElbowPivot.rotation.set(0.45, 0, 0);
-                updateSkaterStickPose(s);
-            } else if (celebId === 'sword') {
-                const slash = Math.sin(t * 10);
-                s.mesh.position.y = Math.abs(slash) * 0.06;
-                s.hipGroup.position.y = 0.84;
-                s.bodyPivot.rotation.set(-0.05, -slash * 0.4, 0);
-                s.leftLegPivot.rotation.set(0.18, 0, 0.18);
-                s.leftKneePivot.rotation.set(-0.32, 0, 0);
-                s.rightLegPivot.rotation.set(-0.15, 0, -0.18);
-                s.rightKneePivot.rotation.set(-0.25, 0, 0);
-                s.leftArmPivot.rotation.set(0.35, -0.2, 0.35);
-                s.leftElbowPivot.rotation.set(0.5, 0, 0);
-                s.rightArmPivot.rotation.set(1.8 - slash * 0.9, 0.3, -0.2);
-                s.rightElbowPivot.rotation.set(0.3, 0, 0);
-                if (s.stickGroup) {
-                    s.mesh.updateMatrixWorld(true);
-                    const handPos = new THREE.Vector3();
-                    s.rightHandAnchor.getWorldPosition(handPos);
-                    s.mesh.worldToLocal(handPos);
-                    s.stickGroup.position.copy(handPos);
-                    s.stickGroup.rotation.set(Math.PI * 0.75 + slash * 0.6, 0, -0.25);
-                }
-            } else if (celebId === 'fist_pump') {
-                const pump = Math.sin(t * 14) * 0.38;
-                s.mesh.position.y = Math.max(0, Math.sin(t * 14)) * 0.1;
-                s.hipGroup.position.y = 0.85;
-                s.bodyPivot.rotation.set(0.06, 0.2, 0);
-                s.leftLegPivot.rotation.set(0.2, 0, 0.12);
-                s.leftKneePivot.rotation.set(-0.35, 0, 0);
-                s.rightLegPivot.rotation.set(-0.15, 0, -0.12);
-                s.rightKneePivot.rotation.set(-0.25, 0, 0);
-                s.leftArmPivot.rotation.set(2.65 - pump, -0.1, 0.2);
-                s.leftElbowPivot.rotation.set(0.35 - pump * 0.6, 0, 0);
-                s.rightArmPivot.rotation.set(0.35, 0.2, -0.15);
-                s.rightElbowPivot.rotation.set(0.4, 0, 0);
-                if (s.stickGroup) {
-                    s.mesh.updateMatrixWorld(true);
-                    const handPos = new THREE.Vector3();
-                    s.rightHandAnchor.getWorldPosition(handPos);
-                    s.mesh.worldToLocal(handPos);
-                    s.stickGroup.position.copy(handPos);
-                    s.stickGroup.rotation.set(0.55, 0, -0.15);
-                }
-            } else if (celebId === 'bow') {
-                const bowDepth = 0.62 + Math.sin(t * 4) * 0.12;
-                s.mesh.position.y = 0;
-                s.hipGroup.position.y = 0.82;
-                s.bodyPivot.rotation.set(-bowDepth, 0, 0);
-                s.leftLegPivot.rotation.set(0.15, 0, 0.1);
-                s.leftKneePivot.rotation.set(-0.28, 0, 0);
-                s.rightLegPivot.rotation.set(0.15, 0, -0.1);
-                s.rightKneePivot.rotation.set(-0.28, 0, 0);
-                s.leftArmPivot.rotation.set(0.4, -0.3, 1.15);
-                s.leftElbowPivot.rotation.set(0.15, 0, 0);
-                s.rightArmPivot.rotation.set(0.4, 0.3, -1.15);
-                s.rightElbowPivot.rotation.set(0.15, 0, 0);
-                if (s.stickGroup) {
-                    s.mesh.updateMatrixWorld(true);
-                    const handPos = new THREE.Vector3();
-                    s.rightHandAnchor.getWorldPosition(handPos);
-                    s.mesh.worldToLocal(handPos);
-                    s.stickGroup.position.copy(handPos);
-                    s.stickGroup.rotation.set(0.3, 0, -0.9);
-                }
-            } else if (celebId === 'spin_jump') {
-                s.mesh.position.y = Math.abs(Math.sin(t * 7.5)) * 0.42;
-                s.hipGroup.position.y = 0.88;
-                s.bodyPivot.rotation.set(0.05, 0, 0);
-                s.leftLegPivot.rotation.set(0.25, 0, 0.25);
-                s.leftKneePivot.rotation.set(-0.55, 0, 0);
-                s.rightLegPivot.rotation.set(0.25, 0, -0.25);
-                s.rightKneePivot.rotation.set(-0.55, 0, 0);
-                s.leftArmPivot.rotation.set(2.7, -0.1, 0.35);
-                s.leftElbowPivot.rotation.set(0.15, 0, 0);
-                s.rightArmPivot.rotation.set(2.7, 0.1, -0.35);
-                s.rightElbowPivot.rotation.set(0.15, 0, 0);
-                if (s.stickGroup) {
-                    s.mesh.updateMatrixWorld(true);
-                    const handPos = new THREE.Vector3();
-                    s.rightHandAnchor.getWorldPosition(handPos);
-                    s.mesh.worldToLocal(handPos);
-                    s.stickGroup.position.copy(handPos);
-                    s.stickGroup.rotation.set(Math.PI / 2, t * 8, 0);
-                }
-            } else if (celebId === 'airplane') {
-                const bank = Math.sin(t * 5.5) * 0.38;
-                s.mesh.position.y = 0.04;
-                s.hipGroup.position.y = 0.80;
-                s.bodyPivot.rotation.set(-0.36, 0, bank);
-                s.leftLegPivot.rotation.set(0.22, 0, 0.14);
-                s.leftKneePivot.rotation.set(-0.42, 0, 0);
-                s.rightLegPivot.rotation.set(0.22, 0, -0.14);
-                s.rightKneePivot.rotation.set(-0.42, 0, 0);
-                s.leftArmPivot.rotation.set(0.2, 0, 1.42);
-                s.leftElbowPivot.rotation.set(0.08, 0, 0);
-                s.rightArmPivot.rotation.set(0.2, 0, -1.42);
-                s.rightElbowPivot.rotation.set(0.08, 0, 0);
-                if (s.stickGroup) {
-                    s.mesh.updateMatrixWorld(true);
-                    const handPos = new THREE.Vector3();
-                    s.rightHandAnchor.getWorldPosition(handPos);
-                    s.mesh.worldToLocal(handPos);
-                    s.stickGroup.position.copy(handPos);
-                    s.stickGroup.rotation.set(0.2, 0, -1.35);
-                }
-            } else if (celebId === 'belly_slide') {
-                s.mesh.position.y = 0.12;
-                s.mesh.rotation.x = -Math.PI / 2 + 0.08;
-                s.hipGroup.position.y = 0.85;
-                s.bodyPivot.rotation.set(0.2, 0, 0);
-                s.leftLegPivot.rotation.set(-0.1, 0, 0.1);
-                s.leftKneePivot.rotation.set(-0.15, 0, 0);
-                s.rightLegPivot.rotation.set(-0.1, 0, -0.1);
-                s.rightKneePivot.rotation.set(-0.15, 0, 0);
-                s.leftArmPivot.rotation.set(2.85, -0.1, 0.15);
-                s.leftElbowPivot.rotation.set(0.1, 0, 0);
-                s.rightArmPivot.rotation.set(2.85, 0.1, -0.15);
-                s.rightElbowPivot.rotation.set(0.1, 0, 0);
-                if (s.stickGroup) {
-                    s.mesh.updateMatrixWorld(true);
-                    const handPos = new THREE.Vector3();
-                    s.rightHandAnchor.getWorldPosition(handPos);
-                    s.mesh.worldToLocal(handPos);
-                    s.stickGroup.position.copy(handPos);
-                    s.stickGroup.rotation.set(Math.PI, 0, 0);
-                }
-            } else if (celebId === 'air_guitar') {
-                const strum = Math.sin(t * 22) * 0.32;
-                s.mesh.position.y = Math.abs(Math.sin(t * 7)) * 0.08;
-                s.hipGroup.position.y = 0.78;
-                s.bodyPivot.rotation.set(0.16, 0.25, Math.sin(t * 7) * 0.12);
-                s.leftLegPivot.rotation.set(0.32, 0, 0.22);
-                s.leftKneePivot.rotation.set(-0.55, 0, 0);
-                s.rightLegPivot.rotation.set(-0.15, 0, -0.22);
-                s.rightKneePivot.rotation.set(-0.45, 0, 0);
-                s.leftArmPivot.rotation.set(1.15, -0.4, 0.25);
-                s.leftElbowPivot.rotation.set(0.75, 0, 0);
-                s.rightArmPivot.rotation.set(0.85 - strum, 0.35, -0.15);
-                s.rightElbowPivot.rotation.set(0.95 - strum, 0, 0);
-                if (s.stickGroup) {
-                    s.stickGroup.position.set(0.05, 0.92, -0.24);
-                    s.stickGroup.rotation.set(0.25, 0.2, -1.15);
-                }
-            } else {
-                const jump = Math.abs(Math.sin(t * 10)) * 0.18;
-                s.mesh.position.y = jump;
-                s.hipGroup.position.y = 0.86;
-                s.bodyPivot.rotation.set(-0.08, -Math.sin(t * 8) * 0.2, 0);
-                s.leftLegPivot.rotation.set(0.14, 0, 0.16);
-                s.leftKneePivot.rotation.set(-0.26, 0, 0);
-                s.rightLegPivot.rotation.set(0.14, 0, -0.16);
-                s.rightKneePivot.rotation.set(-0.26, 0, 0);
-                s.leftArmPivot.rotation.set(1.55, -0.45, 0.65);
-                s.leftElbowPivot.rotation.set(0.35, 0, 0);
-                s.rightArmPivot.rotation.set(1.55, 0.45, -0.65);
-                s.rightElbowPivot.rotation.set(0.35, 0, 0);
-                if (s.stickGroup) {
-                    s.mesh.updateMatrixWorld(true);
-                    const handPos = new THREE.Vector3();
-                    s.rightHandAnchor.getWorldPosition(handPos);
-                    s.mesh.worldToLocal(handPos);
-                    s.stickGroup.position.copy(handPos);
-                    s.stickGroup.rotation.set(Math.PI + 0.3, 0.2, -0.4);
-                }
+                if (window.HIL_GROUND) window.HIL_GROUND.settle(s);
             }
         }
 
@@ -12808,8 +12598,8 @@
             });
             sc.velocity.set(0, 0, 0);
             sc.rotationY = Math.atan2(-best.x, -best.z);
-            // dopo il tuffo si è rialzato: da sdraiato il volto non si vedrebbe
-            if (currentGoalCelebration.id === 'belly_slide') currentGoalCelebration = GOAL_CELEBRATIONS.find(c => c.id === 'fist_pump');
+            // chi indica il nome sulla maglia dà la schiena all'obiettivo
+            if (currentGoalCelebration.back) sc.rotationY += Math.PI;
             goalCloseup = { scorer: sc, dir: best, side, t: 0, look: null };
             if (carrierNameSprite) carrierNameSprite.visible = false;
             actionControlsBar.classList.add('hidden');
@@ -15520,6 +15310,19 @@
             return Math.hypot(ax + vx * t - px, az + vz * t - pz);
         }
 
+        // che cosa ha davanti il portiere, per scegliere la mossa da mostrare (src/game/GoalieAnimator.js)
+        function goalieMoves(g, dt, swing) {
+            const home = g.team === 'home', right = home ? 1 : -1, goalZ = home ? goalOffsetZ : -goalOffsetZ, v = puckPhysics.velocity;
+            const dist = Math.hypot(puck.position.x, puck.position.z - goalZ), away = (g.mesh.position.z - puck.position.z) / (v.z || 1e-6);
+            const incoming = v.z * right > 5 && away > 0 && away < 0.8, c = currentPuckCarrier;
+            window.HIL_GOALIE_ANIM.update(g, dt, {
+                danger: Math.max(0, Math.min(1, (40 - dist) / 24)), dist, incoming, out: home ? 0 : Math.PI, swing,
+                side: (puck.position.x - g.mesh.position.x) * right, depth: (goalZ - puck.position.z) * right,
+                lateral: incoming ? (puck.position.x + v.x * away - g.mesh.position.x) * right : 0,
+                close: !!c && c.team !== g.team && !c.isGoalie && carrierHoldTimer > 0
+            });
+        }
+
         function goalieButterflyCovers(g, dt) {
             const gz = g.mesh.position.z;
             const goalZ = g.team === 'home' ? goalOffsetZ : -goalOffsetZ;
@@ -15669,7 +15472,7 @@
                 const scorer = goalScorerSkater();
 
                 skaters.forEach(s => {
-                    s.mesh.rotation.order = 'YXZ';     // sdraiato (tuffo a pesce) nel verso in cui guarda, a pancia in giù
+                    s.mesh.rotation.order = 'YXZ';
                     s.mesh.rotation.x = 0;
                     s.mesh.rotation.z = 0;
                     s.leanZ = 0;
@@ -15687,36 +15490,19 @@
 
                     if (s.team === replayGoalSide) {
                         const isScorer = (s === scorer);
-                        const celebId = currentGoalCelebration ? currentGoalCelebration.id : 'fist_pump';
                         if (goalCloseup && !s.isGoalie) {
-                            // primo piano: il marcatore esulta verso l'obiettivo (la piroetta gira), i compagni dietro di lui
+                            // primo piano: il marcatore esulta verso l'obiettivo, i compagni dietro di lui
                             const sc = goalCloseup.scorer;
-                            if (isScorer) {
-                                if (celebId === 'spin_jump') s.rotationY += dt * 11.5;
-                            } else s.rotationY = Math.atan2(-(sc.mesh.position.x - s.mesh.position.x), -(sc.mesh.position.z - s.mesh.position.z));
+                            if (!isScorer) s.rotationY = Math.atan2(-(sc.mesh.position.x - s.mesh.position.x), -(sc.mesh.position.z - s.mesh.position.z));
                         } else if (isScorer) {
-                            if (celebId === 'knee_slide' || celebId === 'belly_slide') {
-                                s.velocity.multiplyScalar(0.965);
-                                if (s.velocity.length() < 2.2) {
-                                    s.velocity.set(0, 0, replayGoalSide === 'home' ? 2.4 : -2.4);
-                                }
-                                s.mesh.position.addScaledVector(s.velocity, dt);
-                            } else if (celebId === 'canoe' || celebId === 'bow' || celebId === 'sniper' || celebId === 'air_guitar') {
-                                s.velocity.multiplyScalar(0.82);
-                                s.mesh.position.addScaledVector(s.velocity, dt);
-                                if (celebId === 'bow') {
-                                    s.rotationY = Math.PI / 2;
-                                }
-                            } else if (celebId === 'spin_jump') {
-                                s.velocity.set(0, 0, 0);
-                                s.rotationY += dt * 11.5;
-                            } else {
-                                const angle = t * (celebId === 'stick_ride' ? 1.85 : 1.4);
-                                const radX = celebId === 'airplane' ? 6.2 : 4.5;
-                                s.velocity.set(Math.cos(angle) * radX, 0, Math.sin(angle) * 2.5);
-                                s.mesh.position.addScaledVector(s.velocity, dt);
-                                s.rotationY = Math.atan2(-s.velocity.x, -s.velocity.z);
-                            }
+                            // scivola esultando e curva piano verso il centro della sua metà d'attacco, lontano da porta e balaustre
+                            const tx = -s.mesh.position.x * 0.4, tz = Math.sign(s.mesh.position.z || 1) * 14 - s.mesh.position.z, far = Math.hypot(tx, tz);
+                            const wish = Math.atan2(-tx, -tz) - s.rotationY, turn = Math.atan2(Math.sin(wish), Math.cos(wish));
+                            if (far > 1.5 && currentGoalCelebration.glide) s.rotationY += Math.sign(turn) * Math.min(Math.abs(turn), dt * 2.2);
+                            const v = currentGoalCelebration.glide * 7, k = 1 - Math.exp(-dt * 3);
+                            s.velocity.x += (-Math.sin(s.rotationY) * v - s.velocity.x) * k;
+                            s.velocity.z += (-Math.cos(s.rotationY) * v - s.velocity.z) * k;
+                            s.mesh.position.addScaledVector(s.velocity, dt);
                         } else if (!s.isGoalie && scorer) {
                             const toScorer = new THREE.Vector3(
                                 scorer.mesh.position.x - s.mesh.position.x,
@@ -16028,7 +15814,8 @@
                     const curve = ph < 0.14 ? Math.sin(ph / 0.14 * Math.PI / 2) : ph < 0.34 ? 1 : 1 - ease((ph - 0.34) / 0.66);
                     shootSwing = curve * (0.55 + 0.45 * Math.min(1, s.shotPow || 1));
                     // gesto troppo rapido per i raccordi delle pose: in questo frame si applica così com'è
-                    if (window.HIL_POSE) s.poseSnap = window.HIL_POSE.frame;
+                    // (non il portiere nelle mosse dal video: lì la respinta si fonde con il gesto)
+                    if (window.HIL_POSE && !(s.isGoalie && s.clipFrame != null)) s.poseSnap = window.HIL_POSE.frame;
                 }
 
                 const chargeAmt = (!wrist && s.isHuman && shotCharging) ? shotChargePower : 0;
@@ -16037,6 +15824,7 @@
                 s.animLegs = false;
                 applySkaterBodyDynamics(s, dt, speed);
                 if (wrist) window.HIL_SHOT.apply(s);
+                if (s.isGoalie && s.body3D && window.HIL_GOALIE_ANIM) goalieMoves(s, dt, shootSwing);
             });
         }
 

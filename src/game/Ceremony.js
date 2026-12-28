@@ -246,7 +246,7 @@
         } catch (e) { console.warn('[festa del titolo]', e); }
         gameState = 'postgame';
         replayGoalSide = winner || 'home';            // la panchina del vincitore esulta (updateBenchStaff)
-        currentGoalCelebration = GOAL_CELEBRATIONS.find(c => c.id === 'fist_pump') || currentGoalCelebration;
+        currentGoalCelebration = GOAL_CELEBRATIONS.find(c => c.id === 'lazo') || currentGoalCelebration;
         const gz = winner ? ownGoalZ(winner) : 0;
         const gather = V(0, 0, winner ? gz * 0.62 : 0);   // davanti al portiere vincitore
         pg = { t: 0, t0: performance.now(), winner, gather, confetti: 0, mvpShown: false, slots: new Map(), champ };

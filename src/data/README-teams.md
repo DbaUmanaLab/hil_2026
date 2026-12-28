@@ -61,6 +61,7 @@ Ogni elemento di `players`:
 | `pos` | ruolo: `G` portiere, `C` centro, `LW` ala sinistra, `RW` ala destra, `D` difensore |
 | `helmet` | facoltativo, giocatori di movimento: `visor` (casco con visiera, valore di serie) o `cage` (casco con griglia) |
 | `model` | facoltativo, giocatori di movimento: `2` = maniche arrotolate, avambracci nudi e nastro alle caviglie. Se manca (o `1`) il corpo con le maniche lunghe |
+| `skating` | facoltativo, giocatori di movimento: `one` = senza disco pattina con la stecca in una mano. Se manca (o `two`) la tiene sempre a due mani. Ce l'ha circa il 70% dei giocatori |
 | `nat` | nazionalità, codice ISO a 2 lettere (`"IT"`, `"FR"`, ...): bandiera nel roster e in partita. Le bandiere disponibili sono in `src/ui/Flags.js` |
 | `gender` | `"M"` o `"F"` (giocatrice: volto femminile, niente barba) |
 | `height`, `weight` | altezza in cm e peso in kg: statura e corporatura del modello 3D e peso nei contrasti |

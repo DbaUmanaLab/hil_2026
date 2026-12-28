@@ -43,10 +43,14 @@ aside { grid-row:1 / 3; grid-column:2; }
 #edit span { color:var(--dim); margin-right:8px; }
 #seqbar p { margin:0; }
 @media (max-width:800px) { body { height:auto; } #stage { height:56vh; } }
+#ref { position:absolute; right:14px; top:14px; margin:0; width:min(30%, 250px); border-radius:8px; overflow:hidden; background:#000; box-shadow:0 4px 18px rgba(0,0,0,.5); }
+#ref[hidden] { display:none; }
+#ref video { margin:0; border-radius:0; max-height:none; aspect-ratio:9/13; object-fit:cover; object-position:50% 55%; }
+#ref figcaption { padding:5px 9px; font-size:12px; color:#c9d3e3; }
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="c"></canvas><div id="err" role="alert"></div><div id="label"></div></div>
+<div id="stage"><canvas id="c"></canvas><div id="err" role="alert"></div><div id="label"></div><figure id="ref" hidden><video id="vid" muted playsinline preload="auto"></video><figcaption></figcaption></figure></div>
 <aside>
   <h1>Animazioni</h1>
   <div class="seg" id="who"></div>
@@ -55,7 +59,7 @@ aside { grid-row:1 / 3; grid-column:2; }
   <h2 id="ph">Sequenze pronte</h2><div class="seg" id="presets"></div>
   <h2>Riproduzione</h2><div class="seg" id="rate"></div>
   <h2>Raccordi</h2><div class="seg" id="slow"></div>
-  <h2>Esultanze e stecca</h2><div class="seg" id="fix"></div>
+  <h2>Stecca nei raccordi</h2><div class="seg" id="fix"></div>
   <h2>Vista</h2><div class="seg" id="view"></div>
   <div id="field"><h2>Velocità di corsa</h2><div class="seg" id="speed"></div>
   <h2>Stecca da fermo, in frenata e all'indietro</h2><div class="seg" id="low"></div></div>
@@ -120,7 +124,10 @@ const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, .08, .42), new THREE.Mes
 
 // ---------------------------------------------------------------- mosse
 // v: quota della velocità di corsa (negativa: all'indietro); turn: rad/s; d: durata; once: gesto che finisce da solo
-const SHOT_END = (SH.n - 1) / SH.fps, celeb = (GOAL_CELEBRATIONS || []);
+const SHOT_END = (SH.n - 1) / SH.fps, VM = window.HIL_VIDEO_MOVES;
+const GLIDE = { pugno_ginocchio: .35, lazo: .5, strappo: .3, chitarra: .4, bacio: .3, saluto: .4, pompa: 0, tribuna: .55, nome: .45, cuore: .4 };
+// parti del video del portiere: [fotogramma iniziale, finale]
+const GK = (a, b, o) => Object.assign({ clip: VM.goalie, a: (a - 2) / 30, d: (b - a) / 30, once: 1, v: 0, mirror: 1, src: 'goalie%20skills.mp4' }, o);
 const MOVES = {
     player: {
         'Pattinata': {
@@ -130,15 +137,18 @@ const MOVES = {
         'Tiro e passaggio': {
             shot: ['Tiro di forza (nuovo)', { shot: 1, puck: 1, d: SHOT_END, once: 1 }], old: ['Tiro attuale', { old: 1, puck: 1, d: .667 + SHOT_ANIM_TIME, once: 1 }], pass: ['Passaggio', { pass: 1, puck: 1, d: .6, once: 1 }] },
         'Altro': { brace: ['Appoggio alla porta', { brace: 1, v: 0, d: 1, once: 1 }], mate: ['Festa dei compagni', { cel: 'mate', v: 0, d: 2 }], bench: ['In panchina', { bench: 1, v: 0, d: 2 }], benchc: ['Panchina che esulta', { bench: 2, v: 0, d: 2 }] },
-        'Esultanze': Object.fromEntries(celeb.map(c => ['c_' + c.id, [c.name, { cel: c.id, d: 2.5, v: /slide/.test(c.id) ? .4 : /ride|plane|sword|fist|huddle/.test(c.id) ? .45 : 0, turn: /ride|plane|sword|fist|huddle/.test(c.id) ? 1.4 : 0 }]])) },
-    goalie: { 'Portiere': { still: ["Attesa", { v: 0, d: 1.5 }], fly: ['Farfalla', { fly: 1, v: 0, d: 1.5 }], side: ['Spostamento a destra', { slide: 1.6, d: 1 }], sidel: ['Spostamento a sinistra', { slide: -1.6, d: 1 }],
+        'Esultanze (dal video)': Object.fromEntries(Object.entries(VM.cel).map(([id, c]) => ['c_' + id, [c.name, { clip: c, d: 3.2, v: GLIDE[id], away: id === 'nome', src: 'celebrations.mp4' }]])) },
+    goalie: { 'Dal video': {
+        v_all: ['Tutta la sequenza', GK(2, 284)], v_stance: ['Attesa bassa', GK(152, 186)], v_drop: ['Discesa in farfalla', GK(14, 40)], v_post: ['Rialzo e spinta dal palo', GK(40, 110)], v_pad: ['Parata di gambale', GK(110, 152)],
+        v_paddle: ['Paletta a terra', GK(186, 224)], v_up: ['Rialzata e riposo', GK(224, 284)] },
+        'Di oggi': { still: ["Attesa", { v: 0, d: 1.5 }], fly: ['Farfalla', { fly: 1, v: 0, d: 1.5 }], side: ['Spostamento a destra', { slide: 1.6, d: 1 }], sidel: ['Spostamento a sinistra', { slide: -1.6, d: 1 }],
         flyside: ['Scivolata in farfalla', { fly: 1, slide: 1.2, d: 1 }], poke: ['Allungo col bastone', { poke: 1, v: 0, d: .7, once: 1 }], tap: ['Colpi di bastone a terra', { tap: 1, v: 0, d: 1.6 }], mate: ['Esultanza', { cel: 'mate', v: 0, d: 2 }] } },
     referee: { 'Arbitro': { still: ['Fermo', { v: 0, d: 1.5 }], skate: ['Pattinata', { v: 1, d: 2.5 }], slow: ['Pattinata lenta', { v: .45, d: 2 }], arm: ['Braccio alzato', { arm: 1, v: 0, d: 2 }], point: ['Indica il giocatore', { arm: 2, v: 0, d: 2 }] } }
 };
 const PRESETS = {
-    player: { 'Azione da gol': 'still:1 two one puck:1.5 shot glide:.8 c_fist_pump', 'Cambi di pattinata': 'still:1 two one two left right glide brake still:1 back still:1', 'I due tiri a confronto': 'puck:1.5 old two:1.2 puck:1.5 shot two:1.2',
-        'Tiro da ogni situazione': 'still:1 shot still:1 one:1.5 shot left shot right shot glide brake', 'Esultanze a terra': 'two:1 c_knee_slide still:1 two:1 c_canoe still:1 two:1 c_sniper still:1 two:1 c_belly_slide still:1.2', 'Tutto': '' },
-    goalie: { 'Parata': 'still:1 side sidel fly flyside still:1 poke tap', 'Tutto': '' }, referee: { 'Azione di gioco': 'still:1 slow skate still:1 arm point still:1', 'Tutto': '' }
+    player: { 'Azione da gol': 'still:1 two one puck:1.5 shot glide:.8 c_lazo', 'Cambi di pattinata': 'still:1 two one two left right glide brake still:1 back still:1', 'I due tiri a confronto': 'puck:1.5 old two:1.2 puck:1.5 shot two:1.2',
+        'Tiro da ogni situazione': 'still:1 shot still:1 one:1.5 shot left shot right shot glide brake', 'Tutte le esultanze': Object.keys(VM.cel).map(k => 'two:1 c_' + k).join(' ') + ' two:1', 'Tutto': '' },
+    goalie: { 'Dal video': 'v_all still:1', 'Mosse del video': 'still:.8 v_drop still:.8 v_pad still:.8 v_stance v_paddle v_up still:1', 'Parata': 'still:1 side sidel fly flyside still:1 poke tap', 'Tutto': '' }, referee: { 'Azione di gioco': 'still:1 slow skate still:1 arm point still:1', 'Tutto': '' }
 };
 const flat = who => Object.assign({}, ...Object.values(MOVES[who]));
 const S = { who: 'player', mode: 'live', rate: 1, slow: 'off', view: 'tre', speed: 7, low: 'on', fix: 'on', seq: [], sel: -1, time: 0, cur: 'two', prev: null, t: 0, since: 9 };
@@ -165,14 +175,14 @@ function shotPose(s, time) {
 // ---------------------------------------------------------------- un passo: stessi conti del ciclo di gioco (updateSkaters in index.html)
 function reset() {
     const s = me();
-    Object.assign(M, { fv: 0, side: 0, turn: 0, base: 0, puck: null, flown: 0, walk: 0 }); s.contactFrame = null; s.contactLift = 0;
+    Object.assign(M, { fv: 0, side: 0, turn: 0, base: 0, puck: null, flown: 0, walk: 0, x0: null, gx: 0, away: 0 }); s.clipFrame = null; s.stickHand = null; s.contactFrame = null; s.contactLift = 0;
     HIL_POSE.reset(s); clock.t = 0;
     Object.assign(s, { rotationY: 0, prevRotY: 0, leanZ: 0, brakeAmt: 0, accSm: 0, prevSpeed: 0, moFrame: null, moRaw: null, goalBrace: null, butterfly: 0, stickTapLift: 0, headYaw: 0, stopSide: 1, idlePhase: 0 });
     if (s.skateMixer) { s.skateW = { glide: 1, fwd: 0, back: 0, stop: 0 }; s.skateMixer.setTime(0); }
     s.mesh.rotation.set(0, 0, 0); s.mesh.position.set(0, 0, 0); s.headGroup.rotation.set(0, 0, 0);
     tiles.offset.set(0, 0);
 }
-function begin(id) { const s = me(); S.prev = S.cur; S.cur = id; S.t = 0; S.since = 0; s.goalBrace = null; if (def().brace) s.goalBrace = { t: 0, dur: 1, front: true }; if (def().puck) M.flown = 0; }
+function begin(id) { const s = me(); S.prev = S.cur; S.cur = id; S.t = 0; S.since = 0; M.away = 0; if (!(def().clip && S.prev && (flat(S.who)[S.prev] || [0, {}])[1].clip === def().clip)) M.x0 = null; s.goalBrace = null; if (def().brace) s.goalBrace = { t: 0, dur: 1, front: true }; if (def().puck) M.flown = 0; }
 const def = () => (flat(S.who)[S.cur] || flat(S.who).still)[1];
 function move(dt) {
     const s = me(), o = def(), t = S.t, celTime = o.cel ? t : 0;
@@ -182,7 +192,8 @@ function move(dt) {
     M.fv += Math.sign(goal - M.fv) * Math.min(Math.abs(goal - M.fv), up * dt);
     M.side += ((o.slide || 0) - M.side) * Math.min(1, dt * 7);
     M.turn += ((o.turn || 0) - M.turn) * Math.min(1, dt * 6);
-    s.rotationY += (o.cel === 'spin_jump' ? 11.5 : M.turn) * dt;
+    s.rotationY += M.turn * dt;
+    if (o.away) { const k = Math.min(Math.PI - M.away, 7 * dt); M.away += k; s.rotationY += k; }          // si gira e mostra la schiena
     const sn = Math.sin(s.rotationY), cs = Math.cos(s.rotationY);
     s.velocity.set(-sn * M.fv + cs * M.side, 0, -cs * M.fv - sn * M.side);
     s.mesh.rotation.set(0, s.rotationY, o.cel ? 0 : s.mesh.rotation.z); s.mesh.position.set(0, 0, 0);
@@ -194,7 +205,8 @@ function move(dt) {
     s.poseFrame = HIL_POSE.frame; s.skateStyle = o.one ? 'one' : 'two';
     // posa
     if (o.cel) { currentGoalCelebration = { id: o.cel }; applyGoalCelebrationPose(s, celTime, o.cel !== 'mate');
-        s.stickMode = o.cel; if (HIL_POSE.smooth) HIL_CONTACT.settle(s, s.isGoalie ? 'mate' : o.cel); if (HIL_POSE.smooth && /canoe|sniper/.test(o.cel)) updateSkaterStickPose(s); }
+        s.stickMode = o.cel; }
+    else if (o.clip) { s.leanZ = 0; s.mesh.rotation.z = 0; M.rx = HIL_CLIPS.apply(s, o.clip, t + (o.a || 0)); if (M.x0 == null) M.x0 = M.rx - (M.gx || 0); if (s.isGoalie) updateStick(s); }
     else if (o.bench) setSkaterBenchPose(s, o.bench === 2);
     else if (s.isRef) {
         M.walk += dt * (4 + speed * .9);
@@ -217,7 +229,9 @@ function move(dt) {
         if (s.headGroup && !s.goalBrace) ANIM.head(s, 0);
         if (o.shot) shotPose(s, t);
     }
-    if (dt) HIL_POSE.blendAll([s], dt, updateSkaterStickPose);
+    if (dt) HIL_POSE.blendAll([s], dt, updateStick);
+    // il portiere del video si sposta davanti alla porta
+    const gx = o.clip && o.clip.x ? M.rx - M.x0 : 0; M.gx = o.clip && o.clip.x ? gx : (M.gx || 0) * Math.exp(-3 * dt); if (!(o.clip && o.clip.x)) M.x0 = null; s.mesh.position.x = Math.cos(s.rotationY) * M.gx; s.mesh.position.z = -Math.sin(s.rotationY) * M.gx;
     // disco, pavimento, telecamera
     const rel = o.shot ? SH.release : o.old ? .667 : o.pass ? 0 : Infinity;
     if (o.puck && t < rel) { M.puck = M.puck || new V3(); M.puck.set(0, .0127, -.92); if (o.shot) M.puck.lerp(vec(SH.puck, at(t)), shotWeight(t)); M.puck.applyAxisAngle(up3, s.rotationY); M.dir = s.rotationY; M.flown = 0; }
@@ -225,10 +239,11 @@ function move(dt) {
     puckMesh.visible = !!M.puck && !s.isRef; if (M.puck) puckMesh.position.copy(M.puck);
     bench.visible = !!o.bench; bench.rotation.y = s.rotationY; bench.position.set(Math.sin(s.rotationY) * .1, .5, Math.cos(s.rotationY) * .1);
     tiles.offset.x = (tiles.offset.x + s.velocity.x * dt / 1.2) % 1; tiles.offset.y = (tiles.offset.y - s.velocity.z * dt / 1.2) % 1;
-    if (o.cel !== 'spin_jump') { let d = s.rotationY - M.base; d = Math.atan2(Math.sin(d), Math.cos(d)); M.base += d * (1 - Math.exp(-2.2 * dt)); }
+    if (!o.away) { let d = s.rotationY - M.base; d = Math.atan2(Math.sin(d), Math.cos(d)); M.base += d * (1 - Math.exp(-2.2 * dt)); }
     S.t += dt;
 }
 const up3 = new V3(0, 1, 0);
+const updateStick = s => updateSkaterStickPose(s);
 function swing(ph) { const e = x => x * x * (3 - 2 * x); return ph < 0 || ph >= 1 ? 0 : ph < .14 ? Math.sin(ph / .14 * Math.PI / 2) : ph < .34 ? 1 : 1 - e((ph - .34) / .66); }
 
 // ---------------------------------------------------------------- dal vivo e in sequenza
@@ -279,7 +294,7 @@ seg('who', [['player', 'Giocatore'], ['goalie', 'Portiere'], ['referee', 'Arbitr
 seg('mode', [['live', 'Partono subito'], ['seq', 'Si aggiungono alla sequenza']], () => S.mode, setMode);
 seg('rate', [[1, 'Normale'], [.4, 'Lento'], [.12, 'Molto lento'], [0, 'Fermo']], () => S.rate, v => { S.rate = +v; });
 seg('slow', [['off', 'A velocità normale'], ['on', 'Rallentati da soli']], () => S.slow, v => { S.slow = v; });
-seg('fix', [['off', 'Come oggi'], ['on', 'Corrette']], () => S.fix, v => { S.fix = v; HIL_POSE.smooth = v === 'on'; if (S.mode === 'seq') seek(S.time); });
+seg('fix', [['off', 'Come oggi, a scatti'], ['on', 'Corretta']], () => S.fix, v => { S.fix = v; HIL_POSE.smooth = v === 'on'; if (S.mode === 'seq') seek(S.time); });
 seg('view', Object.entries(VIEWS).map(([k, v]) => [k, v[0]]), () => S.view, setView);
 seg('speed', [[4.5, '16 km/h'], [7, '25 km/h'], [10, '36 km/h']], () => S.speed, v => { S.speed = +v; if (S.mode === 'seq') seek(S.time); });
 seg('low', [['off', 'Come oggi, sollevata'], ['on', 'Corretta, pala a terra']], () => S.low, v => { S.low = v; if (S.mode === 'seq') seek(S.time); });
@@ -341,11 +356,22 @@ function render() {
     camera.position.set(-Math.sin(y) * cp, Math.sin(cam.pitch), -Math.cos(y) * cp).multiplyScalar(cam.dist).add(cam.target);
     camera.position.y = Math.max(.04, camera.position.y); camera.lookAt(cam.target); renderer.render(scene, camera); label();
 }
+// video accanto, allo stesso punto del gesto
+const vid = $('vid'), ref = $('ref'); let vsrc = '';
+vid.onerror = () => { ref.lastChild.textContent = 'Video non trovato nella cartella videos'; };
+function syncVideo() {
+    const o = def(); if (!o.src) { if (!ref.hidden) { ref.hidden = true; vid.pause(); } return; }
+    if (vsrc !== o.src) { vsrc = o.src; vid.src = '../videos/' + o.src; vid.style.transform = o.mirror ? 'scaleX(-1)' : ''; ref.lastChild.textContent = o.mirror ? 'Video originale, specchiato' : 'Video originale'; }
+    ref.hidden = false;
+    const c = o.clip, at = Math.min((c.f1 - .5) / 30, c.f0 / 30 + HIL_CLIPS.time(c, S.t + (o.a || 0)) + .01), run = S.rate >= .1 && !drag, off = at - vid.currentTime;
+    if (Math.abs(off) > (run ? .15 : .02) && !vid.seeking) vid.currentTime = at;
+    if (run) { vid.playbackRate = Math.max(.1, Math.min(2, S.rate * (S.slow === 'on' && S.since < .6 && S.prev ? .25 : 1))); if (vid.paused && at < (c.f1 - 1) / 30) vid.play().catch(() => {}); if (at >= (c.f1 - 1) / 30) vid.pause(); } else if (!vid.paused) vid.pause();
+}
 let last = 0;
 function frame(t) {
     const real = Math.min(.05, (t - last) / 1000 || 0); last = t;
     const dt = real * S.rate * (S.slow === 'on' && S.since < .6 && S.prev ? .25 : 1);
-    if (dt > 0) advance(dt); render();
+    if (dt > 0) advance(dt); render(); syncVideo();
 }
 HIL_POSE.smooth = true; setWho('player'); begin('two'); S.prev = null; setView('tre'); renderer.setAnimationLoop(frame);
 window.PREVIEW_API = { S, M, MOVES, cam, me, move, advance, seek, render, setWho, setMode, setView, load, pick, begin, reset, renderer, flat, ui, total };

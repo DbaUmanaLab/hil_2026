@@ -121,7 +121,7 @@ if (hilSteel > 0.5) {
     const GRIP = V(-0.055, -0.115, 0.0);                    // centro del pugno nel perno del polso destro
 
     window.HIL_GOALIE3D = Object.assign(P3.define(DATA, {
-        dir: 'assets/goalie3d/', prefix: 'goalie3d_', helmets: null, gear, hands,
+        dir: 'assets/goalie3d/', prefix: 'goalie3d_', helmets: null, gear, hands, apart: true,
         rest: { head: 0.72, shoulder: 0.31, elbow: 0.26, knee: 0.35, skate: 0.37 }
     }), { wrist: hands, grip: GRIP, gripPoint: (g, out) => g.hands.R.localToWorld(out.copy(GRIP)) });
 })();

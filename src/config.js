@@ -224,18 +224,16 @@ export const HOME_CLUB_ARENAS = {
 };
 
 export const GOAL_CELEBRATIONS = [
-    { id: 'stick_ride',  name: 'Cavalcata sul Bastone' },
-    { id: 'knee_slide',  name: 'Scivolata sulle Ginocchia' },
-    { id: 'sniper',      name: 'Tiro da Cecchino' },
-    { id: 'canoe',       name: 'Remata in Canoa' },
-    { id: 'sword',       name: 'Spada nel Fodero' },
-    { id: 'fist_pump',   name: 'Pugno al Cielo' },
-    { id: 'bow',         name: 'Inchino al Pubblico' },
-    { id: 'spin_jump',   name: 'Pirouette Volante 360°' },
-    { id: 'airplane',    name: 'Volo ad Aeroplano' },
-    { id: 'belly_slide', name: 'Tuffo a Pesce' },
-    { id: 'air_guitar',  name: 'Assolo di Chitarra' },
-    { id: 'huddle',      name: 'Abbraccio di Squadra' }
+    { id: 'pugno_ginocchio', name: 'Pugno in ginocchio' },
+    { id: 'lazo', name: 'Braccio a lazo' },
+    { id: 'strappo', name: 'Strappo della maglia' },
+    { id: 'chitarra', name: 'Chitarra' },
+    { id: 'bacio', name: 'Bacio in ginocchio' },
+    { id: 'saluto', name: 'Saluto militare' },
+    { id: 'pompa', name: 'Fucile a pompa' },
+    { id: 'tribuna', name: 'Bacio alla tribuna' },
+    { id: 'nome', name: 'Il nome sulla schiena' },
+    { id: 'cuore', name: 'Pugno sul cuore' }
 ];
 
 // Costanti pista
