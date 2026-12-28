@@ -73,7 +73,7 @@
         plane(winMat, LX - 1, Y_E - WIN_Y0, CX, (Y_E + WIN_Y0) / 2, ZW + 0.02, 0);
         // fascia in cemento sotto la vetrata e trave di gronda
         const concMat = new THREE.MeshStandardMaterial({ map: tex('concrete.jpg', 1, 1), roughness: 0.9 });
-        const box = (sx, sy, sz, x, y, z, mat, grp) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); (grp || targetGroup).add(m); return m; };
+        const box = (sx, sy, sz, x, y, z, mat, grp) => { const m = new THREE.Mesh(HIL_SURFACES.geo(sx, sy, sz, mat), mat); m.position.set(x, y, z); (grp || targetGroup).add(m); return m; };
         box(LX, WIN_Y0, 0.4, CX, WIN_Y0 / 2, ZW - 0.2, concMat);
         box(LX, 0.7, 0.6, CX, Y_E - 0.1, ZW + 0.3, std(0x8e8a80, 0.85));
 
@@ -246,7 +246,7 @@
         const poles = [[V(-7.9, END_H + 4.35, ZB), V(-6.1, END_H + 4.35, ZB), 0.03], [V(8.6, END_H + 4.35, ZB), V(10.4, END_H + 4.35, ZB), 0.03], [V(-11.9, END_H + 4.35, ZB), V(-10.1, END_H + 4.35, ZB), 0.03],
             [V(4.2, END_H + 3.5, ZB), V(7.4, END_H + 3.5, ZB), 0.03]];
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(poles), std(0x2a2c30, 0.5, 0.5)));
-        const whiteWall = std(0xe8e6e0, 0.85);
+        const whiteWall = HIL_SURFACES.material('plaster', 0xe8e6e0);
         [[FL, -17.5], [17.5, FR]].forEach(([x0, x1]) => box(x1 - x0, END_H, END_FRONT - ZW, (x0 + x1) / 2, END_H / 2, (END_FRONT + ZW) / 2, whiteWall));
         const door = std(0x5a5f66, 0.5, 0.4);
         plane(door, 1.1, 2.1, (FL - 17.5) / 2, 1.05, END_FRONT + 0.02, 0);

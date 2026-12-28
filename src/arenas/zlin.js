@@ -42,7 +42,7 @@
         };
         const lit = (t, k) => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k || 0.12, roughness: 0.8, side: THREE.DoubleSide });
         const winLit = (t, k) => { const m = lit(t, k); m.userData.sunWindow = true; return m; };
-        const white = (w, h) => new THREE.MeshStandardMaterial({ color: 0xe8e8e4, roughness: 0.9, side: THREE.DoubleSide });
+        const white = () => Object.assign(HIL_SURFACES.material('plaster', 0xe8e8e4), { side: THREE.DoubleSide });
         const ceilGroup = new THREE.Group();
         targetGroup.add(ceilGroup);
         arenaCeilingHide = { group: ceilGroup, y: EAVE - 0.5 };
@@ -170,13 +170,13 @@
             outCols.forEach(([m, c]) => { m.color.setHex(c); if (isNight) m.color.multiplyScalar(m === backM ? 0.1 : 0.16).lerp(new THREE.Color(0x0b1424), 0.25); });
         });
         // sud: parete bianca, finestre in alto, striscione del club (il tabellone lo mette applyScoreboardLayout)
-        const gS = new THREE.Mesh(gableGeo, white()); gS.position.z = ZS; targetGroup.add(gS);
+        const gS = new THREE.Mesh(HIL_SURFACES.project(gableGeo, 'plaster'), white()); gS.position.z = ZS; targetGroup.add(gS);
         const winMat = winLit(loadFileTexture(T + 'windows.jpg', { repeat: [LEN / 8, 1] }), 0.4);
         flat(36, 2.6, winLit(loadFileTexture(T + 'windows.jpg', { repeat: [36 / 8, 1] }), 0.4), 0, 11.0, ZS - 0.04, Math.PI);
         flat(7.0, 4.0, lit(tex('banner_club.jpg'), 0.12), 15, 6.0, ZS - 0.06, Math.PI);
         // lati lunghi: pareti bianche con la fila di finestre sugli alberi
         [[XW, Math.PI / 2], [XE, -Math.PI / 2]].forEach(([x, ry]) => {
-            flat(LEN, EAVE, white(), x, EAVE / 2, ZM, ry);
+            { const w = flat(LEN, EAVE, white(), x, EAVE / 2, ZM, ry); w.geometry = HIL_SURFACES.project(w.geometry, 'plaster'); }
             flat(LEN - 6, 2.6, winMat, x - Math.sign(x) * 0.04, 10.6, ZM, ry);
         });
 

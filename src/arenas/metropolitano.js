@@ -35,7 +35,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             (parent || targetGroup).add(m);
             return m;
@@ -155,7 +155,7 @@
 
         // ---------- 7. tribuna ovest: quattro gradoni in cemento con le panche bianche, passaggio con la ringhiera
         const ZT = 30, TL = 2 * ZT, X0 = -21.0, D = 1.0, STEP_H = 0.45, TIERS = 4;
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xa3a19c, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0xa3a19c);
         const benchWhite = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.55 });
         const benchSpots = [];
         for (let k = 0; k < TIERS; k++) {

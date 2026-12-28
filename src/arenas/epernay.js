@@ -42,7 +42,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             (parent || targetGroup).add(m);
             return m;
@@ -223,7 +223,7 @@
         });
 
         // ---------- 7. tribuna a gradoni in doghe di legno chiaro su telaio d'acciaio, lungo tutto il lato ovest
-        const slatWood = new THREE.MeshStandardMaterial({ color: 0xc9a46c, roughness: 0.65 });
+        const slatWood = HIL_SURFACES.material('painted_wood', 0xc9a46c);
         const frameGrey = new THREE.MeshStandardMaterial({ color: 0x6a6e74, roughness: 0.5, metalness: 0.5 });
         const underDark = new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: 0.9, side: THREE.DoubleSide });
         const seatSpots = [];

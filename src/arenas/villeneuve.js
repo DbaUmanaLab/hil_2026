@@ -198,12 +198,12 @@
 
         // ---------- 9. tribuna: gradoni in cemento, panche di legno, corrimano arancione
         const ZS0 = -26, ZS1 = 22, SL = ZS1 - ZS0, TIERS = 4, STEP_D = 1.05, STEP_H = 0.42, X0 = -21.4;
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xa3a39f, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0xa3a39f);
         const plankMat = new THREE.MeshStandardMaterial({ map: glulam, color: 0xc89a62, roughness: 0.7 });
         for (let k = 0; k < TIERS; k++) {
             const h = (k + 1) * STEP_H;
             const xa = X0 - k * STEP_D;
-            const step = new THREE.Mesh(new THREE.BoxGeometry(STEP_D, h, SL), concrete);
+            const step = new THREE.Mesh(HIL_SURFACES.geo(STEP_D, h, SL, concrete), concrete);
             step.position.set(xa - STEP_D / 2, h / 2, (ZS0 + ZS1) / 2);
             targetGroup.add(step);
             [0.22, 0.42].forEach(off => {
@@ -216,7 +216,7 @@
             targetGroup.add(new THREE.Mesh(mergeBeamGeometry(legs), steelMat));
         }
         // riempimento dietro i gradoni fino alla parete
-        const back = new THREE.Mesh(new THREE.BoxGeometry(X0 - TIERS * STEP_D - XW, TIERS * STEP_H, SL), concrete);
+        const back = new THREE.Mesh(HIL_SURFACES.geo(X0 - TIERS * STEP_D - XW, TIERS * STEP_H, SL, concrete), concrete);
         back.position.set((XW + X0 - TIERS * STEP_D) / 2, TIERS * STEP_H / 2, (ZS0 + ZS1) / 2);
         targetGroup.add(back);
         const railMat = new THREE.MeshStandardMaterial({ color: 0xd9702a, roughness: 0.6 });

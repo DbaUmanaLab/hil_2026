@@ -33,7 +33,7 @@
             (parent || targetGroup).add(m); return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z); (parent || targetGroup).add(m); return m;
         };
         const lit = (t, k) => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k || 0.12, roughness: 0.8, side: THREE.DoubleSide });
@@ -122,9 +122,9 @@
         // ---------- 5. tribune ai due lati lunghi: corridoio col muretto, gradoni, panche di legno marroni e verdi
         const X0 = 22.5, WALK = 1.2, WALK_H = 1.2, ROWS = lowQ ? 7 : 10, D = 0.8, RISE_ROW = 0.42;
         const ZS = 30, SECT = 10, STAIR = 1.2;
-        const concrete = std(0x8e9094, 0.9);
+        const concrete = HIL_SURFACES.material('concrete', 0x8e9094);
         const frontMat = new THREE.MeshStandardMaterial({ map: tex('stand_front.jpg', [2 * ZS / 4, 1]), roughness: 0.9 });
-        const woodBrown = std(0x8c4f26, 0.7), woodGreen = std(0x2f5a3c, 0.7);
+        const woodBrown = HIL_SURFACES.material('painted_wood', 0x8c4f26), woodGreen = HIL_SURFACES.material('painted_wood', 0x2f5a3c);
         const plankSpots = { brown: [], green: [] };
         const seats = [];                                                     // [x, yTop, z, side]
         const rails = [];
@@ -151,8 +151,8 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), std(0x1c1c20, 0.5, { metalness: 0.5 })));
         [['brown', woodBrown], ['green', woodGreen]].forEach(([k, mat]) => {
             const list = plankSpots[k];
-            const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.08, 1), mat, list.length);
-            list.forEach(([x, y, z, len], i) => { tmpM.makeScale(1, 1, len); tmpM.setPosition(x, y, z); im.setMatrixAt(i, tmpM); });
+            const im = new THREE.InstancedMesh(HIL_SURFACES.geo(0.42, 0.08, SECT - STAIR, mat), mat, list.length);
+            list.forEach(([x, y, z], i) => { tmpM.makeTranslation(x, y, z); im.setMatrixAt(i, tmpM); });
             im.instanceMatrix.needsUpdate = true;
             targetGroup.add(im);
         });

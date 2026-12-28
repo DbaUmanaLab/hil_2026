@@ -427,6 +427,8 @@
         // campo facoltativo "model" del giocatore: 2 = maniche arrotolate (src/game/Player3D2.js), altrimenti 1
         modelFor: player => (player && +player.model === 2 ? 2 : 1),
         // campo facoltativo "helmet" del giocatore in src/data/teams.json: 'visor' | 'cage'
-        helmetFor: player => (player && HELMETS.includes(player.helmet) ? player.helmet : DEFAULT_HELMET)
+        helmetFor: player => (player && HELMETS.includes(player.helmet) ? player.helmet : DEFAULT_HELMET),
+        // campo facoltativo "skating": 'one' = pattina con la stecca in una mano, altrimenti a due mani
+        skatingFor: player => (player && player.skating === 'one' ? 'one' : 'two')
     });
 })();

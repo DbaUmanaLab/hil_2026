@@ -48,7 +48,7 @@
             (grp || targetGroup).add(m);
             return m;
         };
-        const box = (sx, sy, sz, x, y, z, mat, grp) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); (grp || targetGroup).add(m); return m; };
+        const box = (sx, sy, sz, x, y, z, mat, grp) => { const m = new THREE.Mesh(HIL_SURFACES.geo(sx, sy, sz, mat), mat); m.position.set(x, y, z); (grp || targetGroup).add(m); return m; };
         const steel = std(0xc8ccd0, 0.5, 0.25);          // acciaio zincato
         const steelBeams = [];                           // reticolo delle pareti in un'unica mesh
         const roofBeams = [];                            // reticolo della copertura (nel gruppo del soffitto)
@@ -179,7 +179,7 @@
         const shop = new THREE.MeshBasicMaterial({ map: tex('shopfront.jpg', GL / 8, 1), color: 0xd8d8d8 });
         shop.userData.sunWindow = true;
         plane(shop, GL, G_Y, GXC, G_Y / 2, ZG, 0);
-        box(GL, 0.3, ZG - ZN, GXC, G_Y + 0.15, (ZG + ZN) / 2, std(0xd6d6d2, 0.85));               // solaio del ballatoio
+        box(GL, 0.3, ZG - ZN, GXC, G_Y + 0.15, (ZG + ZN) / 2, HIL_SURFACES.material('concrete', 0xd6d6d2));               // solaio del ballatoio
         box(GL, G_Y, ZG - ZN - 0.2, GXC, G_Y / 2, (ZG + ZN) / 2 - 0.1, std(0x5a5c60, 0.9));      // locali dietro le vetrate
         const slatsM = texMat('balcony_slats.jpg', GL / 8, 1, { roughness: 0.7, side: THREE.DoubleSide });
         plane(slatsM, GL, 1.1, GXC, G_Y + 0.3 + 0.55, ZG + 0.02, 0);
@@ -258,7 +258,7 @@
 
         // ---------- 6. lato lungo -x: gradinata in alluminio lungo la pista, campo blu con le reti, palazzina in fondo
         const B_X = -20.6, B_Z0 = -27, B_Z1 = 27, B_ROWS = 8, B_D = 0.8, B_H = 0.42, BL = B_Z1 - B_Z0, BZC = (B_Z0 + B_Z1) / 2;
-        const alu = std(0xc6cacc, 0.35, 0.75), frame = std(0x6e7276, 0.5, 0.6);
+        const alu = HIL_SURFACES.material('metal', 0xffffff), frame = std(0x6e7276, 0.5, 0.6);
         const fanSpots = [];
         const bl = [];
         for (let k = 1; k <= B_ROWS; k++) {
@@ -275,7 +275,7 @@
         }
         bl.push([V(BX1, B_ROWS * B_H + 1.0, B_Z0), V(BX1, B_ROWS * B_H + 1.0, B_Z1), 0.045]);
         [B_Z0, B_Z1].forEach(z => bl.push([V(B_X, 1.0, z), V(BX1, B_ROWS * B_H + 1.0, z), 0.04]));       // corrimano laterali
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(bl), alu));
+        targetGroup.add(new THREE.Mesh(HIL_SURFACES.project(mergeBeamGeometry(bl), 'metal'), alu));
         // campo blu (e quello da pallavolo salmone sul verde acqua) oltre la gradinata, con le reti alte
         const court = new THREE.Mesh(new THREE.PlaneGeometry(14, 28), new THREE.MeshStandardMaterial({ map: tex('court_blue.jpg', 2.8, 5.6), roughness: 0.8 }));
         court.rotation.x = -Math.PI / 2; court.position.set(-37, 0.015, 4); targetGroup.add(court);

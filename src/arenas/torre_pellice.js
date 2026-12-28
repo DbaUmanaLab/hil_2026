@@ -136,7 +136,7 @@
         });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(posts), steel));
         // parapetto basso (-x) davanti al pubblico in piedi
-        const lowWall = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.15, 72), std(0xdedcd6, 0.8));
+        const lowWall = new THREE.Mesh(HIL_SURFACES.box(0.12, 1.15, 72, 'plaster'), HIL_SURFACES.material('plaster', 0xdedcd6));
         lowWall.position.set(-21.2, 0.575, 0);
         targetGroup.add(lowWall);
 
@@ -195,7 +195,7 @@
 
         // ---------- 9. balconata in legno (-x): soletta, montanti e corrimano, vetri
         const GX0 = -25.2, GY = 3.0, GZ0 = -26, GZ1 = 26;
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(GX0 - XW, 0.3, GZ1 - GZ0), std(0x9c9a94, 0.85));
+        const slab = new THREE.Mesh(HIL_SURFACES.box(GX0 - XW, 0.3, GZ1 - GZ0, 'concrete'), HIL_SURFACES.material('concrete', 0x9c9a94));
         slab.position.set((GX0 + XW) / 2, GY - 0.15, 0);
         targetGroup.add(slab);
         const under = meterPlane(osbMat, GZ1 - GZ0, GY - 0.3, 2.44, 1.22);       // parete sotto la balconata

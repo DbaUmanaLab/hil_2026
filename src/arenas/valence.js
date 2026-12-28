@@ -29,7 +29,7 @@
 
         const whiteSteel = new THREE.MeshStandardMaterial({ color: 0xeeeeec, roughness: 0.5, metalness: 0.25, emissive: 0x202020 });
         const greySteel = new THREE.MeshStandardMaterial({ color: 0x9a9ea2, roughness: 0.5, metalness: 0.45 });
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xb4b4b0, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0xb4b4b0);
         const tex = (f, rep) => loadFileTexture(T + f, rep ? { repeat: rep } : {});
         const flat = (w, h, mat, x, y, z, ry, parent) => {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -46,7 +46,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             (parent || targetGroup).add(m);
             return m;
@@ -158,7 +158,8 @@
         const facade = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'facade.jpg', { repeat: [LEN / 3, 1] }), roughness: 0.5 });
         flat(LEN, GAL_H, facade, FX, GAL_H / 2, 0, Math.PI / 2);
         box(0.3, 0.3, LEN, plaster(LEN, 1), FX - 0.12, GAL_H - 0.165, 0);                        // bordo della soletta
-        flatH(1.2, LEN, concrete, FX - 0.6, GAL_H, 0, false);
+        const walkway = flatH(1.2, LEN, concrete, FX - 0.6, GAL_H, 0, false);
+        walkway.geometry = HIL_SURFACES.project(walkway.geometry, 'concrete');
         // ringhiera bianca del ballatoio
         const RX = FX - 0.12, RH = 1.1;
         const rail = [[V(RX, GAL_H + RH, -ZL), V(RX, GAL_H + RH, ZL), 0.035]];

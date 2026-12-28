@@ -157,8 +157,8 @@
         // sporgente dalla facciata, la galleria con la fascia dei cartelloni e la fila di finestre scure; in cima il
         // tabellone (applyScoreboardLayout in index.html), le casse e il display rosso della temperatura
         const GX = 22.4, GY0 = 2.3, GY1 = 6.7, GZ = 14;
-        const concreteG = std(0xb6b4ac, 0.85);
-        const gal = new THREE.Mesh(new THREE.BoxGeometry(XE - GX, GY1 - GY0, 2 * GZ), concreteG);
+        const concreteG = HIL_SURFACES.material('concrete', 0xb6b4ac);
+        const gal = new THREE.Mesh(HIL_SURFACES.geo(XE - GX, GY1 - GY0, 2 * GZ, concreteG), concreteG);
         gal.position.set((GX + XE) / 2, (GY0 + GY1) / 2, 0);
         targetGroup.add(gal);
         flat(2 * GZ, GY1 - GY0, new THREE.MeshStandardMaterial({ map: tex('gallery_front.jpg'), roughness: 0.75 }), GX - 0.02, (GY0 + GY1) / 2, 0, -Math.PI / 2);
@@ -217,14 +217,8 @@
             const dep = Math.min(t1, t2);
             if (dep > 0.05 && dep < 20) treads.push([p.x + c * dep / 2, p.z + sn * dep / 2, p.th, dep, hTop, p.seg + 0.06]);
         });
-        const concrete = std(0x94969a, 0.9);
-        const tIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), concrete, treads.length);
-        treads.forEach(([x, z, th, dep, h, len], i) => {
-            dummy.position.set(x, h / 2, z); dummy.rotation.set(0, -th, 0); dummy.scale.set(dep, h, len); dummy.updateMatrix();
-            tIM.setMatrixAt(i, dummy.matrix);
-        });
-        tIM.instanceMatrix.needsUpdate = true;
-        targetGroup.add(tIM);
+        const concrete = HIL_SURFACES.material('concrete', 0x94969a);
+        targetGroup.add(new THREE.Mesh(HIL_SURFACES.boxes(treads.map(([x, z, th, dep, h, len]) => [dep, h, len, x, h / 2, z, -th]), 'concrete'), concrete));
         // ringhiera sul davanti: tubolare rosso sul lato, montanti scuri nella curva
         const redM = std(0xc0262c, 0.45, { metalness: 0.35 });
         const railsRed = [], railsDark = [];

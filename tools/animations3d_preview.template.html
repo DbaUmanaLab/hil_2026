@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIL 2026 · Animazioni</title>
+<style>
+:root { --bg:#10141c; --panel:#181e29; --line:#2c3546; --text:#eef1f6; --dim:#9aa6ba; --on:#c8102e; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+body { display:grid; grid-template-columns:minmax(0,1fr) 340px; }
+#stage { position:relative; min-width:0; height:100vh; }
+canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+canvas:active { cursor:grabbing; }
+#err { position:absolute; left:16px; top:16px; right:16px; color:#ffb4b4; }
+.tag { position:absolute; bottom:16px; transform:translateX(-50%); padding:6px 12px; border-radius:6px; background:rgba(16,20,28,.8); font-weight:600; white-space:nowrap; }
+aside { height:100vh; overflow:auto; background:var(--panel); border-left:1px solid var(--line); padding:18px; }
+h1 { font-size:18px; margin:0 0 14px; }
+h2 { font-size:13px; font-weight:600; color:var(--dim); margin:16px 0 6px; }
+.seg { display:flex; gap:6px; flex-wrap:wrap; }
+button { font:inherit; color:var(--text); background:#222a38; border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer; flex:1 1 auto; }
+button:hover { border-color:#53617a; }
+button[aria-pressed=true] { background:var(--on); border-color:var(--on); }
+button:focus-visible, input:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+input[type=range] { width:100%; accent-color:var(--on); }
+video { display:block; width:100%; max-height:46vh; object-fit:cover; object-position:50% 45%; border-radius:6px; background:#000; margin-top:8px; }
+p { color:var(--dim); margin:8px 0 0; }
+@media (max-width:800px) { body { display:block; } #stage { height:62vh; } aside { height:auto; border-left:0; border-top:1px solid var(--line); } }
+
+body { grid-template-columns:minmax(0,1fr) 380px; grid-template-rows:minmax(0,1fr) auto; height:100vh; }
+#stage { height:auto; min-height:0; }
+aside { grid-row:1 / 3; grid-column:2; }
+#label { position:absolute; left:16px; top:14px; font-size:20px; font-weight:600; text-shadow:0 1px 4px #000; }
+#label small { display:block; font-size:14px; font-weight:400; color:#c9d3e3; }
+#seqbar { background:var(--panel); border-top:1px solid var(--line); padding:12px 16px; min-width:0; }
+#chips { display:flex; gap:3px; margin-bottom:4px; min-height:38px; }
+#chips button { min-width:0; flex-shrink:1; flex-basis:0; padding:7px 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+#chips button.now { background:#33506f; border-color:#5d86b3; }
+#chips button[aria-pressed=true] { background:var(--on); border-color:var(--on); }
+#edit { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+#edit button { flex:0 0 auto; }
+#edit button:disabled { opacity:.4; cursor:default; }
+#edit span { color:var(--dim); margin-right:8px; }
+#seqbar p { margin:0; }
+@media (max-width:800px) { body { height:auto; } #stage { height:56vh; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="err" role="alert"></div><div id="label"></div></div>
+<aside>
+  <h1>Animazioni</h1>
+  <div class="seg" id="who"></div>
+  <h2>I pulsanti qui sotto</h2><div class="seg" id="mode"></div>
+  <div id="moves"></div>
+  <h2 id="ph">Sequenze pronte</h2><div class="seg" id="presets"></div>
+  <h2>Riproduzione</h2><div class="seg" id="rate"></div>
+  <h2>Raccordi</h2><div class="seg" id="slow"></div>
+  <h2>Esultanze e stecca</h2><div class="seg" id="fix"></div>
+  <h2>Vista</h2><div class="seg" id="view"></div>
+  <div id="field"><h2>Velocità di corsa</h2><div class="seg" id="speed"></div>
+  <h2>Stecca da fermo, in frenata e all'indietro</h2><div class="seg" id="low"></div></div>
+  <p>Trascina per girare, rotella per avvicinarti, tasto destro per spostarti.</p>
+</aside>
+<div id="seqbar">
+  <div id="chips"></div>
+  <input type="range" id="time" min="0" max="1" step="0.001" aria-label="Punto della sequenza">
+  <div id="edit"></div>
+</div>
+/*SCRIPTS*/
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), V3 = THREE.Vector3, Q = THREE.Quaternion, SH = window.SHOT, D = window.PREVIEW, ANIM = window.HIL_SKATE_ANIM;
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: /[?&#]shot/.test(location.href) }); }
+catch (e) { $('err').textContent = 'WebGL non è disponibile in questo browser: attiva l\'accelerazione grafica e ricarica la pagina.'; return; }
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x222b3a); scene.fog = new THREE.Fog(0x222b3a, 12, 30);
+{   // riflessi: una stanza scura con pannelli luminosi, come i fari di un palazzetto
+    const room = new THREE.Scene(), box = new THREE.BoxGeometry();
+    const wall = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0x3a4250, side: THREE.BackSide })); wall.scale.set(20, 9, 20); room.add(wall);
+    for (const [x, y, z, w, d] of [[-4, 4, -4, 5, 1], [4, 4, -4, 5, 1], [-4, 4, 4, 5, 1], [4, 4, 4, 5, 1], [0, 4, 0, 1, 7]]) {
+        const l = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9, 8.6) })); l.position.set(x, y, z); l.scale.set(w, .1, d); room.add(l);
+    }
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, .03).texture; scene.environmentIntensity = .55;
+}
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x5a5f6b, .7));
+const sun = new THREE.DirectionalLight(0xfff6ea, 2.3); sun.position.set(-3, 6, -4.5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .012;
+Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 3, bottom: -3, near: 1, far: 16 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xcfe0ff, 1.4); rim.position.set(4, 4, 5); scene.add(rim);
+// pavimento a piastrelle che scorre alla velocità di corsa
+const tile = document.createElement('canvas'); tile.width = tile.height = 256;
+{ const g = tile.getContext('2d'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i * 7 + j * 5) % 3 ? '#44688f' : '#466c94'; g.fillRect(i * 64, j * 64, 64, 64); } g.strokeStyle = '#375679'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 256); g.moveTo(0, i * 64); g.lineTo(256, i * 64); g.stroke(); } }
+const tiles = new THREE.CanvasTexture(tile); tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(50, 50); tiles.colorSpace = THREE.SRGBColorSpace; tiles.anisotropy = 8;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: tiles, roughness: .8 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+
+// ---------------------------------------------------------------- giocatore, portiere e arbitro, montati come nel gioco
+function makeStick(goalie) {
+    const g = new THREE.Group(), kind = goalie ? 'goalieStick' : 'stick';
+    const add = (r, c, ro) => { const m = new THREE.Mesh(HIL_HELMETS.geometry(kind, r, 'hi'), new THREE.MeshStandardMaterial({ color: c, roughness: ro })); m.castShadow = true; g.add(m); return m; };
+    if (goalie) { add('shaft', 0x16181d, .35); add('paddle', 0xf4f5f7, .4); add('blade', 0x0c0c0e, .5); add('knob', 0x16161a, .85); add('tape', 0xf0f0f0, .95); g.userData.meta = HIL_HELMETS.meta(kind); return g; }
+    add('shaft', 0x16181d, .35).scale.set(2.2, 1, 1.25); add('knob', 0xf2f2f2, .9).scale.set(2.2, 1, 1.25); add('blade', 0xefefef, .9);
+    return g;
+}
+function person(kind) {
+    const kit = D.kits[Object.keys(D.kits)[0]], p = kind === 'goalie' ? D.goalie : D.player, isRef = kind === 'referee', isGoalie = kind === 'goalie';
+    const b = HIL_BODIES3D.skater({ isRef, isGoalie, kit: isRef ? 'referee_italia' : 'cittadella_1', colors: isRef ? {} : Object.assign({ sock: kit.socks || kit.primary }, kit), number: isRef ? '' : p.num, name: isRef ? '' : p.name,
+        helmet: 'visor', head: isRef ? { face: 'm_cau_a', facial: 'none' } : { face: p.face, facial: p.facialHair, hair: p.hairColor }, lod: 'hi' });
+    const s = Object.assign({}, b.fields, { velocity: new V3(), rotationY: 0, stickGroup: isRef ? null : makeStick(isGoalie), body3D: b.body, isRef, isGoalie, lineIndex: 0, benchSlot: 0 });
+    if (s.stickGroup) b.setStick(s.stickGroup);
+    setSkaterHockeyReadyPose(s, 0, 0); s.mesh.rotation.order = 'YXZ'; s.mesh.visible = false; scene.add(s.mesh); return s;
+}
+const PEOPLE = { player: person('player'), goalie: person('goalie'), referee: person('referee') };
+const puckMesh = new THREE.Mesh(new THREE.CylinderGeometry(.038, .038, .0254, 28), new THREE.MeshStandardMaterial({ color: 0x0d0d0f, roughness: .6 })); puckMesh.castShadow = true; scene.add(puckMesh);
+const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, .08, .42), new THREE.MeshStandardMaterial({ color: 0x8b96a8, roughness: .6 })); bench.position.set(0, .5, .1); bench.castShadow = bench.receiveShadow = true; scene.add(bench);
+
+// ---------------------------------------------------------------- mosse
+// v: quota della velocità di corsa (negativa: all'indietro); turn: rad/s; d: durata; once: gesto che finisce da solo
+const SHOT_END = (SH.n - 1) / SH.fps, celeb = (GOAL_CELEBRATIONS || []);
+const MOVES = {
+    player: {
+        'Pattinata': {
+            still: ['Fermo', { v: 0, d: 1.5 }], two: ['Pattinata a due mani', { v: 1, d: 2.5 }], one: ['Pattinata a una mano', { v: 1, one: 1, d: 2.5 }],
+            puck: ['Pattinata col disco', { v: 1, puck: 1, d: 2.5 }], glide: ['Scivolata', { v: .55, coast: 1, d: 1.2 }], left: ['Curva a sinistra', { v: 1, turn: 1.6, d: 1.6 }], right: ['Curva a destra', { v: 1, turn: -1.6, d: 1.6 }],
+            brake: ['Frenata', { v: 0, hard: 1, d: 1 }], back: ["All'indietro", { v: -.5, d: 2 }] },
+        'Tiro e passaggio': {
+            shot: ['Tiro di forza (nuovo)', { shot: 1, puck: 1, d: SHOT_END, once: 1 }], old: ['Tiro attuale', { old: 1, puck: 1, d: .667 + SHOT_ANIM_TIME, once: 1 }], pass: ['Passaggio', { pass: 1, puck: 1, d: .6, once: 1 }] },
+        'Altro': { brace: ['Appoggio alla porta', { brace: 1, v: 0, d: 1, once: 1 }], mate: ['Festa dei compagni', { cel: 'mate', v: 0, d: 2 }], bench: ['In panchina', { bench: 1, v: 0, d: 2 }], benchc: ['Panchina che esulta', { bench: 2, v: 0, d: 2 }] },
+        'Esultanze': Object.fromEntries(celeb.map(c => ['c_' + c.id, [c.name, { cel: c.id, d: 2.5, v: /slide/.test(c.id) ? .4 : /ride|plane|sword|fist|huddle/.test(c.id) ? .45 : 0, turn: /ride|plane|sword|fist|huddle/.test(c.id) ? 1.4 : 0 }]])) },
+    goalie: { 'Portiere': { still: ["Attesa", { v: 0, d: 1.5 }], fly: ['Farfalla', { fly: 1, v: 0, d: 1.5 }], side: ['Spostamento a destra', { slide: 1.6, d: 1 }], sidel: ['Spostamento a sinistra', { slide: -1.6, d: 1 }],
+        flyside: ['Scivolata in farfalla', { fly: 1, slide: 1.2, d: 1 }], poke: ['Allungo col bastone', { poke: 1, v: 0, d: .7, once: 1 }], tap: ['Colpi di bastone a terra', { tap: 1, v: 0, d: 1.6 }], mate: ['Esultanza', { cel: 'mate', v: 0, d: 2 }] } },
+    referee: { 'Arbitro': { still: ['Fermo', { v: 0, d: 1.5 }], skate: ['Pattinata', { v: 1, d: 2.5 }], slow: ['Pattinata lenta', { v: .45, d: 2 }], arm: ['Braccio alzato', { arm: 1, v: 0, d: 2 }], point: ['Indica il giocatore', { arm: 2, v: 0, d: 2 }] } }
+};
+const PRESETS = {
+    player: { 'Azione da gol': 'still:1 two one puck:1.5 shot glide:.8 c_fist_pump', 'Cambi di pattinata': 'still:1 two one two left right glide brake still:1 back still:1', 'I due tiri a confronto': 'puck:1.5 old two:1.2 puck:1.5 shot two:1.2',
+        'Tiro da ogni situazione': 'still:1 shot still:1 one:1.5 shot left shot right shot glide brake', 'Esultanze a terra': 'two:1 c_knee_slide still:1 two:1 c_canoe still:1 two:1 c_sniper still:1 two:1 c_belly_slide still:1.2', 'Tutto': '' },
+    goalie: { 'Parata': 'still:1 side sidel fly flyside still:1 poke tap', 'Tutto': '' }, referee: { 'Azione di gioco': 'still:1 slow skate still:1 arm point still:1', 'Tutto': '' }
+};
+const flat = who => Object.assign({}, ...Object.values(MOVES[who]));
+const S = { who: 'player', mode: 'live', rate: 1, slow: 'off', view: 'tre', speed: 7, low: 'on', fix: 'on', seq: [], sel: -1, time: 0, cur: 'two', prev: null, t: 0, since: 9 };
+const M = {};                                               // stato della corsa: fv velocità lungo lo sguardo, ecc.
+const me = () => PEOPLE[S.who], total = () => S.seq.reduce((a, x) => a + x.d, 0);
+
+// ---------------------------------------------------------------- tiro nuovo: si appoggia sopra la pattinata, che intanto continua
+const NODE = { hip: 'hipGroup', body: 'bodyPivot', head: 'headGroup', legL: 'leftLegPivot', kneeL: 'leftKneePivot', skateL: 'leftSkate', legR: 'rightLegPivot', kneeR: 'rightKneePivot', skateR: 'rightSkate' };
+const ARM = { armL: 'leftArmPivot', elbowL: 'leftElbowPivot', armR: 'rightArmPivot', elbowR: 'rightElbowPivot' };
+const qa = new Q(), qb = new Q(), va = new V3(), vb = new V3(), ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+function at(t) { const x = Math.min(SH.n - 1.001, Math.max(0, t * SH.fps)), i = Math.floor(x); return [i, i + 1, x - i]; }
+const quat = (k, [i, j, f]) => qa.fromArray(k[i]).slerp(qb.fromArray(k[j]), f), vec = (k, [i, j, f]) => va.fromArray(k[i]).lerp(vb.fromArray(k[j]), f);
+const shotWeight = t => ss(0, .22, t) * (1 - ss(SHOT_END - .42, SHOT_END, t));
+function shotPose(s, time) {
+    const w = shotWeight(time), t = at(time); if (w <= 0) return;
+    for (const k in NODE) { const T = SH.tracks[k], o = s[NODE[k]]; o.quaternion.slerp(quat(T.q, t), w); if (T.p) o.position.lerp(vec(T.p, t), w); }
+    for (const k in ARM) s[ARM[k]].quaternion.slerp(quat(SH.arms[k], t), w);
+    ANIM.ground(s);
+    s.stickGroup.position.lerp(vec(SH.stick.p, t), w); s.stickGroup.quaternion.slerp(quat(SH.stick.q, t), w);
+    s.stickGroup.userData.hold = .14;
+    HIL_POSE.stickFollowsHands(s); s.poseSnap = HIL_POSE.frame;
+}
+
+// ---------------------------------------------------------------- un passo: stessi conti del ciclo di gioco (updateSkaters in index.html)
+function reset() {
+    const s = me();
+    Object.assign(M, { fv: 0, side: 0, turn: 0, base: 0, puck: null, flown: 0, walk: 0 }); s.contactFrame = null; s.contactLift = 0;
+    HIL_POSE.reset(s); clock.t = 0;
+    Object.assign(s, { rotationY: 0, prevRotY: 0, leanZ: 0, brakeAmt: 0, accSm: 0, prevSpeed: 0, moFrame: null, moRaw: null, goalBrace: null, butterfly: 0, stickTapLift: 0, headYaw: 0, stopSide: 1, idlePhase: 0 });
+    if (s.skateMixer) { s.skateW = { glide: 1, fwd: 0, back: 0, stop: 0 }; s.skateMixer.setTime(0); }
+    s.mesh.rotation.set(0, 0, 0); s.mesh.position.set(0, 0, 0); s.headGroup.rotation.set(0, 0, 0);
+    tiles.offset.set(0, 0);
+}
+function begin(id) { const s = me(); S.prev = S.cur; S.cur = id; S.t = 0; S.since = 0; s.goalBrace = null; if (def().brace) s.goalBrace = { t: 0, dur: 1, front: true }; if (def().puck) M.flown = 0; }
+const def = () => (flat(S.who)[S.cur] || flat(S.who).still)[1];
+function move(dt) {
+    const s = me(), o = def(), t = S.t, celTime = o.cel ? t : 0;
+    HIL_POSE.tick(); clock.t += dt; S.since += dt;
+    // velocità e direzione
+    const goal = o.v == null ? Math.max(0, M.fv) : o.v * S.speed, up = goal > M.fv ? 9 : o.hard ? 17 : o.coast ? 5 : 11;
+    M.fv += Math.sign(goal - M.fv) * Math.min(Math.abs(goal - M.fv), up * dt);
+    M.side += ((o.slide || 0) - M.side) * Math.min(1, dt * 7);
+    M.turn += ((o.turn || 0) - M.turn) * Math.min(1, dt * 6);
+    s.rotationY += (o.cel === 'spin_jump' ? 11.5 : M.turn) * dt;
+    const sn = Math.sin(s.rotationY), cs = Math.cos(s.rotationY);
+    s.velocity.set(-sn * M.fv + cs * M.side, 0, -cs * M.fv - sn * M.side);
+    s.mesh.rotation.set(0, s.rotationY, o.cel ? 0 : s.mesh.rotation.z); s.mesh.position.set(0, 0, 0);
+    if (o.cel) s.leanZ = 0;
+    const speed = s.velocity.length();
+    s.accSm += ((speed - s.prevSpeed) / Math.max(dt, 1e-3) - s.accSm) * Math.min(1, dt * 8); s.prevSpeed = speed;
+    const bt = !s.isGoalie && speed > 2.2 && s.accSm < -12 ? Math.min(1, .45 + (-s.accSm - 12) / 22) : 0;
+    s.brakeAmt += (bt - s.brakeAmt) * Math.min(1, dt * (bt > s.brakeAmt ? 12 : 3.5));
+    s.poseFrame = HIL_POSE.frame; s.skateStyle = o.one ? 'one' : 'two';
+    // posa
+    if (o.cel) { currentGoalCelebration = { id: o.cel }; applyGoalCelebrationPose(s, celTime, o.cel !== 'mate');
+        s.stickMode = o.cel; if (HIL_POSE.smooth) HIL_CONTACT.settle(s, s.isGoalie ? 'mate' : o.cel); if (HIL_POSE.smooth && /canoe|sniper/.test(o.cel)) updateSkaterStickPose(s); }
+    else if (o.bench) setSkaterBenchPose(s, o.bench === 2);
+    else if (s.isRef) {
+        M.walk += dt * (4 + speed * .9);
+        setSkaterHockeyReadyPose(s, speed > .4 ? Math.sin(M.walk) * .45 : 0, 0);
+        if (o.arm === 1) { s.rightArmPivot.rotation.set(2.6 - Math.sin(t * 9) * .1, 0, -.2); s.rightElbowPivot.rotation.set(.1, 0, 0); }
+        if (o.arm === 2) { s.rightArmPivot.rotation.set(1.45, 0, .05); s.rightElbowPivot.rotation.set(.05 + Math.max(0, Math.sin((t - 1.2) * 5)) * .25, 0, 0); s.leftArmPivot.rotation.set(.9, 0, .2); s.leftElbowPivot.rotation.set(1.1, 0, 0); }
+    } else if (s.isGoalie) {
+        s.butterfly += ((o.fly || 0) - s.butterfly) * Math.min(1, dt * (o.fly ? 12 : 4));
+        s.stickTapLift = o.tap ? Math.max(0, Math.sin(t * 9)) * .28 : 0;
+        setSkaterHockeyReadyPose(s, 0, o.poke ? swing(t / .7) : 0); applySkaterBodyDynamics(s, dt, speed);
+    } else {
+        const T = t - (o.old ? .667 : 0), hit = (o.old || o.pass) && T >= 0 ? swing(T / SHOT_ANIM_TIME) * (o.pass ? .79 : 1) : 0, charge = o.old && T < 0 ? Math.max(0, t / .667) : 0;
+        ANIM.lowStick = S.low === 'on';
+        // il tiro nuovo lascia andare le braccia solo nel gesto: prima e dopo si torna alla pattinata
+        const st = ANIM.update(s, dt, { speed, accSm: s.accSm, brake: s.brakeAmt, puck: !!o.puck, busy: !!(s.goalBrace || o.old || o.pass) });
+        s.animLegs = true; setSkaterHockeyReadyPose(s, st * (1 - s.brakeAmt), hit, charge);
+        if (hit > 0) s.poseSnap = HIL_POSE.frame;
+        if (s.goalBrace) applyGoalBracePose(s, dt);
+        s.animLegs = false; applySkaterBodyDynamics(s, dt, speed);
+        if (s.headGroup && !s.goalBrace) ANIM.head(s, 0);
+        if (o.shot) shotPose(s, t);
+    }
+    if (dt) HIL_POSE.blendAll([s], dt, updateSkaterStickPose);
+    // disco, pavimento, telecamera
+    const rel = o.shot ? SH.release : o.old ? .667 : o.pass ? 0 : Infinity;
+    if (o.puck && t < rel) { M.puck = M.puck || new V3(); M.puck.set(0, .0127, -.92); if (o.shot) M.puck.lerp(vec(SH.puck, at(t)), shotWeight(t)); M.puck.applyAxisAngle(up3, s.rotationY); M.dir = s.rotationY; M.flown = 0; }
+    else if (M.puck) { M.flown += dt; const f = (o.pass ? 12 : 22) * dt; M.puck.x -= Math.sin(M.dir) * f; M.puck.z -= Math.cos(M.dir) * f; M.puck.y = .0127 + (o.pass ? 0 : M.flown * 1.5); if (M.flown > .6) M.puck = null; }
+    puckMesh.visible = !!M.puck && !s.isRef; if (M.puck) puckMesh.position.copy(M.puck);
+    bench.visible = !!o.bench; bench.rotation.y = s.rotationY; bench.position.set(Math.sin(s.rotationY) * .1, .5, Math.cos(s.rotationY) * .1);
+    tiles.offset.x = (tiles.offset.x + s.velocity.x * dt / 1.2) % 1; tiles.offset.y = (tiles.offset.y - s.velocity.z * dt / 1.2) % 1;
+    if (o.cel !== 'spin_jump') { let d = s.rotationY - M.base; d = Math.atan2(Math.sin(d), Math.cos(d)); M.base += d * (1 - Math.exp(-2.2 * dt)); }
+    S.t += dt;
+}
+const up3 = new V3(0, 1, 0);
+function swing(ph) { const e = x => x * x * (3 - 2 * x); return ph < 0 || ph >= 1 ? 0 : ph < .14 ? Math.sin(ph / .14 * Math.PI / 2) : ph < .34 ? 1 : 1 - e((ph - .34) / .66); }
+
+// ---------------------------------------------------------------- dal vivo e in sequenza
+let held = 'two';
+function advance(dt) {
+    if (S.mode === 'live') { move(dt); if (def().once && S.t >= def().d) begin(held); return; }
+    const T = total(); if (!T) { move(dt); return; }
+    let left = dt;
+    while (left > 1e-9) {                                   // un cambio di mossa a metà passo: si divide il passo
+        let i = 0, a = 0; while (i < S.seq.length - 1 && S.time >= a + S.seq[i].d - 1e-6) a += S.seq[i++].d;
+        if (S.index !== i) { S.index = i; begin(S.seq[i].id); chipState(); }
+        const h = Math.min(left, Math.max(1e-4, a + S.seq[i].d - S.time)); move(h); S.time += h; left -= h;
+        if (S.time >= T - 1e-6) { S.time = 0; S.index = -1; reset(); begin(S.seq[0].id); S.prev = null; S.index = 0; chipState(); break; }
+    }
+}
+function seek(time) {                                       // rifà la sequenza dall'inizio: i raccordi sono quelli veri
+    const T = total(); if (!T) return; time = Math.min(T - .001, Math.max(0, time));
+    S.time = 0; S.index = -1; reset(); S.cur = S.seq[0].id;
+    const n = Math.max(1, Math.round(time * 60)); for (let i = 0; i < n && S.time < time; i++) advance(Math.min(1 / 60, time - S.time));
+    chipState();
+}
+
+// ---------------------------------------------------------------- telecamera
+const VIEWS = { tre: ['Tre quarti', .6, .12], front: ['Davanti', 0, .08], side: ['Lato destro', -1.4, .08], sidel: ['Lato sinistro', 1.4, .08], back: ['Dietro', Math.PI, .14], tv: ['Dall\'alto', .7, .6] };
+const camera = new THREE.PerspectiveCamera(30, 1, .05, 60), cam = { yaw: .6, pitch: .12, dist: 5.2, target: new V3(0, .85, -.1) };
+function setView(v) { S.view = v; [, cam.yaw, cam.pitch] = VIEWS[v]; cam.target.set(0, .85, 0); cam.dist = Math.max(4.6, 4.4 * $('stage').clientHeight / Math.max(1, $('stage').clientWidth)); ui(); }
+const cv = $('c'), ptr = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); });
+cv.addEventListener('pointermove', e => {
+    const o = ptr.get(e.pointerId); if (!o) return;
+    const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / l); pinch = l; return; }
+    if (e.buttons & 2 || e.shiftKey) {
+        const k = cam.dist * .0009; cam.target.add(new V3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(-dx * k)).add(new V3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(dy * k));
+    } else { cam.yaw += dx * .008; cam.pitch = Math.min(1.45, Math.max(-.1, cam.pitch + dy * .006)); }
+});
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { ptr.delete(e.pointerId); pinch = 0; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+const zoom = k => { cam.dist = Math.min(14, Math.max(1, cam.dist * k)); };
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
+
+
+// ---------------------------------------------------------------- comandi
+const segs = [];
+function button(box, label, fn, v) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (v != null) b.dataset.v = v; b.onclick = fn; box.append(b); return b; }
+function seg(id, items, get, set) { for (const [v, label] of items) button($(id), label, () => { set(v); ui(); }, v); segs.push([id, get]); }
+seg('who', [['player', 'Giocatore'], ['goalie', 'Portiere'], ['referee', 'Arbitro']], () => S.who, setWho);
+seg('mode', [['live', 'Partono subito'], ['seq', 'Si aggiungono alla sequenza']], () => S.mode, setMode);
+seg('rate', [[1, 'Normale'], [.4, 'Lento'], [.12, 'Molto lento'], [0, 'Fermo']], () => S.rate, v => { S.rate = +v; });
+seg('slow', [['off', 'A velocità normale'], ['on', 'Rallentati da soli']], () => S.slow, v => { S.slow = v; });
+seg('fix', [['off', 'Come oggi'], ['on', 'Corrette']], () => S.fix, v => { S.fix = v; HIL_POSE.smooth = v === 'on'; if (S.mode === 'seq') seek(S.time); });
+seg('view', Object.entries(VIEWS).map(([k, v]) => [k, v[0]]), () => S.view, setView);
+seg('speed', [[4.5, '16 km/h'], [7, '25 km/h'], [10, '36 km/h']], () => S.speed, v => { S.speed = +v; if (S.mode === 'seq') seek(S.time); });
+seg('low', [['off', 'Come oggi, sollevata'], ['on', 'Corretta, pala a terra']], () => S.low, v => { S.low = v; if (S.mode === 'seq') seek(S.time); });
+function setWho(w) {
+    S.who = w; for (const k in PEOPLE) PEOPLE[k].mesh.visible = k === w;
+    $('field').hidden = w !== 'player'; held = w === 'player' ? 'two' : 'still';
+    $('moves').textContent = ''; $('presets').textContent = '';
+    for (const [title, set] of Object.entries(MOVES[w])) {
+        const h = document.createElement('h2'), d = document.createElement('div'); h.textContent = title; d.className = 'seg'; $('moves').append(h, d);
+        for (const [id, [name]] of Object.entries(set)) button(d, name, () => pick(id), id).dataset.move = id;
+    }
+    for (const [name, list] of Object.entries(PRESETS[w])) button($('presets'), name, () => { load(list); setMode('seq'); seek(0); if (!S.rate) S.rate = 1; ui(); });
+    reset(); load(Object.values(PRESETS[w])[0]); S.cur = held; S.prev = null; S.time = 0; S.index = -1; if (S.mode === 'seq') seek(0); ui();
+}
+function load(list) {
+    const F = flat(S.who), ids = list ? list.split(' ') : Object.keys(F);
+    S.seq = ids.map(x => { const [id, d] = x.split(':'); return { id, d: d ? +d : F[id][1].d }; }); S.sel = -1; chips();
+}
+function setMode(m) { if (S.mode === m) return; S.mode = m; if (m === 'seq') seek(S.time); else { held = def().once ? held : S.cur; S.index = -1; } ui(); }
+function pick(id) {
+    if (S.mode === 'live') { if (!def().once) held = S.cur; if (!flat(S.who)[id][1].once) held = id; begin(id); if (!S.rate) S.rate = 1; ui(); return; }
+    const i = S.sel < 0 ? S.seq.length : S.sel + 1; S.seq.splice(i, 0, { id, d: flat(S.who)[id][1].d }); if (S.sel >= 0) S.sel = i;
+    chips(); seek(Math.max(0, start(i) - .6)); if (!S.rate) S.rate = 1; ui();
+}
+const start = i => S.seq.slice(0, i).reduce((a, x) => a + x.d, 0);
+function chips() {
+    const F = flat(S.who), box = $('chips'); box.textContent = '';
+    if (!S.seq.length) { const p = document.createElement('p'); p.textContent = 'Sequenza vuota: aggiungi le mosse dal pannello.'; box.append(p); }
+    S.seq.forEach((x, i) => { const b = button(box, F[x.id][0], () => { S.sel = S.sel === i ? -1 : i; if (S.mode !== 'seq') setMode('seq'); seek(Math.max(0, start(i) - .3)); ui(); }); b.style.flexGrow = x.d; b.title = F[x.id][0] + ' · ' + x.d.toFixed(1) + ' s'; });
+    chipState();
+}
+function chipState() { [...$('chips').children].forEach((b, i) => { b.classList.toggle('now', S.mode === 'seq' && i === S.index); b.setAttribute('aria-pressed', String(i === S.sel)); }); }
+const ED = [['Prima', () => swap(-1)], ['Dopo', () => swap(1)], ['Più corta', () => len(-.25)], ['Più lunga', () => len(.25)], ['Togli', () => { S.seq.splice(S.sel, 1); S.sel = -1; again(); }]];
+const info = document.createElement('span'); $('edit').append(info); ED.forEach(([n, f]) => { const b = button($('edit'), n, () => { f(); ui(); }); b.dataset.ed = n; });
+button($('edit'), 'Svuota', () => { S.seq = []; S.sel = -1; S.time = 0; again(); setMode('seq'); ui(); });
+function again() { chips(); S.index = -1; if (S.seq.length) seek(S.sel >= 0 ? Math.max(0, start(S.sel) - .3) : Math.min(S.time, total())); }
+function swap(d) { const i = S.sel, j = i + d; if (j < 0 || j >= S.seq.length) return; [S.seq[i], S.seq[j]] = [S.seq[j], S.seq[i]]; S.sel = j; again(); }
+function len(d) { const x = S.seq[S.sel]; x.d = Math.max(.3, Math.round((x.d + d) * 100) / 100); again(); }
+let drag = false;
+$('time').oninput = e => { if (S.mode !== 'seq') setMode('seq'); drag = true; S.rate = 0; seek(e.target.value * total()); ui(); }; $('time').onchange = () => { drag = false; };
+function ui() {
+    for (const [id, get] of segs) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === String(get())));
+    const x = S.seq[S.sel], once = x && flat(S.who)[x.id][1].once; info.textContent = x ? flat(S.who)[x.id][0] + ', ' + x.d.toFixed(2).replace('.', ',') + ' s' : 'Clicca una mossa della sequenza per modificarla';
+    for (const b of $('edit').querySelectorAll('[data-ed]')) b.disabled = !x || once && /Più/.test(b.dataset.ed);
+    chipState();
+}
+let shown = '';
+function label() {
+    const F = flat(S.who), name = F[S.cur][0], from = S.prev && S.prev !== S.cur && S.since < .7 && F[S.prev] ? F[S.prev][0] : '', key = name + from;
+    if (key !== shown) { shown = key; $('label').textContent = name; const m = document.createElement('small'); m.textContent = from ? 'raccordo da: ' + from : '\u00a0'; $('label').append(m); for (const b of $('moves').querySelectorAll('[data-move]')) b.setAttribute('aria-pressed', String(b.dataset.move === S.cur)); }
+    if (!drag && total()) $('time').value = S.mode === 'seq' ? S.time / total() : 0;
+}
+
+// ---------------------------------------------------------------- ciclo
+function render() {
+    const w = $('stage').clientWidth, h = $('stage').clientHeight, sz = renderer.getSize(new THREE.Vector2());
+    if (sz.x !== w || sz.y !== h) renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix(); const cp = Math.cos(cam.pitch), y = cam.yaw + M.base;
+    camera.position.set(-Math.sin(y) * cp, Math.sin(cam.pitch), -Math.cos(y) * cp).multiplyScalar(cam.dist).add(cam.target);
+    camera.position.y = Math.max(.04, camera.position.y); camera.lookAt(cam.target); renderer.render(scene, camera); label();
+}
+let last = 0;
+function frame(t) {
+    const real = Math.min(.05, (t - last) / 1000 || 0); last = t;
+    const dt = real * S.rate * (S.slow === 'on' && S.since < .6 && S.prev ? .25 : 1);
+    if (dt > 0) advance(dt); render();
+}
+HIL_POSE.smooth = true; setWho('player'); begin('two'); S.prev = null; setView('tre'); renderer.setAnimationLoop(frame);
+window.PREVIEW_API = { S, M, MOVES, cam, me, move, advance, seek, render, setWho, setMode, setView, load, pick, begin, reset, renderer, flat, ui, total };
+})();
+</script>
+</body>
+</html>

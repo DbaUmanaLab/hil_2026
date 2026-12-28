@@ -20,7 +20,7 @@
         const tmpM = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
         const std = (color, rough = 0.8, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough }, extra || {}));
         const box = (mat, w, h, d, x, y, z, ry = 0) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z); m.rotation.y = ry; targetGroup.add(m); return m;
         };
         const beams = (list, mat) => targetGroup.add(new THREE.Mesh(mergeBeamGeometry(list), mat));
@@ -90,7 +90,7 @@
         const PX0 = 24.2, PD = 7.5, PZ0 = -24, PZ1 = 8, PH = 4.4;
         const glass = std(0x7d8e9c, 0.1, { metalness: 0.35 });          // vetri chiari che riflettono il cielo
         const white = std(0xeef0f0, 0.45, { metalness: 0.15 });
-        box(std(0xdcdad4, 0.9), PD, PH, PZ1 - PZ0, PX0 + PD / 2 + 0.05, PH / 2, (PZ0 + PZ1) / 2);   // volume interno
+        box(HIL_SURFACES.material('plaster', 0xdcdad4), PD, PH, PZ1 - PZ0, PX0 + PD / 2 + 0.05, PH / 2, (PZ0 + PZ1) / 2);   // volume interno
         const gl = new THREE.Mesh(new THREE.PlaneGeometry(PZ1 - PZ0, PH - 0.3), glass);
         gl.rotation.y = -Math.PI / 2; gl.position.set(PX0 - 0.02, 0.15 + (PH - 0.3) / 2, (PZ0 + PZ1) / 2);
         targetGroup.add(gl);

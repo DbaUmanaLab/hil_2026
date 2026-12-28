@@ -240,11 +240,11 @@
 
         // ---------- 8. tribuna a gradoni (-x) dietro la ringhiera con lo striscione rosa
         const ROWS = 5, DEPTH = 0.85, RISE = 0.45, FX = -21.6, Z0 = -26, Z1 = 26, LEN = Z1 - Z0;
-        const stepMat = new THREE.MeshStandardMaterial({ color: 0x9a9d9f, roughness: 0.9 });
+        const stepMat = HIL_SURFACES.material('concrete', 0x9a9d9f);
         const seatMat = new THREE.MeshStandardMaterial({ color: 0x6d7275, roughness: 0.6 });
         for (let r = 0; r < ROWS; r++) {
             const top = RISE * (r + 1), fx = FX - r * DEPTH;
-            const st = new THREE.Mesh(new THREE.BoxGeometry(DEPTH, top, LEN), stepMat);
+            const st = new THREE.Mesh(HIL_SURFACES.geo(DEPTH, top, LEN, stepMat), stepMat);
             st.position.set(fx - DEPTH / 2, top / 2, 0);
             targetGroup.add(st);
             const seat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.38, LEN - 0.4), seatMat);

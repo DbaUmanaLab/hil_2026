@@ -142,9 +142,9 @@
         });
 
         // ---------- 6. pareti basse laterali in telo con montanti bianchi
-        const sideWallMat = new THREE.MeshStandardMaterial({ color: 0xeef0f2, roughness: 0.9, emissive: 0xdfe3e8, emissiveIntensity: 0.12, side: THREE.DoubleSide });
+        const sideWallMat = Object.assign(HIL_SURFACES.material('plaster', 0xeef0f2), { emissive: new THREE.Color(0xdfe3e8), emissiveIntensity: 0.12, side: THREE.DoubleSide });
         [CX - A + 0.6, CX + A - 0.6].forEach(x => {
-            const w = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 3.2), sideWallMat);
+            const w = new THREE.Mesh(HIL_SURFACES.project(new THREE.PlaneGeometry(2 * HL, 3.2), 'plaster'), sideWallMat);
             w.position.set(x, 1.6, 0);
             w.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
             targetGroup.add(w);

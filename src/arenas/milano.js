@@ -102,14 +102,14 @@
         targetGroup.add(housings, bulbs);
 
         // ---------- 5. tribuna rialzata sul lato lungo opposto alle panchine (lato -x), dietro il tavolo cronometristi
-        const concreteMat = new THREE.MeshStandardMaterial({ color: 0x8d8f93, roughness: 0.9 });
+        const concreteMat = HIL_SURFACES.material('concrete', 0x8d8f93);
         const seatMat = new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.7 });
         const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.6, roughness: 0.3 });
         const TRIB_Z0 = -16.5, TRIB_Z1 = 16.5, TRIB_LEN = TRIB_Z1 - TRIB_Z0;
         const rowsX = [-22.4, -23.55, -24.7, -25.85, -27.0];
         rowsX.forEach((rx, r) => {
             const ry = 1.55 + r * 0.55;
-            const step = new THREE.Mesh(new THREE.BoxGeometry(1.15, ry, TRIB_LEN), concreteMat);
+            const step = new THREE.Mesh(HIL_SURFACES.geo(1.15, ry, TRIB_LEN, concreteMat), concreteMat);
             step.position.set(rx, ry / 2, 0);
             step.receiveShadow = preset.shadows;
             targetGroup.add(step);
@@ -129,7 +129,7 @@
         // scale laterali
         [TRIB_Z0 - 0.9, TRIB_Z1 + 0.9].forEach(z => {
             for (let r = 0; r < 5; r++) {
-                const st = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.55 + r * 0.55, 1.6), concreteMat);
+                const st = new THREE.Mesh(HIL_SURFACES.geo(1.15, 1.55 + r * 0.55, 1.6, concreteMat), concreteMat);
                 st.position.set(rowsX[r], (1.55 + r * 0.55) / 2, z);
                 targetGroup.add(st);
             }
@@ -195,7 +195,7 @@
         const curvaRows = [-37.35, -38.45, -39.55, -40.65, -41.75];
         curvaRows.forEach((rz, r) => {
             const ry = 0.95 + r * 0.5;
-            const step = new THREE.Mesh(new THREE.BoxGeometry(CURVA_W, ry, 1.1), concreteMat);
+            const step = new THREE.Mesh(HIL_SURFACES.geo(CURVA_W, ry, 1.1, concreteMat), concreteMat);
             step.position.set(0, ry / 2, rz);
             step.receiveShadow = preset.shadows;
             targetGroup.add(step);
@@ -209,7 +209,7 @@
         });
         [CURVA_X0 - 0.8, CURVA_X1 + 0.8].forEach(x => {
             for (let r = 0; r < 5; r++) {
-                const st = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.95 + r * 0.5, 1.1), concreteMat);
+                const st = new THREE.Mesh(HIL_SURFACES.geo(1.6, 0.95 + r * 0.5, 1.1, concreteMat), concreteMat);
                 st.position.set(x, (0.95 + r * 0.5) / 2, curvaRows[r]);
                 targetGroup.add(st);
             }

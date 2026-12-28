@@ -184,12 +184,12 @@
         });
 
         // ---------- 8. tribuna rialzata di fronte alle panchine: passerella, ringhiera verde, panche in legno, pubblico
-        const concrete = new THREE.MeshStandardMaterial({ color: 0x9a9da2, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0x9a9da2);
         const railMat = new THREE.MeshStandardMaterial({ color: 0x23704a, roughness: 0.45, metalness: 0.4 });
         const woodMat = new THREE.MeshStandardMaterial({ map: getPhotorealisticPBRMaps().woodDiffuse, color: 0xd8a35a, roughness: 0.6 });
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.5, metalness: 0.4 });
         const Z0 = -27, Z1 = 27, LEN = Z1 - Z0;
-        const walk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, LEN), concrete);
+        const walk = new THREE.Mesh(HIL_SURFACES.geo(2.2, 0.9, LEN, concrete), concrete);
         walk.position.set(-22.5, 0.45, 0);
         targetGroup.add(walk);
         const rails = [];
@@ -198,7 +198,7 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), railMat));
         const rows = [{ x: -24.2, y: 1.25 }, { x: -25.35, y: 1.65 }, { x: -26.5, y: 2.05 }];
         rows.forEach(rw => {
-            const st = new THREE.Mesh(new THREE.BoxGeometry(1.15, rw.y, LEN), concrete);
+            const st = new THREE.Mesh(HIL_SURFACES.geo(1.15, rw.y, LEN, concrete), concrete);
             st.position.set(rw.x, rw.y / 2, 0);
             st.receiveShadow = preset.shadows;
             targetGroup.add(st);

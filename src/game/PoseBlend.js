@@ -12,7 +12,9 @@
     const JOINTS = ['bodyPivot', 'leftLegPivot', 'leftKneePivot', 'rightLegPivot', 'rightKneePivot',
         'leftArmPivot', 'leftElbowPivot', 'rightArmPivot', 'rightElbowPivot', 'leftSkate', 'rightSkate'];
     const AXES = ['x', 'y', 'z'];
+    const LEGS = new Set(['leftLegPivot', 'leftKneePivot', 'rightLegPivot', 'rightKneePivot', 'leftSkate', 'rightSkate']);
     let frame = 0;
+    const q0 = typeof THREE === 'undefined' ? null : new THREE.Quaternion(), e0 = q0 && new THREE.Euler();
 
     const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     // velocità della molla (1/s) in base alla distanza dal bersaglio: più lontano = raccordo più morbido
@@ -22,15 +24,76 @@
         return cur + d * (1 - Math.exp(-rateFor(Math.abs(d) * (scale || 1)) * dt));
     };
 
+    // spostamenti che scrive solo la pattinata (src/game/SkateAnimator.js): fuori da lì tornano al valore di riposo
+    const sideways = s => [[s.hipGroup, 'x', 0], [s.hipGroup, 'z', 0], [s.leftLegPivot, 'x', -0.128], [s.leftLegPivot, 'z', 0], [s.rightLegPivot, 'x', 0.128], [s.rightLegPivot, 'z', 0]];
+
     function snapshot(s, st) {
         st.j = {};
         JOINTS.forEach(n => { const o = s[n]; if (o) st.j[n] = [o.rotation.x, o.rotation.y, o.rotation.z]; });
         st.hip = s.hipGroup ? s.hipGroup.position.y : 0;
         st.legL = s.leftLegPivot ? s.leftLegPivot.position.y : 0;
         st.legR = s.rightLegPivot ? s.rightLegPivot.position.y : 0;
+        st.side = sideways(s).map(([o, k]) => o ? o.position[k] : 0);
+        st.hq = s.hipGroup ? s.hipGroup.quaternion.clone() : null;
         st.my = s.mesh.position.y;
         st.mrx = s.mesh.rotation.x;
         if (s.stickGroup) { st.sp = s.stickGroup.position.clone(); st.sq = s.stickGroup.quaternion.clone(); }
+    }
+
+    // --- raccordi morbidi (api.smooth): la stecca che cambia impugnatura ruota attorno alla mano destra invece di scattare,
+    // e il corpo delle esultanze resta appoggiato a terra anche mentre entra ed esce dalla posa (src/game/PoseContact.js)
+    const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+    const hand = q0 && V(), grip = q0 && V(), tip = q0 && V(), ax = q0 && V(), up = q0 && V(), q1 = q0 && Q(), q2 = q0 && Q();
+    const BLADE = q0 && new THREE.Vector3(0, -1.3, -0.1);
+    function handAt(s) { s.mesh.updateMatrixWorld(true); return s.mesh.worldToLocal(s.rightHandAnchor.getWorldPosition(hand)); }
+    // punto dell'asta tenuto dalla mano destra, nel sistema della stecca
+    const gripOf = (s, out) => out.copy(hand).sub(s.stickGroup.position).applyQuaternion(q1.copy(s.stickGroup.quaternion).invert());
+    function blendStick(s, st, dt, follows, updateStick, rawGrip) {
+        const sg = s.stickGroup, mode = follows ? 'mani' : s.stickMode || 'libera';
+        if (follows) updateStick(s);
+        handAt(s);
+        if (follows) gripOf(s, grip); else { grip.copy(rawGrip); }
+        if (st.mode !== undefined && st.mode !== mode && st.shownQ) {
+            st.dq = q2.copy(sg.quaternion).invert().premultiply(st.shownQ).clone(); if (st.dq.w < 0) st.dq.set(-st.dq.x, -st.dq.y, -st.dq.z, -st.dq.w);
+            st.dg = st.shownG.clone().sub(grip); st.mt = 0;
+            st.md = 0.22 + 0.14 * 2 * Math.acos(Math.min(1, st.dq.w));
+        }
+        st.mode = mode;
+        let moved = !follows;
+        if (st.dq) {
+            st.mt += dt;
+            const k = 1 - smoothstep(0, st.md, st.mt);
+            if (k <= 0) st.dq = null;
+            else { sg.quaternion.premultiply(q2.identity().slerp(st.dq, k)); grip.addScaledVector(st.dg, k); moved = true; }
+        }
+        // le mani si incrociano o si avvicinano (panchina, inchino): la stecca non gira più in fretta di un gesto vero
+        if (st.shownQ && st.mode !== undefined) {
+            const a = st.shownQ.angleTo(sg.quaternion), max = 11 * dt;
+            if (a > max) { sg.quaternion.copy(q2.copy(st.shownQ).slerp(sg.quaternion, max / a)); moved = true; }
+        }
+        if (moved || s.contactFrame === frame) {              // la pala non attraversa il pavimento
+            s.mesh.getWorldQuaternion(q1).invert(); up.set(0, 1, 0).applyQuaternion(q1);
+            tip.copy(BLADE).sub(grip).applyQuaternion(sg.quaternion);
+            const len = tip.length(), floor = 0.03 - s.rightHandAnchor.getWorldPosition(ax).y, y = tip.dot(up);
+            if (y < floor && Math.abs(floor) < len) {
+                ax.copy(tip).addScaledVector(up, -y);
+                if (ax.lengthSq() < 1e-4) ax.set(0, 0, -1).addScaledVector(up, up.z);
+                ax.normalize().multiplyScalar(Math.sqrt(len * len - floor * floor)).addScaledVector(up, floor).normalize();
+                sg.quaternion.premultiply(q2.setFromUnitVectors(tip.normalize(), ax)); moved = true;
+            }
+        }
+        if (moved) sg.position.copy(hand).sub(tip.copy(grip).applyQuaternion(sg.quaternion));
+        st.shownQ = (st.shownQ || Q()).copy(sg.quaternion); st.shownG = (st.shownG || V()).copy(grip);
+    }
+    // peso dell'appoggio a terra: pieno nell'esultanza e nel mezzo secondo dopo, poi si scioglie
+    function contact(s, st, dt) {
+        st.lift = s.contactLift = 0;
+        const C = window.HIL_CONTACT;
+        if (!C || !api.smooth || s.contactFrame == null) return;
+        st.out = s.contactFrame === frame ? 0 : (st.out == null ? 9 : st.out + dt);
+        const w = 1 - smoothstep(0.5, 0.85, st.out);
+        if (w <= 0) { s.contactFrame = null; return; }
+        st.lift = s.contactLift = -C.ground(s, w); st.liftY = s.mesh.position.y;
     }
 
     function blendSkater(s, dt, updateStick) {
@@ -38,22 +101,61 @@
         const st = s._pb || (s._pb = {});
         // primo frame, o dopo un salto (replay, pausa, oggetto rimesso in scena), o gesto rapido che non va
         // smussato (tiro: s.poseSnap nel frame): si parte dalla posa attuale
-        if (st.frame == null || frame - st.frame > 2 || !s.mesh.visible || s.poseSnap === frame) { snapshot(s, st); st.frame = frame; return; }
+        if (st.lift && s.mesh.position.y === st.liftY) s.mesh.position.y -= st.lift;      // la posa non ha riscritto l'altezza
+        if (st.frame == null || frame - st.frame > 2 || !s.mesh.visible || s.poseSnap === frame) {
+            snapshot(s, st); st.frame = frame; st.dq = null; contact(s, st, dt);
+            st.mode = undefined;
+            if (api.smooth && s.stickGroup && s.rightHandAnchor && s.poseSnap === frame) {       // tiro: il raccordo dopo parte da qui
+                handAt(s); st.shownG = gripOf(s, st.shownG || V());
+                const sg = s.stickGroup, far = st.shownQ ? st.shownQ.angleTo(sg.quaternion) : 0, max = 24 * dt;     // colpo di polso, non uno scatto
+                if (far > max) { sg.quaternion.copy(q2.copy(st.shownQ).slerp(sg.quaternion, max / far)); sg.position.copy(hand).sub(tip.copy(st.shownG).applyQuaternion(sg.quaternion)); }
+                st.shownQ = (st.shownQ || Q()).copy(s.stickGroup.quaternion); st.mode = 'mani';
+            }
+            return;
+        }
         st.frame = frame;
+        const own = api.smooth && s.stickGroup && s.rightHandAnchor, follows = s._stickFrame === frame && !!updateStick;
+        if (own && !follows) { handAt(s); gripOf(s, st.raw || (st.raw = V())); }
+        // pattinata dal video: il ciclo è già continuo e veloce, smussarlo lo impasterebbe. Dopo il raccordo iniziale si segue da vicino
+        const mo = s.skateMixer && s.moFrame === frame ? smoothstep(0, 0.45, s.moT || 0) : -1;
+        const tight = n => mo <= 0 ? 0 : 240 * mo * (LEGS.has(n) ? s.moLeg : s.moUp);
         JOINTS.forEach(n => {
             const o = s[n];
             if (!o) return;
             const p = st.j[n] || (st.j[n] = [o.rotation.x, o.rotation.y, o.rotation.z]);
+            if (mo >= 0) {
+                q0.setFromEuler(e0.set(p[0], p[1], p[2], o.rotation.order));
+                q0.slerp(o.quaternion, 1 - Math.exp(-(rateFor(q0.angleTo(o.quaternion)) + tight(n)) * dt));
+                o.quaternion.copy(q0);
+                p[0] = o.rotation.x; p[1] = o.rotation.y; p[2] = o.rotation.z;
+                return;
+            }
             AXES.forEach((ax, i) => { p[i] = follow(p[i], o.rotation[ax], dt); o.rotation[ax] = p[i]; });
         });
         // altezze (in metri: pesate ×4 per scegliere la morbidezza) e rotazione del corpo intero (scivolata di pancia)
-        if (s.hipGroup) { st.hip = follow(st.hip, s.hipGroup.position.y, dt, 4); s.hipGroup.position.y = st.hip; }
-        if (s.leftLegPivot) { st.legL = follow(st.legL, s.leftLegPivot.position.y, dt, 4); s.leftLegPivot.position.y = st.legL; }
-        if (s.rightLegPivot) { st.legR = follow(st.legR, s.rightLegPivot.position.y, dt, 4); s.rightLegPivot.position.y = st.legR; }
+        const lt = mo <= 0 ? 0 : 240 * mo * s.moLeg;
+        const near = (cur, tgt) => mo > 0 ? cur + (tgt - cur) * (1 - Math.exp(-(rateFor(Math.abs(tgt - cur) * 4) + lt) * dt)) : follow(cur, tgt, dt, 4);
+        if (s.hipGroup) { st.hip = near(st.hip, s.hipGroup.position.y); s.hipGroup.position.y = st.hip; }
+        if (s.leftLegPivot) { st.legL = near(st.legL, s.leftLegPivot.position.y); s.leftLegPivot.position.y = st.legL; }
+        if (s.rightLegPivot) { st.legR = near(st.legR, s.rightLegPivot.position.y); s.rightLegPivot.position.y = st.legR; }
+        if (s.skateMixer && s.hipGroup) {
+            sideways(s).forEach(([o, k, rest], i) => { st.side[i] = near(st.side[i], mo >= 0 ? o.position[k] : rest); o.position[k] = st.side[i]; });
+            if (mo < 0) q0.identity(); else q0.copy(s.hipGroup.quaternion);
+            st.hq.slerp(q0, 1 - Math.exp(-(26 + lt) * dt)); s.hipGroup.quaternion.copy(st.hq);
+            // testa: finita la pattinata, l'inclinazione rimasta si scioglie (se nel frattempo non la muove un'altra posa)
+            const h = s.headGroup && s.headGroup.rotation;
+            if (h && mo >= 0) st.head = [h.x, h.z];
+            else if (h && st.head) {
+                if (Math.abs(h.x - st.head[0]) > 1e-6 || Math.abs(h.z - st.head[1]) > 1e-6) st.head = null;
+                else { st.head = st.head.map(v => Math.abs(v) < 0.002 ? 0 : v * Math.exp(-9 * dt)); h.x = st.head[0]; h.z = st.head[1]; if (!st.head[0] && !st.head[1]) st.head = null; }
+            }
+        }
         st.my = follow(st.my, s.mesh.position.y, dt, 4); s.mesh.position.y = st.my;
         st.mrx = follow(st.mrx, s.mesh.rotation.x, dt); s.mesh.rotation.x = st.mrx;
 
-        if (s.stickGroup) {
+        contact(s, st, dt);
+        if (own) blendStick(s, st, dt, follows, updateStick, st.raw);
+        else if (s.stickGroup) {
             if (s._stickFrame === frame && updateStick) {
                 updateStick(s);                              // stecca sulle mani appena fuse
             } else if (st.sp && st.sq) {
@@ -70,7 +172,8 @@
         }
     }
 
-    window.HIL_POSE = {
+    const api = window.HIL_POSE = {
+        smooth: false,
         get frame() { return frame; },
         tick() { frame++; },
         // segna che la stecca di s, in questo frame, segue le mani

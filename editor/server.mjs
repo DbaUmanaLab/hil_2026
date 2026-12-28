@@ -88,6 +88,7 @@ function validate(next, current) {
             if (!String(p.name || '').trim()) errors.push(`${where}: un giocatore non ha il cognome`);
             if (!POS.has(p.pos)) errors.push(`${where}: ${p.name}: ruolo non valido`);
             if (p.model != null && ![1, 2].includes(p.model)) errors.push(`${where}: ${p.name}: tipo di giocatore non valido (${p.model})`);
+            if (p.skating != null && !['one', 'two'].includes(p.skating)) errors.push(`${where}: ${p.name}: stile di pattinata non valido (${p.skating})`);
             const k = p.num + '|' + p.name;
             if (seenNum.has(k)) errors.push(`${where}: due giocatori con lo stesso numero e cognome (${p.num} ${p.name})`);
             seenNum.add(k);

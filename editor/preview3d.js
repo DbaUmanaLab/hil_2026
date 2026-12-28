@@ -104,7 +104,7 @@
             head: { face: H().variantInfo(Math.max(0, H().findVariant(p.face || ''))).id, facial: female || !FACIAL_OK[p.facialHair] ? 'none' : p.facialHair, hair: p.hairColor || '#2a1d14' }
         });
         if (!b) return null;
-        const F = b.fields, outer = new THREE.Group(), ready = opts.pose === 'ready';
+        const F = b.fields, outer = new THREE.Group(), skate = !isG && opts.pose === 'skate' && !!(window.HIL_SKATE_ANIM && window.HIL_SKATE_ANIM.motion), ready = skate || opts.pose === 'ready' || opts.pose === 'skate';
         F.mesh.rotation.y = Math.PI;                         // il gioco guarda verso -Z, qui la telecamera è a +Z
         outer.add(F.mesh);
         b.body.setWidth(sc.w);
@@ -120,8 +120,12 @@
         const g = b.body.meshes.gear, q = new V3(); let low = 9;
         for (let i = 0, n = g.geometry.attributes.position.count; i < n; i += 3) low = Math.min(low, g.getVertexPosition(i, q).applyMatrix4(g.matrixWorld).y);
         F.mesh.position.y -= low / sc.h;
+        if (skate) {                                         // pattinata del gioco: la muove il ciclo di PlayerPreview
+            F.stickGroup = stick; F.mesh.position.y = 0;
+            window.HIL_SKATE_ANIM.pose(F, opts.phase || 0, p.skating === 'one');
+        }
         outer.updateMatrixWorld(true);
-        outer.userData = { headY: F.headGroup.getWorldPosition(q).y + 0.13 * sc.h, h: sc.h, body: b.body };
+        outer.userData = { headY: F.headGroup.getWorldPosition(q).y + 0.13 * sc.h, h: sc.h, body: b.body, skate: skate ? { F, one: p.skating === 'one' } : null };
         return outer;
     }
 
@@ -211,6 +215,8 @@
             this.cam.y += (this.camT.y - this.cam.y) * k;
             this.cam.dist += (this.camT.dist - this.cam.dist) * k;
             if (this.player) this.player.rotation.y = this.yaw;
+            const sk = this.player && this.player.userData.skate;
+            if (sk) { this.phase = ((this.phase || 0) + dt / 0.68) % 1; window.HIL_SKATE_ANIM.pose(sk.F, this.phase, sk.one); }
             this.camera.position.set(0, this.cam.y + (this.view === 'face' ? 0.02 : 0.25), this.cam.dist);
             this.camera.lookAt(0, this.cam.y, 0);
             if (this.visible !== false) renderer.render(scene, this.camera);
@@ -248,7 +254,7 @@
             this.player.userData.body.dispose(true);             // geometrie e materiali restano in cache
         }
         if (!player) { this.player = null; return; }
-        this.player = buildPlayer(player, team, kitKey, { helmet: this.helmet, pose: this.pose });
+        this.player = buildPlayer(player, team, kitKey, { helmet: this.helmet, pose: this.pose, phase: this.phase });
         if (!this.player) return;
         this.player.rotation.y = this.yaw;
         this.scene.add(this.player);

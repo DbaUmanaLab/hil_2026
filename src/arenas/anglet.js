@@ -31,7 +31,7 @@
         const whiteRail = new THREE.MeshStandardMaterial({ color: 0xeef0f2, roughness: 0.4, metalness: 0.3 });
         const greyMat = new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.6, metalness: 0.4 });
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.6, metalness: 0.3 });
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xa6a49f, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0xa6a49f);
         const tex = (f, rep) => loadFileTexture(T + f, rep ? { repeat: rep } : {});
         const flat = (w, h, mat, x, y, z, ry, parent) => {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -41,7 +41,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             (parent || targetGroup).add(m);
             return m;

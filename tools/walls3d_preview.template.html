@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIL 2026 · Texture reali: tribune e muri</title>
+<style>
+:root { --bg:#10141c; --panel:#181e29; --line:#2c3546; --text:#eef1f6; --dim:#9aa6ba; --on:#c8102e; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+body { display:grid; grid-template-columns:minmax(0,1fr) 380px; }
+#stage { position:relative; min-width:0; height:100vh; }
+canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+canvas:active { cursor:grabbing; }
+#err { position:absolute; left:16px; top:16px; right:16px; color:#ffb4b4; }
+aside { height:100vh; overflow:auto; background:var(--panel); border-left:1px solid var(--line); padding:18px; }
+h1 { font-size:18px; margin:0 0 14px; }
+h2 { font-size:13px; font-weight:600; color:var(--dim); margin:18px 0 6px; }
+.seg { display:flex; gap:6px; flex-wrap:wrap; }
+button, select, .file { font:inherit; color:var(--text); background:#222a38; border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer; }
+.seg button { flex:1 1 auto; }
+button:hover, .file:hover { border-color:#53617a; }
+button[aria-pressed=true] { background:var(--on); border-color:var(--on); }
+button:focus-visible, select:focus-visible, input:focus-visible + span { outline:2px solid #fff; outline-offset:2px; }
+.file { display:inline-block; } .file input { position:absolute; opacity:0; width:1px; height:1px; }
+table { width:100%; border-collapse:collapse; }
+td { padding:3px 0; border-top:1px solid var(--line); }
+td:first-child { width:30px; color:var(--dim); font-variant-numeric:tabular-nums; }
+td button { border:0; background:none; padding:5px 0; width:100%; text-align:left; }
+tr.sel td button { font-weight:700; }
+td:last-child { width:92px; } td select { padding:4px 6px; width:100%; }
+p { color:var(--dim); margin:8px 0 0; }
+@media (max-width:800px) { body { display:block; } #stage { height:62vh; } aside { height:auto; border-left:0; border-top:1px solid var(--line); } }
+
+.el { display:grid; grid-template-columns:64px minmax(0,1fr); gap:4px 12px; padding:12px 0; border-top:1px solid var(--line); }
+.el img { width:64px; height:64px; border-radius:6px; object-fit:cover; grid-row:span 3; }
+.el[hidden] { display:none; } .el b { font-weight:600; } .el p { margin:0; } .el .seg { margin-top:4px; } .el .seg button { padding:4px 8px; }
+.big button { font-weight:600; padding:10px; } select { width:100%; } a { color:#9cc4ff; }
+#tag { position:absolute; left:16px; bottom:16px; padding:6px 12px; border-radius:6px; background:rgba(16,20,28,.8); font-weight:600; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="err" role="alert"></div><div id="tag"></div></div>
+<aside>
+  <h1>Texture reali: tribune e muri</h1>
+  <div class="seg big" id="all"></div>
+  <h2>Palazzetto</h2>
+  <select id="arena" aria-label="Palazzetto"></select>
+  <h2>Vista</h2>
+  <div class="seg" id="views"></div>
+  <h2>Dove le applico</h2>
+  <div id="list"></div>
+  <p>Texture da <a href="https://ambientcg.com">ambientCG</a>, licenza CC0: uso libero, anche commerciale.</p>
+  <p>Trascina per girare, rotella per avvicinarti, tasto destro per spostarti.</p>
+</aside>
+/*SCRIPTS*/
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), V3 = THREE.Vector3, X = window.HIL_SURFACES, pbr = getPhotorealisticPBRMaps();
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: /[?&#]shot/.test(location.href) }); }
+catch (e) { $('err').textContent = 'WebGL non è disponibile in questo browser: attiva l\'accelerazione grafica e ricarica la pagina.'; return; }
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a313c); scene.fog = new THREE.Fog(0x2a313c, 30, 80);
+{   // riflessi: sala scura con le file di fari
+    const room = new THREE.Scene(), box = new THREE.BoxGeometry();
+    const wall = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0x3f4754, side: THREE.BackSide })); wall.scale.set(40, 12, 60); room.add(wall);
+    for (const x of [-9, 0, 9]) for (const z of [-20, -10, 0, 10, 20]) {
+        const l = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(11, 10.6, 10) })); l.position.set(x, 5.6, z); l.scale.set(2.4, .1, .7); room.add(l);
+    }
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, .02).texture; scene.environmentIntensity = .6;
+}
+scene.add(new THREE.HemisphereLight(0xe8eeff, 0x5a5048, .8));
+const sun = new THREE.DirectionalLight(0xfff4e6, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -.0005; sun.shadow.normalBias = .02; sun.shadow.radius = 3;
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50 }); scene.add(sun, sun.target);
+
+// ---------------------------------------------------------------- elementi: misure di buildSelectedArena, buildPenaltyBoxes, buildTimekeepersTable
+const W = 36, H = HIL_BOARDS.HEIGHT, T = HIL_BOARDS.THICK, GL = 1.05, rightX = W / 2 + T / 2, leftX = -rightX, tableX = -W / 2 - 1.25;
+const EL = {
+    concrete: ['Cemento', 'Gradoni, solette e pilastri, nel colore di ogni palazzetto', 'concrete_color'],
+    plaster: ['Intonaco', 'Muri e parapetti oggi in tinta unita', 'plaster_color'],
+    wood: ['Legno naturale', 'Panche e tribune di legno chiaro o scuro', 'bench_wood_color'],
+    paint: ['Legno verniciato', 'Panche e tribune colorate', 'painted_wood_color'],
+    metal: ['Metallo spazzolato', 'Tribune in alluminio', 'metal_color']
+};
+const on = Object.fromEntries(Object.keys(EL).map(k => [k, true]));
+let root, items, arena = PREVIEW[0];
+const std = o => new THREE.MeshStandardMaterial(o), texCache = {};
+function tex(u, r) {
+    const t = (texCache[u] || (texCache[u] = new THREE.TextureLoader().load(u))).clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    if (r) { t.repeat.set(r[0], 1); t.offset.set(r[1], 0); }
+    return t;
+}
+for (const k in EL) for (const u of [EL[k][2]]) EL[k].src = PREVIEW_IMG['assets/textures/common/' + u + '.jpg'];
+function build() {
+    if (root) scene.remove(root);
+    root = new THREE.Group(); scene.add(root); items = [];
+    const dir = 'assets/textures/' + arena.id + '/';
+    // gradoni e posti presi dal palazzetto costruito dal gioco (tools/walls3d_preview.json)
+    const NAME = { concrete: 'concrete', plaster: 'plaster', wood: 'bench_wood', paint: 'painted_wood', metal: 'metal' };
+    const M = arena.mats.map(m => ({ kind: m.kind, a: std({ color: m.c, roughness: m.r, metalness: m.m, side: m.kind === 'plaster' ? THREE.DoubleSide : THREE.FrontSide }), b: m.kind === 'keep' ? null : X.material(NAME[m.kind], m.tint) }));
+    for (const m of M) if (m.kind === 'plaster') m.b.side = THREE.DoubleSide;
+    for (const [w, h, d, x, y, z, i, ...q] of arena.boxes) {
+        const k = M[i], g = new THREE.BoxGeometry(w, h, d), m = new THREE.Mesh(g, k.a); m.position.set(x, y, z); if (q.length) m.quaternion.set(...q); m.castShadow = m.receiveShadow = true; root.add(m);
+        if (k.b) items.push({ m, key: k.kind, a: [g, k.a], b: [X.box(w, h, d, NAME[k.kind]), k.b] });
+    }
+    for (const { i, t } of arena.tris) {
+        const k = M[i], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t, 3)); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, k.a); m.castShadow = m.receiveShadow = k.kind !== 'plaster'; root.add(m);     // un muro grande si farebbe ombra da solo
+        items.push({ m, key: k.kind, a: [g, k.a], b: [X.project(g.clone(), NAME[k.kind]), k.b] });
+    }
+    // balaustre bianche, solo per contesto
+    for (const s of [-1, 1]) {
+        const b = HIL_BOARDS.straight(57, s, 0, std({ color: 0xe9ebee, roughness: .6 }), arena.id, true); b.position.set(s * rightX, H / 2, 0); b.castShadow = b.receiveShadow = true; root.add(b);
+        const e = HIL_BOARDS.straight(21, 0, s, std({ color: 0xe9ebee, roughness: .6 }), arena.id, true); e.position.set(0, H / 2, s * (36 + T / 2)); e.castShadow = e.receiveShadow = true; root.add(e);
+    }
+    // pista e pavimento attorno, solo per contesto
+    const rink = new THREE.Mesh(new THREE.PlaneGeometry(36, 72), std({ map: tex(dir + 'rink_color.jpg'), roughness: .42 })); rink.rotation.x = -Math.PI / 2; rink.receiveShadow = true; root.add(rink);
+    const slab = new THREE.Mesh(new THREE.PlaneGeometry(90, 120), std({ color: 0x6d7077, roughness: .9 })); slab.rotation.x = -Math.PI / 2; slab.position.y = -.01; slab.receiveShadow = true; root.add(slab);
+    dress();
+}
+function dress() { for (const b of $('views').children) b.hidden = !!b.dataset.at && !arena.at[b.dataset.at]; for (const k in EL) { const e = $(k); if (e) e.hidden = !arena.mats.some(m => m.kind === k); } for (const i of items) { const [g, m] = on[i.key] ? i.b : i.a; i.m.geometry = g; i.m.material = m; } ui(); }
+
+// ---------------------------------------------------------------- telecamera: [x, y, z, giro, altezza, distanza]; il giro è dal lato della pista
+const VIEWS = { file: ['Tribuna', 'stand', .75, .3, 11, .3], alto: ['Tribuna dall\'alto', 'stand', 1.0, .7, 10, .3], muro: ['Muro', 'wall', .6, .15, 9, 0], vicino: ['Da vicino', '', .5, .3, 3.2, .1] };
+const first = () => arena.at.stand ? 'file' : 'muro';
+const at = k => { const v = VIEWS[k], p = arena.at[v[1]] || arena.at.stand || arena.at.wall; return [p[0], p[1] + v[5], p[2], v[2], v[3], v[4], p[3], p[4]]; };
+const close = k => { const p = k === 'plaster' && arena.at.wall || arena.at.stand || arena.at.wall, v = VIEWS.vicino; return [p[0], p[1] + v[5], p[2], v[2], v[3], v[4], p[3], p[4]]; };
+const camera = new THREE.PerspectiveCamera(40, 1, .05, 160), cam = { yaw: 0, pitch: .3, dist: 6, target: new V3() };
+let view = '';
+function look(v, name) {
+    const s = v[6], e = v[7]; view = name || '';
+    cam.target.set(v[0], v[1], v[2]); cam.yaw = s ? s * v[3] : (e > 0 ? 0 : Math.PI) + .5; cam.pitch = v[4]; cam.dist = v[5] * Math.max(1, 1.25 / camera.aspect);
+    sun.target.position.set(v[0], 0, v[2]); sun.position.set(v[0] - s * 7, 17, v[2] + (s ? -6 : -e * 7)); sun.target.updateMatrixWorld(); ui();
+}
+const cv = $('c'), ptr = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); });
+cv.addEventListener('pointermove', e => {
+    const o = ptr.get(e.pointerId); if (!o) return;
+    const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / l); pinch = l; return; }
+    if (e.buttons & 2 || e.shiftKey) {
+        const k = cam.dist * .0012; cam.target.add(new V3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(-dx * k)).add(new V3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(dy * k));
+    } else { cam.yaw += dx * .006; cam.pitch = Math.min(1.5, Math.max(-.2, cam.pitch + dy * .005)); }
+    view = ''; ui();
+});
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { ptr.delete(e.pointerId); pinch = 0; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+const zoom = k => { cam.dist = Math.min(40, Math.max(.35, cam.dist * k)); };
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
+
+// ---------------------------------------------------------------- comandi
+const checks = [];
+function button(box, label, test, click) { const b = document.createElement('button'); b.textContent = label; b.onclick = click; box.append(b); if (test) checks.push([b, test]); return b; }
+const every = v => Object.values(on).every(x => x === v), setAll = v => { for (const k in on) on[k] = v; dress(); };
+button($('all'), 'Oggi', () => every(false), () => setAll(false)); button($('all'), 'Con texture reali', () => every(true), () => setAll(true));
+for (const a of PREVIEW) $('arena').add(new Option(a.name, a.id));
+$('arena').onchange = e => { arena = PREVIEW.find(a => a.id === e.target.value); build(); look(at(first()), first()); };
+for (const k in VIEWS) { const b = button($('views'), VIEWS[k][0], () => view === k, () => look(at(k), k)); b.dataset.at = VIEWS[k][1]; }
+for (const k in EL) {
+    const d = document.createElement('div'), im = document.createElement('img'), b = document.createElement('b'), p = document.createElement('p'), s = document.createElement('div');
+    d.className = 'el'; d.id = k; im.src = EL[k].src; im.alt = ''; b.textContent = EL[k][0]; p.textContent = EL[k][1]; s.className = 'seg'; d.append(im, b, p, s); $('list').append(d);
+    button(s, 'Guarda', () => view === k, () => look(close(k), k)); button(s, 'Oggi', () => !on[k], () => { on[k] = false; look(close(k), k); dress(); }); button(s, 'Nuova', () => on[k], () => { on[k] = true; look(close(k), k); dress(); });
+}
+function ui() { for (const [b, t] of checks) b.setAttribute('aria-pressed', String(!!t())); $('tag').textContent = every(true) ? 'Con texture reali' : every(false) ? 'Oggi' : 'Misto'; }
+function frame() {
+    const w = $('stage').clientWidth, h = $('stage').clientHeight, sz = renderer.getSize(new THREE.Vector2());
+    if (sz.x !== w || sz.y !== h) renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    const cp = Math.cos(cam.pitch); camera.position.set(-Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), -Math.cos(cam.yaw) * cp).multiplyScalar(cam.dist).add(cam.target);
+    camera.position.y = Math.max(.05, camera.position.y); camera.lookAt(cam.target); renderer.render(scene, camera);
+}
+build(); frame(); look(at(first()), first());
+renderer.setAnimationLoop(frame);
+window.PREVIEW_API = { on, setAll, look, at, VIEWS, EL, renderer };
+})();
+</script>
+</body>
+</html>

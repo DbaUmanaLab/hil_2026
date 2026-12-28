@@ -37,7 +37,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             targetGroup.add(m);
             return m;
@@ -208,7 +208,7 @@
 
         // ---------- 6. piccola tribuna sul lato ovest: due file lungo tutto il campo
         const ZT = 34, TL = 2 * ZT, X1 = -21.2, D1 = 0.95, STEP = 0.45;
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xb9b2a4, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0xb9b2a4);
         const benchMat = new THREE.MeshStandardMaterial({ color: 0x2f5fb0, roughness: 0.45 });
         box(D1, 0.12, TL, concrete, X1 - D1 / 2, 0.06, 0);                         // prima fila: a livello del parquet
         box(D1, STEP, TL, concrete, X1 - D1 * 1.5, STEP / 2, 0);                   // seconda fila: un gradino più su

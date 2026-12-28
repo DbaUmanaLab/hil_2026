@@ -29,7 +29,7 @@
             return new THREE.Mesh(g, mat);
         };
         const place = (m, x, y, z, rotY) => { m.position.set(x, y, z); m.rotation.y = rotY || 0; targetGroup.add(m); return m; };
-        const box = (mat, w, h, d, x, y, z) => place(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), x, y, z);
+        const box = (mat, w, h, d, x, y, z) => place(new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat), x, y, z);
 
         // reticolo, tetto e fari: nascosti se una telecamera sale sopra le correnti inferiori
         const ceilGroup = new THREE.Group();
@@ -92,7 +92,7 @@
         // parete ovest: solo sopra la passerella (sotto ci sono tribuna e passerella)
         const GY = 3.36, SY = 6.6;                                    // piano della passerella e soletta che la copre
         place(meterPlane(concMat, ZS - ZN, HW - SY, 2.5, 1.25), XW, (HW + SY) / 2, 0, Math.PI / 2);
-        const pil = std(0xd8d8d4, 0.8);
+        const pil = HIL_SURFACES.material('concrete', 0xd8d8d4);
         for (let z = -42; z <= 42.01; z += 6) {
             box(pil, 0.7, HW, 0.8, XE - 0.35, HW / 2, z);
             box(pil, 0.7, HW - SY, 0.8, XW + 0.35, (HW + SY) / 2, z);
@@ -107,7 +107,7 @@
 
         // ---------- 6. tribuna a ovest: gradoni gialli, passerella coperta con le ringhiere rosse
         const ROWS = 8, DEPTH = 0.85, RISE = GY / ROWS, FX = -21.6, Z0 = -32, Z1 = 32, LEN = Z1 - Z0;
-        const riser = std(0xcfcfca, 0.85), yellow = std(0xe8c01c, 0.55);
+        const riser = HIL_SURFACES.material('concrete', 0xcfcfca), yellow = std(0xe8c01c, 0.55);
         for (let r = 0; r < ROWS; r++) {
             const h = RISE * (r + 1), fx = FX - r * DEPTH;
             box(riser, DEPTH, h, LEN, fx - DEPTH / 2, h / 2, 0);
@@ -115,7 +115,7 @@
         }
         const GX0 = FX - ROWS * DEPTH;                                  // bordo della passerella
         box(riser, GX0 - XW, GY, ZS - ZN - 1, (GX0 + XW) / 2, GY / 2, 0);   // piano della passerella (pieno)
-        box(std(0xbdbdb8, 0.85), GX0 - XW + 0.4, 0.5, ZS - ZN - 1, (GX0 + XW) / 2 + 0.2, SY + 0.25, 0);   // soletta
+        box(HIL_SURFACES.material('concrete', 0xbdbdb8), GX0 - XW + 0.4, 0.5, ZS - ZN - 1, (GX0 + XW) / 2 + 0.2, SY + 0.25, 0);   // soletta
         // lucernari traslucidi sotto la soletta e telo verde sul fondo della passerella
         const sky = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'skylight.jpg', { wrap: true }), emissive: 0xe8d4a0, emissiveIntensity: 0.5, roughness: 0.6, side: THREE.DoubleSide });
         sky.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)

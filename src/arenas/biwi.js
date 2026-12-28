@@ -46,8 +46,8 @@
             (grp || targetGroup).add(m);
             return m;
         };
-        const box = (sx, sy, sz, x, y, z, mat, grp) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); (grp || targetGroup).add(m); return m; };
-        const white = std(0xeeeeea, 0.85);
+        const box = (sx, sy, sz, x, y, z, mat, grp) => { const m = new THREE.Mesh(HIL_SURFACES.geo(sx, sy, sz, mat), mat); m.position.set(x, y, z); (grp || targetGroup).add(m); return m; };
+        const white = HIL_SURFACES.material('plaster', 0xeeeeea);
         const glulam = window.HIL_ARENA_MATS.wood(texMat('glulam.jpg', 1, 1, { roughness: 0.6 }));
 
         // ---------- 1. lato +x: zoccolo, finestre basse, pannelli pubblicitari, policarbonato
@@ -70,7 +70,7 @@
         // ---------- 2. lato -x: parete a perline, galleria coi gradoni, vetrate del ristorante
         const slats = texMat('slats.jpg', LZ / 2, G_Y / 2, { roughness: 0.7 });
         box(0.3, G_Y - 0.25, LZ, XW - 0.15, (G_Y - 0.25) / 2, 0, slats);         // fin sotto il solaio della galleria
-        box(XW - 0.3 - XL, G_Y - 0.02, LZ, (XW - 0.3 + XL) / 2, G_Y / 2 - 0.01, 0, std(0x8a8680, 0.9));       // pieno sotto la galleria
+        box(XW - 0.3 - XL, G_Y - 0.02, LZ, (XW - 0.3 + XL) / 2, G_Y / 2 - 0.01, 0, HIL_SURFACES.material('concrete', 0x8a8680));       // pieno sotto la galleria
         // aperture nella parete: porte blu e grigie, finestre dei locali (tavolo ufficiali al centro lo fa index.html)
         const doorBlue = std(0x2f5fb0, 0.5, 0.2), doorGrey = std(0xd8d4cc, 0.6);
         [[-24, doorBlue], [-16.5, doorGrey], [16.5, doorGrey], [24, doorBlue]].forEach(([z, m]) => plane(m, 1.1, 2.2, XW + 0.01, 1.1, z, Math.PI / 2));
@@ -110,7 +110,7 @@
         });
 
         // ---------- 3. testate: pareti bianche, pannelli pubblicitari fra i pilastri, tabellone su +z
-        const gableMat = std(0xeeeeea, 0.85); gableMat.side = THREE.DoubleSide;
+        const gableMat = HIL_SURFACES.material('plaster', 0xeeeeea); gableMat.side = THREE.DoubleSide;
         const EB = 2.4;                                    // base bianca alta (dietro le balaustre)
         [ZW, ZS].forEach((z, i) => {
             const s = i ? -1 : 1;                          // verso l'interno
@@ -119,7 +119,7 @@
             g.moveTo(XL, 0); g.lineTo(XR, 0);
             for (let k = 0; k <= 24; k++) { const x = XR - (k / 24) * LX; g.lineTo(x, yd(x) + 0.05); }
             g.closePath();
-            const m = new THREE.Mesh(new THREE.ShapeGeometry(g), gableMat);       // doppia faccia: vale per tutte e due le testate
+            const m = new THREE.Mesh(HIL_SURFACES.project(new THREE.ShapeGeometry(g), 'plaster'), gableMat);       // doppia faccia: vale per tutte e due le testate
             m.position.z = z;
             targetGroup.add(m);
             // pannelli pubblicitari in tre campate per testata, alternati alle pareti bianche

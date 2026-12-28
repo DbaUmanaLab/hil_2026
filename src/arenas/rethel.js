@@ -189,7 +189,7 @@
 
         // ---------- 8. tribuna (-x): muretto bianco, gradinata coi seggiolini bianchi, corrimano
         const ZS0 = -27, ZS1 = 27, SL = ZS1 - ZS0, X0 = -21.4, FRONT_H = 1.3, TIERS = 6, STEP_D = 0.82, STEP_H = 0.38;
-        const whiteWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, FRONT_H, SL), new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.8 }));
+        const whiteWall = new THREE.Mesh(HIL_SURFACES.box(0.25, FRONT_H, SL, 'plaster'), HIL_SURFACES.material('plaster', 0xeeeeea));
         whiteWall.position.set(X0, FRONT_H / 2, 0);
         targetGroup.add(whiteWall);
         const concrete = HIL_SURFACES.material('concrete', 0xb6b4ae);

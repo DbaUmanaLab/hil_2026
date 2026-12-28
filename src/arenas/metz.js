@@ -30,8 +30,8 @@
 
         const steel = new THREE.MeshStandardMaterial({ color: 0x80868c, roughness: 0.5, metalness: 0.45 });
         const darkSteel = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.55, metalness: 0.4 });
-        const concrete = new THREE.MeshStandardMaterial({ color: 0x9a9894, roughness: 0.92 });
-        const wood = new THREE.MeshStandardMaterial({ color: 0xb48a58, roughness: 0.65 });
+        const concrete = HIL_SURFACES.material('concrete', 0x9a9894);
+        const wood = HIL_SURFACES.material('bench_wood', 0xf6feff);
         const tex = (f, rep) => loadFileTexture(T + f, rep ? { repeat: rep } : {});
         const flat = (w, h, mat, x, y, z, ry, parent) => {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -41,7 +41,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             (parent || targetGroup).add(m);
             return m;

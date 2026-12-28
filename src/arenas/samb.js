@@ -21,10 +21,10 @@
         const tmpM = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
         const std = (color, rough = 0.8, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough }, extra || {}));
         const box = (mat, w, h, d, x, y, z, ry = 0) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z); m.rotation.y = ry; targetGroup.add(m); return m;
         };
-        const beams = (list, mat) => targetGroup.add(new THREE.Mesh(mergeBeamGeometry(list), mat));
+        const beams = (list, mat) => targetGroup.add(new THREE.Mesh(mat.userData.surface ? HIL_SURFACES.project(mergeBeamGeometry(list), mat.userData.surface) : mergeBeamGeometry(list), mat));
         const rnd = (a, b) => a + Math.random() * (b - a);
 
         // ---------- 1. cielo di fine estate sull'Adriatico
@@ -209,7 +209,7 @@
         });
 
         // ---------- 7. tribune in alluminio (ovest), due blocchi con la ringhiera dietro
-        const alu = std(0xb4b8bc, 0.45, { metalness: 0.6 });
+        const alu = HIL_SURFACES.material('metal', 0xffffff);
         const TX = -(A_OUT + 2.0), ROWS = 5, STEP_D = 0.75, STEP_H = 0.42;
         const rowsAt = [];
         [[-25, -4], [4, 25]].forEach(([z0, z1]) => {

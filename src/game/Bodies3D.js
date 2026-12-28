@@ -60,7 +60,7 @@
                 if (held) {
                     T.setFromMatrixPosition(anchors[s].matrixWorld).applyMatrix4(inv);
                     const y = Math.max(-1.05, Math.min(0.14, tmp.subVectors(T, O).dot(a)));
-                    tmp.copy(O).addScaledVector(a, y); on = tmp.distanceTo(T) < 0.06; T.copy(tmp);
+                    tmp.copy(O).addScaledVector(a, y); on = tmp.distanceTo(T) < (s === 'R' && stick.userData.hold != null ? stick.userData.hold : 0.06); T.copy(tmp);
                 }
                 if (on) {
                     // il gomito resta vicino a quello della posa e gira quanto basta perché l'avambraccio non si torca troppo

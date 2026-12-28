@@ -27,7 +27,7 @@
         const glulam = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'glulam.jpg', { wrap: true }), roughness: 0.6, emissive: 0x1c1006 }));
         const greyMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.5, metalness: 0.5 });
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.6, metalness: 0.3 });
-        const concrete = new THREE.MeshStandardMaterial({ color: 0x8e8b86, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0x8e8b86);
         const tex = (f, rep) => loadFileTexture(T + f, rep ? { repeat: rep } : {});
         const flat = (w, h, mat, x, y, z, ry, parent) => {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -37,7 +37,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             (parent || targetGroup).add(m);
             return m;
@@ -167,7 +167,7 @@
 
         // ---------- 5. grande tribuna ovest: gradoni in cemento, panche in legno scuro, scale, passerella in alto
         const ZT = 34, TL = 2 * ZT, X0 = -22.4, D = 0.82, STEP_H = 0.42, TIERS = lowQ ? 12 : 15, BASE = 0.6;
-        const benchMat = new THREE.MeshStandardMaterial({ color: 0x4a3426, roughness: 0.7 });
+        const benchMat = HIL_SURFACES.material('bench_wood', 0x6a687e);
         box(0.25, BASE + 0.9, TL, concrete, X0 + 0.12, (BASE + 0.9) / 2, 0);                        // muretto davanti
         const rows = [];
         for (let k = 0; k < TIERS; k++) {

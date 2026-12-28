@@ -49,7 +49,10 @@
     <!-- fisica: three-mesh-bvh (raycast accelerati, linea di porta) e Rapier caricato a parte (src/game/Physics.js) -->
     <script src="src/vendor/mesh-bvh.min.js"></script>
     <script src="src/game/Physics.js"></script>
+    <script src="src/game/SkateMotion.js"></script>
     <script src="src/game/SkateAnimator.js"></script>
+    <script src="src/game/ShotMotion.js"></script>
+    <script src="src/game/ShotAnimator.js"></script>
     <script src="src/graphics/Scoreboard.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
@@ -9882,7 +9885,7 @@
                 stickGroup.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
                 b.setStick(stickGroup);
             }
-            const s = Object.assign(b.fields, skaterState(clubId, teamSide, role, lineIndex, isGoalie, jerseyNum, playerName), { stickGroup, body3D: b.body, fist: b.fist });
+            const s = Object.assign(b.fields, skaterState(clubId, teamSide, role, lineIndex, isGoalie, jerseyNum, playerName), { stickGroup, body3D: b.body, fist: b.fist, skateStyle: window.HIL_PLAYER3D.skatingFor(info) });
             s.contactShadow = makeContactShadow(s.mesh, isGoalie);
             if (!isRef) {
                 if (window.HIL_PEOPLE) window.HIL_PEOPLE.applySkaterLook(s);
@@ -10433,6 +10436,8 @@
             return skaterObj;
         }
 
+        // fermi in campo con la pala a terra; altrove (saluto, cerimonie) la stecca segue le mani
+        const STICK_DOWN_STATES = new Set(['playing', 'faceoff', 'goalie_freeze', 'penalty_call', 'goal_celebration']);
         function setSkaterHockeyReadyPose(s, stride = 0, shootSwing = 0, charge = 0) {
             if (!s) return;
 
@@ -10535,8 +10540,22 @@
                 s.mesh.rotation.y = s.rotationY + brake * 1.2 * side;
                 s.bodyPivot.rotation.y -= brake * 0.95 * side;
             }
+            // pattinata dal video: busto, braccia e testa seguono la falcata (src/game/SkateAnimator.js)
+            if (s.animLegs && window.HIL_SKATE_ANIM && Math.max(s.moUp || 0, s.moArm || 0) > 0) {
+                window.HIL_SKATE_ANIM.upper(s);
+                window.HIL_SKATE_ANIM.head(s, s.headYaw || 0);
+            } else if (!s.animLegs && s.stickGroup && window.HIL_SKATE_ANIM && window.HIL_SKATE_ANIM.rest && STICK_DOWN_STATES.has(gameState)) window.HIL_SKATE_ANIM.rest(s);
 
             updateSkaterStickPose(s);
+        }
+
+        // Spostamenti fuori dal gioco (cambi, ingressi, cerimonie): stessa pattinata della partita. stride: passo della
+        // posa procedurale, per chi non ha l'animazione
+        function poseSkating(s, speed, dt, stride) {
+            const A = window.HIL_SKATE_ANIM, st = A && A.motion && dt && !s.isGoalie && !s.isRef ? A.update(s, dt, { speed, accSm: 0, brake: 0, ahead: true }) : null;
+            s.animLegs = st !== null;
+            setSkaterHockeyReadyPose(s, st !== null ? st : stride, 0);
+            s.animLegs = false;
         }
 
         // Pattinata in linea: la gamba che spinge va di lato e indietro distendendo il ginocchio, l'altra
@@ -10603,8 +10622,10 @@
 
             if (!s.isGoalie) {
                 // più veloce = più piegato in avanti (fino a ~37° in tutto); la stecca segue le mani
-                s.bodyPivot.rotation.x -= Math.min(0.4, speed * 0.05);
-                s.hipGroup.position.y -= Math.min(0.06, speed * 0.004);
+                // (la pattinata dal video ha già la sua inclinazione)
+                const own = 1 - (s.skateMixer && s.moUp || 0);
+                s.bodyPivot.rotation.x -= Math.min(0.4, speed * 0.05) * own;
+                s.hipGroup.position.y -= Math.min(0.06, speed * 0.004) * own;
                 updateSkaterStickPose(s);
             }
 
@@ -10615,7 +10636,8 @@
                 while (rel < -Math.PI) rel += Math.PI * 2;
                 const targetHead = Math.max(-0.9, Math.min(0.9, rel)) * 0.8;
                 s.headYaw = (s.headYaw || 0) + (targetHead - (s.headYaw || 0)) * Math.min(1, dt * 9);
-                s.headGroup.rotation.y = s.headYaw;
+                if (s.skateMixer && window.HIL_SKATE_ANIM.motion) window.HIL_SKATE_ANIM.head(s, s.headYaw);
+                else s.headGroup.rotation.y = s.headYaw;
             }
         }
 
@@ -10718,6 +10740,8 @@
             const shaftDir = pBot.clone().sub(pTop);
             if (shaftDir.lengthSq() < 0.0001) return;
             shaftDir.normalize();
+            if (window.HIL_POSE && (s.skateMixer && s.moFrame === window.HIL_POSE.frame || s.moRest === window.HIL_POSE.frame)) window.HIL_SKATE_ANIM.stickDir(s, pTop, shaftDir);
+            else s.stickGroup.userData.hold = undefined;
 
             const downAxis = new THREE.Vector3(0, -1, 0);
             s.stickGroup.quaternion.setFromUnitVectors(downAxis, shaftDir);
@@ -11552,7 +11576,7 @@
                 s.rotationY += Math.sign(diff) * Math.min(Math.abs(diff), dt * 10);
                 s.mesh.rotation.y = s.rotationY;
                 s.walkCycle += dt * strideRate;
-                setSkaterHockeyReadyPose(s, Math.sin(s.walkCycle) * strideAmp, 0);
+                poseSkating(s, speed, dt, Math.sin(s.walkCycle) * strideAmp);
                 return step >= d - 1e-4;
             };
 
@@ -12621,8 +12645,7 @@
                         s.mesh.rotation.y = s.rotationY;
 
                         s.walkCycle += dt * 13;
-                        const swing = Math.sin(s.walkCycle) * 0.52;
-                        setSkaterHockeyReadyPose(s, swing, 0);
+                        poseSkating(s, moveSpeed, dt, Math.sin(s.walkCycle) * 0.52);
                     } else if (item.stage === 'gate') {
                         item.stage = 'lineup';
                     } else {
@@ -13851,7 +13874,7 @@
             s.rotationY += Math.sign(dr) * Math.min(Math.abs(dr), dt * 9);
             s.mesh.rotation.y = s.rotationY;
             s.walkCycle += dt * strideRate;
-            setSkaterHockeyReadyPose(s, Math.sin(s.walkCycle) * strideAmp, 0);
+            poseSkating(s, speed, dt, Math.sin(s.walkCycle) * strideAmp);
             return step >= d - 1e-4;
         }
 
@@ -14691,6 +14714,16 @@
             replayBuffer.push(makeReplaySnapshot());
             if (replayBuffer.length > MAX_REPLAY_FRAMES) replayBuffer.shift();
         }
+        // posa completa per il replay: rotazioni di tutte le articolazioni, posizioni di bacino e gambe
+        const REPLAY_Q = ['hipGroup', 'bodyPivot', 'headGroup', 'leftLegPivot', 'leftKneePivot', 'leftSkate', 'rightLegPivot', 'rightKneePivot', 'rightSkate', 'leftArmPivot', 'leftElbowPivot', 'rightArmPivot', 'rightElbowPivot'];
+        const REPLAY_P = ['hipGroup', 'leftLegPivot', 'rightLegPivot'];
+        function replayPose(s, from) {
+            const a = from || new Float32Array(REPLAY_Q.length * 4 + REPLAY_P.length * 3);
+            let i = 0;
+            REPLAY_Q.forEach(k => { if (s[k]) s[k].quaternion[from ? 'fromArray' : 'toArray'](a, i); i += 4; });
+            REPLAY_P.forEach(k => { if (s[k]) s[k].position[from ? 'fromArray' : 'toArray'](a, i); i += 3; });
+            return a;
+        }
         function makeReplaySnapshot() {
             return {
                 puck: { x: puck.position.x, y: puck.position.y, z: puck.position.z },
@@ -14724,7 +14757,8 @@
                     rightArmZ: s.rightArmPivot.rotation.z,
                     rightElbowX: s.rightElbowPivot.rotation.x,
                     stickPos: s.stickGroup ? s.stickGroup.position.clone() : null,
-                    stickQuat: s.stickGroup ? s.stickGroup.quaternion.clone() : null
+                    stickQuat: s.stickGroup ? s.stickGroup.quaternion.clone() : null,
+                    pose: replayPose(s), hold: s.stickGroup ? s.stickGroup.userData.hold : undefined
                 })),
                 // arbitri (per la Referee Cam e perché nel replay non restino fermi): posizione, verso e falcata
                 refs: referees.map(r => ({ x: r.mesh.position.x, z: r.mesh.position.z, rotY: r.mesh.rotation.y, walk: r.walkCycle, spd: r.velocity ? r.velocity.length() : 0 }))
@@ -14834,6 +14868,8 @@
                 s.leftElbowPivot.rotation.x = st.leftElbowX;
                 s.rightArmPivot.rotation.set(st.rightArmX, st.rightArmY || 0, st.rightArmZ);
                 s.rightElbowPivot.rotation.x = st.rightElbowX;
+                if (st.pose) replayPose(s, st.pose);
+                if (s.stickGroup) s.stickGroup.userData.hold = st.hold;
                 if (s.stickGroup && st.stickPos && st.stickQuat) {
                     s.stickGroup.position.copy(st.stickPos);
                     s.stickGroup.quaternion.copy(st.stickQuat);
@@ -15956,8 +15992,17 @@
                 if (window.HIL_SKIDS) window.HIL_SKIDS.track(s, speed, dt);      // segni dei pattini (solo Ultra)
                 if (window.HIL_POSE) s.poseFrame = window.HIL_POSE.frame;
                 let stride = 0;
+                // tiro di forza (src/game/ShotAnimator.js): carica del giocatore, colpo al rilascio. Passaggi, contrasti e
+                // respinte (shootAnim sotto 0,95) tengono il gesto breve qui sotto
+                const swingNew = s.shootAnim > (s.prevShootAnim || 0) + 0.01, wrist = !!window.HIL_SHOT && !s.isGoalie;
+                if (wrist) window.HIL_SHOT.update(s, dt, { charge: s.isHuman && shotCharging ? shotChargePower : 0, fire: swingNew && s.shootAnim >= 0.95, stop: s.stunTimer > 0 || (swingNew && s.shootAnim < 0.95) });
+                const brief = !(wrist && s.shotPow >= 0.95);
                 // gambe dei giocatori di movimento: AnimationMixer (src/game/SkateAnimator.js), pesi da sguardo e velocità
-                const animStride = (!s.isGoalie && window.HIL_SKATE_ANIM) ? window.HIL_SKATE_ANIM.update(s, dt, { speed, accSm: s.accSm, brake: s.brakeAmt }) : null;
+                const animStride = (!s.isGoalie && window.HIL_SKATE_ANIM) ? window.HIL_SKATE_ANIM.update(s, dt, {
+                    speed, accSm: s.accSm, brake: s.brakeAmt, puck: currentPuckCarrier === s,
+                    // tiro, passaggio o parata d'istinto: le braccia lasciano il ritmo della falcata
+                    busy: !!s.goalBrace || (!wrist && s.isHuman && shotCharging) || (swingNew && !(wrist && s.shootAnim >= 0.95)) || (brief && s.shotT != null && s.shotT < SHOT_ANIM_TIME * 0.8)
+                }) : null;
                 if (animStride !== null) {
                     stride = animStride * (1 - s.brakeAmt);
                     s.animLegs = true;
@@ -15975,6 +16020,7 @@
                 if (s.shootAnim > (s.prevShootAnim || 0) + 0.01) { s.shotT = 0; s.shotPow = s.shootAnim; }
                 s.prevShootAnim = s.shootAnim = Math.max(0, s.shootAnim - dt * 3.5);
                 let shootSwing = 0;
+                if (wrist && s.shotPow >= 0.95) s.shotT = null;
                 if (s.shotT != null && s.shotT < SHOT_ANIM_TIME) {
                     s.shotT += dt;
                     const ph = Math.min(1, s.shotT / SHOT_ANIM_TIME);
@@ -15985,11 +16031,12 @@
                     if (window.HIL_POSE) s.poseSnap = window.HIL_POSE.frame;
                 }
 
-                const chargeAmt = (s.isHuman && shotCharging) ? shotChargePower : 0;
+                const chargeAmt = (!wrist && s.isHuman && shotCharging) ? shotChargePower : 0;
                 setSkaterHockeyReadyPose(s, stride, shootSwing, chargeAmt);
                 if (s.goalBrace) applyGoalBracePose(s, dt);
                 s.animLegs = false;
                 applySkaterBodyDynamics(s, dt, speed);
+                if (wrist) window.HIL_SHOT.apply(s);
             });
         }
 
@@ -16269,6 +16316,7 @@
 
         function releaseChargedShot() {
             const power = Math.max(0.25, shotChargePower);
+            if (window.HIL_SHOT) window.HIL_SHOT.hide(puck);
             shotCharging = false;
             shotChargePower = 0;
             shotPowerWrap.classList.add('hidden');
@@ -16320,6 +16368,7 @@
 
         function performSmartPass() {
             if (!player || gameState !== 'playing') return;
+            if (window.HIL_SHOT) window.HIL_SHOT.hide(puck);
 
             const forward = new THREE.Vector3(-Math.sin(player.rotationY), 0, -Math.cos(player.rotationY));
             const stickTip = player.mesh.position.clone().addScaledVector(forward, 0.72);
@@ -16997,6 +17046,8 @@
             posesBlendedFrame = window.HIL_POSE.frame;
             const list = referees && referees.length ? Array.from(new Set(skaters.concat(referees))) : skaters;
             window.HIL_POSE.blendAll(list, dt, updateSkaterStickPose);
+            // caricando il tiro il disco si vede sulla pala (la fisica lo tiene davanti al giocatore)
+            if (window.HIL_SHOT && puck) window.HIL_SHOT.show(puck, gameState === 'playing' ? player : null, currentPuckCarrier === player && carrierHoldTimer > 0, dt);
         }
 
         function animate() {
@@ -17030,6 +17081,7 @@
                 return;
             }
 
+            if (window.HIL_SHOT) window.HIL_SHOT.hide(puck);
             if (gameState === 'menu') {
                 updateCrowd(dt);
                 if (currentPreMatchStep === 3) {

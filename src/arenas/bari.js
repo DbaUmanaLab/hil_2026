@@ -32,7 +32,7 @@
             (parent || targetGroup).add(m); return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z); (parent || targetGroup).add(m); return m;
         };
         const lit = (t, k) => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k || 0.12, roughness: 0.8, side: THREE.DoubleSide });
@@ -55,7 +55,7 @@
         [[XE, -Math.PI / 2, -1], [XW, Math.PI / 2, 1]].forEach(([x, ry, s]) => {
             flat(LEN, RED_H, redMat(LEN), x, RED_H / 2, 0, ry);
             flat(LEN, WALL - RED_H, panelMat(LEN, WALL - RED_H), x, (WALL + RED_H) / 2, 0, ry);
-            box(0.12, 0.12, LEN, std(0x8a3a2c, 0.8), x + s * 0.06, RED_H, 0);           // bordo della fascia rossa
+            box(0.12, 0.12, LEN, HIL_SURFACES.material('plaster', 0x8a3a2c), x + s * 0.06, RED_H, 0);           // bordo della fascia rossa
             [-30, -6, 18, 34].forEach(z => flat(2.0, 2.4, doorMat, x + s * 0.03, 1.2, z, ry));
         });
         // ---------- 3. testate: profilo con le volte, finestre alte, striscione VIA! (nord), bandiera del club (sud)
@@ -182,12 +182,13 @@
         // ---------- 6. striscione nero del club (lato panchine) e tribunetta bassa a gradoni (lato opposto)
         flat(7.0, 4.0, lit(tex('banner_club.jpg'), 0.12), XE - 0.06, 5.2, -14, -Math.PI / 2);
         const ZT = 14, Z0 = 2, STEP_D = 0.8, STEP_H = 0.4, ROWS = 3, X0 = -rinkWidth / 2 - 3.2;
-        const concrete = std(0xb4aea4, 0.9), redFront = std(0x8a3a2c, 0.85);
+        const concrete = HIL_SURFACES.material('concrete', 0xb4aea4), redFront = HIL_SURFACES.material('plaster', 0x8a3a2c);
         const rowsAt = [];
         for (let k = 0; k < ROWS; k++) {
             const xf = X0 - k * STEP_D, h = 0.6 + k * STEP_H;
             box(STEP_D, h, 2 * ZT, concrete, xf - STEP_D / 2, h / 2, Z0);
-            flat(2 * ZT, 0.12, redFront, xf + 0.005, h - 0.06, Z0, Math.PI / 2);
+            const edge = flat(2 * ZT, 0.12, redFront, xf + 0.005, h - 0.06, Z0, Math.PI / 2);
+            edge.geometry = HIL_SURFACES.project(edge.geometry, 'plaster');
             rowsAt.push([xf, h]);
         }
         const xBack = X0 - ROWS * STEP_D;

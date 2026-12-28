@@ -21,7 +21,7 @@
         const V = (x, y, z) => new THREE.Vector3(x, y, z);
         const texMat = (file, rx, ry, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ map: loadFileTexture(T + file, { repeat: [rx, ry] }), roughness: 0.9 }, extra));
         const plane = (mat, w, h, x, y, z, rot, parent = targetGroup) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = rot; parent.add(m); return m; };
-        const box = (mat, w, h, d, x, y, z, parent = targetGroup) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; };
+        const box = (mat, w, h, d, x, y, z, parent = targetGroup) => { const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat); m.position.set(x, y, z); parent.add(m); return m; };
         const greenFrame = new THREE.MeshStandardMaterial({ color: 0x1f6b3e, roughness: 0.5, metalness: 0.3 });
         const greyMetal = new THREE.MeshStandardMaterial({ color: 0x9aa1a8, roughness: 0.45, metalness: 0.6 });
         const redPaint = new THREE.MeshStandardMaterial({ color: 0xd42a2e, roughness: 0.7 });
@@ -77,10 +77,10 @@
         box(greenFrame, 0.12, 0.14, 62, XE - 0.08, 4.72, 0);
 
         // ---------- 4. testata della galleria (-z): muretto + vetro, pubblico in piedi, vetrate del bar sopra, rete fino al soffitto
-        const gallery = new THREE.Mesh(new THREE.BoxGeometry(LX, 0.4, ZG - ZN), new THREE.MeshStandardMaterial({ color: 0x6b6460, roughness: 0.9 }));
+        const gallery = new THREE.Mesh(HIL_SURFACES.box(LX, 0.4, ZG - ZN, 'concrete'), HIL_SURFACES.material('concrete', 0x6b6460));
         gallery.position.set(CX, 0.2, (ZG + ZN) / 2);
         targetGroup.add(gallery);
-        box(new THREE.MeshStandardMaterial({ color: 0xe8e8e4, roughness: 0.9 }), LX, 0.3, ZG - ZN, CX, 2.85, (ZG + ZN) / 2);   // solaio del piano superiore
+        box(HIL_SURFACES.material('plaster', 0xe8e8e4), LX, 0.3, ZG - ZN, CX, 2.85, (ZG + ZN) / 2);   // solaio del piano superiore
         plane(wallMat(LX, 1.1), LX, 1.1, CX, 0.55, ZG, 0);
         const glassMatG = new THREE.MeshStandardMaterial({ color: 0xdfeff7, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.1, depthWrite: false });
         plane(glassMatG, LX, 1.6, CX, 1.9, ZG, 0);

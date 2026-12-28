@@ -280,10 +280,10 @@
         const posts = [];
         for (let z = -zr; z <= zr + 0.01; z += 2.5) if (Math.abs(Math.abs(z) - 5) > 0.8) posts.push([V(railX, 1.1, z), V(railX, 1.24, z), 0.06]);
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(posts), steelMat));
-        const concMat = new THREE.MeshStandardMaterial({ color: 0xc9cbcc, roughness: 0.8 });
+        const concMat = HIL_SURFACES.material('concrete', 0xc9cbcc);
         const benchWood = new THREE.MeshStandardMaterial({ map: loadFileTexture(CIT_TEX + 'glulam.jpg', { wrap: true }), color: 0xd9a868, roughness: 0.6 });
         [[-24, -5], [5, 24]].forEach(([z0, z1]) => {
-            const step = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, z1 - z0), concMat);
+            const step = new THREE.Mesh(HIL_SURFACES.geo(0.9, 0.45, z1 - z0, concMat), concMat);
             step.position.set(-22.6, 0.225, (z0 + z1) / 2);
             targetGroup.add(step);
             const seat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, z1 - z0 - 0.6), benchWood);

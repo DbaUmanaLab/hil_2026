@@ -40,7 +40,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             (parent || targetGroup).add(m);
             return m;
@@ -173,7 +173,7 @@
 
         // ---------- 4. testata nord: corpo degli spogliatoi con le finestre, galleria col pubblico, scala verso est
         const GX0 = -12, GX1 = 8, GD = 3.2, GY = 6.2, ZB = -ZL + GD;              // fronte del corpo a z = ZB
-        const concreteW = new THREE.MeshStandardMaterial({ color: 0xeceeee, roughness: 0.85 });
+        const concreteW = HIL_SURFACES.material('plaster', 0xeceeee);
         box(GX1 - GX0, GY, GD, concreteW, (GX0 + GX1) / 2, GY / 2, -ZL + GD / 2);
         const winMat = winLit(tex('window.jpg'), 0.35);
         [-7.5, -2.5].forEach(x => flat(2.0, 1.5, winMat, x, 4.3, ZB + 0.02, 0));

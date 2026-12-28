@@ -39,7 +39,7 @@
         });
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.5, metalness: 0.5 });
         const steelMat = new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: 0.4, metalness: 0.55 });
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0xeceeee, roughness: 0.9, side: THREE.DoubleSide });
+        const wallMat = Object.assign(HIL_SURFACES.material('plaster', 0xeceeee), { side: THREE.DoubleSide });
         const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffdf2 });
 
         // ---------- 1. copertura: lastre grecate seguendo la volta
@@ -76,8 +76,8 @@
         arches.instanceMatrix.needsUpdate = true;
         targetGroup.add(arches);
         // piede degli archi: plinti in cemento
-        const plinthGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
-        const plinths = new THREE.InstancedMesh(plinthGeo, new THREE.MeshStandardMaterial({ color: 0xb8babd, roughness: 0.9 }), archCount * 2);
+        const plinthGeo = HIL_SURFACES.box(0.9, 0.9, 0.9, 'concrete');
+        const plinths = new THREE.InstancedMesh(plinthGeo, HIL_SURFACES.material('concrete', 0xb8babd), archCount * 2);
         let pi = 0;
         for (let k = 0; k < archCount; k++) [CX - A + 0.45, CX + A - 0.45].forEach(x => { tmpM.makeTranslation(x, 0.45, -HL + k * BAY); plinths.setMatrixAt(pi++, tmpM); });
         plinths.instanceMatrix.needsUpdate = true;
@@ -177,7 +177,7 @@
         const doorMat = new THREE.MeshStandardMaterial({ color: 0x8b95a0, roughness: 0.5, metalness: 0.4 });
         [CX - A + 1.0, CX + A - 1.0].forEach(x => {
             const s = x < 0 ? 1 : -1;
-            const w = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 3.2), wallMat);
+            const w = new THREE.Mesh(HIL_SURFACES.project(new THREE.PlaneGeometry(2 * HL, 3.2), 'plaster'), wallMat);
             w.position.set(x, 1.6, 0);
             w.rotation.y = s * Math.PI / 2;
             targetGroup.add(w);
@@ -249,7 +249,7 @@
         const concrete = HIL_SURFACES.material('concrete', 0xa3a6aa);
         const glassMat = window.HIL_ARENA_MATS.plexiglass();
         const GX = -21.2;                                    // vetro della tribuna
-        const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, LEN), wallMat);
+        const kerb = new THREE.Mesh(HIL_SURFACES.geo(0.25, 0.9, LEN, wallMat), wallMat);
         kerb.position.set(GX, 0.45, 0);
         const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.5, LEN), glassMat);
         glass.position.set(GX, 1.64, 0);

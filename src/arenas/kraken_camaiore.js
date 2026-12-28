@@ -205,8 +205,8 @@
 
         // ---------- 9. passerella rialzata con parapetto bianco e pubblico in piedi (-x)
         const Z0 = -24, Z1 = 24, LEN = Z1 - Z0, PX0 = -21.2, PX1 = -24.2, PH = 0.9;
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xa9aaa7, roughness: 0.9 });
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(PX0 - PX1, PH, LEN), concrete);
+        const concrete = HIL_SURFACES.material('concrete', 0xa9aaa7);
+        const deck = new THREE.Mesh(HIL_SURFACES.geo(PX0 - PX1, PH, LEN, concrete), concrete);
         deck.position.set((PX0 + PX1) / 2, PH / 2, 0);
         targetGroup.add(deck);
         const panelMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.5, side: THREE.DoubleSide });

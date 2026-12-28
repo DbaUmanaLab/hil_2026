@@ -125,9 +125,9 @@
             g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
             g.setIndex(idx);
             g.computeVertexNormals();
-            targetGroup.add(new THREE.Mesh(g, mat));
+            targetGroup.add(new THREE.Mesh(mat.userData.surface ? HIL_SURFACES.project(g, mat.userData.surface) : g, mat));
         };
-        strip(0, 1.1, new THREE.MeshStandardMaterial({ color: 0xe9e8e4, roughness: 0.8, side: THREE.DoubleSide }), 4);
+        strip(0, 1.1, Object.assign(HIL_SURFACES.material('plaster', 0xe9e8e4), { side: THREE.DoubleSide }), 4);
         const winTex = loadFileTexture(T + 'windows.jpg', { wrap: true });
         const winStripMat = new THREE.MeshStandardMaterial({ map: winTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.45, roughness: 0.3, side: THREE.DoubleSide });
         winStripMat.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
@@ -219,11 +219,11 @@
 
         // ---------- 9. tribuna (-x): gradoni con le sedute rosse dietro la ringhiera bianca
         const ROWS = 4, DEPTH = 0.8, RISE = 0.42, FX = -21.6, Z0 = -24, Z1 = 24, LEN = Z1 - Z0;
-        const stepMat = new THREE.MeshStandardMaterial({ color: 0x8e8f90, roughness: 0.9 });
+        const stepMat = HIL_SURFACES.material('concrete', 0x8e8f90);
         const redSeat = new THREE.MeshStandardMaterial({ color: 0xb3202a, roughness: 0.55 });
         for (let r = 0; r < ROWS; r++) {
             const top = RISE * (r + 1), fx = FX - r * DEPTH;
-            const st = new THREE.Mesh(new THREE.BoxGeometry(DEPTH, top, LEN), stepMat);
+            const st = new THREE.Mesh(HIL_SURFACES.geo(DEPTH, top, LEN, stepMat), stepMat);
             st.position.set(fx - DEPTH / 2, top / 2, 0);
             targetGroup.add(st);
             const seat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.38, LEN - 0.4), redSeat);

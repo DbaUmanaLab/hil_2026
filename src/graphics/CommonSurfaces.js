@@ -1,8 +1,10 @@
 // Superfici con texture reali per gli elementi uguali in tutti i palazzetti: panchine, panca puniti, tavolo dei
 // cronometristi, balaustre e plexiglass; spalti e gradoni. Immagini: tools/generate_common_textures.py (ambientCG, CC0).
-//   HIL_SURFACES.material(nome, colore)          rubber, bench_wood, painted_wood, desk_wood, metal, concrete; il colore tinge
+//   HIL_SURFACES.material(nome, colore)          rubber, bench_wood, painted_wood, desk_wood, metal, concrete, plaster; il colore tinge
 //   HIL_SURFACES.box(w, h, d, nome)              parallelepipedo con la texture in misura reale (metri), venature lungo il lato lungo
 //   HIL_SURFACES.geo(w, h, d, mat)               come box, ma sceglie da sé secondo il materiale (moduli in src/arenas/)
+//   HIL_SURFACES.boxes(elenco, nome)            tanti box in una geometria sola
+//   HIL_SURFACES.project(geometria, nome)        come box, per piani e sagome
 //   HIL_SURFACES.scratchBoard(mat)               graffi sulle balaustre: rilievo e zone opache, le grafiche non cambiano (lo chiama RinkBoards.js)
 //   HIL_SURFACES.scratchGlass(mat)               graffi sul plexiglass (geometria da box(..., 'glass'))
 (function () {
@@ -16,9 +18,10 @@
         desk_wood: { size: 1, grain: 'u', bump: 0.5, metalness: 0, flat: 0.5 },
         metal: { size: 0.5, grain: 'u', bump: 0.4, metalness: 0.35, flat: 0.4 },
         concrete: { size: 3.2, grain: 'u', bump: 0.9, metalness: 0, flat: 0.85 },
+        plaster: { size: 3, grain: 'u', bump: 0.8, metalness: 0, flat: 0.9 },
         glass: { size: 1.6, grain: 'u' }
     };
-    const LIFT = { painted_wood: [1.17, 1.4], concrete: [1.25, 1.6] };      // Media, colore lineare
+    const LIFT = { painted_wood: [1.17, 1.4], concrete: [1.25, 1.6], plaster: [1.1, 1.24] };      // Media, colore lineare
     const cache = {};
     // grafica Bassa: solo le foto a colori, niente rilievo né graffi
     const detailed = () => getActiveQualityPreset().usePhysicalMat;
@@ -57,6 +60,38 @@
     }
     // parallelepipedo per un materiale qualsiasi: in metri se è uno di questi, altrimenti normale
     const geo = (w, h, d, mat) => mat.userData.surface ? box(w, h, d, mat.userData.surface) : new THREE.BoxGeometry(w, h, d);
+    // tanti parallelepipedi in una sola geometria: [larghezza, altezza, profondità, x, y, z, giro]
+    function boxes(list, name) {
+        const pos = [], nor = [], uv = [], idx = [], m = new THREE.Matrix4();
+        list.forEach(([w, h, d, x, y, z, ry]) => {
+            const g = box(w, h, d, name).applyMatrix4(m.makeRotationY(ry || 0).setPosition(x, y, z)), off = pos.length / 3;
+            for (const v of g.attributes.position.array) pos.push(v);
+            for (const v of g.attributes.normal.array) nor.push(v);
+            for (const v of g.attributes.uv.array) uv.push(v);
+            for (const i of g.index.array) idx.push(i + off);
+        });
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx);
+        return g;
+    }
+    // geometria qualsiasi (piani, sagome, tubi): coordinate in metri dalla posizione, secondo il verso della faccia
+    function project(g, name) {
+        if (g.index) g = g.toNonIndexed();
+        const P = g.attributes.position, k = S[name].size, uv = new Float32Array(P.count * 2), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+        for (let i = 0; i < P.count; i += 3) {
+            A.fromBufferAttribute(P, i); B.fromBufferAttribute(P, i + 1).sub(A); C.fromBufferAttribute(P, i + 2).sub(A); B.cross(C);
+            const x = Math.abs(B.x), y = Math.abs(B.y), z = Math.abs(B.z);
+            for (let j = i; j < i + 3; j++) {
+                uv[2 * j] = (x >= y && x >= z || y >= z ? P.getZ(j) : P.getX(j)) / k;
+                uv[2 * j + 1] = (y > x && y >= z ? P.getX(j) : P.getY(j)) / k;
+            }
+        }
+        g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        return g;
+    }
     // geometrie curve (vetri degli angoli): coordinate 0-1 portate in metri
     function fit(g, w, h, name) {
         const U = g.attributes.uv, k = S[name].size;
@@ -90,5 +125,5 @@
         mat.alphaMap = tex('scratch_glass'); mat.opacity = Math.min(1, mat.opacity / 0.42);     // il fondo dell'immagine vale 0,42
         return mat;
     }
-    window.HIL_SURFACES = { material, box, geo, fit, tube, scratchBoard, scratchGlass, S };
+    window.HIL_SURFACES = { material, box, boxes, geo, project, fit, tube, scratchBoard, scratchGlass, S };
 })();

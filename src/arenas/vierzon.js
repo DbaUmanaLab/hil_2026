@@ -31,7 +31,7 @@
         const ochreSteel = new THREE.MeshStandardMaterial({ color: 0xb48a2c, roughness: 0.55, metalness: 0.35 });
         const redPaint = new THREE.MeshStandardMaterial({ color: 0xc8342a, roughness: 0.5, metalness: 0.2 });
         const greyMat = new THREE.MeshStandardMaterial({ color: 0x9a9ea4, roughness: 0.6, metalness: 0.4 });
-        const concrete = new THREE.MeshStandardMaterial({ color: 0x8e8c88, roughness: 0.92 });
+        const concrete = HIL_SURFACES.material('concrete', 0x8e8c88);
         const tex = (f, rep) => loadFileTexture(T + f, rep ? { repeat: rep } : {});
         const flat = (w, h, mat, x, y, z, ry, parent) => {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -41,7 +41,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             (parent || targetGroup).add(m);
             return m;
@@ -197,7 +197,7 @@
         const mzSteel = [];
         [MX0 + 0.2, (MX0 + MX1) / 2, MX1 - 0.2].forEach(x => mzSteel.push([V(x, 0, MZ0 + 0.2), V(x, MZ_Y, MZ0 + 0.2), 0.1]));
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(mzSteel), darkSteel));
-        const cabinW = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.7 });
+        const cabinW = HIL_SURFACES.material('plaster', 0xeeeeea);
         box(6, 3, 3.2, cabinW, MX1 - 3.4, MZ_Y + 1.5, ZL - 1.7);
         const winM = new THREE.MeshStandardMaterial({ color: 0x3c4650, roughness: 0.2, metalness: 0.3, emissive: 0x1a2028 });
         for (let k = 0; k < 4; k++) flat(1.0, 1.2, winM, MX1 - 5.8 + k * 1.4, MZ_Y + 1.8, ZL - 3.32, Math.PI);
@@ -235,8 +235,8 @@
         flat(5.2, 1.5, lit(tex('banner_club.jpg')), XW + 0.06, 6.5, 0, Math.PI / 2);
 
         // ---------- 8. lato est: tribunetta in legno dipinta di rosso con la ringhiera rossa
-        const redWood = new THREE.MeshStandardMaterial({ color: 0xb8402e, roughness: 0.7 });
-        const redWoodDark = new THREE.MeshStandardMaterial({ color: 0x8e2e22, roughness: 0.75 });
+        const redWood = HIL_SURFACES.material('painted_wood', 0xb8402e);
+        const redWoodDark = HIL_SURFACES.material('painted_wood', 0x8e2e22);
         const BS = 4, BD = 0.85, BH = 0.45, BX0 = 21.8;
         const benchSpots = [];
         for (let k = 0; k < BS; k++) {

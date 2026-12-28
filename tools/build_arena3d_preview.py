@@ -1,5 +1,5 @@
 """Anteprime delle texture reali: preview/arena3d.html (elementi comuni a tutti i palazzetti) e preview/stands3d.html (spalti di
-Cittadella, CUS Verona e Vicenza), preview/steps3d.html (gradoni dei 13 palazzetti coi seggiolini), da aprire con un doppio clic.
+Cittadella, CUS Verona e Vicenza), preview/steps3d.html (gradoni dei 13 palazzetti coi seggiolini), preview/walls3d.html (tribune e muri degli altri), da aprire con un doppio clic.
 
 Misure, materiali "di oggi" e balaustre vengono dal gioco (index.html, src/graphics/RinkBoards.js, ArenaMaterials.js), le texture
 da src/graphics/CommonSurfaces.js e assets/textures/common. Uso (dalla cartella del progetto):  python tools/build_arena3d_preview.py .
@@ -26,14 +26,14 @@ names = names if isinstance(names, dict) else {a['id']: a for a in names}
 
 common = 'assets/textures/common/'
 stands = [dict(id='cittadella', step=0x334155, plank=0x92400e, tint=0xb8703c), dict(id='cus_verona', step=0x334155, plank=0x92400e, tint=0xb8703c), dict(id='vicenza', step=0xa19e96, plank=0xd29a52, tint=0xffe2b8)]
-pages = {'arena3d': [dict(id=a, back=int(colours[a], 16)) for a in ('cittadella', 'vicenza', 'milano', 'roana', 'padova', 'dubnica')], 'stands3d': stands, 'steps3d': json.loads(text('tools/steps3d_preview.json'))}
+pages = {'arena3d': [dict(id=a, back=int(colours[a], 16)) for a in ('cittadella', 'vicenza', 'milano', 'roana', 'padova', 'dubnica')], 'stands3d': stands, 'steps3d': json.loads(text('tools/steps3d_preview.json')), 'walls3d': json.loads(text('tools/walls3d_preview.json'))}
 for page, arenas in pages.items():
     img = {common + f: uri(common + f) for f in sorted(os.listdir(R(common))) if f.endswith(('.jpg', '.png'))}
     for a in arenas:
         a['name'] = names[a['id']].get('name', a['id']); d = f"assets/textures/{a['id']}/"
-        img[d + 'rink_color.jpg'] = uri(d + 'rink_color.jpg', (1024, 2048) if page != 'steps3d' else (512, 1024))
+        img[d + 'rink_color.jpg'] = uri(d + 'rink_color.jpg', (1024, 2048) if page not in ('steps3d', 'walls3d') else (512, 1024))
         for b in ('boards_a.jpg', 'boards_b.jpg', 'boards_center.jpg'):
-            if page != 'steps3d' and os.path.exists(R(d + b)): img[d + b] = uri(d + b)
+            if page not in ('steps3d', 'walls3d') and os.path.exists(R(d + b)): img[d + b] = uri(d + b)
     js = [text('src/vendor/three.min.js'),
           'window.PREVIEW=' + json.dumps(arenas, ensure_ascii=False).replace('</', '<\\/') + ';window.PREVIEW_IMG=' + json.dumps(img) + '''
 ;window.HIL_LINEAR = true; window.getActiveQualityPreset = () => ({ id: 'high', anisotropy: 8, usePhysicalMat: true, shadows: true });

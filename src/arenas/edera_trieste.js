@@ -80,7 +80,7 @@
         // e accanto un capannone basso col tetto in lamiera verde (come nella foto dalla pista)
         const plasterM = oStd(0xe6d9bf), tileM = oStd(0xb85c3c), sheetM = oStd(0x6fa392), winDarkM = oStd(0x3a3530);
         const HX = XW - 13, HZ = -16, HW = 10, HD = 13, HH = 6.2, HR = 3.6;      // casa: centro, larghezza (x), profondità (z), gronda, colmo sopra la gronda
-        const box = (mat, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return mark(m); };
+        const box = (mat, w, h, d, x, y, z) => { const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat); m.position.set(x, y, z); return mark(m); };
         box(plasterM, HW, HH, HD, HX, HH / 2, HZ);
         const gableSh = new THREE.Shape();
         gableSh.moveTo(-HW / 2, 0); gableSh.lineTo(HW / 2, 0); gableSh.lineTo(0, HR); gableSh.lineTo(-HW / 2, 0);
@@ -283,11 +283,11 @@
 
         // ---------- 7. tribunetta in legno con le ringhiere arancioni
         const Z0 = -20, Z1 = 20, LEN = Z1 - Z0;
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xb0b4b8, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0xb0b4b8);
         const woodMat = new THREE.MeshStandardMaterial({ map: getPhotorealisticPBRMaps().woodDiffuse, color: 0xc98a4a, roughness: 0.6 });
         const rows = [{ x: -21.6, y: 0.45 }, { x: -22.85, y: 0.9 }, { x: -24.1, y: 1.35 }, { x: -25.35, y: 1.8 }, { x: -26.6, y: 2.25 }];
         rows.forEach(rw => {
-            const st = new THREE.Mesh(new THREE.BoxGeometry(1.25, rw.y, LEN), concrete);
+            const st = new THREE.Mesh(HIL_SURFACES.geo(1.25, rw.y, LEN, concrete), concrete);
             st.position.set(rw.x, rw.y / 2, 0);
             targetGroup.add(st);
             const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, LEN - 0.3), woodMat);
@@ -309,7 +309,7 @@
             });
         });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), orangeMat));
-        const front = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.45, LEN), concrete);
+        const front = new THREE.Mesh(HIL_SURFACES.geo(0.2, 0.45, LEN, concrete), concrete);
         front.position.set(-20.9, 0.225, 0);
         targetGroup.add(front);
 

@@ -196,14 +196,14 @@
         }
 
         // ---------- 7. gradinate in alluminio: verso la nostra pista (+x) e verso la seconda (-x)
-        const alu = std(0xc6ccd2, 0.35, 0.75), aluDark = std(0x8d949b, 0.5, 0.6);
+        const alu = HIL_SURFACES.material('metal', 0xffffff), aluDark = std(0x8d949b, 0.5, 0.6);
         const ROWS = lowQ ? 5 : 6, RD = 0.72, RH = 0.36, BZ0 = -24, BZ1 = 24, BL = BZ1 - BZ0;
         const benchSpots = [], frame = [];
         // dir = +1: la gradinata sale verso -x e guarda +x (la nostra pista); -1 il contrario
         [[-21.4, 1], [R2 + rinkWidth / 2 + 3.4, -1]].forEach(([B0, dir]) => {
             for (let r = 0; r < ROWS; r++) {
                 const x = B0 - dir * r * RD, y = 0.45 + r * RH;
-                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, BL), alu);
+                const seat = new THREE.Mesh(HIL_SURFACES.geo(0.3, 0.05, BL, alu), alu);
                 seat.position.set(x - dir * 0.2, y + 0.42, 0);
                 const foot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, BL), aluDark);
                 foot.position.set(x + dir * 0.15, y, 0);
@@ -260,10 +260,10 @@
         targetGroup.add(stools);
 
         // edificio di servizio (bianco) e negozio, profondi fino alla testata
-        const white = std(0xeeeeea, 0.8);
+        const white = HIL_SURFACES.material('plaster', 0xeeeeea);
         const SV0 = CON0 + 2.0, SV1 = CON1 - 1.0;                 // servizi: da x -24 a -37
         const SH0 = SV1, SH1 = CON1 - 11;                         // negozio: da -37 a -47
-        const block = (x0, x1, h) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x0 - x1, h, ZE - FZ), white); m.position.set((x0 + x1) / 2, h / 2, (FZ + ZE) / 2); targetGroup.add(m); };
+        const block = (x0, x1, h) => { const m = new THREE.Mesh(HIL_SURFACES.geo(x0 - x1, h, ZE - FZ, white), white); m.position.set((x0 + x1) / 2, h / 2, (FZ + ZE) / 2); targetGroup.add(m); };
         block(SV0, SV1, 4.0);
         block(SH0, SH1, 4.0);
         const onFront = (mat, w, h, x, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, FZ - 0.02); m.rotation.y = Math.PI; targetGroup.add(m); return m; };

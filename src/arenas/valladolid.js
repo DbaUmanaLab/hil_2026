@@ -201,10 +201,10 @@
 
         // ---------- 8. tribuna (-x): gradinata con le panche blu e le scale gialle
         const ZS0 = -30, ZS1 = 30, SL = ZS1 - ZS0, X0 = -20.6, FRONT_H = 0.9, TIERS = 11, STEP_D = 0.8, STEP_H = 0.4;
-        const front = new THREE.Mesh(new THREE.BoxGeometry(0.25, FRONT_H, SL), new THREE.MeshStandardMaterial({ color: 0xdedfe0, roughness: 0.8 }));
+        const front = new THREE.Mesh(HIL_SURFACES.box(0.25, FRONT_H, SL, 'plaster'), HIL_SURFACES.material('plaster', 0xdedfe0));
         front.position.set(X0, FRONT_H / 2, 0);
         targetGroup.add(front);
-        const concrete = new THREE.MeshStandardMaterial({ color: 0x9a9c9e, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0x9a9c9e);
         const yellowMat = new THREE.MeshStandardMaterial({ color: 0xf2bf1c, roughness: 0.6 });
         const benchMat = new THREE.MeshStandardMaterial({ color: 0x2a62c8, roughness: 0.45 });
         // scale gialle: blocchi di panche fra una scala e l'altra
@@ -223,7 +223,7 @@
         for (let k = 0; k < TIERS; k++) {
             const h = FRONT_H + k * STEP_H;
             const xa = X0 - 0.12 - k * STEP_D;
-            const step = new THREE.Mesh(new THREE.BoxGeometry(STEP_D, h, SL), concrete);
+            const step = new THREE.Mesh(HIL_SURFACES.geo(STEP_D, h, SL, concrete), concrete);
             step.position.set(xa - STEP_D / 2, h / 2, 0);
             targetGroup.add(step);
             benchSeg.forEach(([z0, z1]) => {
@@ -255,7 +255,7 @@
         });
         const topH = FRONT_H + TIERS * STEP_H;
         const backX = X0 - 0.12 - TIERS * STEP_D;
-        const backFill = new THREE.Mesh(new THREE.BoxGeometry(backX - XW, topH, SL), concrete);
+        const backFill = new THREE.Mesh(HIL_SURFACES.geo(backX - XW, topH, SL, concrete), concrete);
         backFill.position.set((XW + backX) / 2, topH / 2, 0);
         targetGroup.add(backFill);
         // corrimano davanti e sui lati della gradinata

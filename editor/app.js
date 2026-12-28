@@ -317,7 +317,10 @@
                 ${p.pos !== 'G' ? `<div class="field full"><span class="lbl">Tipo di giocatore</span>
                     <div class="seg" data-seg="model"><button type="button" data-v="1" class="${+p.model !== 2 ? 'is-on' : ''}">1 · Maniche lunghe</button><button type="button" data-v="2" class="${+p.model === 2 ? 'is-on' : ''}">2 · Maniche arrotolate, nastro alle caviglie</button></div></div>
                 <div class="field full"><span class="lbl">Casco</span>
-                    <div class="seg" data-seg="helmet"><button type="button" data-v="visor" class="${p.helmet !== 'cage' ? 'is-on' : ''}">Con visiera</button><button type="button" data-v="cage" class="${p.helmet === 'cage' ? 'is-on' : ''}">Con griglia</button></div></div>` : ''}
+                    <div class="seg" data-seg="helmet"><button type="button" data-v="visor" class="${p.helmet !== 'cage' ? 'is-on' : ''}">Con visiera</button><button type="button" data-v="cage" class="${p.helmet === 'cage' ? 'is-on' : ''}">Con griglia</button></div></div>
+                <div class="field full"><span class="lbl">Stecca in pattinata</span>
+                    <div class="seg" data-seg="skating"><button type="button" data-v="two" class="${p.skating !== 'one' ? 'is-on' : ''}">A due mani</button><button type="button" data-v="one" class="${p.skating === 'one' ? 'is-on' : ''}">A una mano</button></div>
+                    <span class="help">Vale quando corre senza disco: col disco, nel tiro e da fermo la tiene sempre a due mani.</span></div>` : ''}
             </div>
         </div>
 
@@ -408,7 +411,11 @@
             if (k === 'pos') return changePos(p, v);
             if (k === 'gender') return changeGender(p, v);
             if (k === 'model') { if (+v === 2) p.model = 2; else delete p.model; }     // 1 è il valore di serie: non si scrive nel file
-            else p[k] = v;
+            else if (k === 'skating') {                                                // a due mani: valore di serie
+                if (v === 'one') p.skating = 'one'; else delete p.skating;
+                const b3 = $('#pose-seg [data-pose="skate"]');                          // si vede subito nell'anteprima
+                if (b3 && !b3.classList.contains('is-on')) b3.click();
+            } else p[k] = v;
             seg.querySelectorAll('button').forEach(x => x.classList.toggle('is-on', x === b));
             commit();
         }));

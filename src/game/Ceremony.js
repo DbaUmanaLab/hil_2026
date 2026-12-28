@@ -118,7 +118,7 @@
             s.rotationY = Math.atan2(-dx, -dz);
             s.mesh.rotation.y = s.rotationY;
             s._cmStride = (s._cmStride || 0) + dt * v * 1.6;
-            setSkaterHockeyReadyPose(s, Math.sin(s._cmStride) * Math.min(1, v / 4), 0);
+            poseSkating(s, v, dt, Math.sin(s._cmStride) * Math.min(1, v / 4));
             return false;
         }
         if (idle) idle(); else setSkaterHockeyReadyPose(s, 0, 0);
