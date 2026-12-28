@@ -69,8 +69,8 @@
 
         // ---------- 2. lato -x: parete a perline, galleria coi gradoni, vetrate del ristorante
         const slats = texMat('slats.jpg', LZ / 2, G_Y / 2, { roughness: 0.7 });
-        box(0.3, G_Y, LZ, XW - 0.15, G_Y / 2, 0, slats);
-        box(XW - 0.3 - XL, G_Y, LZ, (XW - 0.3 + XL) / 2, G_Y / 2, 0, std(0x8a8680, 0.9));       // pieno sotto la galleria
+        box(0.3, G_Y - 0.25, LZ, XW - 0.15, (G_Y - 0.25) / 2, 0, slats);         // fin sotto il solaio della galleria
+        box(XW - 0.3 - XL, G_Y - 0.02, LZ, (XW - 0.3 + XL) / 2, G_Y / 2 - 0.01, 0, std(0x8a8680, 0.9));       // pieno sotto la galleria
         // aperture nella parete: porte blu e grigie, finestre dei locali (tavolo ufficiali al centro lo fa index.html)
         const doorBlue = std(0x2f5fb0, 0.5, 0.2), doorGrey = std(0xd8d4cc, 0.6);
         [[-24, doorBlue], [-16.5, doorGrey], [16.5, doorGrey], [24, doorBlue]].forEach(([z, m]) => plane(m, 1.1, 2.2, XW + 0.01, 1.1, z, Math.PI / 2));

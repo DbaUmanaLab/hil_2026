@@ -161,7 +161,6 @@
 
         // ---------- 5. tribunetta coi seggiolini rossi sotto la testata nord e ballatoio con le panche a ovest
         const concrete = new THREE.MeshStandardMaterial({ color: 0xa29e96, roughness: 0.9 });
-        const redSeat = new THREE.MeshStandardMaterial({ color: 0xc8202a, roughness: 0.35 });
         const seatSpots = [];
         const NZ0 = -37.2, NT = 4, ND = 0.7, NH = 0.4, NW = 22;   // ultima fila contro la testata (z = -40)
         for (let k = 0; k < NT; k++) {
@@ -169,13 +168,7 @@
             box(NW, h, ND, k % 2 ? wood : concrete, 0, h / 2, zf - ND / 2);
             for (let x = -NW / 2 + 0.5; x <= NW / 2 - 0.5; x += lowQ ? 0.62 : 0.52) seatSpots.push([x, h, zf - ND * 0.55]);
         }
-        const seatPan = new THREE.BoxGeometry(0.44, 0.07, 0.42).translate(0, 0.42, 0);
-        const seatBack = new THREE.BoxGeometry(0.44, 0.38, 0.07).rotateX(-0.18).translate(0, 0.64, -0.22);
-        const pans = new THREE.InstancedMesh(seatPan, redSeat, seatSpots.length), backs = new THREE.InstancedMesh(seatBack, redSeat, seatSpots.length);
-        seatSpots.forEach(([x, y, z], i) => { tmpM.makeTranslation(x, y, z); pans.setMatrixAt(i, tmpM); backs.setMatrixAt(i, tmpM); });
-        pans.instanceMatrix.needsUpdate = true;
-        backs.instanceMatrix.needsUpdate = true;
-        targetGroup.add(pans, backs);
+        HIL_SEATS.add(targetGroup, seatSpots.map(([x, y, z]) => [x, y, z, -Math.PI / 2]), 0xc8202a, { roughness: 0.35 });
         // ballatoio ovest: piano rialzato con la ringhiera e le panche di legno contro il muro
         const GAL_X = -21.4, GAL_H = 0.9, ZG = 32;
         box(GAL_X - XW, GAL_H, 2 * ZG, concrete, (XW + GAL_X) / 2, GAL_H / 2, 0);

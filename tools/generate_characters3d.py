@@ -376,11 +376,44 @@ def inside(root, who, blend):
         def art_mask(P, N):
             q = (P - CM) / RM; d = np.arctan2(q[:, 1], q[:, 0]); th = np.arccos(np.clip(q[:, 2] / np.linalg.norm(q, axis=1), -1, 1)); a = in_art('mask', .5 + d / 4.1, th / math.pi)
             a[np.abs(d) > 2.05] = slot('trim')
-            cage = (P[:, 0] > .046) & (P[:, 2] < .4355) & (P[:, 2] > .318) & (np.abs(P[:, 1]) < .062) & (np.linalg.norm(q, axis=1) > .0)
-            a[cage & CAGE(P)] = slot('chrome'); return a
-        CAGE = lambda P: (P[:, 0] > .0625 - .9 * np.maximum(0, np.abs(P[:, 1]) - .030)) & (P[:, 2] > .345)
+            return a
+        def split_cage(bm):
+            """separa dalla maschera i tondini della gabbia: un punto è di un tondino se, tornando indietro di un raggio
+            lungo la normale, i punti vicini cadono tutti su una linea (l'asse). Resto e gabbia, due mesh."""
+            bm.normal_update(); bm.verts.index_update(); P = np.array([v.co[:] for v in bm.verts]); N = np.array([v.normal[:] for v in bm.verts])
+            tree = lambda Q: (lambda t: ([t.insert(q, i) for i, q in enumerate(Q)], t.balance(), t)[2])(KDTree(len(Q)))
+            zone = np.where((P[:, 0] > .018) & (P[:, 2] < .43) & (P[:, 2] > .305) & (np.abs(P[:, 1]) < .066))[0]; p, n = P[zone], N[zone]
+            sub = np.arange(0, len(p), max(1, len(p) // 13000)); best = np.full(len(sub), 9.); rad = np.zeros(len(sub)); ps, ns = p[sub], n[sub]
+            for r in (.0021, .0025, .0029, .0033, .0037):
+                q = ps - r * ns; t = tree(q)
+                for i in range(len(q)):
+                    l = [h[1] for h in t.find_range(q[i], .0045)]
+                    if len(l) < 10: continue
+                    c = q[l] - q[l].mean(0); w, v = np.linalg.eigh(c.T @ c / len(l)); e = math.sqrt(max(w[1], 0)); al = ns[l] @ v[:, 2]
+                    if w[2] > .0014 ** 2 and e < best[i] and np.abs(al).mean() < .35 and np.linalg.norm((ns[l] - np.outer(al, v[:, 2])).mean(0)) < .62: best[i], rad[i] = e, r
+            on = best < .00065; t = tree(ps); on &= np.array([np.mean([on[h[1]] for h in t.find_range(q, .004)]) > .45 for q in ps]); ax, R = (ps - rad[:, None] * ns)[on], rad[on]
+            # agli incroci la prova non riesce: ogni asse prosegue diritto per poco, purché intorno ci sia davvero un tondino
+            t, t0, more, mr = tree(ax), tree(ps), [], []
+            for i, a in enumerate(ax[::3]):
+                l = [h[1] for h in t.find_range(a, .005)]; c = ax[l] - ax[l].mean(0); d = np.linalg.eigh(c.T @ c)[1][:, 2]; r = R[::3][i]
+                for k in np.arange(-.0095, .0096, .0012):
+                    q = a + k * d; l = [h[1] for h in t0.find_range(q, 1.35 * r)]
+                    if len(l) > 4 and np.linalg.norm(ns[l].mean(0)) < .62: more.append(q); mr.append(r)
+            ax, R = np.r_[ax, more], np.r_[R, mr]; t = tree(ax); ok = np.zeros(len(p), bool)
+            for i in range(len(p)):
+                for _, j, d in t.find_n(p[i], 8):
+                    if d < 1.3 * R[j] and (p[i] - ax[j]) @ n[i] > .6 * d: ok[i] = True; break
+            y = np.abs(p[:, 1]); ok &= ~((p[:, 2] < .345) & (y > .0045))            # sul mento solo la barra centrale
+            b = np.round((p[:, 2] - .3) / .002).astype(int); c = y < .0075; front = np.array([p[c & (b == k), 0].max() if (c & (b == k)).any() else 9 for k in range(b.max() + 1)])
+            ok |= c & (p[:, 0] > front[b] - np.where(p[:, 2] > .348, .014, .0065)) & (y < np.where(p[:, 2] > .348, .0075, .006)) & (p[:, 2] < .417) & (p[:, 2] > .322); ok &= p[:, 2] > .318
+            full = np.zeros(len(P)); full[zone] = ok; T = np.array([[v.index for v in f.verts] for f in bm.faces]); cnt = np.maximum(np.bincount(T.ravel(), minlength=len(P)), 1)
+            for _ in range(8): full = np.bincount(T.ravel(), np.repeat(full[T].mean(1), 3), len(P)) / cnt
+            on = full[T].mean(1) > .5; other = bm.copy(); print('C3D gabbia', int(on.sum()), 'facce, assi', len(ax))
+            for m, k in ((bm, on), (other, ~on)): F = list(m.faces); bmesh.ops.delete(m, geom=[f for f, x in zip(F, k) if x], context='FACES')
+            return crumbs(bm, 300), crumbs(other, 900)
         swatch = lambda n: lambda P, N: np.tile(slot(n), (len(P), 1))
-        PARTS += [('Mask', 'gear', 'head', to_mesh(m5, 'mask'), 5, 14000, 3000, art_mask), ('Neck_Guard', 'gear', 'guard', to_mesh(guard, 'guard'), None, 900, 200, swatch('dark'))]
+        m5, bars = split_cage(m5)
+        PARTS += [('Mask', 'gear', 'head', to_mesh(m5, 'mask'), 5, 11000, 2200, art_mask), ('Mask_Cage', 'gear', 'head', to_mesh(bars, 'cage'), 'flat', 8000, 2000, swatch('chrome')), ('Neck_Guard', 'gear', 'guard', to_mesh(guard, 'guard'), None, 900, 200, swatch('dark'))]
         # gambali: via il pattino da ghiaccio (nero, in basso); la fronte riceve la grafica
         for s, g, k in (('L', 1, 0), ('R', -1, 1)):
             a, b = (np.array([g * q[0], q[1]]) for q in (C['knee'], C['ankle'])); ax = (b - a) / np.linalg.norm(b - a); lat = np.array([-ax[1], ax[0]])     # verso il basso; verso +Y

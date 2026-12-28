@@ -212,7 +212,7 @@
         const benchMat = new THREE.MeshStandardMaterial({ color: 0x2f5fb0, roughness: 0.45 });
         box(D1, 0.12, TL, concrete, X1 - D1 / 2, 0.06, 0);                         // prima fila: a livello del parquet
         box(D1, STEP, TL, concrete, X1 - D1 * 1.5, STEP / 2, 0);                   // seconda fila: un gradino più su
-        box(XW - (X1 - 2 * D1), 0.9, TL, concrete, (XW + X1 - 2 * D1) / 2, 0.45, 0);   // passaggio alle spalle
+        box(X1 - 2 * D1 - XW, 0.9, TL, concrete, (XW + X1 - 2 * D1) / 2, 0.45, 0);   // passaggio alle spalle
         // panche di plastica blu: seduta e schienale
         [[X1 - 0.35, 0.45], [X1 - D1 - 0.35, STEP + 0.45]].forEach(([x, y]) => {
             box(0.42, 0.06, TL - 1, benchMat, x, y, 0);

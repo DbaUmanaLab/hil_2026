@@ -215,8 +215,8 @@
         }
         addDoor(22.82, -27, -Math.PI / 2);
         addDoor(22.82, 27, -Math.PI / 2);
-        addDoor(-14, -HL + 0.2, 0);
-        addDoor(9, HL - 0.2, Math.PI);
+        addDoor(-14, -HL + 0.24, 0);
+        addDoor(9, HL - 0.24, Math.PI);
         const winMat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff });
         for (let z = -35; z <= 35; z += 10) {
             const win = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), winMat);

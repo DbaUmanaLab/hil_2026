@@ -278,11 +278,11 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(bl), alu));
         // campo blu (e quello da pallavolo salmone sul verde acqua) oltre la gradinata, con le reti alte
         const court = new THREE.Mesh(new THREE.PlaneGeometry(14, 28), new THREE.MeshStandardMaterial({ map: tex('court_blue.jpg', 2.8, 5.6), roughness: 0.8 }));
-        court.rotation.x = -Math.PI / 2; court.position.set(-37, 0.005, 4); targetGroup.add(court);
+        court.rotation.x = -Math.PI / 2; court.position.set(-37, 0.015, 4); targetGroup.add(court);
         const teal = new THREE.Mesh(new THREE.PlaneGeometry(12, 14), std(0x2aa59a, 0.8));
-        teal.rotation.x = -Math.PI / 2; teal.position.set(-37, 0.004, -21); targetGroup.add(teal);
+        teal.rotation.x = -Math.PI / 2; teal.position.set(-37, 0.015, -21); targetGroup.add(teal);
         const salmon = new THREE.Mesh(new THREE.PlaneGeometry(9, 10), std(0xe2857a, 0.8));
-        salmon.rotation.x = -Math.PI / 2; salmon.position.set(-37, 0.006, -21); targetGroup.add(salmon);
+        salmon.rotation.x = -Math.PI / 2; salmon.position.set(-37, 0.03, -21); targetGroup.add(salmon);
         const netWall = new THREE.MeshBasicMaterial({ map: loadFileTexture(CIT_TEX + 'netting.png', { wrap: true, repeat: [16, 4] }), color: 0x202226, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, alphaTest: 0.05 });
         plane(netWall, 28, 7, -29.6, 3.5, 4, Math.PI / 2);
         const goalM = std(0xf2f2f2, 0.5, 0.2);

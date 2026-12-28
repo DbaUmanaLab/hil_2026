@@ -157,7 +157,7 @@
         const FX = -21.0, GAL_H = 3.4;
         const facade = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'facade.jpg', { repeat: [LEN / 3, 1] }), roughness: 0.5 });
         flat(LEN, GAL_H, facade, FX, GAL_H / 2, 0, Math.PI / 2);
-        box(0.3, 0.3, LEN, plaster(LEN, 1), FX - 0.15, GAL_H - 0.15, 0);                        // bordo della soletta
+        box(0.3, 0.3, LEN, plaster(LEN, 1), FX - 0.12, GAL_H - 0.165, 0);                        // bordo della soletta
         flatH(1.2, LEN, concrete, FX - 0.6, GAL_H, 0, false);
         // ringhiera bianca del ballatoio
         const RX = FX - 0.12, RH = 1.1;

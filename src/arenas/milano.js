@@ -305,7 +305,7 @@
         hangFlag('flag_italia.jpg', -26.6, 6.4, -12, Math.PI / 2);
         hangFlag('flag_hcm.jpg', -26.6, 6.4, -2, Math.PI / 2);
         hangFlag('flag_hcm.jpg', -26.6, 6.4, 14, Math.PI / 2);
-        hangFlag('flag_italia.jpg', 22.3, 5.4, 30.5, -Math.PI / 2);
+        hangFlag('flag_italia.jpg', 22.22, 5.4, 30.5, -Math.PI / 2);
 
         // ---------- 8. reti di protezione dietro le porte (lasciando libero il tabellone)
         const netTex = loadFileTexture(CIT_TEX + 'netting.png', { repeat: [12.5 / 0.12, 3.5 / 0.12] });

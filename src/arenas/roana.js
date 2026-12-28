@@ -1,6 +1,6 @@
 // Palazzetto "roana": architettura caricata on demand da index.html (loadArenaModule).
 // Script classico: usa THREE e gli helper globali definiti in index.html
-// (loadFileTexture, getActiveQualityPreset, CIT_TEX, crowdMembers, mergeBeamGeometry, makeStadiumSeatGeometry, ...).
+// (loadFileTexture, getActiveQualityPreset, CIT_TEX, crowdMembers, mergeBeamGeometry, ...).
 (function () {
     // =====================================================================
     // PALAROBEAN — ROANA (VI), casa della nazionale italiana. Palazzetto del ghiaccio dell'Altopiano dei
@@ -160,10 +160,7 @@
         benchRows.forEach(({ xa, h }) => { for (let z = Z0 + 0.4; z <= Z1 - 0.4; z += 2.4) legs.push([V(xa - 0.55, h, z), V(xa - 0.55, h + 0.4, z), 0.05]); });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(legs), std(0xf2c418, 0.5, 0.3)));
         // seggiolini gialli a guscio, rivolti verso la pista (+x)
-        const seats = new THREE.InstancedMesh(makeStadiumSeatGeometry({ seatH: 0.42, width: 0.44, facing: '+x' }), std(0xf6c91c, 0.45), seatSpots.length);
-        seatSpots.forEach((p, i) => { tmpM.makeTranslation(p.x, p.y, p.z); seats.setMatrixAt(i, tmpM); });
-        seats.instanceMatrix.needsUpdate = true;
-        targetGroup.add(seats);
+        HIL_SEATS.add(targetGroup, seatSpots.map(p => [p.x, p.y, p.z]), 0xf6c91c, { roughness: 0.45 });
         // muro di fondo della gradinata e corridoio in alto
         const backX = X_FRONT - 0.15 - TIERS * STEP_D, topH = FRONT_H + TIERS * STEP_H;
         const back = new THREE.Mesh(new THREE.BoxGeometry(backX - XL, topH, 2 * ZE), concrete);

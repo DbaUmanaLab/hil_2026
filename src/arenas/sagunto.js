@@ -205,18 +205,7 @@
                 seatSpots.push([xs, h, z]);
             }
         }
-        const bluePlastic = new THREE.MeshStandardMaterial({ color: 0x1f63c8, roughness: 0.3, metalness: 0.05 });
-        const seatPan = new THREE.BoxGeometry(0.42, 0.07, 0.44).translate(0, 0.42, 0);
-        const seatBack = new THREE.BoxGeometry(0.07, 0.42, 0.44).rotateZ(0.2).translate(-0.24, 0.66, 0);
-        const seatLip = new THREE.BoxGeometry(0.06, 0.08, 0.44).translate(0.2, 0.45, 0);
-        const pans = new THREE.InstancedMesh(seatPan, bluePlastic, seatSpots.length);
-        const backs = new THREE.InstancedMesh(seatBack, bluePlastic, seatSpots.length);
-        const lips = new THREE.InstancedMesh(seatLip, bluePlastic, seatSpots.length);
-        seatSpots.forEach(([x, y, z], i) => {
-            tmpM.makeTranslation(x, y, z);
-            pans.setMatrixAt(i, tmpM); backs.setMatrixAt(i, tmpM); lips.setMatrixAt(i, tmpM);
-        });
-        [pans, backs, lips].forEach(m => { m.instanceMatrix.needsUpdate = true; targetGroup.add(m); });
+        HIL_SEATS.add(targetGroup, seatSpots, 0x1f63c8, { roughness: 0.3 });
 
         // ---------- 7. pubblico: seduto sui seggiolini, qualcuno in piedi lungo il telo blu dietro le panchine
         const outfits = [0x86d81f, 0x141416, 0xf8fafc, 0x141416, 0x86d81f, 0x2e62b8, 0x4b5563, 0xd71f26, 0xf5c518];

@@ -69,7 +69,7 @@
             if (M) g.drawImage(M.img, ...ART.mask); else flat('mask', '#f4f5f7');
             paintPad(g, ART.padL, accent, true); paintPad(g, ART.padR, accent, false);
             paintPlate(g, ART.blocker, S, 'HIL'); paintPlate(g, ART.cuff, S, null);
-            flat('pants', pants); flat('white', '#f1f2f4'); flat('chrome', '#e5e7eb'); flat('glove', S.base); flat('dark', '#131316'); flat('trim', '#eef0f3');
+            flat('pants', pants); flat('white', '#f1f2f4'); flat('chrome', '#f3f5f8'); flat('glove', S.base); flat('dark', '#131316'); flat('trim', '#eef0f3');
             const art = new THREE.CanvasTexture(cv);
             art.anisotropy = 8;
             if (THREE.ColorManagement.enabled) art.colorSpace = THREE.SRGBColorSpace;
@@ -84,8 +84,18 @@ float hilSteel = step(hilChrome.x, vHilArt.x) * step(vHilArt.x, hilChrome.z) * s
 float hilShell = step(vHilArt.x, 0.499) * step(0.501, vHilArt.y);
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * texture2D(hilArtMap, vHilArt).rgb * hilGain, texture2D(hilGearMask, vMapUv).r);
 if (!gl_FrontFacing) diffuseColor.rgb *= 0.12;`)
-                        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.3, hilShell), 0.25, hilSteel);')
-                        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, hilSteel);');
+                        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.3, hilShell), 0.13, hilSteel);')
+                        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 1.0, hilSteel);')
+                        // gabbia: acciaio lucido. Senza mappa d'ambiente (qualità bassa e media) il metallo non avrebbe nulla da
+                        // riflettere: luci del soffitto, fascia scura all'orizzonte e pista si calcolano dalla direzione riflessa
+                        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifndef USE_ENVMAP
+if (hilSteel > 0.5) {
+    vec3 hilR = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
+    float hilSide = 0.5 + 0.5 * sin(5.0 * atan(hilR.x, hilR.z) + 0.8);
+    totalEmissiveRadiance += diffuseColor.rgb * (mix(vec3(0.42, 0.45, 0.50), vec3(0.16, 0.17, 0.19), smoothstep(-0.7, 0.0, hilR.y)) + vec3(0.42) * hilSide * hilSide * (1.0 - abs(hilR.y)) + vec3(0.85, 0.87, 0.90) * smoothstep(0.1, 0.55, hilR.y));
+}
+#endif`);
             };
             m.customProgramCacheKey = () => 'hilGoalie3DGear';
             m.userData.art = art;

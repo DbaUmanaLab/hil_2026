@@ -218,14 +218,7 @@
             box(D, h, TL, concrete, xa + D / 2, h / 2, 0);
             for (let z = -ZT + 0.5; z <= ZT - 0.5; z += lowQ ? 0.6 : 0.5) if (Math.abs(z) > 0.6) seatSpots.push([xa + D * 0.6, h, z]);
         }
-        const orange = new THREE.MeshStandardMaterial({ color: 0xe8701e, roughness: 0.35 });
-        const seatPan = new THREE.BoxGeometry(0.42, 0.07, 0.44).translate(0, 0.42, 0);
-        const seatBack = new THREE.BoxGeometry(0.07, 0.4, 0.44).rotateZ(0.2).translate(-0.24, 0.65, 0);
-        const pans = new THREE.InstancedMesh(seatPan, orange, seatSpots.length), backs = new THREE.InstancedMesh(seatBack, orange, seatSpots.length);
-        seatSpots.forEach(([x, y, z], i) => { tmpM.makeTranslation(x, y, z); pans.setMatrixAt(i, tmpM); backs.setMatrixAt(i, tmpM); });
-        pans.instanceMatrix.needsUpdate = true;
-        backs.instanceMatrix.needsUpdate = true;
-        targetGroup.add(pans, backs);
+        HIL_SEATS.add(targetGroup, seatSpots, 0xe8701e, { roughness: 0.35 });
         const rail = [[V(X0 + 0.05, 1.0, -ZT), V(X0 + 0.05, 1.0, ZT), 0.05]];
         for (let z = -ZT; z <= ZT + 0.01; z += 2) rail.push([V(X0 + 0.05, 0, z), V(X0 + 0.05, 1.0, z), 0.04]);
         [-1, 1].forEach(sgn => rail.push([V(X0, 1.0, sgn * (ZT + 0.3)), V(X0 - TIERS * D, TIERS * STEP_H + 1.0, sgn * (ZT + 0.3)), 0.04]));

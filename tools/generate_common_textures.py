@@ -32,7 +32,8 @@ def painted(im, level=0.86, keep=0.9):
     return Image.fromarray((np.clip(g, 0, 1) * 255).astype(np.uint8))
 
 for name, asset, color in (('rubber', 'Rubber001', None), ('bench_wood', 'WoodFloor040', None), ('painted_wood', 'Wood057', painted),
-                           ('desk_wood', 'Wood060', None), ('metal', 'Metal009', None)):
+                           ('desk_wood', 'Wood060', None), ('metal', 'Metal009', None),
+                           ('concrete', 'Concrete034', lambda im: painted(im, 0.8, 1.3))):
     c = source(asset, 'Color'); c = color(c) if color else c.convert('RGB')
     save(half(c) if name == 'metal' else c, name + '_color', 80)
     save(half(source(asset, 'NormalGL').convert('RGB')), name + '_normal', 86)

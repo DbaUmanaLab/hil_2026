@@ -242,7 +242,7 @@
         for (let k = 0; k < BS; k++) {
             const h = (k + 1) * BH, xf = BX0 + k * BD;
             box(BD, 0.06, 2 * 34, redWood, xf + BD / 2, h - 0.03, 0);
-            box(0.04, BH, 2 * 34, redWoodDark, xf + 0.02, h - BH / 2, 0);
+            box(0.04, BH - 0.06, 2 * 34, redWoodDark, xf + 0.035, h - 0.03 - BH / 2, 0);      // sotto l'asse e un po' rientrata: sullo stesso piano sfarfallavano
             for (let z = -33.6; z <= 33.6; z += lowQ ? 0.62 : 0.52) benchSpots.push([xf + BD * 0.5, h, z]);
         }
         const bTop = BS * BH, bBack = BX0 + BS * BD;

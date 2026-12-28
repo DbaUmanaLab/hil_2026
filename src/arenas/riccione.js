@@ -228,14 +228,7 @@
         if (xBack > XW) box(xBack - XW, Y0 + ROWS * STEP_H, 2 * ZT, concrete, (xBack + XW) / 2, (Y0 + ROWS * STEP_H) / 2, 0);
         const seatPos = [];
         rowsAt.forEach(([xf, h]) => { for (let z = -ZT + 0.6; z <= ZT - 0.6; z += 0.55) seatPos.push([xf - STEP_D * 0.55, h, z]); });
-        const seats = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.06, 0.44), std(0x18191c, 0.6), seatPos.length);
-        const backs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.4, 0.44), std(0x18191c, 0.6), seatPos.length);
-        seatPos.forEach(([x, y, z], i) => {
-            tmpM.makeTranslation(x, y + 0.44, z); seats.setMatrixAt(i, tmpM);
-            tmpM.makeTranslation(x - 0.22, y + 0.66, z); backs.setMatrixAt(i, tmpM);
-        });
-        seats.instanceMatrix.needsUpdate = true; backs.instanceMatrix.needsUpdate = true;
-        targetGroup.add(seats, backs);
+        HIL_SEATS.add(targetGroup, seatPos, 0x18191c, { roughness: 0.5 });
         const rails = [[V(X0 + 0.05, Y0 + 1.0, -ZT), V(X0 + 0.05, Y0 + 1.0, ZT), 0.05], [V(X0 + 0.05, Y0 + 0.5, -ZT), V(X0 + 0.05, Y0 + 0.5, ZT), 0.03]];
         for (let z = -ZT; z <= ZT + 0.01; z += 2) rails.push([V(X0 + 0.05, Y0, z), V(X0 + 0.05, Y0 + 1.0, z), 0.04]);
         [-1, 1].forEach(s => rails.push([V(X0 + 0.6, 1.0, s * (ZT + 0.3)), V(xBack, Y0 + ROWS * STEP_H + 1.0, s * (ZT + 0.3)), 0.045], [V(X0 + 0.6, 0, s * (ZT + 0.3)), V(X0 + 0.6, 1.0, s * (ZT + 0.3)), 0.045]));

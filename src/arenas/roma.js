@@ -196,26 +196,15 @@
         // ---------- 7. piccola tribuna con i seggiolini verdi (lato -x)
         const ZS0 = -16, ZS1 = 16, SLEN = ZS1 - ZS0, X0 = -21.4, STEP_D = 0.9, STEP_H = 0.4, TIERS = 4;
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x9aa1a8, roughness: 0.5, metalness: 0.5 });
-        const seatMat = new THREE.MeshStandardMaterial({ color: 0x1f8a4c, roughness: 0.5 });
-        const seatCount = Math.floor(SLEN / 0.5) * TIERS;
-        const seats = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.08, 0.42), seatMat, seatCount);
-        const backs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.34, 0.42), seatMat, seatCount);
-        let si = 0;
+        const seatSpots = [];
         for (let k = 0; k < TIERS; k++) {
             const h = (k + 1) * STEP_H, xa = X0 - k * STEP_D - STEP_D / 2;
             const deck = new THREE.Mesh(new THREE.BoxGeometry(STEP_D, 0.08, SLEN), frameMat);
             deck.position.set(xa, h, 0);
             targetGroup.add(deck);
-            for (let z = ZS0 + 0.25; z < ZS1 - 0.2 && si < seatCount; z += 0.5) {
-                tmpM.makeTranslation(xa, h + 0.42, z); seats.setMatrixAt(si, tmpM);
-                tmpM.makeTranslation(xa - 0.22, h + 0.62, z); backs.setMatrixAt(si, tmpM);
-                si++;
-            }
+            for (let z = ZS0 + 0.25; z < ZS1 - 0.2; z += 0.5) seatSpots.push([xa, h + 0.04, z]);
         }
-        seats.count = backs.count = si;
-        seats.instanceMatrix.needsUpdate = true;
-        backs.instanceMatrix.needsUpdate = true;
-        targetGroup.add(seats, backs);
+        HIL_SEATS.add(targetGroup, seatSpots, 0x1f8a4c, { roughness: 0.5 });
         const legs = [];
         for (let z = ZS0; z <= ZS1 + 0.01; z += 4) for (let k = 0; k < TIERS; k++) {
             const xa = X0 - k * STEP_D - STEP_D / 2;

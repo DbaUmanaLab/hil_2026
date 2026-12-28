@@ -45,7 +45,7 @@
     // tint: quale colore della squadra riceve la parte (0 pantaloni, 1 guanti, 2 casco, 3 nessuno, 4 calze, 5 pelle)
     const TINT = { pants: 0, glove: 1, helmet: 2, gear: 3, sock: 4, skin: 5 };
     const HARD = { steel: 0x26262a, pad: 0x141416, strap: 0xe4e4e2 };
-    const HEADGEAR = (P, n) => P.mat === 'helmet' || (P.mat === 'gear' && /^(Mask|Neck_Guard|Helmet|Liner)$/.test(n));
+    const HEADGEAR = (P, n) => P.mat === 'helmet' || (P.mat === 'gear' && /^(Mask|Mask_Cage|Neck_Guard|Helmet|Liner)$/.test(n));
     const GROUPS = {
         body: P => P.mat === 'body',
         sleeve: P => P.mat === 'sleeve',

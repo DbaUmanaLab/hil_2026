@@ -219,18 +219,7 @@
                 seatSpots.push([xs, h, z]);
             }
         }
-        const redPlastic = new THREE.MeshStandardMaterial({ color: 0xdc2020, roughness: 0.28, metalness: 0.05 });
-        const seatPan = new THREE.BoxGeometry(0.42, 0.07, 0.44).translate(0, 0.42, 0);
-        const seatBack = new THREE.BoxGeometry(0.07, 0.42, 0.44).rotateZ(-0.2).translate(0.24, 0.66, 0);
-        const seatLip = new THREE.BoxGeometry(0.06, 0.08, 0.44).translate(-0.2, 0.45, 0);
-        const pans = new THREE.InstancedMesh(seatPan, redPlastic, seatSpots.length);
-        const backs = new THREE.InstancedMesh(seatBack, redPlastic, seatSpots.length);
-        const lips = new THREE.InstancedMesh(seatLip, redPlastic, seatSpots.length);
-        seatSpots.forEach(([x, y, z], i) => {
-            tmpM.makeTranslation(x, y, z);
-            pans.setMatrixAt(i, tmpM); backs.setMatrixAt(i, tmpM); lips.setMatrixAt(i, tmpM);
-        });
-        [pans, backs, lips].forEach(m => { m.instanceMatrix.needsUpdate = true; targetGroup.add(m); });
+        HIL_SEATS.add(targetGroup, seatSpots.map(([x, y, z]) => [x, y, z, Math.PI]), 0xdc2020, { roughness: 0.28 });
         // corridoio alle spalle della tribuna: pavimento, soffitto, colonne blu e finestre sul fondo
         const corrY = BASE + TIERS * STEP_H;
         box(XE - TRIB_BACK, corrY, LEN, concrete, (TRIB_BACK + XE) / 2, corrY / 2, 0);

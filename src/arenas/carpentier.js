@@ -1,6 +1,6 @@
 // Palazzetto "carpentier": architettura caricata on demand da index.html (loadArenaModule).
 // Script classico: usa THREE e gli helper globali definiti in index.html
-// (loadFileTexture, getActiveQualityPreset, CIT_TEX, crowdMembers, mergeBeamGeometry, makeStadiumSeatGeometry, ...).
+// (loadFileTexture, getActiveQualityPreset, CIT_TEX, crowdMembers, mergeBeamGeometry, ...).
 (function () {
     // =====================================================================
     // HALLE GEORGES CARPENTIER (Parigi, 13e), casa della nazionale francese. Copertura piana sorretta da grandi travi
@@ -180,7 +180,6 @@
         });
 
         // ---------- 5. gradinate coi seggiolini
-        const seatGeo = makeStadiumSeatGeometry({ seatH: 0.42, width: 0.44, facing: '+x' });
         const seatLists = {};
         const seatCol = { red: 0xb51d2a, brown: 0x4a2a22, wood: 0xd6b48a, grey: 0x2e3137 };
         const railArr = [];
@@ -222,14 +221,7 @@
         // testate: telescopiche ripide coi seggiolini grigio scuro
         [-1, 1].forEach(s => stand({ map: (u, v) => [v, s * (FW + u)], face: s > 0 ? Math.PI / 2 : -Math.PI / 2, rows: ROWS_W, front: FRONT_W, topD: TOP_W,
             v0: -17, v1: 17, mat: teleMat, aisles: [-8, 8], color: () => 'grey' }));
-        const rq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), yAx = V(0, 1, 0);
-        Object.keys(seatLists).forEach(c => {
-            const list = seatLists[c];
-            const im = new THREE.InstancedMesh(seatGeo, std(seatCol[c], c === 'wood' ? 0.6 : 0.45), list.length);
-            list.forEach((s, i) => { rq.setFromAxisAngle(yAx, s.rot); tmpM.compose(s.p, rq, one); im.setMatrixAt(i, tmpM); });
-            im.instanceMatrix.needsUpdate = true;
-            targetGroup.add(im);
-        });
+        Object.keys(seatLists).forEach(c => HIL_SEATS.add(targetGroup, seatLists[c].map(s => [s.p.x, s.p.y, s.p.z, s.rot]), seatCol[c], { roughness: c === 'wood' ? 0.6 : 0.45 }));
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(railArr), std(0x9ca1a7, 0.4, 0.7)));
 
         // ---------- 6. cartelli: uscite di sicurezza verdi, ingresso, fila di bandiere sulla parete -x

@@ -168,9 +168,9 @@
             const frame = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.2, 0.08), blueMat);
             const bb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.05, 0.1), boardMat);
             const sq = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.45), new THREE.MeshBasicMaterial({ color: 0xc8202a }));
-            sq.position.set(0, -0.15, 0.052);
+            sq.position.set(0, -0.15, 0.065);
             const sqIn = new THREE.Mesh(new THREE.PlaneGeometry(0.53, 0.39), boardMat);
-            sqIn.position.set(0, -0.15, 0.054);
+            sqIn.position.set(0, -0.15, 0.08);
             const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.015, 6, 20), rimMat);
             rim.rotation.x = Math.PI / 2;
             rim.position.set(0, -0.4, 0.28);
@@ -193,9 +193,7 @@
         whiteWall.position.set(X0, FRONT_H / 2, 0);
         targetGroup.add(whiteWall);
         const concrete = new THREE.MeshStandardMaterial({ color: 0xb6b4ae, roughness: 0.9 });
-        // seggiolini a guscio rivolti verso la pista (+x), seduta a 38 cm dal gradino (makeStadiumSeatGeometry, index.html)
-        const seatGeo = makeStadiumSeatGeometry({ seatH: 0.38, width: 0.44, facing: '+x' });
-        const seatMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.5 });
+        // seggiolini a guscio rivolti verso la pista (+x), seduta a 38 cm dal gradino (src/graphics/Seats3D.js)
         const seatPos = [];
         for (let k = 0; k < TIERS; k++) {
             const h = FRONT_H + k * STEP_H;
@@ -209,10 +207,7 @@
         const back = new THREE.Mesh(new THREE.BoxGeometry(backX - XW, FRONT_H + TIERS * STEP_H, SL), concrete);
         back.position.set((XW + backX) / 2, (FRONT_H + TIERS * STEP_H) / 2, 0);
         targetGroup.add(back);
-        const seats = new THREE.InstancedMesh(seatGeo, seatMat, seatPos.length);
-        seatPos.forEach(([x, y, z], i) => { tmpM.makeTranslation(x, y, z); seats.setMatrixAt(i, tmpM); });
-        seats.instanceMatrix.needsUpdate = true;
-        targetGroup.add(seats);
+        HIL_SEATS.add(targetGroup, seatPos, 0xf2f2ee, { seatH: 0.38, roughness: 0.5 });
         const rail = [[V(X0, FRONT_H + 1.0, ZS0), V(X0, FRONT_H + 1.0, ZS1), 0.035], [V(X0, FRONT_H + 0.5, ZS0), V(X0, FRONT_H + 0.5, ZS1), 0.025]];
         for (let z = ZS0; z <= ZS1 + 0.01; z += 2.5) rail.push([V(X0, FRONT_H, z), V(X0, FRONT_H + 1.0, z), 0.025]);
         [ZS0, ZS1].forEach(z => rail.push([V(X0, FRONT_H + 1.0, z), V(backX, FRONT_H + TIERS * STEP_H + 1.0, z), 0.035]));

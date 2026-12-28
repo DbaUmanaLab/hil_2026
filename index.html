@@ -2976,6 +2976,8 @@
     <script src="src/game/people3d/panca_puniti.js"></script>
     <script src="src/game/people3d/warmup.js"></script>
     <script src="src/game/Crowd3D.js"></script>
+    <script src="src/graphics/Seats3DModel.js"></script>
+    <script src="src/graphics/Seats3D.js"></script>
     <script src="src/game/Gadgets3DModel.js"></script>
     <script src="src/game/Gadgets3D.js"></script>
     <script src="src/game/GoalieDrink.js"></script>
@@ -8113,56 +8115,6 @@
             return fileCornerMatCache[fa.dir];
         }
 
-        // Seggiolino da stadio a guscio, per le tribune dei palazzetti (moduli in src/arenas/ e index.html):
-        // seduta e schienale in un pezzo solo, estruso da un profilo laterale con le curve (bordo anteriore
-        // arrotondato, raccordo seduta-schienale, schienale inclinato all'indietro), più il piedistallo con la piastra.
-        // Tutto in una geometria sola: con un InstancedMesh l'intera tribuna resta una draw call.
-        // opts: seatH = altezza del piano di seduta dal gradino (m), width (lungo z), facing: verso cui guarda la
-        // seduta ('+x' default, '-x', '+z', '-z'). L'origine è sul gradino, al centro del seggiolino.
-        const stadiumSeatGeoCache = {};
-        function makeStadiumSeatGeometry(opts = {}) {
-            const H = opts.seatH || 0.42, W = opts.width || 0.43, facing = opts.facing || '+x';
-            const lowQ = getActiveQualityPreset().id === 'low';
-            const key = [H, W, facing, lowQ ? 'lo' : 'hi'].join('|');
-            if (stadiumSeatGeoCache[key]) return stadiumSeatGeoCache[key];
-            const t = 0.035;                                         // spessore del guscio
-            // profilo nel piano x (avanti) / y (su)
-            const sh = new THREE.Shape();
-            sh.moveTo(0.20, H - 0.065);                              // sotto il bordo anteriore
-            sh.quadraticCurveTo(0.215, H, 0.17, H);                  // bordo anteriore arrotondato
-            sh.lineTo(-0.12, H - 0.012);                             // piano di seduta, appena inclinato indietro
-            sh.quadraticCurveTo(-0.185, H - 0.012, -0.19, H + 0.07); // raccordo con lo schienale
-            sh.lineTo(-0.245, H + 0.40);                             // schienale inclinato all'indietro
-            sh.quadraticCurveTo(-0.258, H + 0.43, -0.282, H + 0.405); // bordo superiore arrotondato
-            sh.lineTo(-0.226, H + 0.065);                            // retro dello schienale
-            sh.quadraticCurveTo(-0.215, H - 0.012 - t, -0.12, H - 0.012 - t);
-            sh.lineTo(0.15, H - t);                                  // sotto la seduta
-            sh.quadraticCurveTo(0.178, H - t, 0.172, H - 0.065);
-            sh.lineTo(0.20, H - 0.065);
-            const shell = new THREE.ExtrudeGeometry(sh, lowQ
-                ? { depth: W, bevelEnabled: false, curveSegments: 3 }
-                : { depth: W, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.008, bevelSegments: 2, curveSegments: 6 });
-            shell.translate(0, 0, -W / 2);
-            const stem = new THREE.BoxGeometry(0.06, H - t - 0.02, 0.12).translate(-0.03, (H - t - 0.02) / 2 + 0.02, 0);
-            const foot = new THREE.BoxGeometry(0.2, 0.02, 0.16).translate(-0.03, 0.01, 0);
-            // unione: tutte non indicizzate, posizioni e normali in fila
-            const parts = [shell, stem, foot].map(g => (g.index ? g.toNonIndexed() : g));
-            const count = parts.reduce((a, g) => a + g.attributes.position.count, 0);
-            const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3);
-            let o = 0;
-            parts.forEach(g => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; });
-            const geo = new THREE.BufferGeometry();
-            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-            geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-            if (facing === '-x') geo.rotateY(Math.PI);
-            else if (facing === '+z') geo.rotateY(-Math.PI / 2);
-            else if (facing === '-z') geo.rotateY(Math.PI / 2);
-            geo.computeBoundingSphere();
-            [shell, stem, foot].forEach(g => g.dispose());
-            stadiumSeatGeoCache[key] = geo;
-            return geo;
-        }
-
         // Unisce travi a sezione quadrata (da punto a punto) in un'unica geometria
         function mergeBeamGeometry(beams) {
             const box = new THREE.BoxGeometry(1, 1, 1);
@@ -8488,9 +8440,19 @@
                 step.receiveShadow = true;
                 targetGroup.add(step);
 
-                const benchPlank = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, tribuneLen - 0.5), plankMat);
-                benchPlank.position.set(rowX - 0.15, rowY + 0.34, tribuneCenterZ);
-                targetGroup.add(benchPlank);
+                if (arenaId === 'cittadella') {
+                    // Cittadella: seggiolini blu scuro al posto dell'asse (piano di seduta alla stessa altezza)
+                    const spots = [];
+                    for (let z = tribuneCenterZ - tribuneLen / 2 + 0.45; z <= tribuneCenterZ + tribuneLen / 2 - 0.4; z += 0.525) {
+                        if (row >= 2 && Math.abs(z - CIT_TV_TOWER_Z) < 1.35) continue;       // torre TV
+                        spots.push([rowX - 0.12, rowY, z]);
+                    }
+                    HIL_SEATS.add(targetGroup, spots, window.HIL_LINEAR ? 0x3558c4 : 0x182c70, { seatH: 0.38 });   // blu scuro: in resa lineare la stessa tinta sarebbe quasi nera
+                } else {
+                    const benchPlank = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, tribuneLen - 0.5), plankMat);
+                    benchPlank.position.set(rowX - 0.15, rowY + 0.34, tribuneCenterZ);
+                    targetGroup.add(benchPlank);
+                }
 
                 if (row === 0) {
                     const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, tribuneLen - 0.5, 10), railMat);

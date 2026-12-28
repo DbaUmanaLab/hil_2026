@@ -14,8 +14,10 @@
         painted_wood: { size: 1.3, grain: 'u', bump: 0.7, metalness: 0, flat: 0.7 },
         desk_wood: { size: 1, grain: 'u', bump: 0.5, metalness: 0, flat: 0.5 },
         metal: { size: 0.5, grain: 'u', bump: 0.4, metalness: 0.35, flat: 0.4 },
+        concrete: { size: 3.2, grain: 'u', bump: 0.9, metalness: 0, flat: 0.85 },
         glass: { size: 1.6, grain: 'u' }
     };
+    const LIFT = { painted_wood: [1.17, 1.4], concrete: [1.25, 1.6] };      // Media, colore lineare
     const cache = {};
     // grafica Bassa: solo le foto a colori, niente rilievo né graffi
     const detailed = () => getActiveQualityPreset().usePhysicalMat;
@@ -30,7 +32,7 @@
     }
     function material(name, color) {
         const k = S[name], m = new THREE.MeshStandardMaterial({ map: tex(name + '_color', true), roughness: k.flat, metalness: k.metalness, color: color != null ? color : 0xffffff });
-        if (name === 'painted_wood') m.color.multiplyScalar(window.HIL_LINEAR ? 1.4 : 1.17);      // la foto è un po' scura: così resta la tinta chiesta
+        if (LIFT[name]) m.color.multiplyScalar(LIFT[name][window.HIL_LINEAR ? 1 : 0]);      // foto grigie da tingere, un po' scure: così resta la tinta chiesta
         if (detailed()) {
             m.normalMap = tex(name + '_normal'); m.normalScale.set(k.bump, k.bump);
             m.roughnessMap = tex(name + '_rough'); m.roughness = 1;
@@ -51,6 +53,12 @@
     function fit(g, w, h, name) {
         const U = g.attributes.uv, k = S[name].size;
         for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * w / k, U.getY(i) * h / k);
+        return g;
+    }
+    // tubo lungo Y: venature nel verso della lunghezza
+    function tube(r, len, name, seg) {
+        const g = new THREE.CylinderGeometry(r, r, len, seg || 10), U = g.attributes.uv, k = S[name].size;
+        for (let i = 0; i < U.count; i++) U.setXY(i, U.getY(i) * len / k, U.getX(i) * 6.283 * r / k);
         return g;
     }
     // coordinate in metri dei pannelli: secondo canale (uv1), scritto da RinkBoards.js; il primo è delle grafiche
@@ -74,5 +82,5 @@
         mat.alphaMap = tex('scratch_glass'); mat.opacity = Math.min(1, mat.opacity / 0.42);     // il fondo dell'immagine vale 0,42
         return mat;
     }
-    window.HIL_SURFACES = { material, box, fit, scratchBoard, scratchGlass, S };
+    window.HIL_SURFACES = { material, box, fit, tube, scratchBoard, scratchGlass, S };
 })();

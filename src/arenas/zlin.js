@@ -215,30 +215,17 @@
         });
         tIM.instanceMatrix.needsUpdate = true;
         targetGroup.add(tIM);
-        const seatMats = { blue: std(0x1f3f9e, 0.45), yellow: std(0xf0c020, 0.45) };
-        Object.entries(seatMats).forEach(([key, mat]) => {
-            const list = seats.filter(s => s[4] === key);
-            if (!list.length) return;
-            const sIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.06, 0.44), mat, list.length);
-            const bIM = lowQ ? null : new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.4, 0.44), mat, list.length);
-            list.forEach(([x, y, z, ry], i) => {
-                dummy.position.set(x, y + 0.42, z); dummy.rotation.set(0, ry, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-                sIM.setMatrixAt(i, dummy.matrix);
-                if (bIM) { dummy.translateX(-0.2); dummy.position.y += 0.22; dummy.updateMatrix(); bIM.setMatrixAt(i, dummy.matrix); }
-            });
-            sIM.instanceMatrix.needsUpdate = true; targetGroup.add(sIM);
-            if (bIM) { bIM.instanceMatrix.needsUpdate = true; targetGroup.add(bIM); }
-        });
+        Object.entries({ blue: 0x1f3f9e, yellow: 0xf0c020 }).forEach(([key, c]) => HIL_SEATS.add(targetGroup, seats.filter(s => s[4] === key), c, { roughness: 0.45 }));
         // corridoio rialzato sul lato -X: piano a 2,4 m dal vetro alla parete, fronte bianco, ringhiera col vetro
         const CORR_X = 22.3, CORR_Y = 2.4;
-        box(-XW - CORR_X, 0.25, 68, std(0x9a9c9e, 0.85), -(CORR_X - XW) / 2, CORR_Y - 0.125, 0);
+        box(-XW - CORR_X + 0.03, 0.25, 68, std(0x9a9c9e, 0.85), -(CORR_X - XW) / 2 + 0.015, CORR_Y - 0.125, 0);
         flat(68, CORR_Y, new THREE.MeshStandardMaterial({ color: 0xe6e6e2, roughness: 0.85, side: THREE.DoubleSide }), -CORR_X, CORR_Y / 2, 0, Math.PI / 2);
         // parete gialla degli spogliatoi sotto la galleria, con le porte dietro le panchine (casa a +z, ospiti a -z)
         flat(64, GAL_Y, new THREE.MeshStandardMaterial({ map: tex('wall_yellow.jpg', [64 / 8, 1]), roughness: 0.85 }), GAL_X, GAL_Y / 2, 0, -Math.PI / 2);
         flat(1.6, 2.2, new THREE.MeshStandardMaterial({ map: tex('door_home.jpg'), roughness: 0.6 }), GAL_X - 0.03, 1.1, 9.5, -Math.PI / 2);
         flat(1.6, 2.2, new THREE.MeshStandardMaterial({ map: tex('door_away.jpg'), roughness: 0.6 }), GAL_X - 0.03, 1.1, -9.5, -Math.PI / 2);
         [-24, 24].forEach(z => flat(1.4, 2.2, std(0x8a8d92, 0.6), GAL_X - 0.03, 1.1, z, -Math.PI / 2));
-        box(XE - GAL_X, 0.3, 64, concrete, (GAL_X + XE) / 2, GAL_Y - 0.15, 0);         // solaio della galleria
+        box(XE - GAL_X + 0.03, 0.3, 64, concrete, (GAL_X + XE) / 2 - 0.015, GAL_Y - 0.15, 0);         // solaio della galleria
         // ringhiere scure col vetro davanti alle tribune
         const rails = [];
         const glassM = new THREE.MeshBasicMaterial({ color: 0xdbe7ef, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false });

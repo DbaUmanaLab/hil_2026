@@ -188,7 +188,7 @@
             st.aisles.forEach(a => {
                 for (let k = 1; k <= st.rows; k++) {
                     const u0 = dep(k - 1), h = FRONT_H + (k - 1) * STEP_H;
-                    const [x, z] = st.map(u0 + STEP_D * 0.25, a);
+                    const [x, z] = st.map(u0 + STEP_D * 0.25 - 0.025, a);
                     stairs.push({ x, y: h + STEP_H / 4, z, rot: st.along === 'z' ? 0 : Math.PI / 2 });
                 }
             });

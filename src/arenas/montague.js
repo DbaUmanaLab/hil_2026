@@ -1,6 +1,6 @@
 // Palazzetto "montague": architettura caricata on demand da index.html (loadArenaModule).
 // Script classico: usa THREE e gli helper globali definiti in index.html
-// (loadFileTexture, getActiveQualityPreset, CIT_TEX, crowdMembers, mergeBeamGeometry, makeStadiumSeatGeometry, ...).
+// (loadFileTexture, getActiveQualityPreset, CIT_TEX, crowdMembers, mergeBeamGeometry, ...).
 (function () {
     // =====================================================================
     // CAVENDISH FARMS WELLNESS CENTRE — MONTAGUE (Isola del Principe Edoardo, Canada), casa della nazionale canadese.
@@ -160,10 +160,7 @@
         const top = new THREE.Mesh(new THREE.BoxGeometry(XB - XL, Y_TOP, 2 * ZE), concrete);
         top.position.set((XL + XB) / 2, Y_TOP / 2, 0);
         targetGroup.add(top);
-        const seats = new THREE.InstancedMesh(makeStadiumSeatGeometry({ seatH: 0.42, width: 0.44, facing: '+x' }), std(0x1f3fb4, 0.45), seatSpots.length);
-        seatSpots.forEach((p, i) => { tmpM.makeTranslation(p.x, p.y, p.z); seats.setMatrixAt(i, tmpM); });
-        seats.instanceMatrix.needsUpdate = true;
-        targetGroup.add(seats);
+        HIL_SEATS.add(targetGroup, seatSpots.map(p => [p.x, p.y, p.z]), 0x1f3fb4, { roughness: 0.45 });
         // scalette nelle corsie: gradini intermedi grigio chiaro
         const midSteps = new THREE.InstancedMesh(new THREE.BoxGeometry(STEP_D / 2, STEP_H / 2, 1.2), std(0xd2d4d5, 0.9), ROWS * AISLES.length);
         let ms = 0;
@@ -211,7 +208,7 @@
             targetGroup.add(ex);
         });
         // stendardi dei titoli e orologio sulla parete di fondo, sopra la tribuna
-        [-21, -14, -7, 7, 14, 21].forEach((z, i) => panel(`pennant_${i % 4}.jpg`, 1.6, 3.2, XL + 0.08, Y_TOP + 2.6, z, Math.PI / 2));
+        [-21, -14, -7, 7, 14, 21].forEach((z, i) => panel(`pennant_${i % 4}.jpg`, 1.6, 3.2, XL + 0.12, Y_TOP + 2.6, z, Math.PI / 2));
         const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.1, 28), std(0xf6f6f4, 0.5));
         clock.rotation.z = Math.PI / 2; clock.position.set(XL + 0.1, Y_TOP + 2.4, 0);
         const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.05, 8, 28), black);

@@ -262,28 +262,19 @@
             targetGroup.add(post);
         }
         const rows = [{ x: -22.1, y: 0.5 }, { x: -23.2, y: 0.9 }, { x: -24.3, y: 1.3 }];
-        const seatMat = new THREE.MeshStandardMaterial({ color: 0x3f9b4a, roughness: 0.5 });
         const seatPitch = 0.62;
         const seatsPerRow = Math.floor(LEN / seatPitch);
-        const seatGeo = new THREE.BoxGeometry(0.44, 0.06, 0.42);
-        const backGeo = new THREE.BoxGeometry(0.05, 0.4, 0.42);
-        const seats = new THREE.InstancedMesh(seatGeo, seatMat, rows.length * seatsPerRow);
-        const backs = new THREE.InstancedMesh(backGeo, seatMat, rows.length * seatsPerRow);
-        let si = 0;
+        const seatSpots = [];
         rows.forEach(rw => {
             const st = new THREE.Mesh(new THREE.BoxGeometry(1.1, rw.y, LEN), concrete);
             st.position.set(rw.x, rw.y / 2, 0);
             targetGroup.add(st);
             for (let k = 0; k < seatsPerRow; k++) {
                 const z = Z0 + seatPitch * (k + 0.5);
-                tmpM.makeTranslation(rw.x + 0.05, rw.y + 0.42, z); seats.setMatrixAt(si, tmpM);
-                tmpM.makeTranslation(rw.x - 0.2, rw.y + 0.64, z); backs.setMatrixAt(si, tmpM);
-                si++;
+                seatSpots.push([rw.x + 0.05, rw.y, z]);
             }
         });
-        seats.instanceMatrix.needsUpdate = true;
-        backs.instanceMatrix.needsUpdate = true;
-        targetGroup.add(seats, backs);
+        HIL_SEATS.add(targetGroup, seatSpots, 0x3f9b4a, { roughness: 0.5 });
 
         // spettatori seduti, rivolti verso la pista (+x), con qualche bambino
         const outfits = [0x111114, 0xd01f26, 0xf8fafc, 0x374151, 0x111114, 0xf6c41e, 0x1e3a8a];

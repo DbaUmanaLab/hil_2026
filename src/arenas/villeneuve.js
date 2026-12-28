@@ -141,9 +141,9 @@
             const g = new THREE.Group();
             const bb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.05, 0.05), boardMat);
             const sq = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.45), new THREE.MeshBasicMaterial({ color: 0x222222 }));
-            sq.position.set(0, -0.15, 0.027);
+            sq.position.set(0, -0.15, 0.04);
             const sqIn = new THREE.Mesh(new THREE.PlaneGeometry(0.53, 0.39), boardMat);
-            sqIn.position.set(0, -0.15, 0.029);
+            sqIn.position.set(0, -0.15, 0.055);
             const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.015, 6, 20), rimMat);
             rim.rotation.x = Math.PI / 2;
             rim.position.set(0, -0.4, 0.28);
