@@ -4819,6 +4819,7 @@ uniform vec3 hilBrow;`)
             color: 0xe6f1ff, transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
             side: THREE.DoubleSide, depthWrite: false
         });
+        m.userData.hilVisor = true;                          // riceve l'ombra anche se trasparente (applyTimeOfDay)
         // con il colore lineare la trasparenza vale solo per la plastica: i riflessi restano pieni, come su un vetro vero
         // (altrimenti l'opacità 0,16 spegnerebbe anche quelli)
         if (window.HIL_LINEAR) {
@@ -4827,7 +4828,8 @@ uniform vec3 hilBrow;`)
                     {
                         vec3 refl = max(outgoingLight - totalDiffuse, vec3(0.0));
                         float a = clamp(diffuseColor.a + max(refl.r, max(refl.g, refl.b)), 0.0, 1.0);
-                        gl_FragColor = vec4((totalDiffuse * diffuseColor.a + refl) / max(a, 0.001), a);
+                        // la plastica è trasparente: anche in pieno sole non diventa un pannello bianco
+                        gl_FragColor = vec4((min(totalDiffuse, vec3(0.7)) * diffuseColor.a + refl) / max(a, 0.001), a);
                     }`);
             };
             m.customProgramCacheKey = () => 'hilVisorGlass';

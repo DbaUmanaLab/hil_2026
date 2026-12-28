@@ -4223,6 +4223,27 @@
         function applyVaultLights(preset, night) {
             return window.HIL_VAULT.apply({ scene, preset, night, outdoor: currentArenaOutdoor, main: mainDirLight, hemi: sceneHemiLight, ambient: sceneAmbientLight, ceiling: arenaCeilingLights });
         }
+        // Giorno al coperto: da che parte arriva la luce del cielo. Dalle pareti vetrate entra bassa, dai lucernari quasi a
+        // piombo. Il modulo può indicarla (windowDir), altrimenti è il lato del sole.
+        function windowLightDir(D) {
+            if (D.windowDir) return new THREE.Vector3().fromArray(D.windowDir).normalize();
+            const v = new THREE.Vector3(D.sunDir[0], 0, D.sunDir[2]).normalize();
+            return v.setY(0.6).normalize();
+        }
+        // Con la grafica Media (senza ombre di sala, src/graphics/ArenaShadows.js) la stessa luce è una direzionale semplice
+        let windowLight = null;
+        function applyWindowLight(preset, day) {
+            const on = day && !currentArenaOutdoor && !!preset.shadows && !window.HIL_ARENASHADOW.active;
+            if (on && !windowLight) { windowLight = new THREE.DirectionalLight(0xdcebff, 1); windowLight.name = 'window_light'; }
+            if (!windowLight) return;
+            if (on) {
+                if (windowLight.parent !== scene) scene.add(windowLight, windowLight.target);
+                windowLight.position.copy(windowLightDir(arenaDaylight)).multiplyScalar(50);
+                windowLight.intensity = 0.42 * LEGACY_LIGHT_SCALE;
+                sceneAmbientLight.intensity *= 0.6; sceneHemiLight.intensity *= 0.75;
+            }
+            windowLight.visible = on;
+        }
         function applyTimeOfDay() {
             if (!mainDirLight || !sceneAmbientLight || !nightLighting) return;
             const preset = getActiveQualityPreset();
@@ -4240,15 +4261,19 @@
                 mainDirLight.color.setHex(D.sunColor || 0xffe2b4);
                 // senza ombre il sole illuminerebbe tutto in modo uniforme: più tenue, le chiazze le disegna il modulo
                 mainDirLight.intensity = (preset.shadows ? (D.sunIntensity || 3.2) : (D.sunIntensityFlat || 1.1)) * LEGACY_LIGHT_SCALE;
+                // Alta e Ultra al coperto: le chiazze di sole staccano nette dal resto, che prende la luce delle vetrate
+                // (src/graphics/ArenaShadows.js); poca luce d'ambiente uniforme e rimbalzo più caldo dalla pista
+                const deep = !!window.HIL_LINEAR && preset.id === 'high' && !currentArenaOutdoor;
+                if (deep) mainDirLight.intensity *= 2.2;
                 // luce di riempimento: con le ombre del sole le zone al coperto vedono solo ambiente ed emisfera,
                 // che vanno rinforzate (luce del cielo dalle vetrate e rimbalzo del sole sulla pista) perché
                 // non diventino quasi nere; il colore "da terra" chiaro e caldo è il riverbero del pavimento
                 // (colore lineare: ambiente ed emisfera sono già molto attenuati in three-compat.js, tarati sulla sera)
                 const fill = (preset.shadows ? 1.6 : 1.0) * (window.HIL_LINEAR ? 2.8 : 1);
                 sceneAmbientLight.color.setHex(0xd8e3ff);
-                sceneAmbientLight.intensity = N.ambI * (D.ambient != null ? D.ambient : 0.45) * fill;
+                sceneAmbientLight.intensity = N.ambI * (D.ambient != null ? D.ambient : 0.45) * fill * (deep ? 0.5 : 1);
                 sceneHemiLight.color.setHex(0xdde8ff);
-                sceneHemiLight.groundColor.setHex(preset.shadows ? 0xa48d74 : 0x7a6048);
+                sceneHemiLight.groundColor.setHex(deep ? 0xc9a47c : preset.shadows ? 0xa48d74 : 0x7a6048);
                 sceneHemiLight.intensity = N.hemiI * (D.hemi != null ? D.hemi : 0.7) * fill;
                 arenaCeilingLights.forEach(pt => { pt.visible = false; });
                 arenaNightBeams.forEach(b => { b.visible = false; });
@@ -4260,7 +4285,7 @@
                     mainDirLight.shadow.camera.up.set(0, 1, 0);
                     fitSunShadowCamera(D.bounds);               // di giorno serve tutto il palazzetto: è il tetto a fare ombra
                 }
-                if (renderer) renderer.toneMappingExposure = sceneExposure(D.exposure || 0.74);
+                if (renderer) renderer.toneMappingExposure = sceneExposure((D.exposure || 0.74) * (deep ? 1.15 : 1));
                 if (currentArenaOutdoor) applyOutdoorSky(false);
                 else {
                     if (scene.background && scene.background.isColor) scene.background.setHex(0xcfe1f4);
@@ -4293,7 +4318,8 @@
                 }
             }
             // ombre di tribune e pubblico, dalla stessa direzione (src/graphics/ArenaShadows.js)
-            window.HIL_ARENASHADOW.sync({ scene, main: mainDirLight, preset, night: !day, outdoor: currentArenaOutdoor });
+            window.HIL_ARENASHADOW.sync({ scene, main: mainDirLight, preset, night: !day, outdoor: currentArenaOutdoor, windows: day ? windowLightDir(arenaDaylight) : null });
+            applyWindowLight(preset, day);
             // di giorno tutto (pubblico, panchine, giocatori) riceve l'ombra del tetto: senza, chi sta al coperto
             // sembrerebbe al sole; di sera si torna alle impostazioni di prima
             const wantRecv = day && preset.shadows;
@@ -4301,7 +4327,8 @@
                 if (!o.isMesh) return;
                 // vetri e superfici trasparenti: con l'ombra del tetto diventerebbero chiazze grigie sospese
                 const mt = Array.isArray(o.material) ? o.material[0] : o.material;
-                if (mt && mt.transparent && mt.opacity < 0.5) return;
+                // (tranne le visiere: senza ombra prenderebbero il sole pieno ovunque e coprirebbero il viso di bianco)
+                if (mt && mt.transparent && mt.opacity < 0.5 && !mt.userData.hilVisor) return;
                 if (wantRecv) {
                     if (o.userData.recvNight === undefined) o.userData.recvNight = o.receiveShadow;
                     o.receiveShadow = true;
@@ -4634,6 +4661,7 @@
             };
             registerArenaDaylight({
                 sunDir: sun.toArray(),
+                windowDir: side === 'roof' ? [0.3, 1, 0.12] : [normal[0], 0.6, normal[1]],
                 center: [(B.min.x + B.max.x) / 2, 0, (B.min.z + B.max.z) / 2],
                 bounds: { min: [G.x0, 0, G.z0], max: [G.x1, G.y1, G.z1] },
                 sunColor: 0xffd49a,
