@@ -721,7 +721,7 @@
         const userFn = G('getUserTeam');
         const user = typeof userFn === 'function' ? userFn() : 'home';
         let side = opts.side || user;
-        uiCat = 'off';
+        uiCat = opts.cat || 'off';
         const R = G('CLUB_ROSTERS') || {};
         const name = t => (R[state.clubs[t]] || {}).name || t;
         const o = document.createElement('div');

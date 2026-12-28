@@ -423,7 +423,7 @@ html.ui-console .mi-lv:hover, html.ui-console .mi-lv:focus-visible, html.ui-cons
 html.ui-console .mi-lv-top i { background: var(--c-bar); color: #fff; border-radius: 2px; }
 html.ui-console .mi-meter small { color: var(--c-ink3); text-transform: none; letter-spacing: .02em; }
 html.ui-console .mi-meter i { background: rgba(0,0,0,.12); }
-html.ui-console .mi-meter i.on { box-shadow: none; }
+html.ui-console .mi-meter i.on { background: var(--lv); box-shadow: none; }
 html.ui-console .mi-lv-desc { color: var(--c-ink2); letter-spacing: 0; }
 
 /* pulsanti della presentazione e della scelta del livello */
@@ -622,26 +622,6 @@ html.ui-console .sx-btn.is-primary { background: var(--c-acc); color: #fff; font
 html.ui-console .sx-btn.is-primary:hover { background: var(--c-acc-h); transform: none; }
 
 /* presentazione della partita: la foto sfocata resta, rose e schemi nei riquadri grigi */
-html.ui-console .mi-screen .mi-kicker { color: var(--c-acc-h); text-transform: none; letter-spacing: .06em; font-weight: 600; }
-html.ui-console .mi-arena b, html.ui-console .mi-badge h3 { text-transform: none; font-weight: 700; }
-html.ui-console .mi-arena small, html.ui-console .mi-league, html.ui-console .mi-who { text-transform: none; letter-spacing: .04em; }
-html.ui-console .mi-side.is-user .mi-who { color: var(--c-acc-h); }
-html.ui-console .mi-time { border-radius: 2px; background: rgba(38,38,38,.75); text-transform: none; letter-spacing: .04em; }
-html.ui-console .mi-vs span { text-shadow: none; border-color: var(--c-acc); font-weight: 300; }
-html.ui-console .mi-rat small { text-transform: none; letter-spacing: .04em; }
-html.ui-console .mi-rat-bar { border-radius: 0; }
-html.ui-console .mi-rat-bar i { background: var(--c-acc); border-radius: 0; }
-html.ui-console .mi-roster { background: var(--c-panel); border: 0; border-radius: 4px; box-shadow: var(--c-card); backdrop-filter: none; }
-html.ui-console .mi-line h5 { color: var(--c-acc-ink); text-transform: none; letter-spacing: .04em; }
-html.ui-console .mi-line li { color: var(--c-ink); }
-html.ui-console .mi-num { color: var(--c-ink); }
-html.ui-console .mi-pos { color: var(--c-ink3); }
-html.ui-console .mi-name { text-transform: none; letter-spacing: 0; }
-html.ui-console .mi-coach { color: var(--c-ink); border-top-color: var(--c-line); }
-html.ui-console .mi-coach small { color: var(--c-ink3); text-transform: none; letter-spacing: .02em; }
-html.ui-console .mi-tactics { background: var(--c-panel); border: 0; border-radius: 4px; color: var(--c-ink); box-shadow: var(--c-card); }
-html.ui-console .mi-tactics > small { color: var(--c-acc-ink); text-transform: none; letter-spacing: .04em; }
-html.ui-console .mi-tactics:hover, html.ui-console .mi-tactics:focus-visible, html.ui-console .mi-tactics.uk-focus { box-shadow: 0 0 0 2px var(--c-acc), var(--c-card); background: var(--c-panel); }
 html.ui-console .tc-chip { background: var(--c-item); border-color: var(--c-line); color: var(--c-ink); border-radius: 2px; }
 html.ui-console .tc-chip small { color: var(--c-acc-ink); }
 

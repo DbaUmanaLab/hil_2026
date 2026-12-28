@@ -95,10 +95,6 @@
 .tc-chip { display: inline-flex; align-items: baseline; gap: 5px; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08);
     border: 1px solid rgba(255,255,255,.12); color: #e2e8f0; white-space: nowrap; }
 .tc-chip small { font-size: 9px; letter-spacing: .16em; color: var(--bx-gold, #f6b511); font-weight: 700; }
-.mi-tactics { appearance: none; cursor: pointer; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 7px 10px;
-    border-radius: 10px; background: rgba(6,10,26,.55); border: 1px solid rgba(255,255,255,.1); color: #fff; transition: border-color .15s, background .15s; }
-.mi-tactics > small { font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--bx-gold, #f6b511); font-weight: 700; }
-.mi-tactics:hover, .mi-tactics:focus-visible, .mi-tactics.uk-focus { outline: none; border-color: var(--bx-gold, #f6b511); background: rgba(246,181,17,.08); }
 
 /* ------------------------------------------------------------------ menu di pausa */
 .pz-tactics .tc-body.is-pause { overflow: visible; gap: 10px; }

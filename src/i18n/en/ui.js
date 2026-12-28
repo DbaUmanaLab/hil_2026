@@ -42,6 +42,11 @@ I18N.add('en', {
     'Difficoltà': 'Difficulty',
     'Cambia': 'Change',
     'Attuale': 'Current',
+    'Squadra mostrata': 'Team shown',
+    'Formazione': 'Lineup',
+    'Linee e allenatore': 'Lines and coach',
+    'Torna ai valori': 'Back to ratings',
+    'Scendi in pista': 'Hit the rink',
     // intro del logo
     'Tocca lo schermo o premi un tasto': 'Tap the screen or press any key',
     // livelli (DIFFICULTY_LEVELS in index.html)
