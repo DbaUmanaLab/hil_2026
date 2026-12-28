@@ -47,7 +47,7 @@
     // --- raccordi morbidi (api.smooth): la stecca che cambia impugnatura ruota attorno alla mano destra invece di scattare,
     // e il corpo delle esultanze resta appoggiato a terra anche mentre entra ed esce dalla posa (src/game/PoseContact.js)
     const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
-    const hand = q0 && V(), grip = q0 && V(), tip = q0 && V(), ax = q0 && V(), up = q0 && V(), q1 = q0 && Q(), q2 = q0 && Q();
+    const hand = q0 && V(), grip = q0 && V(), tip = q0 && V(), ax = q0 && V(), up = q0 && V(), was = q0 && V(), axis = q0 && V(), q1 = q0 && Q(), q2 = q0 && Q();
     const BLADE = q0 && new THREE.Vector3(0, -1.3, -0.1);
     const holder = s => (s.stickHand === 'L' && s.clipFrame === frame && s._stickFrame !== frame ? s.leftHandAnchor : s.rightHandAnchor);      // chi tiene la stecca
     function handAt(s) { s.mesh.updateMatrixWorld(true); return s.mesh.worldToLocal(holder(s).getWorldPosition(hand)); }
@@ -83,6 +83,11 @@
             if (y < floor && Math.abs(floor) < len) {
                 ax.copy(tip).addScaledVector(up, -y);
                 if (ax.lengthSq() < 1e-4) ax.set(0, 0, -1).addScaledVector(up, up.z);
+                if (st.shownQ) {                              // stecca quasi verticale: la pala gira attorno alla mano, non salta dall'altra parte
+                    was.copy(BLADE).sub(grip).applyQuaternion(st.shownQ); was.addScaledVector(up, -was.dot(up)); ax.normalize();
+                    const far = was.lengthSq() > 0.01 ? was.normalize().angleTo(ax) : 0, max = (s.clipFrame === frame && s.clipId.quick ? 32 : 14) * dt;
+                    if (far > max) ax.copy(was.applyAxisAngle(up, max * (axis.crossVectors(was, ax).dot(up) < 0 ? -1 : 1)));
+                }
                 ax.normalize().multiplyScalar(Math.sqrt(len * len - floor * floor)).addScaledVector(up, floor).normalize();
                 sg.quaternion.premultiply(q2.setFromUnitVectors(tip.normalize(), ax)); moved = true;
             }

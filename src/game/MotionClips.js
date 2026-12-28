@@ -3,6 +3,7 @@
 //   apply(s, clip, t)  scrive la posa al secondo t: i gesti con clip.loop ripetono la parte da loop alla fine
 //   stick(s)           stecca del portiere in un gesto: dalla mano del bloccatore, puntata di s.stickAz verso il guantone;
 //                      distesa a terra il piatto guarda chi tira (paletta a terra)
+//   mirror(clip)       lo stesso gesto con destra e sinistra scambiate, stecca compresa (passa nell'altra mano)
 // I raccordi con le altre pose li fa src/game/PoseBlend.js (s.clipFrame), l'appoggio a terra src/game/PoseContact.js.
 (function () {
     if (typeof THREE === 'undefined') return;
@@ -20,6 +21,10 @@
         s.clipId = c; s.clipLast = t; s.clipFrame = frame;
         s.stickAz = c.az ? num(c.az, i, j, f) : null;
         if (c.stick && s.stickGroup) { pos(s.stickGroup, c.stick.p); quat(s.stickGroup, c.stick.q); s.stickGroup.userData.hold = 0.09; s.stickMode = c.name; s.stickHand = c.hand; }
+        if (c.gstick && s.stickGroup) {                          // portiere con la stecca alzata: impugnata dal bloccatore
+            const g = s.stickGroup; quat(g, c.gstick); s.mesh.updateMatrixWorld(true);
+            g.position.copy(s.mesh.worldToLocal(s.rightHandAnchor.getWorldPosition(H))).sub(q.set(0, -0.18, 0).applyQuaternion(g.quaternion)); s.stickMode = c.name; s.stickHand = null;
+        }
         if (!s.isGoalie) s.contactFrame = frame;                // il punto più basso tocca terra
         return c.x ? num(c.x, i, j, f) : 0;
     }
@@ -42,5 +47,15 @@
         const low = Math.min(q.copy(F.heel).applyQuaternion(sg.quaternion).y, q.copy(F.toe).applyQuaternion(sg.quaternion).y);
         sg.position.y += base + 0.006 - (sg.position.y + low);
     }
-    window.HIL_CLIPS = { apply, stick, time };
+    const SW = k => /[LR]$/.test(k) ? k.slice(0, -1) + (k.endsWith('L') ? 'R' : 'L') : k, mq = a => a.map(r => [r[0], -r[1], -r[2], r[3]]), mp = a => a.map(r => [-r[0], r[1], r[2]]);
+    const twins = new Map();
+    function mirror(c) {
+        if (twins.has(c)) return twins.get(c);
+        const t = Object.assign({}, c, { tracks: {}, arms: {} });
+        for (const k in c.tracks) { const T = c.tracks[k]; t.tracks[SW(k)] = { q: mq(T.q) }; if (T.p) t.tracks[SW(k)].p = mp(T.p); }
+        for (const k in c.arms) t.arms[SW(k)] = mq(c.arms[k]);
+        if (c.stick) { t.stick = { p: mp(c.stick.p), q: mq(c.stick.q) }; t.hand = SW(c.hand); }
+        twins.set(c, t); return t;
+    }
+    window.HIL_CLIPS = { apply, stick, time, mirror };
 })();

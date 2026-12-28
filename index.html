@@ -2954,6 +2954,10 @@
     <!-- tiri, passaggi, ingaggio e gesti dell'arbitro dai video -->
     <script src="src/game/PlayMotionsData.js"></script>
     <script src="src/game/PlayAnimator.js"></script>
+    <!-- cariche, cadute e festa dopo il gol dai video -->
+    <script src="src/game/ContactMovesData.js"></script>
+    <script src="src/game/ContactAnimator.js"></script>
+    <script src="src/game/PartyAnimator.js"></script>
     <script src="src/game/GoalieAnimator.js"></script>
     <script src="src/game/GoalieMask.js"></script>
     <script src="src/game/GoalieGloves.js"></script>
@@ -10789,6 +10793,37 @@
             updateSkaterStickPose(s);
         }
 
+        // festa dopo il gol dai video (src/game/PartyAnimator.js): la panchina va alla sponda, portiere di riserva compreso
+        function partyBench(team, dt, ready) {
+            if (!window.HIL_PARTY || !team) return;
+            const seatZ = team === 'home' ? 15.0 : -3.98;
+            window.HIL_PARTY.bench(benchMatesOf(team), benchStaff.filter(st => !st.isProp && st.team === team).map(st => st.mesh.position), benchGoalies[team], {
+                key: team + scoreHome + '-' + scoreGuest, dt, ready, x: rinkWidth / 2,
+                span: team === 'home' ? [3.5, 15.5] : [-15.5, -3.5],
+                seat: s => s === benchGoalies[team] ? new THREE.Vector3(19.92, 0, seatZ) : getBenchSeatPosition(s.team, s.benchSlot)
+            });
+        }
+        // in pista: true se la posa è della festa (il gesto del marcatore resta il suo, poi un compagno lo prende sotto braccio)
+        const EMBRACE_AT = 1.7;                          // secondi di primo piano dopo cui arriva il compagno
+        function partyOnIce(s, isScorer, dt) {
+            const P = window.HIL_PARTY, g = goalCloseup;
+            if (!P || !s.body3D) return false;
+            if (s.isGoalie) return P.play(s, 'gioia', dt);
+            const embrace = !!g && !!g.friend && g.t > EMBRACE_AT;
+            if (isScorer) return embrace && P.play(s, 'braccetto', dt);
+            if (!g) return P.mate(s, dt, { moving: s.partyMove, speed: s.velocity.length() });
+            const slot = s.closeSlot || 0, sc = g.scorer, pair = !!g.pair && (slot === 1 || slot === 2);
+            if (slot === 0 && g.friend === s) {              // dal suo posto alle spalle fino al fianco destro del marcatore
+                const k = smooth01(Math.min(1, Math.max(0, (g.t - EMBRACE_AT + 0.35) / 0.5)));
+                s.mesh.position.copy(sc.mesh.position).addScaledVector(g.side, -0.95 + 0.35 * k).addScaledVector(g.dir, -0.85 * (1 - k));
+                s.mesh.position.y = 0;
+                const to = Math.atan2(-(sc.mesh.position.x - s.mesh.position.x), -(sc.mesh.position.z - s.mesh.position.z));
+                s.rotationY = sc.rotationY + Math.atan2(Math.sin(to - sc.rotationY), Math.cos(to - sc.rotationY)) * (1 - k);
+            } else if (pair) s.rotationY = slot === 1 ? Math.atan2(-g.side.x, -g.side.z) : Math.atan2(g.side.x, g.side.z);
+            s.mesh.rotation.y = s.rotationY;
+            return P.mate(s, dt, { close: true, slot, embrace, pair });
+        }
+
         function applyGoalCelebrationPose(s, t, isScorer) {
             if (!s) return;
             resetLegHeight(s);
@@ -11245,6 +11280,7 @@
         }
 
         function placeBenchSkatersImmediate() {
+            reseatBenchGoalies();
             const homeBench = skaters.filter(s => s.team === 'home' && !s.isGoalie && !s.onIce && !s.penaltyBox && !s.waitInBox && !s.expelled);
             homeBench.forEach((s, idx) => {
                 s.benchSlot = idx;
@@ -11282,6 +11318,9 @@
         // In gioco il cambio aspetta la prossima interruzione (positionPlayersForFaceoff).
         const benchGoalies = { home: null, guest: null };
         const pendingGoalieSwap = { home: false, guest: false };
+        function reseatBenchGoalies() {                  // finita la festa alla sponda tornano a sedere
+            ['home', 'guest'].forEach(t => { const g = benchGoalies[t]; if (g && g.party) { g.party = null; seatBenchGoalie(g); if (window.HIL_POSE) window.HIL_POSE.reset(g); } });
+        }
         function seatBenchGoalie(g) {
             // home: oltre l'ultimo posto (z 14.24); guest: fra l'ultimo posto (z -4.76) e la fine della panchina
             g.mesh.position.set(19.92, 0, g.team === 'home' ? 15.0 : -3.98);
@@ -12639,11 +12678,13 @@
             }
             const side = new THREE.Vector3(best.z, 0, -best.x);
             // i più vicini subito dietro, uno per lato; gli altri più indietro
-            const slots = [[-0.95, 0.85], [1.05, 1.05], [-2.0, 2.0], [2.0, 2.4]];
+            const pair = !!window.HIL_PARTY && mates.length > 2;        // due compagni si abbracciano fra loro
+            const slots = [[-0.95, 0.85], [1.05, 1.05], pair ? [1.71, 1.05] : [-2.0, 2.0], [2.0, 2.4]];
             mates.sort((a, b) => a.mesh.position.distanceToSquared(P) - b.mesh.position.distanceToSquared(P)).forEach((m, i) => {
                 const [x, back] = slots[Math.min(i, slots.length - 1)];
                 m.mesh.position.copy(P).addScaledVector(side, x).addScaledVector(best, -back);
                 m.velocity.set(0, 0, 0);
+                m.closeSlot = i;
             });
             // gli avversari rimasti nell'inquadratura si fanno da parte
             others.filter(s => s.team !== sc.team && !s.isGoalie).forEach(o => {
@@ -12659,7 +12700,7 @@
             sc.rotationY = Math.atan2(-best.x, -best.z);
             // chi indica il nome sulla maglia dà la schiena all'obiettivo
             if (currentGoalCelebration.back) sc.rotationY += Math.PI;
-            goalCloseup = { scorer: sc, dir: best, side, t: 0, look: null };
+            goalCloseup = { scorer: sc, dir: best, side, t: 0, look: null, pair, friend: currentGoalCelebration.back ? null : mates[0] || null };
             if (carrierNameSprite) carrierNameSprite.visible = false;
             actionControlsBar.classList.add('hidden');
             goalMessage.classList.remove('hidden');
@@ -12668,12 +12709,14 @@
         function endGoalCloseup() {
             goalCloseup = null;
             goalMessage.classList.add('hidden');
+            reseatBenchGoalies();
         }
         function updateGoalCloseupCamera(dt) {
             const g = goalCloseup;
             g.t += dt;
             g.scorer.mesh.updateMatrixWorld(true);
             const head = g.scorer.headGroup.getWorldPosition(new THREE.Vector3());
+            if (window.HIL_PARTY && g.friend && g.t > EMBRACE_AT) head.addScaledVector(g.side, -0.28);       // al centro fra i due abbracciati
             // segue la testa con calma: salti e piroette si vedono, l'inquadratura non trema
             if (!g.look) g.look = head.clone(); else g.look.lerp(head, 1 - Math.exp(-dt * 3.5));
             const k = smooth01(Math.min(1, g.t / GOAL_CLOSE_TIME));
@@ -13731,6 +13774,23 @@
             return step >= d - 1e-4;
         }
 
+        // a terra dopo una carica: caduta e rialzata dal video (src/game/ContactAnimator.js); senza, il corpo steso
+        function poseStunned(s, dt) {
+            s.mesh.rotation.z = 0;
+            s.leanZ = 0;
+            if (window.HIL_CLASH && window.HIL_CLASH.stun(s, dt)) {
+                // steso in avanti: testa e braccia non passano la balaustra
+                const fx = -Math.sin(s.rotationY) * 0.7, fz = -Math.cos(s.rotationY) * 0.7;
+                const head = new THREE.Vector3(s.mesh.position.x + fx, 0, s.mesh.position.z + fz);
+                constrainToCurvedRink(head, null, 0.3, 0);
+                s.mesh.position.x = head.x - fx;
+                s.mesh.position.z = head.z - fz;
+                return;
+            }
+            s.mesh.rotation.x = Math.PI / 2;
+            s.mesh.position.y = 0.35;
+        }
+
         // gli altri giocatori rallentano fino a fermarsi (gioco fermo)
         function glideOthersToStop(except, dt) {
             const t = clock.getElapsed();
@@ -13742,6 +13802,11 @@
                 k.mesh.rotation.z *= 0.85;
                 k.mesh.rotation.x = 0;
                 k.mesh.position.y = 0;
+                if (k.stunTimer > 0 && window.HIL_CLASH && k.body3D) {      // chi è a terra finisce di cadere e si rialza
+                    k.stunTimer = Math.max(0, k.stunTimer - dt);
+                    poseStunned(k, dt);
+                    return;
+                }
                 setSkaterHockeyReadyPose(k, Math.min(0.3, k.velocity.length() * 0.05) * Math.sin(t * 9 + k.walkCycle), 0);
             });
         }
@@ -14048,7 +14113,8 @@
                         tag: 'LA PANCHINA', title: clubName, sub: scoreTxt, duration: 3.2,
                         from: [V(14.6, 2.1, bzc - 6.5), V(19.9, 1.3, bzc - 1.5)], to: [V(15.2, 1.8, bzc + 3.2), V(19.9, 1.3, bzc + 1.2)],
                         onStart: () => { benchCelebrateTeam = team; crowdCheerTeam = team; crowdCheerTimer = 3.4; },
-                        update: (t) => {
+                        update: (t, k, dt) => {
+                            if (window.HIL_PARTY && mates[0].body3D) { partyBench(team, dt || 0, true); return; }
                             const now = clock.getElapsed();
                             mates.forEach((s, i) => {
                                 setSkaterHockeyReadyPose(s, 0, 0);
@@ -14223,7 +14289,8 @@
                             sk.mesh.rotation.set(0, Math.PI / 2, 0);
                             crowdCheerTeam = team; crowdCheerTimer = 3.8;
                         },
-                        update: () => {
+                        update: (t, k, dt) => {
+                            if (window.HIL_PARTY && window.HIL_PARTY.play(sk, 'pugnosu', dt || 0)) return;
                             applyGoalCelebrationPose(sk, clock.getElapsed(), false);
                             updateSkaterStickPose(sk);
                         },
@@ -14244,7 +14311,10 @@
                         onStart: () => {
                             coach.override = { id: 'clap', pose: (t, rest) => STAFF_INTRO_ANIMS.clap(t, rest) };
                         },
-                        update: () => { benchMatesOf(team).forEach(m => setSkaterBenchPose(m, true)); },
+                        update: (t, k, dt) => {
+                            if (window.HIL_PARTY && benchMatesOf(team).every(m => m.body3D)) partyBench(team, dt || 0, true);
+                            else benchMatesOf(team).forEach(m => setSkaterBenchPose(m, true));
+                        },
                         onEnd: () => {
                             coach.override = null;
                             placeBenchSkatersImmediate();
@@ -14395,8 +14465,10 @@
             const t = clock.getElapsed();
             if (sh.scorer) {
                 // il marcatore esulta ancora verso la telecamera
-                applyGoalCelebrationPose(sh.scorer, t, false);
-                updateSkaterStickPose(sh.scorer);
+                if (!(window.HIL_PARTY && window.HIL_PARTY.play(sh.scorer, 'pugnosu', dt))) {
+                    applyGoalCelebrationPose(sh.scorer, t, false);
+                    updateSkaterStickPose(sh.scorer);
+                }
             }
             if (sh.ref) {
                 // l'arbitro mostra il disco alzando il braccio
@@ -15307,7 +15379,11 @@
                         const force = checkForce(s, c);
                         c.stunTimer = 1.1 * force;
                         c.velocity.copy(fwd).multiplyScalar(6 * force);
-                        s.shootAnim = 0.65;
+                        // la spallata; ogni tanto, nello slancio, finisce a terra anche chi carica
+                        const clash = window.HIL_CLASH && s.body3D ? window.HIL_CLASH : null;
+                        if (!clash) s.shootAnim = 0.65;
+                        else if (force > 0.95 && hitSpeed > 7 && Math.random() < 0.15) clash.tumble(s, c);
+                        else clash.check(s, c);
                         puckPhysics.velocity.set((Math.random() - 0.5) * 7, 1.2, (Math.random() - 0.5) * 7);
                         puckReleaseCooldown = 0.2;
                         currentPuckCarrier = null;
@@ -15539,14 +15615,17 @@
             if (gameState === 'goal_celebration') {
                 const t = clock.getElapsed();
                 const scorer = goalScorerSkater();
+                partyBench(replayGoalSide, dt, false);
 
                 skaters.forEach(s => {
+                    if (window.HIL_CLASH) { window.HIL_CLASH.clear(s); s.clash = null; }
                     s.mesh.rotation.order = 'YXZ';
                     s.mesh.rotation.x = 0;
                     s.mesh.rotation.z = 0;
                     s.leanZ = 0;
                     if (s.penaltyBox || s.waitInBox || s.expelled) { holdPenaltyBoxSkater(s); return; }
                     if (!s.isGoalie && !s.onIce) {
+                        if (window.HIL_PARTY && s.body3D && s.team === replayGoalSide) { s.mesh.rotation.y = s.rotationY; return; }       // alla sponda: partyBench
                         const seatPos = getBenchSeatPosition(s.team, s.benchSlot);
                         s.mesh.position.copy(seatPos);
                         s.lineChangeState = 'none';
@@ -15579,7 +15658,8 @@
                                 scorer.mesh.position.z - s.mesh.position.z
                             );
                             const dist = toScorer.length();
-                            if (dist > 2.2) {
+                            s.partyMove = dist > (s.partyMove ? 1.35 : 2.0) || !window.HIL_PARTY && dist > 2.2;
+                            if (s.partyMove) {
                                 toScorer.normalize();
                                 s.velocity.copy(toScorer).multiplyScalar(7.5);
                                 s.mesh.position.addScaledVector(s.velocity, dt);
@@ -15605,7 +15685,7 @@
                         constrainToCurvedRink(s.mesh.position, s.velocity, 0.72, 0.35);
                         collideSkaterWithGoals(s, dt, false);
                         s.mesh.rotation.y = s.rotationY;
-                        applyGoalCelebrationPose(s, t, isScorer);
+                        if (!partyOnIce(s, isScorer, dt)) applyGoalCelebrationPose(s, t, isScorer);
                     } else {
                         s.velocity.multiplyScalar(0.85);
                         s.mesh.position.addScaledVector(s.velocity, dt);
@@ -15658,15 +15738,13 @@
 
                 if (s.stunTimer > 0) {
                     s.stunTimer = Math.max(0, s.stunTimer - dt);
-                    s.mesh.rotation.z = 0;
-                    s.leanZ = 0;
-                    s.mesh.rotation.x = Math.PI / 2;
-                    s.mesh.position.y = 0.35;
                     s.velocity.multiplyScalar(0.9);
                     s.mesh.position.addScaledVector(s.velocity, dt);
                     constrainToCurvedRink(s.mesh.position, s.velocity, 0.75, 0.4);
+                    poseStunned(s, dt);
                     return;
                 } else {
+                    if (window.HIL_CLASH) window.HIL_CLASH.clear(s);
                     s.mesh.rotation.x = 0;
                     s.mesh.position.y = 0;
                     if (s.contactShadow) s.contactShadow.visible = true;
@@ -15852,10 +15930,11 @@
                 const swingNew = s.shootAnim > (s.prevShootAnim || 0) + 0.01, wrist = !!window.HIL_SHOT && !s.isGoalie;
                 // mosse dai video scelte dallo stato (src/game/PlayAnimator.js): schiaffo, polso, passaggi, conduzione, ripartenza
                 const plays = wrist && window.HIL_PLAYS, heldPuck = currentPuckCarrier === s && carrierHoldTimer > 0;
-                const playOn = !!plays && plays.update(s, dt, { swing: swingNew, charge: s.isHuman && shotCharging ? shotChargePower : 0, stop: s.stunTimer > 0 || !!s.goalBrace, held: heldPuck, back: heldPuck && puckReleaseCooldown <= 0 && Math.hypot(puck.position.x - s.mesh.position.x, puck.position.z - s.mesh.position.z) < 1.5, speed,
+                const clashOn = !!window.HIL_CLASH && !s.isGoalie && window.HIL_CLASH.update(s, dt, { swing: swingNew, held: heldPuck, speed });      // cariche e corpo a corpo
+                const playOn = !!plays && plays.update(s, dt, { swing: swingNew, charge: s.isHuman && shotCharging ? shotChargePower : 0, stop: s.stunTimer > 0 || !!s.goalBrace || clashOn, held: heldPuck, back: heldPuck && puckReleaseCooldown <= 0 && Math.hypot(puck.position.x - s.mesh.position.x, puck.position.z - s.mesh.position.z) < 1.5, speed,
                     near: heldPuck ? skaters.reduce((m, o) => o.team !== s.team && o.onIce && !o.isGoalie ? Math.min(m, Math.hypot(o.mesh.position.x - s.mesh.position.x, o.mesh.position.z - s.mesh.position.z)) : m, 99) : 99 });
                 const playHit = playOn && !!s.play.hitIn;
-                if (wrist) window.HIL_SHOT.update(s, dt, { charge: s.isHuman && shotCharging ? shotChargePower : 0, fire: swingNew && s.shootAnim >= 0.95 && !playHit, stop: s.stunTimer > 0 || playHit || (swingNew && s.shootAnim < 0.95) });
+                if (wrist) window.HIL_SHOT.update(s, dt, { charge: s.isHuman && shotCharging ? shotChargePower : 0, fire: swingNew && s.shootAnim >= 0.95 && !playHit, stop: s.stunTimer > 0 || clashOn || playHit || (swingNew && s.shootAnim < 0.95) });
                 const brief = !(wrist && s.shotPow >= 0.95) && !playHit;
                 // gambe dei giocatori di movimento: AnimationMixer (src/game/SkateAnimator.js), pesi da sguardo e velocità
                 const animStride = (!s.isGoalie && window.HIL_SKATE_ANIM) ? window.HIL_SKATE_ANIM.update(s, dt, {
@@ -15897,7 +15976,7 @@
                 if (s.goalBrace) applyGoalBracePose(s, dt);
                 s.animLegs = false;
                 applySkaterBodyDynamics(s, dt, speed);
-                if (!(plays && plays.apply(s)) && wrist) window.HIL_SHOT.apply(s);
+                if (!(clashOn && window.HIL_CLASH.apply(s)) && !(plays && plays.apply(s)) && wrist) window.HIL_SHOT.apply(s);
                 if (s.isGoalie && s.body3D && window.HIL_GOALIE_ANIM) goalieMoves(s, dt, shootSwing);
             });
         }
@@ -16047,6 +16126,7 @@
                         s.mesh.position.z += (dz / dist) * push * ks;
                         other.mesh.position.x -= (dx / dist) * push * ko;
                         other.mesh.position.z -= (dz / dist) * push * ko;
+                        if (window.HIL_CLASH && gameState === 'playing') window.HIL_CLASH.rub(s, other, dt);     // spalla contro spalla
                     }
                 }
 
@@ -16305,7 +16385,9 @@
             const checkerSpeed = player.velocity.length();          // velocità prima della spinta: conta per la carica
             const carrierBefore = carrierHoldTimer > 0 ? currentPuckCarrier : null;
             player.velocity.addScaledVector(forward, 11.5);
-            player.shootAnim = 0.65;
+            // senza corpo modellato, o se il contrasto diventa un colpo di bastone, resta il gesto breve della stecca
+            const clash = window.HIL_CLASH && player.body3D ? window.HIL_CLASH : null;
+            if (!clash) player.shootAnim = 0.65;
 
             const hit = [];
             skaters.forEach(opp => {
@@ -16325,6 +16407,7 @@
             });
             if (hit.length) {
                 hit.sort((a, b) => a.dist - b.dist);
+                if (clash) clash.check(player, hit[0].opp);
                 evaluateFoul(player, hit[0].opp, 'body', checkerSpeed, hit[0].hadPuck, 1);
                 return;
             }
@@ -16334,6 +16417,7 @@
                 const to = new THREE.Vector3(c.mesh.position.x - player.mesh.position.x, 0, c.mesh.position.z - player.mesh.position.z);
                 const d = to.length();
                 if (d < 2.7 && to.normalize().dot(forward) > 0.3) {
+                    player.shootAnim = 0.65;
                     if (Math.random() < 0.55 * pEff(player, 'defense', 0.35) / pEff(c, 'strength', 0.2)) {   // disco rubato o spostato
                         puckPhysics.velocity.set((Math.random() - 0.5) * 7, 0.4, (Math.random() - 0.5) * 7);
                         puckReleaseCooldown = 0.18;
@@ -16342,8 +16426,10 @@
                         spawnSparkParticles(puck.position, 0xffffff, 6, 2.5, false);
                     }
                     evaluateFoul(player, c, 'stick', checkerSpeed, true, 1);
+                    return;
                 }
             }
+            if (clash) clash.check(player, null);              // a vuoto: solo lo slancio di spalla
         }
 
         // --- FISICA DISCO E RILEVAMENTO GOL ---
@@ -16910,7 +16996,7 @@
             if (!window.HIL_POSE || posesBlendedFrame === window.HIL_POSE.frame) return;
             posesBlendedFrame = window.HIL_POSE.frame;
             const list = referees && referees.length ? Array.from(new Set(skaters.concat(referees))) : skaters;
-            window.HIL_POSE.blendAll(list, dt, updateSkaterStickPose);
+            window.HIL_POSE.blendAll(window.HIL_PARTY ? list.concat(window.HIL_PARTY.guests()) : list, dt, updateSkaterStickPose);
             // caricando il tiro il disco si vede sulla pala (la fisica lo tiene davanti al giocatore)
             if (window.HIL_SHOT && puck) {
                 const c = gameState === 'playing' && carrierHoldTimer > 0 && currentPuckCarrier && !currentPuckCarrier.isGoalie ? currentPuckCarrier : null;
