@@ -9,7 +9,7 @@
 //   HIL_PEOPLE3D.create({ model: 'coach_1', colors: { top: '#172554' }, crest: 'assets/logos/cittadella.png' });
 //   HIL_PEOPLE3D.create({ model: 'warmup', head: { face: 'm_cau_y2' }, helmet: 'cage' });  // volto e casco del giocatore
 //
-// model: uomo_1 | uomo_2 | uomo_3 | uomo_anziano_1 | donna_1 | bimbo_1 | coach_1..coach_4 | attrezzista | panca_puniti | warmup;  lod: 'hi' | 'lo' | 'crowd'
+// model: uomo_1 | uomo_2 | uomo_3 | uomo_anziano_1 | donna_1 | bimbo_1 | coach_1..coach_5 | mascot_1 | attrezzista | panca_puniti | warmup;  lod: 'hi' | 'lo' | 'crowd'
 // colors: top, trim (profili o maglia sotto la giacca), pants, hair, cap, skin; quelli non indicati restano della foto.
 // Perni (davanti -Z, sinistra -X): hip, body, head, arm/elbow/hand, leg/knee/skate con L e R. Le ossa hanno le misure
 // di ogni modello: per appoggiarlo a terra bastano i piedi (vedi preview/people3d.html).

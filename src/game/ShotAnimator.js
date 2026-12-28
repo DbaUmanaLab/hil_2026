@@ -51,9 +51,12 @@
     function hide(puck) { if (moved && puck) { puck.position.x -= off.x * shift; puck.position.z -= off.z * shift; } moved = false; }
     function show(puck, s, held, dt) {
         hide(puck);
-        if (s && s.shF == null && s.shW > 0 && held) {
-            s.mesh.updateMatrixWorld(true);
-            off.copy(s.stickGroup.localToWorld(blade.set(-0.02, -1.31, -0.09))).sub(puck.position); shift = ss(0, 1, s.shW);
+        const play = s && held && window.HIL_PLAYS ? window.HIL_PLAYS.blade(s, blade) : 0;      // carica dello schiaffo, conduzione
+        if (play > 0 || (s && s.shF == null && s.shW > 0 && held)) {
+            if (!play) { s.mesh.updateMatrixWorld(true); s.stickGroup.localToWorld(blade.set(-0.02, -1.31, -0.09)); }
+            blade.sub(puck.position); const from = shift;
+            shift = play || ss(0, 1, s.shW);
+            if (from > 0.02) { off.lerp(blade, 1 - Math.exp(-22 * dt)); shift = Math.min(shift, from + dt / 0.12); } else off.copy(blade);      // da un gesto all'altro il disco scorre
         } else shift = Math.max(0, shift - dt / 0.06);
         if (shift <= 0 || off.lengthSq() > 9) { shift = 0; return; }
         puck.position.x += off.x * shift; puck.position.z += off.z * shift; moved = true;

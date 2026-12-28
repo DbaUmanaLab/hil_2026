@@ -100,11 +100,12 @@
         "focus": "42% 50%"
       },
       "coach": {
-        "first": "Denis",
-        "last": "Sommadossi",
+        "first": "Mauro",
+        "last": "Pierobon",
         "role": "Head Coach",
         "note": "Assistant coach: Marco Zulian"
       },
+      "coachModel": "coach_5",
       "players": [
         {
           "id": "bortoli-stefano",

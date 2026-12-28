@@ -313,7 +313,7 @@
     }
 
     // miniature degli allenatori: i corpi del gioco (src/game/People3D.js) coi colori e lo stemma della squadra, come in panchina
-    const COACHES = ['coach_1', 'coach_2', 'coach_3', 'coach_4'];
+    const COACHES = ['coach_1', 'coach_2', 'coach_3', 'coach_4', 'coach_5'];
     let coachR = null;
     async function coachThumbnails(team, w, h) {
         const API = window.HIL_PEOPLE3D;
@@ -340,7 +340,30 @@
         return out;
     }
 
+    // mascotte del palazzetto: il corpo del gioco che saluta; i dati si caricano solo quando servono
+    async function mascotThumbnail(model, w, h) {
+        const API = window.HIL_PEOPLE3D;
+        if (!API) return null;
+        if (!API.data(model)) await new Promise((ok, no) => {
+            const s = document.createElement('script'); s.src = `/src/game/people3d/${model}.js`; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+        });
+        const p = API.create({ model, lod: 'hi' }), P = p.pivots, r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        P.armR.rotation.z = 2.15; P.elbowR.rotation.z = 0.4; P.armL.rotation.set(0.1, 0, -0.35); P.elbowL.rotation.x = 0.4; P.head.rotation.y = 0.1;
+        r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setSize(w, h);
+        const scene = new THREE.Scene(), l = new THREE.DirectionalLight(0xffffff, 2.6), cam = new THREE.PerspectiveCamera(24, w / h, 0.1, 20);
+        l.position.set(-1.6, 3, -3); scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2.2), l, p.root);
+        cam.position.set(-1.6, 1.4, -5.6); cam.lookAt(0.05, 1.05, 0);
+        r.render(scene, cam);                                // prepara i materiali: solo dopo si sa quali immagini servono
+        const t0 = performance.now();
+        while (performance.now() - t0 < 8000 && API.textures().some(t => !t.image)) await new Promise(f => setTimeout(f, 60));
+        r.render(scene, cam);
+        const url = r.domElement.toDataURL('image/png');
+        p.dispose(); r.dispose(); r.forceContextLoss();
+        return url;
+    }
+
     window.PlayerPreview = PlayerPreview;
+    window.PlayerPreview.mascotThumbnail = mascotThumbnail;
     window.PlayerPreview.coachThumbnails = coachThumbnails;
     window.PlayerPreview.faceThumbnails = faceThumbnails;
     window.PlayerPreview.texturesReady = texturesReady;

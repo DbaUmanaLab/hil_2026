@@ -1,8 +1,8 @@
 """Anteprime delle persone 3D, tre file HTML apribili con un doppio clic:
-preview/staff3d.html (allenatori, attrezzista e addetto alla panca puniti), preview/crowd3d.html (pubblico con i gadget e cronometristi), preview/warmup3d.html
+preview/staff3d.html (allenatori, attrezzista, addetto alla panca puniti e mascotte), preview/crowd3d.html (pubblico con i gadget e cronometristi), preview/warmup3d.html
 
 Usano gli stessi moduli del gioco con i dati di tools/generate_people3d.py; modelli e immagini sono dentro il file.
-Uso (dalla cartella del progetto):  python tools/build_people3d_preview.py .
+Uso (dalla cartella del progetto):  python tools/build_people3d_preview.py . [staff|crowd|warmup ...]
 """
 import base64, io, json, os, re, sys
 from PIL import Image
@@ -19,8 +19,9 @@ J = lambda x: json.dumps(x, separators=(',', ':'), ensure_ascii=False).replace('
 T = json.loads(text('src/data/teams.json'))['teams']; T = {t['id']: t for t in (T.values() if isinstance(T, dict) else T)}; cit = T['cittadella']; img = {}
 def team(i):
     t = T[i]; f = 'assets/logos/' + t['logo']; img[f] = logo(R(f)); c = t['colors']; return dict(id=i, name=t['shortName'].title(), staff=c.get('staffJacket', '#09090b'), coach=c.get('coachJacket', '#dc2626'), logo=f)
-PAGES = [('staff', 'Allenatori, attrezzista e panca puniti 3D', ['coach_1', 'coach_2', 'coach_3', 'coach_4', 'attrezzista', 'panca_puniti']), ('crowd', 'Pubblico e cronometristi 3D', ['uomo_1', 'uomo_2', 'uomo_3', 'uomo_anziano_1', 'donna_1', 'bimbo_1']), ('warmup', 'Riscaldamento 3D', ['warmup'])]
+PAGES = [('staff', 'Allenatori, staff e mascotte 3D', ['coach_5', 'mascot_1', 'coach_1', 'coach_2', 'coach_3', 'coach_4', 'attrezzista', 'panca_puniti']), ('crowd', 'Pubblico e cronometristi 3D', ['uomo_1', 'uomo_2', 'uomo_3', 'uomo_anziano_1', 'donna_1', 'bimbo_1']), ('warmup', 'Riscaldamento 3D', ['warmup'])]
 for page, title, models in PAGES:
+    if sys.argv[2:] and page not in sys.argv[2:]: continue
     img.clear(); P = dict(page=page, models=models); extra = ['window.HIL_HELMET_DATA={};']
     for m in models:
         for f in (m + '.jpg', m + '_lo.jpg', m + '_mask.png'): img['assets/people3d/' + f] = uri(R('assets/people3d', f))

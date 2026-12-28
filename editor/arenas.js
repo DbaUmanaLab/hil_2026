@@ -19,6 +19,16 @@
         { key: 'desc', label: 'Descrizione', max: 1200, full: true, area: true }
     ];
 
+    // mascotte a bordo pista: la mette il modulo del palazzetto (src/arenas/), qui si vede soltanto
+    const MASCOTS = { milano: { name: 'Rino', model: 'mascot_1', note: 'Mascotte dell\'HC Milano. Sta a bordo pista e saluta nel primo piano prima della partita.' } }, mascotShots = {};
+    async function shootMascot(id) {
+        const m = MASCOTS[id];
+        if (!m || mascotShots[id] || !window.PlayerPreview || !window.PlayerPreview.mascotThumbnail) return;
+        try { mascotShots[id] = await window.PlayerPreview.mascotThumbnail(m.model, 220, 260); } catch (e) { return; }      // senza WebGL resta il nome
+        const box = $('#arena-mascot');
+        if (box && st.id === id && mascotShots[id]) box.innerHTML = `<img src="${mascotShots[id]}" alt="${esc(m.name)}" width="220" height="260">`;
+    }
+
     const st = { data: null, saved: {}, id: null, search: '', mode: 'teams', loaded: false };
     const arenas = () => (st.data ? st.data.arenas : {});
     const cur = () => arenas()[st.id];
@@ -110,7 +120,7 @@
         const sirenIds = (st.data.sirens && st.data.sirens.length ? st.data.sirens : (SIRENS ? SIRENS.ORDER : []));
         $('#arena-form').innerHTML = `<div class="arena-form">
             <div class="card"><h3>🏟️ Dati del palazzetto</h3><div class="grid2">${FIELDS.map(fieldHtml).join('')}</div></div>
-            <div class="card"><h3>📯 Sirena di fine periodo <small>un tono solo, 3,6 secondi</small></h3>
+            <div><div class="card"><h3>📯 Sirena di fine periodo <small>un tono solo, 3,6 secondi</small></h3>
                 <div class="siren-list">${sirenIds.map(id => `
                     <label class="siren-opt ${a.siren === id ? 'is-on' : ''}">
                         <input type="radio" name="siren" value="${esc(id)}" ${a.siren === id ? 'checked' : ''}>
@@ -119,8 +129,10 @@
                     </label>`).join('')}
                 </div>
                 <p class="help" style="margin:12px 2px 0;font-size:12px;color:var(--muted)">Suona alla fine di ogni periodo e della partita. Nel gioco passa dal volume degli effetti.</p>
-            </div></div>`;
+            </div>
+            ${MASCOTS[st.id] ? `<div class="card" style="margin-top:16px"><h3>🦏 Mascotte <small>${esc(MASCOTS[st.id].name)}</small></h3><div id="arena-mascot" style="min-height:40px">${mascotShots[st.id] ? `<img src="${mascotShots[st.id]}" alt="${esc(MASCOTS[st.id].name)}" width="220" height="260">` : ''}</div><p class="ro">${esc(MASCOTS[st.id].note)}</p></div>` : ''}</div></div>`;
         markPlaying();
+        shootMascot(st.id);
     }
     function updateSaveState() {
         const n = dirtyIds().length;

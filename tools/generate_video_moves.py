@@ -38,19 +38,19 @@ def ik(S, T, pole, U, L):
 T_ = lambda M: np.transpose(M, (0, 2, 1))
 mv = lambda M, v: np.einsum('nij,nj->ni', M, v)
 
-def build(keys, goalie=False, loop=None, base=None, close=.4):
+def build(keys, goalie=False, loop=None, base=None, close=.4, src=30):
     """keys: [fotogramma, {campi}] - un campo assente tiene il valore precedente. loop: fotogramma da cui il ciclo riparte."""
     d0 = dict(hip=[0, .8, 0], pel=[0, .1, 0], tor=[0, .15, 0], head=[0, .05], aL=[-.13, 0, 0], aR=[.13, 0, 0], fL=[.1, 0, 0], fR=[-.1, 0, 0], kL=[-.1, .2, -1], kR=[.1, .2, -1],
-              pL=[-.15, 0, -1], pR=[.15, 0, -1], HL=[-.3, -.5, -.15], HR=[.3, -.5, -.15], eL=[-.7, -.5, .4], eR=[.7, -.5, .4], dir=[0, -1, -.3], toe=[0, 0, -1], g=.4, on=0, g2=.7, az=.4, x=0, hop=0)
+              pL=[-.15, 0, -1], pR=[.15, 0, -1], HL=[-.3, -.5, -.15], HR=[.3, -.5, -.15], eL=[-.7, -.5, .4], eR=[.7, -.5, .4], dir=[0, -1, -.3], toe=[0, 0, -1], g=.4, on=0, g2=.7, az=.4, x=0, hop=0, fl=1, yaw=0)
     if base: d0.update(base)
     rows, cur = [], dict(d0)
     for f, o in keys: cur = {**cur, **o}; rows.append((f, cur))
-    t = np.array([(f-rows[0][0])/30 for f, _ in rows]); ls = None
+    t = np.array([(f-rows[0][0])/src for f, _ in rows]); ls = None
     if loop is not None:                                      # chiude il ciclo tornando alla posa di ripartenza
         i = [f for f, _ in rows].index(loop); ls = t[i]; t = np.r_[t, t[-1]+close]; rows.append((None, rows[i][1]))
     global LOOP
     n = int(round(t[-1]*FPS))+1; tt = np.arange(n)/FPS; D = {}; LOOP = None if ls is None else (int(round(ls*FPS)), int(close*FPS)+4)
-    for k in [k for k in d0 if k not in ('stick', 'two', 'floor')]:
+    for k in [k for k in d0 if k not in ('stick', 'two', 'floor') and not isinstance(d0[k], str)]:
         v = np.array([np.atleast_1d(np.asarray(r[k], float)) for _, r in rows]); D[k] = gf(PchipInterpolator(t, v, axis=0)(np.minimum(tt, t[-1])), .7, axis=0, mode='nearest')
     one = np.ones(n); S_UP, S_FO, SH = (.26, .35, .31) if goalie else (.29, .35, .265); U, L = .35, .37 if goalie else .2825
     eul = lambda v: R3.from_euler('YXZ', np.stack([v[:, 0], -v[:, 1], -v[:, 2]], 1)).as_matrix()          # giro, piega avanti, inclinazione a destra
@@ -68,15 +68,16 @@ def build(keys, goalie=False, loop=None, base=None, close=.4):
         c = np.clip(F[:, 2], 0, 1)[:, None]; A, B = R3.from_matrix(flat), R3.from_matrix(Sn); Sk = (A*R3.from_rotvec((A.inv()*B).as_rotvec()*c)).as_matrix()
         tr['leg'+s] = dict(q=q4(Th), p=P0); tr['knee'+s] = dict(q=q4(T_(Th)@Sn)); tr['skate'+s] = dict(q=q4(T_(Sn)@Sk))
     arms, W = {}, dict(L=ch(D['HL']), R=ch(D['HR'])); st = None
-    if not goalie:
+    if not goalie and 'stick' in base:                         # l'arbitro non ha la stecca
         hold, d = base['stick'], nz(D['dir']); g = D['g']
         if base.get('two'): other = 'R' if hold == 'L' else 'L'
         def reach(s, P):                                       # la mano non va oltre il braccio
             c = ch(np.tile([-SH if s == 'L' else SH, 0, 0], (n, 1))); v = P-c; l = np.linalg.norm(v, axis=1, keepdims=True); return c+v/l*np.minimum(l, .625)
         W[hold] = reach(hold, W[hold]); butt = W[hold]-d*g
         if base.get('floor'):                                  # pala a terra: la stecca si inclina finché la tocca
-            h = nz(d*[1, 0, 1]); y = np.clip(W[hold][:, 1]-.03, .05, .98*(1.30-g[:, 0])); r = (1.30-g[:, 0]); d = h*(np.sqrt(r*r-y*y)/r)[:, None]-np.array([0, 1, 0])*(y/r)[:, None]; butt = W[hold]-d*g
+            dg = d; h = nz(d*[1, 0, 1]); y = np.clip(W[hold][:, 1]-.03, .05, .98*(1.30-g[:, 0])); r = (1.30-g[:, 0]); d = h*(np.sqrt(r*r-y*y)/r)[:, None]-np.array([0, 1, 0])*(y/r)[:, None]; d = nz(dg*(1-D['fl'])+d*D['fl']); butt = W[hold]-d*g
         if base.get('two'): W[other] = reach(other, butt+d*D['g2'])
+        if base.get('toe') == 'fuori': D['toe'] = nz(d*[1, 0, 1])+[0, .4, 0]                              # punta della pala lontano dal corpo, come nel tiro vero
         ez = nz(D['toe']-np.sum(D['toe']*d, 1)[:, None]*d); Q = np.stack([np.cross(-d, -ez), -d, -ez], -1); st = dict(p=butt, q=q4(Q))
     for s in 'LR':
         b = np.array([-SH if s == 'L' else SH, .58, 0]); u, f, m = ik(np.tile(b, (n, 1)), mv(T_(Tor), W[s]-bp), D['e'+s], S_UP, S_FO); miss['braccio'+s] = m.max()
@@ -85,6 +86,8 @@ def build(keys, goalie=False, loop=None, base=None, close=.4):
     out = dict(fps=FPS, n=n, f0=rows[0][0], f1=[f for f, _ in rows if f is not None][-1], loop=ls, tracks={k: {a: r(b) for a, b in v.items()} for k, v in tr.items()}, arms={k: r(v) for k, v in arms.items()})
     if st: out['hand'] = base['stick']; out['stick'] = {k: r(v) for k, v in st.items()}
     if goalie: out['az'] = r(D['az'][:, 0]); out['x'] = r(D['x'][:, 0])
+    if np.any(D['yaw']): out['yaw'] = r(D['yaw'][:, 0])
+    if st and base.get('toe') == 'fuori': out['blade'] = r(st['p']+d*1.27+nz(d*[1, 0, 1])*.08)
     if np.any(D['hop'] > 0): out['hop'] = r(D['hop'][:, 0])
     return out, {k: round(float(v), 3) for k, v in miss.items() if v > .03}
 

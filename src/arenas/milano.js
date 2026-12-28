@@ -327,129 +327,50 @@
     }
 
     // =====================================================================
-    // RINO — costume da rinoceronte grigio con casco da hockey blu (fascia rossa), vestito con la
-    // maglia blu navy dell'HC Milano (assets/jerseys/milano_2.png: Quanta, rinoceronte, tricolore) e
-    // calzoni da hockey blu con le bande rosso-bianche. Guarda verso la pista (+x locale).
+    // RINO — la mascotte dell'HC Milano: modello di Tripo dalle foto (src/game/people3d/mascot_1.js, colori fissi).
+    // I dati si caricano solo qui, col palazzetto. Guarda verso la pista (+x).
     // Si registra in arenaMascot: index.html lo inquadra all'inizio di ogni partita.
     // =====================================================================
     function buildRinoMascot(targetGroup, preset) {
-        const felt = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 });
-        const greyMat = felt(0x8e8d87);
-        const greyDarkMat = felt(0x6f6e69);
-        const hornMat = new THREE.MeshStandardMaterial({ color: 0xece7da, roughness: 0.7 });
-        const helmetMat = new THREE.MeshStandardMaterial({ color: 0x1f3fc4, roughness: 0.35, metalness: 0.1 });
-        const redMat = new THREE.MeshStandardMaterial({ color: 0xd3262e, roughness: 0.45 });
-        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f5f7, roughness: 0.5 });
-        const darkMat = new THREE.MeshBasicMaterial({ color: 0x1a0d0e });
-        const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e3fd8, roughness: 0.2, metalness: 0.1 });
-        const pantsMat = felt(0x1b2f7a);
-        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.6 });
-        // maglia e maniche dalla foto della divisa blu (stesse texture dei giocatori: davanti dalla foto,
-        // sulla schiena nome e numero). Ripiego a tinta unita se lo script principale non le offre.
-        const hasKit = typeof getPlayerJerseyMaterial === 'function' && typeof getKitSleeveMaterial === 'function';
-        const jerseyMat = hasKit ? getPlayerJerseyMaterial('milano', 'navy', '00', 'RINO') : felt(0x0f2557);
-        const sleeveMat = hasKit ? getKitSleeveMaterial('milano', 'navy') : felt(0x0f2557);
-
-        // calzoni da hockey: blu navy, banda rossa e filetti bianchi sui fianchi (u = 0 / 0.5 → lati)
-        const pcv = document.createElement('canvas');
-        pcv.width = 256; pcv.height = 128;
-        const pg = pcv.getContext('2d');
-        pg.fillStyle = '#13265f'; pg.fillRect(0, 0, 256, 128);
-        [0, 128, 256].forEach(x => {
-            pg.fillStyle = '#ffffff'; pg.fillRect(x - 14, 0, 28, 128);
-            pg.fillStyle = '#d3262e'; pg.fillRect(x - 10, 0, 20, 128);
-        });
-        pg.fillStyle = '#d3262e'; pg.fillRect(0, 0, 256, 10);          // cintura
-        pg.fillStyle = '#ffffff'; pg.fillRect(0, 118, 256, 4);         // orlo
-        const pantsTex = new THREE.CanvasTexture(pcv);
-        if (THREE.SRGBColorSpace) pantsTex.colorSpace = THREE.SRGBColorSpace;
-        const hockeyPantsMat = new THREE.MeshStandardMaterial({ map: pantsTex, roughness: 0.85 });
-        const gloveCuffMat = new THREE.MeshStandardMaterial({ color: 0xd3262e, roughness: 0.6 });
-
-        const rino = new THREE.Group();
-        const add = (parent, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
-            const m = new THREE.Mesh(geo, mat);
-            m.position.set(x, y, z);
-            m.scale.set(sx, sy, sz);
-            if (preset.shadows) m.castShadow = true;
-            parent.add(m);
-            return m;
+        const API = window.HIL_PEOPLE3D;
+        if (!API) return;
+        if (API.data('mascot_1')) { placeRino(targetGroup, preset); return; }
+        const tag = document.createElement('script');
+        tag.src = 'src/game/people3d/mascot_1.js';
+        tag.onload = () => {
+            let top = targetGroup;
+            while (top.parent) top = top.parent;
+            if (top === scene) placeRino(targetGroup, preset);      // intanto si può aver cambiato palazzetto
         };
-        const sph = (w = 20, h = 14) => new THREE.SphereGeometry(1, w, h);
-
-        // gambe e scarpe
-        [-0.13, 0.13].forEach(z => {
-            add(rino, new THREE.CylinderGeometry(0.1, 0.09, 0.5, 10), pantsMat, 0, 0.3, z);                 // calzettoni
-            add(rino, new THREE.CylinderGeometry(0.15, 0.135, 0.34, 14), hockeyPantsMat, 0, 0.66, z);      // calzoni
-            add(rino, sph(12, 8), shoeMat, 0.06, 0.06, z, 0.17, 0.08, 0.1);
-        });
-        add(rino, new THREE.CylinderGeometry(0.3, 0.28, 0.24, 18), hockeyPantsMat, 0, 0.88, 0);
-
-        // busto con la maglia (oscilla col bacino)
-        const bodyPivot = new THREE.Group();
-        bodyPivot.position.y = 0.9;
-        rino.add(bodyPivot);
-        add(bodyPivot, new THREE.CylinderGeometry(0.31, 0.28, 0.62, 20), jerseyMat, 0, 0.3, 0);
-        add(bodyPivot, sph(), jerseyMat, 0, 0.6, 0, 0.31, 0.12, 0.31);
-
-        // braccia: manica della maglia (con le sue bande al polso), guantone grigio con polsino rosso
-        const mkArm = z => {
-            const p = new THREE.Group();
-            p.position.set(0, 0.55, z);
-            add(p, sph(12, 10), sleeveMat, 0, 0, 0, 0.11, 0.11, 0.11);
-            add(p, new THREE.CylinderGeometry(0.095, 0.08, 0.5, 12), sleeveMat, 0, -0.25, 0);
-            add(p, new THREE.CylinderGeometry(0.075, 0.075, 0.05, 10), gloveCuffMat, 0, -0.5, 0);
-            add(p, sph(12, 10), greyMat, 0.01, -0.58, 0, 0.09, 0.1, 0.08);
-            bodyPivot.add(p);
-            return p;
-        };
-        const leftArmPivot = mkArm(-0.36), rightArmPivot = mkArm(0.36);
-
-        // testa da rinoceronte con casco
-        const headGroup = new THREE.Group();
-        headGroup.position.y = 0.62;
-        headGroup.scale.setScalar(1.25);   // testone da costume
-        bodyPivot.add(headGroup);
-        add(headGroup, sph(24, 18), greyMat, 0, 0.32, 0, 0.36, 0.34, 0.33);              // cranio
-        add(headGroup, sph(20, 14), greyMat, 0.27, 0.42, 0, 0.27, 0.15, 0.23);           // muso superiore
-        add(headGroup, sph(16, 12), greyMat, 0.18, 0.0, 0, 0.25, 0.13, 0.25);            // mandibola
-        // bocca spalancata con il bordo rosso (lì dentro c'è chi indossa il costume)
-        const mouth = new THREE.Group();
-        mouth.position.set(0.37, 0.15, 0);
-        mouth.rotation.y = Math.PI / 2;
-        headGroup.add(mouth);
-        add(mouth, new THREE.CircleGeometry(0.16, 24), darkMat, 0, 0, -0.012, 1, 0.85, 1);
-        add(mouth, new THREE.TorusGeometry(0.16, 0.045, 10, 28), redMat, 0, 0, 0, 1, 0.85, 0.45);
-        // narici e occhi
-        [-0.06, 0.06].forEach(z => add(headGroup, sph(8, 6), darkMat, 0.535, 0.43, z, 0.018, 0.024, 0.018));
-        [-1, 1].forEach(s => {
-            add(headGroup, sph(14, 10), whiteMat, 0.16, 0.46, s * 0.25, 0.07, 0.075, 0.05);
-            add(headGroup, sph(12, 10), eyeMat, 0.2, 0.46, s * 0.28, 0.045, 0.05, 0.03);
-            add(headGroup, sph(6, 4), whiteMat, 0.215, 0.48, s * 0.305, 0.012, 0.012, 0.008);
-        });
-        // corni: quello grande sul muso e il secondo sulla fronte
-        const horn1 = add(headGroup, new THREE.ConeGeometry(0.085, 0.36, 14), hornMat, 0.45, 0.64, 0);
-        horn1.rotation.z = -0.42;
-        const horn2 = add(headGroup, new THREE.ConeGeometry(0.06, 0.2, 12), hornMat, 0.2, 0.72, 0);
-        horn2.rotation.z = -0.3;
-        // casco blu con la fascia rossa e i riquadri bianchi sui lati
-        add(headGroup, new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), helmetMat, -0.07, 0.5, 0, 0.375, 0.245, 0.35);
-        add(headGroup, new THREE.TorusGeometry(1, 0.08, 8, 28, Math.PI), redMat, -0.07, 0.5, 0, 0.375, 0.245, 0.35);
-        add(headGroup, new THREE.TorusGeometry(1, 0.06, 6, 32), helmetMat, -0.07, 0.5, 0, 0.38, 0.355, 0.36).rotation.x = Math.PI / 2;
-        [-1, 1].forEach(s => {
-            const patch = add(headGroup, new THREE.PlaneGeometry(0.1, 0.07), whiteMat, 0.1, 0.58, s * 0.295);
-            patch.rotation.y = s > 0 ? 0.45 : Math.PI - 0.45;
-            // orecchie grigie che spuntano dal casco
-            const ear = add(headGroup, new THREE.ConeGeometry(0.07, 0.2, 10), greyDarkMat, -0.12, 0.74, s * 0.24);
-            ear.rotation.x = s * 0.55;
-        });
-
+        tag.onerror = () => console.warn('[milano] mascotte non caricata');
+        document.head.appendChild(tag);
+    }
+    function placeRino(targetGroup, preset) {
+        const p = window.HIL_PEOPLE3D.create({ model: 'mascot_1', lod: 'hi' }), P = p.pivots, D = p.data, rino = p.root;
+        const rest = j => D.rest[D.joints.indexOf(j)], thigh = -rest('kneeL')[1], shin = -rest('skateL')[1];
+        Object.values(p.meshes).forEach(m => { m.castShadow = m.receiveShadow = !!preset.shadows; });
         // a bordo pista, tra la balaustra e la tribuna, all'altezza della linea blu
-        rino.scale.setScalar(0.95);
+        rino.rotation.y = -Math.PI / 2;                        // davanti è -z
         rino.position.set(-19.7, 0, 11.5);
+        if (window.HIL_CONTACT) window.HIL_CONTACT.person(rino, false);
         targetGroup.add(rino);
+        const headGroup = new THREE.Object3D();                // centro della testa: lo inquadra index.html
+        headGroup.position.set(0, 0.2, 0);
+        P.head.add(headGroup);
 
-        let waveBlend = 0;
+        const at = new THREE.Vector3(), mix = (a, b, k) => a + (b - a) * k;
+        // gambe piegate di bend (radianti alla coscia), pattini a terra e piatti
+        const legs = (bend, open) => {
+            const drop = (thigh + shin) * (1 - Math.cos(bend) * Math.cos(open));
+            [['L', -1], ['R', 1]].forEach(([s, g]) => {
+                P['leg' + s].rotation.set(bend, 0, g * open);
+                P['knee' + s].rotation.set(-2 * bend, 0, 0);
+                P['skate' + s].rotation.set(bend, 0, -g * open);
+                P['leg' + s].position.y = rest('leg' + s)[1] - drop;
+            });
+            P.hip.position.y = rest('hip')[1] - drop;
+        };
+        let lod = 'hi', waveBlend = 0;
         arenaMascot = {
             name: 'Rino',
             clubId: 'milano',
@@ -457,21 +378,22 @@
             headGroup,
             waving: false,
             update(t, dt) {
+                const d = camera.position.distanceTo(rino.getWorldPosition(at)), want = d < (lod === 'hi' ? 13 : 11) ? 'hi' : 'lo';
+                if (want !== lod && p.setLod(want) !== false) lod = want;
                 waveBlend += ((this.waving ? 1 : 0) - waveBlend) * Math.min(1, dt * 6);
-                const k = waveBlend;
-                const idle = Math.sin(t * 1.6);
-                const hop = Math.abs(Math.sin(t * 5.2));
-                rino.position.y = hop * 0.06 * k;
-                bodyPivot.rotation.x = idle * 0.04 * (1 - k) + Math.sin(t * 5.2) * 0.05 * k;
-                headGroup.rotation.y = Math.sin(t * 0.8) * 0.25 * (1 - k);
-                headGroup.rotation.z = Math.sin(t * 2.6) * 0.1 * k;
-                // a riposo braccia lungo i fianchi; quando saluta il destro (z+) va su e sventola
-                rightArmPivot.rotation.x = -0.12 - k * (2.55 + Math.sin(t * 8) * 0.35);
-                rightArmPivot.rotation.z = 0.05 + idle * 0.05 * (1 - k);
-                leftArmPivot.rotation.x = 0.12 + k * 0.5;
-                leftArmPivot.rotation.z = -idle * 0.05 * (1 - k) + k * 0.45;
+                const k = waveBlend, idle = Math.sin(t * 1.6), w = Math.sin(t * 7), hop = Math.abs(Math.sin(t * 3.5));
+                rino.rotation.y = -Math.PI / 2 - 0.75 * k;     // saluta girato verso l'obiettivo, che gli sta di fianco
+                legs(mix(0.06 + idle * 0.01, 0.10 + hop * 0.12, k), 0.05);
+                P.body.rotation.set(mix(0.01 + idle * 0.012, 0.02, k), 0, w * 0.03 * k);
+                P.head.rotation.set(0.02 * k, Math.sin(t * 0.8) * 0.25 * (1 - k) + 0.12 * k, w * 0.05 * k);
+                // a riposo braccia lungo i fianchi; quando saluta il destro va su e sventola
+                P.armR.rotation.set(0.02 * (1 - k), 0, mix(0.2 + idle * 0.015, 2.15 + w * 0.1, k));
+                P.elbowR.rotation.set(0.25 * (1 - k), 0, (0.35 + w * 0.3) * k);
+                P.armL.rotation.set(mix(0.02, 0.15, k), 0, -mix(0.2 + idle * 0.015, 0.45, k));
+                P.elbowL.rotation.set(mix(0.25, 0.5, k), 0, 0);
             }
         };
+        arenaMascot.update(0, 0);
     }
 
     registerArenaBuilder('milano', buildQuantaClubArchitecture);

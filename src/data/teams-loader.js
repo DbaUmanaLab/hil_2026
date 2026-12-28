@@ -67,8 +67,8 @@
         if (t.logoOnScoreboard !== 'drawn') T.pngLogoClubs.add(t.id);
         T.abbr[t.id] = t.abbr || t.id.slice(0, 3).toUpperCase();
         if (t.coach) T.coaches[t.id] = t.coach;
-        // corpo dell'allenatore in panchina: coach_1 ... coach_4; senza, lo sceglie il gioco
-        if (/^coach_[1-4]$/.test(t.coachModel || '')) T.coachModels[t.id] = t.coachModel;
+        // corpo dell'allenatore in panchina: coach_1 ... coach_5; senza, lo sceglie il gioco
+        if (/^coach_[1-5]$/.test(t.coachModel || '')) T.coachModels[t.id] = t.coachModel;
         const c = t.colors || {};
         T.rosterThemes[t.id] = {
             photo: (t.rosterScreen && t.rosterScreen.photo) || 'cittadella.jpg',

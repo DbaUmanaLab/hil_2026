@@ -1,8 +1,8 @@
 """Anteprima di tutte le animazioni, da combinare in sequenza: preview/animations3d.html, da aprire con un doppio clic.
 
 Giocatore, portiere e arbitro si muovono con il codice vero del gioco (index.html, src/game/SkateAnimator.js) e i suoi raccordi
-(src/game/PoseBlend.js). In più, non ancora nel gioco: il tiro di forza dal video (tools/shot_motion.json) e la stecca a terra
-da fermi (HIL_SKATE_ANIM.lowStick). Uso (dalla cartella del progetto):  python tools/build_animations3d_preview.py .
+(src/game/PoseBlend.js). In più, non ancora nel gioco: frenate, tiri, passaggi e
+finte di tools/play_moves.json (gruppo "Nuove, dai video"). Uso (dalla cartella del progetto):  python tools/build_animations3d_preview.py .
 """
 import base64, json, os, re, sys
 
@@ -28,7 +28,7 @@ EXTRA = [f.replace(os.sep, '/')[len(root.rstrip('/\\')) + 1:] for p in ('goalie3
 img = {f: uri(R(f)) for f in ['assets/player3d/gear.jpg', 'assets/player3d/gear_mask.png', 'assets/player3d/kits/cittadella_1_body.jpg', 'assets/player3d/kits/cittadella_1_sleeve.jpg'] + ['assets/%s/%s' % (d, f) for d in ('goalie3d', 'referee3d') for f in ('gear.jpg', 'gear_mask.png')] + EXTRA + hd['masks'] + [v['tex'] for v in slim['variants']]}
 js = [text('src/vendor/three.min.js'),
       'window.HIL_HEAD_DATA=' + J(slim) + ';window.HIL_PLAYER3D_HEADS=' + J(heads) + ';window.HIL_HELMET_DATA=' + J({'stick': data('src/game/HelmetModels.js', 'HIL_HELMET_DATA')['stick']}) +
-      ';window.PREVIEW=' + J({'player': {k: q.get(k) for k in ('num', 'name', 'face', 'facialHair', 'hairColor')}, 'goalie': {k: gk.get(k) for k in ('num', 'name', 'face', 'facialHair', 'hairColor')}, 'kits': team['kits']}) + ';window.SHOT=' + J(json.loads(text('tools/shot_motion.json'))) + ';',
+      ';window.PREVIEW=' + J({'player': {k: q.get(k) for k in ('num', 'name', 'face', 'facialHair', 'hairColor')}, 'goalie': {k: gk.get(k) for k in ('num', 'name', 'face', 'facialHair', 'hairColor')}, 'kits': team['kits']}) + ';window.PLAY_MOVES=' + J(data('src/game/PlayMotionsData.js', 'HIL_PLAY_MOVES')) + ';window.SHOT=' + J(json.loads(text('tools/shot_motion.json'))) + ';',
       'window.PREVIEW_IMG=' + J(img) + ''';
 (function () {   // immagini dal file stesso; le foto sono sRGB, le maschere (png) dati
     const load = THREE.TextureLoader.prototype.load;

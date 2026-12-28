@@ -625,7 +625,7 @@
         cur[ks[ks.length - 1]] = v;
     }
     // tipo di allenatore: miniature del corpo vero coi colori della squadra (campo coachModel; senza, sceglie il gioco)
-    const COACHES = [['', 'Automatico'], ['coach_1', '1 · Tuta'], ['coach_2', '2 · Giacca e berretto'], ['coach_3', '3 · Giacca e fischietto'], ['coach_4', '4 · Giacca e felpa']];
+    const COACHES = [['', 'Automatico'], ['coach_1', '1 · Tuta'], ['coach_2', '2 · Giacca e berretto'], ['coach_3', '3 · Giacca e fischietto'], ['coach_4', '4 · Giacca e felpa'], ['coach_5', '5 · Mauro Pierobon']];
     let coachShots = {}, coachTimer = 0;
     const coachKey = t => [t.id, (t.colors || {}).coachJacket, (t.colors || {}).staffJacket].join('|');
     function coachesHtml(t) {
@@ -687,7 +687,7 @@
                 : '<p class="ro">Nessun allenatore indicato.</p><button type="button" class="btn" id="btn-coach-add">＋ Aggiungi allenatore</button>'}
                 <div class="field" style="margin-top:14px"><span class="lbl">Aspetto in panchina</span>
                     <div class="coaches" id="coaches">${coachesHtml(t)}</div>
-                    <span class="help">I colori sono quelli scelti sopra per le giacche. Con «Automatico» il gioco usa il tipo 1 in casa e il tipo 2 in trasferta.</span></div>
+                    <span class="help">I colori sono quelli scelti sopra per le giacche. Con «Automatico» il gioco usa il tipo 1 in casa e il tipo 2 in trasferta. Mauro Pierobon tiene sempre i suoi vestiti.</span></div>
             </div>
             <div class="card" style="margin-top:14px"><h3>👕 Divise <small>— colori di casco, pantaloni, guanti e calzettoni in partita</small></h3>
                 <div class="kits">${kits.map((k, i) => {

@@ -16,6 +16,10 @@
     let frame = 0;
     const q0 = typeof THREE === 'undefined' ? null : new THREE.Quaternion(), e0 = q0 && new THREE.Euler();
 
+    // quanto può girare al massimo un'articolazione (rad/s): oltre, si vedrebbe uno scatto
+    const FASTEST = 30, HEAD = 9;
+    const capped = (k, angle, max) => angle * k > max ? max / angle : k;
+
     const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     // velocità della molla (1/s) in base alla distanza dal bersaglio: più lontano = raccordo più morbido
     const rateFor = d => 26 - 17 * smoothstep(0.12, 1.1, d);
@@ -57,7 +61,7 @@
         if (st.mode !== undefined && st.mode !== mode && st.shownQ) {
             st.dq = q2.copy(sg.quaternion).invert().premultiply(st.shownQ).clone(); if (st.dq.w < 0) st.dq.set(-st.dq.x, -st.dq.y, -st.dq.z, -st.dq.w);
             st.dg = (holder(s) === s.leftHandAnchor && st.shownL || st.shownG).clone().sub(grip); st.mt = 0;
-            st.md = 0.22 + 0.14 * 2 * Math.acos(Math.min(1, st.dq.w));
+            st.md = (0.22 + 0.14 * 2 * Math.acos(Math.min(1, st.dq.w))) * (s.clipFast === frame ? 0.4 : 1);
         }
         st.mode = mode;
         let moved = !follows;
@@ -69,7 +73,7 @@
         }
         // le mani si incrociano o si avvicinano (panchina, inchino): la stecca non gira più in fretta di un gesto vero
         if (st.shownQ && st.mode !== undefined) {
-            const a = st.shownQ.angleTo(sg.quaternion), max = 11 * dt;
+            const a = st.shownQ.angleTo(sg.quaternion), max = (s.clipFrame === frame && s.clipId.quick ? 32 : 11) * dt;           // quick: tiri e passaggi
             if (a > max) { sg.quaternion.copy(q2.copy(st.shownQ).slerp(sg.quaternion, max / a)); moved = true; }
         }
         if (moved || s.contactFrame === frame) {              // la pala non attraversa il pavimento
@@ -105,8 +109,18 @@
         // smussato (tiro: s.poseSnap nel frame): si parte dalla posa attuale
         if (st.lift && s.mesh.position.y === st.liftY) s.mesh.position.y -= st.lift;      // la posa non ha riscritto l'altezza
         if (st.frame == null || frame - st.frame > 2 || !s.mesh.visible || s.poseSnap === frame) {
+            // gesto breve (contrasto, colpo di stecca) sopra un'altra mossa: rapido, ma senza salti
+            if (api.smooth && s.poseSnap === frame && st.frame === frame - 1 && st.j && !s.isGoalie) {
+                JOINTS.forEach(n => {
+                    const o = s[n], p = st.j[n]; if (!o || !p) return;
+                    q0.setFromEuler(e0.set(p[0], p[1], p[2], o.rotation.order));
+                    const far = q0.angleTo(o.quaternion); if (far > FASTEST * dt) o.quaternion.copy(q0.slerp(o.quaternion, FASTEST * dt / far));
+                });
+                if (s._stickFrame === frame && updateStick && !(s.shW > 0)) updateStick(s);
+            }
             snapshot(s, st); st.frame = frame; st.dq = null; contact(s, st, dt);
             st.mode = undefined;
+            if (api.smooth && s.headGroup) st.hdLast = (st.hdLast || Q()).copy(s.headGroup.quaternion);      // la testa riparte da qui, non da prima del tiro
             if (api.smooth && s.stickGroup && s.rightHandAnchor && s.poseSnap === frame) {       // tiro: il raccordo dopo parte da qui
                 handAt(s); st.shownG = gripOf(s, st.shownG || V());
                 const sg = s.stickGroup, far = st.shownQ ? st.shownQ.angleTo(sg.quaternion) : 0, max = 24 * dt;     // colpo di polso, non uno scatto
@@ -122,14 +136,16 @@
         const mo = s.skateMixer && s.moFrame === frame ? smoothstep(0, 0.45, s.moT || 0) : -1;
         // gesto da un video (src/game/MotionClips.js): come sopra, e per un po' dopo che è finito
         const clip = api.smooth && s.clipFrame === frame, was = api.smooth && s.clipFrame != null && frame - s.clipFrame < 60;
-        const tight = n => clip ? 90 * smoothstep(0.1, 0.6, s.clipT) : mo <= 0 ? 0 : 240 * mo * (LEGS.has(n) ? s.moLeg : s.moUp);
+        const fast = clip && s.clipFast === frame;                 // colpo in partita: niente ritardo, il disco è già partito
+        const tight = n => clip ? (fast ? 38 * smoothstep(-0.05, 0.08, s.clipT) : 90 * smoothstep(0.1, 0.6, s.clipT)) : mo <= 0 ? 0 : 240 * mo * (LEGS.has(n) ? s.moLeg : s.moUp);
         JOINTS.forEach(n => {
             const o = s[n];
             if (!o) return;
             const p = st.j[n] || (st.j[n] = [o.rotation.x, o.rotation.y, o.rotation.z]);
             if (mo >= 0 || was) {
                 q0.setFromEuler(e0.set(p[0], p[1], p[2], o.rotation.order));
-                q0.slerp(o.quaternion, 1 - Math.exp(-(rateFor(q0.angleTo(o.quaternion)) + tight(n)) * dt));
+                const far = q0.angleTo(o.quaternion);
+                q0.slerp(o.quaternion, capped(1 - Math.exp(-(rateFor(far) + tight(n)) * dt), far, FASTEST * dt));
                 o.quaternion.copy(q0);
                 p[0] = o.rotation.x; p[1] = o.rotation.y; p[2] = o.rotation.z;
                 return;
@@ -151,7 +167,7 @@
             if (was && h) {
                 const H = s.headGroup.quaternion, shown = st.hdq || (st.hdq = (st.hdLast || H).clone());
                 if (!clip && st.hdOut && st.hdOut.angleTo(H) < 1e-6) H.identity();      // nessuno l'ha riscritta: torna dritta
-                shown.slerp(H, 1 - Math.exp(-(12 + (clip ? tight() : 0)) * dt)); H.copy(shown); st.hdOut = (st.hdOut || Q()).copy(H);
+                shown.slerp(H, capped(1 - Math.exp(-(12 + (clip ? tight() : 0)) * dt), shown.angleTo(H), HEAD * dt)); H.copy(shown); st.hdOut = (st.hdOut || Q()).copy(H);
             } else st.hdq = null;
             if (was) st.head = null;
             else if (h && mo >= 0) st.head = [h.x, h.z];
