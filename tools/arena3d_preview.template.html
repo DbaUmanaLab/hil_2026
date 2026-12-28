@@ -109,8 +109,7 @@ function build() {
     };
     const neu = {
         rubber: X.material('rubber'), seat: X.material('bench_wood'), desk: X.material('desk_wood'), metal: X.material('metal', 0xb9bec6),
-        // il compensato è verniciato: la foto è un po' scura, il colore si alza per restare quello di oggi
-        back: X.material('painted_wood', new THREE.Color(arena.back).multiplyScalar(1.6)), boxBack: X.material('painted_wood', 0x222a38), glass: X.scratchGlass(HIL_ARENA_MATS.plexiglass())
+        back: X.material('painted_wood', arena.back), boxBack: X.material('painted_wood', 0x222a38), glass: X.scratchGlass(HIL_ARENA_MATS.plexiglass())
     };
     // un pezzo: misure, posizione, elemento, materiale di oggi, materiale nuovo, texture
     function put(w, h, d, x, y, z, key, a, b, name) {
@@ -118,10 +117,11 @@ function build() {
         m.castShadow = key !== 'glass'; m.receiveShadow = true; root.add(m);
         items.push({ m, key, a: [m.geometry, a], b: [X.box(w, h, d, name || { rubber: 'rubber', seat: 'bench_wood', back: 'painted_wood', desk: 'desk_wood', metal: 'metal', glass: 'glass' }[key]), b] });
     }
+    const plain = m => { m.userData.scratched = true; return m; };        // le balaustre di prima, senza graffi reali
     const board = (len, side, z, strip, off) => {
         const mk = () => std({ map: tex(dir + strip, [len / 18.5, off]), roughness: .6 });
-        const g = HIL_BOARDS.straight(len, side, 0, mk(), arena.id, true); g.position.set(side * rightX, H / 2, z); g.castShadow = g.receiveShadow = true; root.add(g);
-        items.push({ m: g, key: 'board', a: [g.geometry, g.material], b: [g.geometry, HIL_BOARDS.wear(X.scratchBoard(mk(), len))] });
+        const g = HIL_BOARDS.straight(len, side, 0, plain(mk()), arena.id, true); g.position.set(side * rightX, H / 2, z); g.castShadow = g.receiveShadow = true; root.add(g);
+        items.push({ m: g, key: 'board', a: [g.geometry, g.material], b: [g.geometry, HIL_BOARDS.wear(X.scratchBoard(mk()))] });
     };
     const pane = (len, side, z) => put(.06, GL, len, side * rightX, H + GL / 2, z, 'glass', old.glass, neu.glass);
     // lato panchine

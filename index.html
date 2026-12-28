@@ -38,6 +38,7 @@
     <script src="src/graphics/VaultLights.js"></script>
     <script src="src/graphics/ArenaShadows.js"></script>
     <script src="src/graphics/PeopleShadows.js"></script>
+    <script src="src/graphics/CommonSurfaces.js"></script>
     <script src="src/graphics/RinkBoards.js"></script>
     <!-- grafica Ultra: DecalGeometry (addons di three in locale) per i segni dei pattini -->
     <script src="src/vendor/three-addons.min.js"></script>
@@ -7285,7 +7286,7 @@
                 side: THREE.DoubleSide
             });
             const glassMat = preset.usePhysicalMat
-                ? window.HIL_ARENA_MATS.plexiglass()
+                ? window.HIL_SURFACES.scratchGlass(window.HIL_ARENA_MATS.plexiglass())
                 : new THREE.MeshBasicMaterial({
                     color: 0xe0f2fe,
                     transparent: true,
@@ -7312,7 +7313,7 @@
                 b.receiveShadow = preset.shadows;
                 arenaGroup.add(b);
 
-                const g = new THREE.Mesh(new THREE.BoxGeometry(0.06, glassH, sec.len), glassMat);
+                const g = new THREE.Mesh(window.HIL_SURFACES.box(0.06, glassH, sec.len, 'glass'), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noSideGlass || fileArena.noGlass)) g.visible = false;
                 g.position.set(leftX, boardHeight + glassH / 2, sec.z);
                 arenaGroup.add(g);
@@ -7333,7 +7334,7 @@
                     arenaGroup.add(endNet);
                     return;
                 }
-                const endG = new THREE.Mesh(new THREE.BoxGeometry(straightEndLen, 1.35, 0.06), glassMat);
+                const endG = new THREE.Mesh(window.HIL_SURFACES.box(straightEndLen, 1.35, 0.06, 'glass'), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noGlass)) endG.visible = false;
                 endG.position.set(0, boardHeight + 0.675, endZ);
                 arenaGroup.add(endG);
@@ -7362,7 +7363,7 @@
                     const netFrom = longAtEnd ? c.startAng : c.startAng + arc;
                     const name = (c.cz < 0 ? 'N' : 'S') + (c.cx < 0 ? 'W' : 'E');
                     if (leftSide && arc > 0) {
-                        const gl = new THREE.Mesh(new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, glassH, 8, 1, true, glassFrom, arc), glassMat);
+                        const gl = new THREE.Mesh(window.HIL_SURFACES.fit(new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, glassH, 8, 1, true, glassFrom, arc), arc * cornerRadius, glassH, 'glass'), glassMat);
                         gl.position.set(c.cx, boardHeight + glassH / 2, c.cz);
                         arenaGroup.add(gl);
                     }
@@ -7376,7 +7377,7 @@
                     return;
                 }
                 const curveGlass = new THREE.Mesh(
-                    new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, glassH, 24, 1, true, c.startAng, Math.PI / 2),
+                    window.HIL_SURFACES.fit(new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, glassH, 24, 1, true, c.startAng, Math.PI / 2), cornerRadius * Math.PI / 2, glassH, 'glass'),
                     glassMat
                 );
                 curveGlass.position.set(c.cx, boardHeight + glassH / 2, c.cz);
@@ -7396,27 +7397,19 @@
                 b.receiveShadow = preset.shadows;
                 arenaGroup.add(b);
 
-                const g = new THREE.Mesh(new THREE.BoxGeometry(0.06, glassH, sec.len), glassMat);
+                const g = new THREE.Mesh(window.HIL_SURFACES.box(0.06, glassH, sec.len, 'glass'), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noSideGlass || fileArena.noGlass || fileArena.noBenchGlass)) g.visible = false;
                 g.position.set(rightX, boardHeight + glassH / 2, sec.z);
                 arenaGroup.add(g);
             });
 
-            const benchFloorMat = isAsiago
-                ? new THREE.MeshStandardMaterial({ map: pbr.woodDiffuse, color: 0x8a6440, roughness: 0.8 })
-                : new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-            const benchSeatMat = new THREE.MeshStandardMaterial({
-                map: pbr.woodDiffuse,
-                bumpMap: preset.usePhysicalMat ? pbr.woodBump : null,
-                bumpScale: 0.015,
-                roughnessMap: preset.usePhysicalMat ? pbr.woodRough : null,
-                color: 0xd97706,
-                roughness: 0.55
-            });
-            const benchBackMat = isAsiago ? new THREE.MeshStandardMaterial({ map: pbr.woodDiffuse, bumpMap: preset.usePhysicalMat ? pbr.woodBump : null, bumpScale: 0.015, color: 0xc8955a, roughness: 0.6 }) : new THREE.MeshStandardMaterial({
-                color: arenaId === 'dome' ? 0x22489a : arenaId === 'biwi' ? 0xb0221a : arenaId === 'carpentier' ? 0x1b2a5e : arenaId === 'dubnica' ? 0x24468f : arenaId === 'montague' ? 0x1d3fa8 : arenaId === 'irvine' ? 0x5c1a24 : arenaId === 'roana' ? 0x1f4fa8 : arenaId === 'zlin' ? 0x1d2f7a : arenaId === 'prague_rats' ? 0x1c1c20 : arenaId === 'beroun' ? 0x1c2a5e : arenaId === 'samb' ? 0x1b2a5c : arenaId === 'bari' ? 0x8a2a24 : arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x14284d : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c))),
-                roughness: 0.8
-            });
+            // texture reali comuni a tutti i palazzetti (src/graphics/CommonSurfaces.js); Asiago è tutta in legno
+            const surf = window.HIL_SURFACES;
+            const benchFloorMat = isAsiago ? surf.material('bench_wood', 0x9a7350) : surf.material('rubber');
+            const benchSeatMat = surf.material('bench_wood');
+            // parete dietro le panchine, nel colore del palazzetto
+            const benchWallColor = arenaId === 'dome' ? 0x22489a : arenaId === 'biwi' ? 0xb0221a : arenaId === 'carpentier' ? 0x1b2a5e : arenaId === 'dubnica' ? 0x24468f : arenaId === 'montague' ? 0x1d3fa8 : arenaId === 'irvine' ? 0x5c1a24 : arenaId === 'roana' ? 0x1f4fa8 : arenaId === 'zlin' ? 0x1d2f7a : arenaId === 'prague_rats' ? 0x1c1c20 : arenaId === 'beroun' ? 0x1c2a5e : arenaId === 'samb' ? 0x1b2a5c : arenaId === 'bari' ? 0x8a2a24 : arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x14284d : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c)));
+            const benchBackMat = isAsiago ? surf.material('bench_wood', 0xd8a872) : surf.material('painted_wood', benchWallColor);
 
             [
                 { zStart: -15.5, zEnd: -3.5, gateZ: -8.5 },
@@ -7454,20 +7447,20 @@
                     benchDoors.push({ pivot, sign: ext, open: 0, z: b.gateZ, team: b.gateZ > 0 ? 'home' : 'guest' });
                 }
 
-                const floorB = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, totalLen), benchFloorMat);
+                const floorB = new THREE.Mesh(window.HIL_SURFACES.box(2.8, 0.12, totalLen, isAsiago ? 'bench_wood' : 'rubber'), benchFloorMat);
                 floorB.position.set(rightX + 1.45, 0.06, centerZ);
                 arenaGroup.add(floorB);
 
-                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.1, totalLen - 0.3), benchSeatMat);
+                const seat = new THREE.Mesh(window.HIL_SURFACES.box(0.65, 0.1, totalLen - 0.3, 'bench_wood'), benchSeatMat);
                 seat.position.set(rightX + 2.15, 0.52, centerZ);
                 arenaGroup.add(seat);
 
-                const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.5, totalLen), benchBackMat);
+                const backWall = new THREE.Mesh(window.HIL_SURFACES.box(0.25, 2.5, totalLen, isAsiago ? 'bench_wood' : 'painted_wood'), benchBackMat);
                 backWall.position.set(rightX + 2.8, 1.25, centerZ);
                 arenaGroup.add(backWall);
 
                 [b.zStart, b.zEnd].forEach(edgeZ => {
-                    const sideDiv = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.1, 0.08), glassMat);
+                    const sideDiv = new THREE.Mesh(window.HIL_SURFACES.box(2.8, 2.1, 0.08, 'glass'), glassMat);
                     sideDiv.position.set(rightX + 1.45, 1.05, edgeZ);
                     arenaGroup.add(sideDiv);
                 });
@@ -7752,7 +7745,6 @@
         }
 
         function buildTimekeepersTable(targetGroup) {
-            const pbr = getPhotorealisticPBRMaps();
             timekeeperTodd = null;
             const tkGroup = new THREE.Group();
             // al Pattinodromo di Forlì il tavolo sta sul lato delle panchine, nello spazio tra le due
@@ -7761,28 +7753,22 @@
             tkGroup.position.set(tableX, 0, 0);
             if (tkOnBenchSide) tkGroup.rotation.y = Math.PI;
 
-            const platformMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-            const deskWoodMat = new THREE.MeshStandardMaterial({
-                map: pbr.woodDiffuse,
-                bumpMap: pbr.woodBump,
-                bumpScale: 0.015,
-                color: 0xb45309,
-                roughness: 0.52
-            });
-            const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.4 });
-            const glassMat = getActiveQualityPreset().usePhysicalMat ? window.HIL_ARENA_MATS.plexiglass() : new THREE.MeshBasicMaterial({
+            const platformMat = window.HIL_SURFACES.material('rubber');
+            const deskWoodMat = window.HIL_SURFACES.material('desk_wood');
+            const frameMat = window.HIL_SURFACES.material('metal', 0xb9bec6);
+            const glassMat = getActiveQualityPreset().usePhysicalMat ? window.HIL_SURFACES.scratchGlass(window.HIL_ARENA_MATS.plexiglass()) : new THREE.MeshBasicMaterial({
                 color: 0xe0f2fe,
                 transparent: true,
                 opacity: 0.24,
                 side: THREE.DoubleSide
             });
 
-            const platform = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 5.8), platformMat);
+            const platform = new THREE.Mesh(window.HIL_SURFACES.box(1.75, 0.14, 5.8, 'rubber'), platformMat);
             platform.position.set(0, 0.07, 0);
             platform.receiveShadow = true;
             tkGroup.add(platform);
 
-            const tableTop = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.08, 5.4), deskWoodMat);
+            const tableTop = new THREE.Mesh(window.HIL_SURFACES.box(0.88, 0.08, 5.4, 'desk_wood'), deskWoodMat);
             tableTop.position.set(0.28, 0.94, 0);
             tableTop.castShadow = true;
             tkGroup.add(tableTop);
@@ -7801,9 +7787,9 @@
             tkGroup.add(frontPanel);
 
             [-2.75, 2.75].forEach(zEdge => {
-                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.78, 0.08), frameMat);
+                const leg = new THREE.Mesh(window.HIL_SURFACES.box(0.84, 0.78, 0.08, 'metal'), frameMat);
                 leg.position.set(0.28, 0.53, zEdge * 0.96);
-                const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.65, 2.05, 0.06), glassMat);
+                const sideGlass = new THREE.Mesh(window.HIL_SURFACES.box(1.65, 2.05, 0.06, 'glass'), glassMat);
                 sideGlass.position.set(0, 1.15, zEdge);
                 tkGroup.add(leg, sideGlass);
             });
@@ -13646,7 +13632,7 @@
                 b.castShadow = preset.shadows;
                 b.receiveShadow = preset.shadows;
                 arenaGroup.add(b);
-                const g = new THREE.Mesh(new THREE.BoxGeometry(0.06, glassH, z1 - z0), glassMat);
+                const g = new THREE.Mesh(window.HIL_SURFACES.box(0.06, glassH, z1 - z0, 'glass'), glassMat);
                 g.visible = !hideGlass;
                 g.position.set(leftX, boardHeight + glassH / 2, (z0 + z1) / 2);
                 arenaGroup.add(g);
@@ -13718,29 +13704,29 @@
             // resterebbero lastre trasparenti sospese a bordo pista
             const fa = ARENA_FILE_TEX[arenaId];
             const boxGlass = !(fa && (fa.glassBoards || fa.noSideGlass || fa.noGlass));
-            const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-            const seatMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.55 });
-            const backMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
-            const glass = window.HIL_ARENA_MATS.plexiglass();
-            const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.4 });
+            const floorMat = window.HIL_SURFACES.material('rubber');
+            const seatMat = window.HIL_SURFACES.material('bench_wood');
+            const backMat = window.HIL_SURFACES.material('painted_wood', 0x222a38);
+            const glass = window.HIL_SURFACES.scratchGlass(window.HIL_ARENA_MATS.plexiglass());
+            const frameMat = window.HIL_SURFACES.material('metal', 0xb9bec6);
             ['home', 'guest'].forEach(team => {
                 const cz = penaltyBoxZ(team);
                 const grp = new THREE.Group();
-                const floor = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 2.6), floorMat);
+                const floor = new THREE.Mesh(window.HIL_SURFACES.box(2.4, 0.12, 2.6, 'rubber'), floorMat);
                 floor.position.set(-19.45, 0.06, cz);
-                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 2.3), seatMat);
+                const seat = new THREE.Mesh(window.HIL_SURFACES.box(0.62, 0.1, 2.3, 'bench_wood'), seatMat);
                 seat.position.set(-20.28, 0.52, cz);
-                const back = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.15, 2.6), backMat);
+                const back = new THREE.Mesh(window.HIL_SURFACES.box(0.1, 1.15, 2.6, 'painted_wood'), backMat);
                 back.position.set(-20.65, 0.58, cz);
-                const backGlass = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 2.6), glass);
+                const backGlass = new THREE.Mesh(window.HIL_SURFACES.box(0.05, 1.0, 2.6, 'glass'), glass);
                 backGlass.position.set(-20.65, 1.65, cz);
                 grp.add(floor, seat, back);
                 if (boxGlass) {
                     grp.add(backGlass);
                     [-1.3, 1.3].forEach(dz => {
-                        const side = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.15, 0.05), glass);
+                        const side = new THREE.Mesh(window.HIL_SURFACES.box(2.4, 2.15, 0.05, 'glass'), glass);
                         side.position.set(-19.45, 1.08, cz + dz);
-                        const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.15, 0.06), frameMat);
+                        const post = new THREE.Mesh(window.HIL_SURFACES.box(0.06, 2.15, 0.06, 'metal'), frameMat);
                         post.position.set(-20.65, 1.08, cz + dz);
                         grp.add(side, post);
                     });

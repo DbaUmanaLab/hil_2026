@@ -2,21 +2,23 @@
 // cronometristi, balaustre e plexiglass. Immagini: tools/generate_common_textures.py (ambientCG, CC0).
 //   HIL_SURFACES.material(nome, colore)          rubber, bench_wood, painted_wood, desk_wood, metal; il colore tinge
 //   HIL_SURFACES.box(w, h, d, nome)              parallelepipedo con la texture in misura reale (metri), venature lungo il lato lungo
-//   HIL_SURFACES.scratchBoard(mat, lunghezza)    graffi sulle balaustre: rilievo e zone opache, le grafiche non cambiano
+//   HIL_SURFACES.scratchBoard(mat)               graffi sulle balaustre: rilievo e zone opache, le grafiche non cambiano (lo chiama RinkBoards.js)
 //   HIL_SURFACES.scratchGlass(mat)               graffi sul plexiglass (geometria da box(..., 'glass'))
 (function () {
     'use strict';
     const DIR = 'assets/textures/common/';
-    // size: metri coperti da una ripetizione; grain: direzione delle venature nell'immagine
+    // flat: ruvidezza senza immagine (grafica Bassa). size: metri coperti da una ripetizione; grain: direzione delle venature nell'immagine
     const S = {
-        rubber: { size: 0.75, grain: 'v', bump: 0.8, metalness: 0 },
-        bench_wood: { size: 2.4, grain: 'v', bump: 1, metalness: 0 },
-        painted_wood: { size: 1.3, grain: 'u', bump: 0.7, metalness: 0 },
-        desk_wood: { size: 1, grain: 'u', bump: 0.5, metalness: 0 },
-        metal: { size: 0.5, grain: 'u', bump: 0.4, metalness: 0.35 },
+        rubber: { size: 0.75, grain: 'v', bump: 0.8, metalness: 0, flat: 0.9 },
+        bench_wood: { size: 2.4, grain: 'v', bump: 1, metalness: 0, flat: 0.5 },
+        painted_wood: { size: 1.3, grain: 'u', bump: 0.7, metalness: 0, flat: 0.7 },
+        desk_wood: { size: 1, grain: 'u', bump: 0.5, metalness: 0, flat: 0.5 },
+        metal: { size: 0.5, grain: 'u', bump: 0.4, metalness: 0.35, flat: 0.4 },
         glass: { size: 1.6, grain: 'u' }
     };
     const cache = {};
+    // grafica Bassa: solo le foto a colori, niente rilievo né graffi
+    const detailed = () => getActiveQualityPreset().usePhysicalMat;
     function tex(file, color) {
         if (cache[file]) return cache[file];
         const t = cache[file] = new THREE.TextureLoader().load(DIR + file + '.jpg');
@@ -27,11 +29,13 @@
         return t;
     }
     function material(name, color) {
-        const k = S[name];
-        return new THREE.MeshStandardMaterial({
-            map: tex(name + '_color', true), normalMap: tex(name + '_normal'), roughnessMap: tex(name + '_rough'),
-            normalScale: new THREE.Vector2(k.bump, k.bump), roughness: 1, metalness: k.metalness, color: color != null ? color : 0xffffff
-        });
+        const k = S[name], m = new THREE.MeshStandardMaterial({ map: tex(name + '_color', true), roughness: k.flat, metalness: k.metalness, color: color != null ? color : 0xffffff });
+        if (name === 'painted_wood') m.color.multiplyScalar(window.HIL_LINEAR ? 1.4 : 1.17);      // la foto è un po' scura: così resta la tinta chiesta
+        if (detailed()) {
+            m.normalMap = tex(name + '_normal'); m.normalScale.set(k.bump, k.bump);
+            m.roughnessMap = tex(name + '_rough'); m.roughness = 1;
+        } else m.color.multiplyScalar(0.72);          // in Bassa le luci sono più forti: il legno chiaro si brucerebbe
+        return m;
     }
     function box(w, h, d, name) {
         const g = new THREE.BoxGeometry(w, h, d), k = S[name], P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, dim = [w, h, d];
@@ -43,21 +47,32 @@
         }
         return g;
     }
-    function repeated(file, u, v) {
-        const t = tex(file).clone(); t.repeat.set(u, v); t.needsUpdate = true;
-        return t;
+    // geometrie curve (vetri degli angoli): coordinate 0-1 portate in metri
+    function fit(g, w, h, name) {
+        const U = g.attributes.uv, k = S[name].size;
+        for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * w / k, U.getY(i) * h / k);
+        return g;
     }
-    function scratchBoard(mat, len) {
-        const u = len / 1.7, v = 1.15 / 1.7;
-        mat.roughnessMap = repeated('scratch_rough', u, v); mat.normalMap = repeated('scratch_normal', u, v);
+    // coordinate in metri dei pannelli: secondo canale (uv1), scritto da RinkBoards.js; il primo è delle grafiche
+    function onBoards(file) {
+        const key = file + '|uv1';
+        if (!cache[key]) {
+            const t = cache[key] = new THREE.TextureLoader().load(DIR + file + '.jpg');
+            t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.channel = 1;
+        }
+        return cache[key];
+    }
+    function scratchBoard(mat) {
+        if (!detailed() || mat.transparent || mat.userData.scratched) return mat;
+        mat.userData.scratched = true;
+        mat.roughnessMap = onBoards('scratch_rough'); mat.normalMap = onBoards('scratch_normal');
         mat.normalScale = new THREE.Vector2(0.5, 0.5); mat.roughness = 0.95;
-        mat.needsUpdate = true;
         return mat;
     }
     function scratchGlass(mat) {
-        mat.alphaMap = tex('scratch_glass'); mat.opacity = Math.min(1, mat.opacity / 0.42);
-        mat.needsUpdate = true;
+        if (!detailed()) return mat;
+        mat.alphaMap = tex('scratch_glass'); mat.opacity = Math.min(1, mat.opacity / 0.42);     // il fondo dell'immagine vale 0,42
         return mat;
     }
-    window.HIL_SURFACES = { material, box, scratchBoard, scratchGlass, S };
+    window.HIL_SURFACES = { material, box, fit, scratchBoard, scratchGlass, S };
 })();

@@ -22,10 +22,10 @@
 
     // estrude un profilo lungo i punti del filo interno, ordinati da sinistra a destra per chi guarda dalla pista
     function extrude(pts, profile, isPanel, ends, wear0) {
-        const pos = [], nor = [], uv = [], wear = [], idx = [], total = pts[pts.length - 1].s;
+        const pos = [], nor = [], uv = [], uv1 = [], wear = [], idx = [], total = pts[pts.length - 1].s;
         const put = (p, d, y, n, u, w) => {
             pos.push(p.x + p.nx * d, y - HEIGHT / 2, p.z + p.nz * d);
-            nor.push(n[0], n[1], n[2]); uv.push(u, y / HEIGHT); wear.push(wear0 + p.s, w);
+            nor.push(n[0], n[1], n[2]); uv.push(u, y / HEIGHT); wear.push(wear0 + p.s, w); uv1.push((wear0 + p.s) / 1.7, w / 1.7);
             return pos.length / 3 - 1;
         };
         const sides = isPanel ? [0, 2] : profile.map((_, i) => i);          // pannello: sopra c'è il bordo, sotto il pavimento
@@ -47,7 +47,7 @@
             for (let k = 1; k < f.length - 1; k++) idx.push(f[0], right ? f[k + 1] : f[k], right ? f[k] : f[k + 1]);
         });
         const g = new THREE.BufferGeometry(), attr = (name, a, size) => g.setAttribute(name, new THREE.Float32BufferAttribute(a, size));
-        attr('position', pos, 3); attr('normal', nor, 3); attr('uv', uv, 2); attr('aWear', wear, 2);
+        attr('position', pos, 3); attr('normal', nor, 3); attr('uv', uv, 2); attr('uv1', uv1, 2); attr('aWear', wear, 2);
         g.setIndex(idx);
         return g;
     }
@@ -103,7 +103,7 @@
     let piece = 0;
     function build(pts, mat, arenaId, ends, gate) {
         const w0 = (piece++ * 3.37) % 9.2;                                    // ogni tratto comincia in un punto diverso dei segni
-        const m = new THREE.Mesh(extrude(pts, PANEL, true, ends, w0), wear(mat));
+        const m = new THREE.Mesh(extrude(pts, PANEL, true, ends, w0), wear(window.HIL_SURFACES ? window.HIL_SURFACES.scratchBoard(mat) : mat));
         const color = !mat.transparent ? (BLUE_CAP.has(arenaId) ? BLUE : GREY) : gate ? GATE_CAP[arenaId] : undefined;
         if (color !== undefined) {
             const cap = new THREE.Mesh(extrude(pts, RAIL, false, ends, w0), capMat(color));

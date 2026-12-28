@@ -18,7 +18,7 @@ def uri(f, size=None):
 game = text('index.html')
 def function(name):
     i = game.index('        function ' + name + '('); return game[i:game.index('\n        }\n', i) + 10]
-colours = dict(re.findall(r"arenaId === '(\w+)' \? (0x[0-9a-f]{6})", next(l for l in game.split('\n') if "color: arenaId === 'dome' ?" in l)))
+colours = dict(re.findall(r"arenaId === '(\w+)' \? (0x[0-9a-f]{6})", next(l for l in game.split('\n') if "benchWallColor = arenaId === 'dome' ?" in l)))
 colours.update(cittadella='0x3b0d0c', vicenza='0x18181b', milano='0x0f2557')
 names = json.loads(text('src/data/arenas.json')); names = names.get('arenas', names)
 names = names if isinstance(names, dict) else {a['id']: a for a in names}
@@ -38,7 +38,7 @@ window.HIL_LINEAR = true; window.getActiveQualityPreset = () => ({ id: 'high', a
     THREE.TextureLoader.prototype.load = function (u, ...a) { return load.call(this, window.PREVIEW_IMG[u] || u, ...a); };
 })();''',
       function('createNormalMapFromHeightCanvas') + '\n' + function('getPhotorealisticPBRMaps')]
-js += [text('src/graphics/' + f) for f in ('ArenaMaterials.js', 'RinkBoards.js', 'CommonSurfaces.js')]
+js += [text('src/graphics/' + f) for f in ('ArenaMaterials.js', 'CommonSurfaces.js', 'RinkBoards.js')]
 html = text('tools/arena3d_preview.template.html').replace('/*SCRIPTS*/', '\n'.join('<script>' + s.replace('</script', '<\\/script') + '</script>' for s in js))
 out = R('preview/arena3d.html'); open(out, 'w', encoding='utf-8', newline='\n').write(html)
 print(out, round(os.path.getsize(out) / 1e6, 1), 'MB')
