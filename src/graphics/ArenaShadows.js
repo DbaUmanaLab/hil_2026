@@ -40,7 +40,7 @@
         const call = 'RE_Direct( directLight,', cut = at < 0 ? -1 : src.indexOf(call, at), start = 'vec3 geometryPosition = - vViewPosition;';
         const endCall = src.indexOf(';', cut) + 1, f = n => Number(n).toFixed(4), S = 'directionalLightShadows[ 1 ]';
         if (cut > 0 && src.includes(start)) {
-            // il numero di luci direzionali con ombra è 2 solo con questa accesa. Il suo colore porta dei dati: metà
+            // le luci direzionali con ombra sono 3 solo con questa accesa (principale, questa, persone: PeopleShadows.js). Il suo colore porta dei dati: metà
             // larghezza e metà lunghezza della pista, e la luce di sala (1 sera, 0,7 giorno, 0 no); di giorno la sua direzione è quella delle vetrate
             const shadow = `( receiveShadow && vDirectionalShadowCoord[ 1 ].w > 0.0 ? getShadow( directionalShadowMap[ 1 ], ${S}.shadowMapSize, ${S}.shadowIntensity, ${S}.shadowBias, ${S}.shadowRadius, vDirectionalShadowCoord[ 1 ] ) : 1.0 )`;
             C.lights_fragment_begin = (src.slice(0, cut) + `#if HIL_HALL && UNROLLED_LOOP_INDEX == 0
@@ -69,7 +69,7 @@
 		#else
 		` + src.slice(cut, endCall) + `
 		#endif` + src.slice(endCall)).replace(start, start + `
-#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3
 	#define HIL_HALL 1
 	float hilHall = directionalLights[ 1 ].color.z;
 	vec3 hilPos = ( geometryPosition - viewMatrix[ 3 ].xyz ) * mat3( viewMatrix );

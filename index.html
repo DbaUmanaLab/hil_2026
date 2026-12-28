@@ -37,6 +37,7 @@
     <script src="src/graphics/ContactShadows.js"></script>
     <script src="src/graphics/VaultLights.js"></script>
     <script src="src/graphics/ArenaShadows.js"></script>
+    <script src="src/graphics/PeopleShadows.js"></script>
     <script src="src/graphics/RinkBoards.js"></script>
     <!-- grafica Ultra: DecalGeometry (addons di three in locale) per i segni dei pattini -->
     <script src="src/vendor/three-addons.min.js"></script>
@@ -693,33 +694,9 @@
         .fo-status.is-go { background: #16a34a; color: #fff !important; }
         .fo-status.is-bad { background: #b91c1c; color: #fff !important; }
 
-        /* gol */
-        #goal-message.gx-wrap:not(.hidden) { display: grid; }
-        .gx-wrap { position: absolute; inset: 0; place-items: center; pointer-events: none; z-index: 16; --team: #c8102e; --team2: #14235a; }
-        .gx-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.55), transparent 60%); animation: gxFlash .7s ease-out both; }
-        @keyframes gxFlash { from { opacity: 1; } to { opacity: 0; } }
-        /* fascia bianca con richiami al colore della squadra che segna (--team, --team2, --team-ink leggibile su bianco) */
-        .gx-band { position: relative; width: 100%; height: clamp(120px, 22vh, 220px); display: flex; align-items: center; justify-content: center; gap: clamp(14px, 2.4vw, 36px); background: linear-gradient(180deg, #ffffff 0%, #f4f6f9 62%, #e6eaf0 100%); color: var(--team-ink, #0b1226); transform: skewY(-4deg); box-shadow: 0 18px 50px rgba(0,0,0,.45); animation: bxWipe .45s cubic-bezier(.2,.8,.2,1) both; overflow: hidden; }
-        .gx-band::before, .gx-band::after { content: ''; position: absolute; left: 0; right: 0; }
-        .gx-band::before { top: 0; height: 10px; background: linear-gradient(90deg, var(--team) 0 72%, var(--team2) 72% 86%, var(--team) 86%); }
-        .gx-band::after { bottom: 0; height: 6px; background: var(--team2); }
-        .gx-slash { position: absolute; top: -10%; bottom: -10%; width: 9%; background: var(--team); transform: skewX(-18deg); opacity: .95; }
-        .gx-slash.l { left: -2%; box-shadow: 18px 0 0 color-mix(in srgb, var(--team2) 85%, #fff), 30px 0 0 rgba(255,255,255,0); }
-        .gx-slash.r { right: -2%; box-shadow: -18px 0 0 color-mix(in srgb, var(--team2) 85%, #fff); }
-        .gx-shine { position: absolute; top: 0; bottom: 0; width: 25%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--team) 22%, transparent), transparent); animation: bxShine 1.2s .45s ease-out both; }
-        .gx-inner { position: relative; display: flex; align-items: center; gap: clamp(14px, 2.4vw, 36px); transform: skewY(4deg); }
-        .gx-logo { width: clamp(80px, 15vh, 150px); height: clamp(80px, 15vh, 150px); border-radius: 50%; background: #fff; display: grid; place-items: center; border: 5px solid var(--team); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--team2), 0 8px 22px rgba(0,0,0,.3); animation: bxPop .55s .25s cubic-bezier(.2,1.3,.4,1) both; }
-        .gx-logo img { width: 80%; height: 80%; object-fit: contain; }
-        .gx-word { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; font-style: italic; font-size: clamp(64px, 15vh, 170px); line-height: .9; letter-spacing: .02em; color: var(--team-ink, #0b1226); text-shadow: 4px 5px 0 color-mix(in srgb, var(--team2) 35%, transparent); animation: gxWord .6s .15s cubic-bezier(.2,.9,.2,1) both; }
-        @keyframes gxWord { from { opacity: 0; letter-spacing: .5em; transform: scale(1.4); } to { opacity: 1; letter-spacing: .02em; transform: none; } }
-        .gx-info { display: flex; flex-direction: column; gap: 2px; padding-left: 14px; border-left: 5px solid var(--team); animation: bxUp .45s .55s both; }
-        .gx-team { font-weight: 600; letter-spacing: .2em; text-transform: uppercase; font-size: clamp(12px, 2vh, 18px); color: #475569; }
-        .gx-scorer { font-family: 'Montserrat', sans-serif; font-weight: 900; text-transform: uppercase; font-size: clamp(20px, 3.8vh, 40px); line-height: 1; color: #0b1226; }
-        .gx-celeb { align-self: flex-start; margin-top: 3px; padding: 1px 8px; border-radius: 3px; font-size: clamp(11px, 1.7vh, 15px); letter-spacing: .12em; text-transform: uppercase; color: var(--team-on, #fff); background: var(--team); }
-        .gx-celeb:empty { display: none; }
-        .gx-score { position: absolute; left: 50%; top: calc(50% + clamp(78px, 14vh, 140px)); transform: translateX(-50%); display: flex; align-items: stretch; border-radius: 4px; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.4); animation: bxUp .45s .8s both; }
-        .gx-score span { white-space: nowrap; padding: 6px 16px; font-family: 'Oswald', sans-serif; font-weight: 700; font-style: italic; font-size: clamp(18px, 3vh, 28px); background: var(--bx-panel); }
-        .gx-score span.gx-num { background: #f1f3f6; color: var(--bx-ink); min-width: 2.2em; text-align: center; }
+        /* gol: il nome del marcatore in basso, sul primo piano */
+        #goal-message { z-index: 14; }
+        #goal-message .bx-l3 { bottom: clamp(70px, 14vh, 130px); }
 
         /* replay */
         #replay-ui.rx { font-family: 'Oswald', sans-serif; color: #fff; }
@@ -1071,11 +1048,6 @@
             .bx-match .mt-vs { width: 46px; font-size: 18px; }
             .bx-team-card { right: 12px; left: 12px; }
             .bx-team-card .tc-name { font-size: 26px; }
-            .gx-info { display: none; }
-            .gx-band { height: 108px; }
-            .gx-logo { width: 66px; height: 66px; border-width: 3px; }
-            .gx-word { font-size: 17vw; }
-            .gx-score { top: calc(50% + 74px); }
             .sx-team { flex-direction: column; justify-content: center !important; text-align: center !important; }
             .sx-team.guest { flex-direction: column-reverse; }
             .sx-name { font-size: 12px; overflow-wrap: anywhere; }
@@ -1119,8 +1091,6 @@
         .pen-chip.is-back { background: #065f46; animation: penBack .5s ease-in-out infinite alternate; }
         .pen-chip.is-back .n { color: #a7f3d0; }
         @keyframes penBack { from { box-shadow: 0 0 0 0 rgba(52,211,153,.0); } to { box-shadow: 0 0 0 3px rgba(52,211,153,.7); } }
-        .gx-sit { align-self: flex-start; margin-top: 3px; padding: 1px 8px; border-radius: 3px; font-size: clamp(11px, 1.7vh, 15px); letter-spacing: .12em; text-transform: uppercase; color: #0b1226; background: #fbbf24; font-weight: 700; }
-        .gx-sit:empty { display: none; }
         .sb-row { display: flex; align-items: stretch; height: clamp(36px, 5.6vh, 52px); box-shadow: 0 6px 24px rgba(0,0,0,.45); border-radius: 4px; overflow: hidden; }
         .sb-team { display: flex; align-items: center; gap: clamp(6px, .8vw, 12px); padding: 0 clamp(8px, 1vw, 16px); color: #fff; min-width: clamp(120px, 15vw, 210px); }
         .sb-home { background: linear-gradient(90deg, color-mix(in srgb, var(--home) 70%, #000) 0%, var(--home) 100%); background-color: var(--home); justify-content: space-between; }
@@ -2629,24 +2599,13 @@
             </div>
         </div>
 
-        <!-- Annuncio Goal -->
-        <div id="goal-message" class="hidden gx-wrap">
-            <div class="gx-flash"></div>
-            <div class="gx-band">
-                <div class="gx-slash l"></div><div class="gx-slash r"></div>
-                <div class="gx-shine"></div>
-                <div class="gx-inner">
-                    <div class="gx-logo"><img id="goal-logo" alt="" draggable="false"></div>
-                    <div class="gx-word">GOAL</div>
-                    <div class="gx-info">
-                        <div id="goal-team-text" class="gx-team">Cittadella HP</div>
-                        <div id="goal-scorer" class="gx-scorer">#21 LAGO</div>
-                        <div id="goal-celeb" class="gx-celeb"></div>
-                        <div id="goal-sit" class="gx-sit"></div>
-                    </div>
-                </div>
+        <!-- Gol: sottopancia col nome del marcatore, durante il primo piano dell'esultanza -->
+        <div id="goal-message" class="hidden bx absolute inset-0 pointer-events-none">
+            <div class="bx-l3">
+                <div class="bx-l3-tag"><b></b><span>GOL</span><span id="goal-min">12'</span></div>
+                <div id="goal-scorer" class="bx-l3-main bx-display">#21 LAGO</div>
+                <div id="goal-sub" class="bx-l3-sub">Cittadella HP</div>
             </div>
-            <div class="gx-score"><span id="goal-abbr-home">CIT</span><span id="goal-num" class="gx-num">1 - 0</span><span id="goal-abbr-guest">VIC</span></div>
         </div>
 
         <!-- Etichetta contestuale del tiro accanto al giocatore controllato -->
@@ -4043,7 +4002,6 @@
         let autoSwitchCooldown = 0;
 
         // Luci dinamiche
-        let goalLightRed1 = null, goalLightRed2 = null;
         let puckGlowLight = null, puckTrailMesh = null;
         let arenaCeilingLights = [];
         let mainDirLight = null;
@@ -4320,6 +4278,8 @@
             }
             // ombre di tribune e pubblico, dalla stessa direzione (src/graphics/ArenaShadows.js)
             window.HIL_ARENASHADOW.sync({ scene, main: mainDirLight, preset, night: !day, outdoor: currentArenaOutdoor, windows: day ? windowLightDir(arenaDaylight) : null });
+            // ombre delle persone su sé stesse e fra loro (src/graphics/PeopleShadows.js)
+            window.HIL_PEOPLESHADOW.sync({ scene, renderer, main: mainDirLight, preset, day, outdoor: currentArenaOutdoor, windows: day && !currentArenaOutdoor ? windowLightDir(arenaDaylight) : null });
             applyWindowLight(preset, day);
             // di giorno tutto (pubblico, panchine, giocatori) riceve l'ombra del tetto: senza, chi sta al coperto
             // sembrerebbe al sole; di sera si torna alle impostazioni di prima
@@ -5264,6 +5224,9 @@
         let replayGoalSide = 'home';
         let lastScoringSkater = null;
         let goalCelebrationTimer = 0;
+        const GOAL_WIDE_TIME = 2.3;         // esultanza vista dalla telecamera di gioco...
+        const GOAL_CLOSE_TIME = 3.6;        // ...poi primo piano del marcatore col suo nome
+        let goalCloseup = null;             // stato del primo piano (startGoalCloseup)
         // trascinando nel replay la telecamera gira attorno all'azione (stessa distanza: resta su disco e giocatore)
         let replayDragYaw = 0;
         let replayDragLift = 0;
@@ -5421,7 +5384,6 @@
         const faceoffBox = document.getElementById('faceoff-box');
         const faceoffStatus = document.getElementById('faceoff-status');
         const goalMessage = document.getElementById('goal-message');
-        const goalTeamText = document.getElementById('goal-team-text');
         const shotPowerWrap = document.getElementById('shot-power-wrap');
         const shotPowerPct = document.getElementById('shot-power-pct');
         const shotPowerFill = document.getElementById('shot-power-fill');
@@ -8843,27 +8805,6 @@
         function createDynamicArenaLights() {
             const preset = getActiveQualityPreset();
 
-            goalLightRed1 = new THREE.PointLight(0xff1e1e, 0, 34, 1);
-            goalLightRed1.position.set(0, 3.2, -goalOffsetZ - 0.8);
-            scene.add(goalLightRed1);
-
-            goalLightRed2 = new THREE.PointLight(0xff1e1e, 0, 34, 1);
-            goalLightRed2.position.set(0, 3.2, goalOffsetZ + 0.8);
-            scene.add(goalLightRed2);
-
-            [-3.5, 3.5].forEach(xOff => {
-                const siren = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.18, 0.22, 0.32, 12),
-                    new THREE.MeshBasicMaterial({ color: 0xdc2626 })
-                );
-                siren.position.set(xOff, 4.1, -rinkLength / 2 - 0.45);
-                scene.add(siren);
-
-                const siren2 = siren.clone();
-                siren2.position.set(xOff, 4.1, rinkLength / 2 + 0.45);
-                scene.add(siren2);
-            });
-
             puckGlowLight = new THREE.PointLight(0x38bdf8, 0.9 * LEGACY_LIGHT_SCALE, 8.5, 1);
             puckGlowLight.position.set(0, 0.5, 0);
             puckGlowLight.visible = preset.puckGlow;
@@ -9048,17 +8989,6 @@
                     } else {
                         puckTrailMesh.material.opacity = 0;
                     }
-                }
-            }
-
-            if (goalLightRed1 && goalLightRed2) {
-                if (gameState === 'goal_celebration' || gameState === 'replay') {
-                    const pulse = (Math.sin(t * 16) + 1) * 0.5;
-                    goalLightRed1.intensity = (1.8 + pulse * 3.8) * LEGACY_LIGHT_SCALE;
-                    goalLightRed2.intensity = (1.8 + pulse * 3.8) * LEGACY_LIGHT_SCALE;
-                } else {
-                    goalLightRed1.intensity = 0;
-                    goalLightRed2.intensity = 0;
                 }
             }
 
@@ -11085,7 +11015,7 @@
                     s.stickGroup.rotation.set(0.2, 0, -1.35);
                 }
             } else if (celebId === 'belly_slide') {
-                s.mesh.position.y = 0.22;
+                s.mesh.position.y = 0.12;
                 s.mesh.rotation.x = -Math.PI / 2 + 0.08;
                 s.hipGroup.position.y = 0.85;
                 s.bodyPivot.rotation.set(0.2, 0, 0);
@@ -12854,32 +12784,94 @@
         }
         function logoSrcOf(clubId) { return (getClubLogoSVG(clubId).match(/src="([^"]+)"/) || [])[1] || ''; }
 
-        function renderGoalBanner(team, num, name) {
+        function renderGoalBanner(team, num, name, sit) {
             const club = CLUB_ROSTERS[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
-            const wrap = goalMessage;
-            // fascia bianca: i colori della squadra che segna servono solo da richiamo (strisce, bordi, testo)
-            const theme = ROSTER_THEMES[club.id] || ROSTER_THEMES.cittadella;
-            const lumOf = c => rgbLum(hexToRgb(parseInt(String(c).slice(1), 16)));
-            let accent = theme.primary, accent2 = theme.secondary;
-            if (lumOf(accent) > 200 && lumOf(accent2) <= 200) [accent, accent2] = [accent2, accent];   // colore principale quasi bianco: invisibile sul bianco
-            if (lumOf(accent) > 200) accent = '#0b1226';
-            if (lumOf(accent2) > 200) accent2 = '#0b1226';
-            const ink = lumOf(accent) < 165 ? accent : (lumOf(accent2) < 165 ? accent2 : '#0b1226');
-            wrap.style.setProperty('--team', accent);
-            wrap.style.setProperty('--team2', accent2);
-            wrap.style.setProperty('--team-ink', ink);
-            wrap.style.setProperty('--team-on', lumOf(accent) < 150 ? '#ffffff' : '#0b1226');
-            document.getElementById('goal-logo').src = logoSrcOf(club.id);
-            goalTeamText.textContent = club.name;
             const scorerSk = skaters.find(s => s.team === team && String(s.jerseyNum) === String(num) && !s.isRef);
             document.getElementById('goal-scorer').innerHTML = `${scorerSk ? skaterFlagHTML(scorerSk) + ' ' : ''}#${rosterEsc(num)} ${rosterEsc(name)}`;
-            document.getElementById('goal-celeb').textContent = currentGoalCelebration ? currentGoalCelebration.name : '';
-            document.getElementById('goal-abbr-home').textContent = CLUB_ABBR[matchConfig.homeClub] || 'CASA';
-            document.getElementById('goal-abbr-guest').textContent = CLUB_ABBR[matchConfig.guestClub] || 'OSP';
-            document.getElementById('goal-num').textContent = `${scoreHome} - ${scoreGuest}`;
+            // minuto di gioco, contando dall'inizio della partita
+            const played = currentPeriod > TOTAL_PERIODS ? OVERTIME_DURATION_SECONDS - gameTime : PERIOD_DURATION_SECONDS - gameTime;
+            const before = Math.min(currentPeriod - 1, TOTAL_PERIODS) * PERIOD_DURATION_SECONDS;
+            document.getElementById('goal-min').textContent = Math.max(1, Math.ceil((before + played) / 60)) + "'";
+            const sitTxt = sit === 'PP' ? _t('In superiorità numerica') : (sit === 'PK' ? _t('In inferiorità numerica') : '');
+            document.getElementById('goal-sub').textContent = [club.name, _t('Rete del {0}-{1}', scoreHome, scoreGuest), sitTxt].filter(Boolean).join(' • ');
             document.getElementById('replay-logo').src = logoSrcOf(club.id);
             document.getElementById('replay-sub').textContent = _t('Rete di #{0} {1} • {2}', num, name, club.shortName || club.name);
-            restartAnim(wrap);
+        }
+
+        // --- PRIMO PIANO DEL MARCATORE ---
+        // Stacco dalla telecamera di gioco: il marcatore esulta verso l'obiettivo, i compagni gli arrivano alle spalle.
+        function goalScorerSkater() {
+            return (lastScoringSkater && lastScoringSkater.team === replayGoalSide)
+                ? lastScoringSkater
+                : skaters.find(sk => sk.team === replayGoalSide && sk.onIce && !sk.isGoalie);
+        }
+        function startGoalCloseup() {
+            const sc = goalScorerSkater();
+            if (!sc) return;
+            const P = sc.mesh.position, D = 3.4;
+            const others = skaters.filter(s => s !== sc && (s.onIce || s.isGoalie) && !s.penaltyBox && !s.waitInBox && !s.expelled);
+            const mates = others.filter(s => s.team === sc.team && !s.isGoalie);
+            const inTheWay = others.filter(s => !mates.includes(s)).concat(referees);
+            // direzione della telecamera: vicina a dove il marcatore guarda già, dentro la pista, senza porte o persone in mezzo
+            let best = null, bestCost = Infinity;
+            for (let i = 0; i < 24; i++) {
+                const a = sc.rotationY + i * Math.PI / 12;
+                const dir = new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a));
+                const cam = P.clone().addScaledVector(dir, D), kept = cam.clone();
+                constrainToCurvedRink(kept, null, 0.6, 0);
+                let cost = Math.min(i, 24 - i) * 0.25 + kept.distanceTo(cam) * 12;
+                const near = (x, z, r) => {
+                    const k = Math.max(0, Math.min(D, (x - P.x) * dir.x + (z - P.z) * dir.z));
+                    return Math.max(0, r - Math.hypot(P.x + dir.x * k - x, P.z + dir.z * k - z));
+                };
+                inTheWay.forEach(o => { cost += near(o.mesh.position.x, o.mesh.position.z, 1.7) * 8; });
+                [-1, 1].forEach(sd => { cost += near(0, sd * (goalOffsetZ + 0.4), 2.3) * 10; });
+                if (cost < bestCost) { bestCost = cost; best = dir; }
+            }
+            const side = new THREE.Vector3(best.z, 0, -best.x);
+            // i più vicini subito dietro, uno per lato; gli altri più indietro
+            const slots = [[-0.95, 0.85], [1.05, 1.05], [-2.0, 2.0], [2.0, 2.4]];
+            mates.sort((a, b) => a.mesh.position.distanceToSquared(P) - b.mesh.position.distanceToSquared(P)).forEach((m, i) => {
+                const [x, back] = slots[Math.min(i, slots.length - 1)];
+                m.mesh.position.copy(P).addScaledVector(side, x).addScaledVector(best, -back);
+                m.velocity.set(0, 0, 0);
+            });
+            // gli avversari rimasti nell'inquadratura si fanno da parte
+            others.filter(s => s.team !== sc.team && !s.isGoalie).forEach(o => {
+                const dx = o.mesh.position.x - P.x, dz = o.mesh.position.z - P.z;
+                const front = dx * best.x + dz * best.z, lat = dx * side.x + dz * side.z;
+                if (front > -3.2 && front < D + 1 && Math.abs(lat) < 3.4) {
+                    o.mesh.position.addScaledVector(side, (lat < 0 ? -3.4 : 3.4) - lat);
+                    o.velocity.set(0, 0, 0);
+                    constrainToCurvedRink(o.mesh.position, null, 0.72, 0);
+                }
+            });
+            sc.velocity.set(0, 0, 0);
+            sc.rotationY = Math.atan2(-best.x, -best.z);
+            // dopo il tuffo si è rialzato: da sdraiato il volto non si vedrebbe
+            if (currentGoalCelebration.id === 'belly_slide') currentGoalCelebration = GOAL_CELEBRATIONS.find(c => c.id === 'fist_pump');
+            goalCloseup = { scorer: sc, dir: best, side, t: 0, look: null };
+            if (carrierNameSprite) carrierNameSprite.visible = false;
+            actionControlsBar.classList.add('hidden');
+            goalMessage.classList.remove('hidden');
+            restartAnim(goalMessage);
+        }
+        function endGoalCloseup() {
+            goalCloseup = null;
+            goalMessage.classList.add('hidden');
+        }
+        function updateGoalCloseupCamera(dt) {
+            const g = goalCloseup;
+            g.t += dt;
+            g.scorer.mesh.updateMatrixWorld(true);
+            const head = g.scorer.headGroup.getWorldPosition(new THREE.Vector3());
+            // segue la testa con calma: salti e piroette si vedono, l'inquadratura non trema
+            if (!g.look) g.look = head.clone(); else g.look.lerp(head, 1 - Math.exp(-dt * 3.5));
+            const k = smooth01(Math.min(1, g.t / GOAL_CLOSE_TIME));
+            camera.position.copy(g.look).addScaledVector(g.dir, 2.25 - k * 0.45).addScaledVector(g.side, 0.4 - k * 0.3);
+            camera.position.y = Math.max(0.55, g.look.y - 0.12);
+            camera.lookAt(g.look.x, g.look.y - 0.2, g.look.z);
+            focusCameraOn(head.x, head.y, head.z);
         }
 
         // --- REGIA AUDIO: musica in base alla fase, rotolio dei pattini, tocchi di bastone ---
@@ -15699,11 +15691,11 @@
 
             if (gameState === 'goal_celebration') {
                 const t = clock.getElapsed();
-                const scorer = (lastScoringSkater && lastScoringSkater.team === replayGoalSide)
-                    ? lastScoringSkater
-                    : skaters.find(sk => sk.team === replayGoalSide && sk.onIce && !sk.isGoalie);
+                const scorer = goalScorerSkater();
 
                 skaters.forEach(s => {
+                    s.mesh.rotation.order = 'YXZ';     // sdraiato (tuffo a pesce) nel verso in cui guarda, a pancia in giù
+                    s.mesh.rotation.x = 0;
                     s.mesh.rotation.z = 0;
                     s.leanZ = 0;
                     if (s.penaltyBox || s.waitInBox || s.expelled) { holdPenaltyBoxSkater(s); return; }
@@ -15721,7 +15713,13 @@
                     if (s.team === replayGoalSide) {
                         const isScorer = (s === scorer);
                         const celebId = currentGoalCelebration ? currentGoalCelebration.id : 'fist_pump';
-                        if (isScorer) {
+                        if (goalCloseup && !s.isGoalie) {
+                            // primo piano: il marcatore esulta verso l'obiettivo (la piroetta gira), i compagni dietro di lui
+                            const sc = goalCloseup.scorer;
+                            if (isScorer) {
+                                if (celebId === 'spin_jump') s.rotationY += dt * 11.5;
+                            } else s.rotationY = Math.atan2(-(sc.mesh.position.x - s.mesh.position.x), -(sc.mesh.position.z - s.mesh.position.z));
+                        } else if (isScorer) {
                             if (celebId === 'knee_slide' || celebId === 'belly_slide') {
                                 s.velocity.multiplyScalar(0.965);
                                 if (s.velocity.length() < 2.2) {
@@ -15760,6 +15758,16 @@
                                 s.velocity.multiplyScalar(0.8);
                                 s.rotationY = Math.atan2(-toScorer.x, -toScorer.z);
                             }
+                            // in cerchio attorno al marcatore, non uno dentro l'altro
+                            skaters.forEach(o => {
+                                if (o === s || o === scorer || o.team !== s.team || !o.onIce || o.isGoalie) return;
+                                const ox = s.mesh.position.x - o.mesh.position.x, oz = s.mesh.position.z - o.mesh.position.z, od = Math.hypot(ox, oz);
+                                if (od >= 0.95) return;
+                                const nx = od > 0.01 ? ox / od : (s.lineIndex > o.lineIndex ? 1 : -1), nz = od > 0.01 ? oz / od : 0;
+                                const push = Math.min(0.95 - od, dt * 6);
+                                s.mesh.position.x += nx * push;
+                                s.mesh.position.z += nz * push;
+                            });
                         } else {
                             s.velocity.set(0, 0, 0);
                         }
@@ -16128,7 +16136,7 @@
                 }
 
                 if (carrierNameSprite) {
-                    carrierNameSprite.visible = gameState === 'goal_celebration';
+                    carrierNameSprite.visible = false;
                     carrierNameSprite.position.set(
                         c.mesh.position.x,
                         c.mesh.position.y + 2.28,
@@ -16743,7 +16751,8 @@
             shotChargePower = 0;
             shotPowerWrap.classList.add('hidden');
             gameState = 'goal_celebration';
-            goalCelebrationTimer = 3.4;
+            goalCelebrationTimer = GOAL_WIDE_TIME + GOAL_CLOSE_TIME;
+            goalCloseup = null;
             crowdCheerTimer = 6.5;
             if (window.gameAudio) {
                 window.gameAudio.playGoalHorn();
@@ -16768,7 +16777,6 @@
                 : skaters.find(sk => sk.team === scoringTeam && sk.onIce && !sk.isGoalie);
             const scorerNum = scorer ? scorer.jerseyNum : '10';
             const scorerName = scorer ? skaterFullName(scorer) : 'ATTACCANTE';
-            const scorerTag = ` • #${scorerNum} ${scorerName} (${currentGoalCelebration.name})`;
 
             const mins = Math.floor(gameTime / 60).toString().padStart(2, '0');
             const secs = (gameTime % 60).toString().padStart(2, '0');
@@ -16807,21 +16815,18 @@
 
             if (scorer) {
                 currentPuckCarrier = scorer;
-                carrierHoldTimer = 3.4;
+                carrierHoldTimer = GOAL_WIDE_TIME + GOAL_CLOSE_TIME;
             }
             pendingScorerShot = scorer ? { skater: scorer, team: scoringTeam, num: scorerNum, name: scorerName } : null;
             updatePuckCarrierUI(0);
             updateScoreboardVisuals();
-            renderGoalBanner(scoringTeam, scorerNum, scorerName);
-            const sitEl = document.getElementById('goal-sit');
-            if (sitEl) sitEl.textContent = sit === 'PP' ? 'PP • In superiorità numerica' : (sit === 'PK' ? 'PK • In inferiorità numerica' : '');
+            renderGoalBanner(scoringTeam, scorerNum, scorerName, sit);
             if (sit) document.getElementById('replay-sub').textContent += ` • ${sit}`;
             // gol in power play: finisce la penalità minore più vicina alla scadenza
             if (sit === 'PP') {
                 const minor = runningPenalties(otherTeam).filter(x => x.kind === 'minor').sort((a, b) => a.remaining - b.remaining)[0];
                 if (minor) releasePenalty(minor, 'goal');
             }
-            goalMessage.classList.remove('hidden');
             replayGoalSide = scoringTeam;
             commentaryEvent('goal', { team: scoringTeam, scorer, sit, golden: overtimeGoldenGoal });
         }
@@ -16830,42 +16835,31 @@
         function updateCamera() {
             if (!puck || gameState === 'menu' || gameState === 'logo_intro' || gameState === 'arena_tour' || gameState === 'intro' || gameState === 'faceoff' || gameState === 'replay') return;
 
-            if (gameState === 'goal_celebration') {
-                const scorer = (lastScoringSkater && lastScoringSkater.team === replayGoalSide)
-                    ? lastScoringSkater
-                    : skaters.find(sk => sk.team === replayGoalSide && sk.onIce && !sk.isGoalie);
-                const focusPos = scorer ? scorer.mesh.position : puck.position;
-                const celebCam = new THREE.Vector3(
-                    focusPos.x * 0.75 + 6.5,
-                    3.2,
-                    focusPos.z + (replayGoalSide === 'home' ? 7.2 : -7.2)
-                );
-                camera.position.lerp(celebCam, 0.12);
-                camera.lookAt(focusPos.x, 1.35, focusPos.z);
-                return;
-            }
-
             const isPortrait = window.innerHeight > window.innerWidth;
             const sgn = userSideSign();   // +1 utente in casa (attacca verso -z), -1 ospite
-            const focus = puck.position.clone();
+            // dopo il gol l'inquadratura resta quella di gioco: passa solo, con calma, dal disco al marcatore
+            const celebK = gameState === 'goal_celebration' ? smooth01(Math.min(1, (GOAL_WIDE_TIME + GOAL_CLOSE_TIME - goalCelebrationTimer) / 1.2)) : 0;
+            const scorer = celebK > 0 ? goalScorerSkater() : null;
+            const aim = scorer ? puck.position.clone().lerp(scorer.mesh.position, celebK) : puck.position;
+            const focus = aim.clone();
             if (player) {
-                focus.lerp(player.mesh.position, 0.25);
+                focus.lerp(player.mesh.position, 0.25 * (scorer ? 1 - celebK : 1));
             }
 
             if (cameraMode === 'arena') {
                 // Laterale: dalla tribuna opposta alle panchine, segue il disco
                 const sideX = (isPortrait ? -17.5 : -15.5) * sgn;
                 const heightY = isPortrait ? 10.5 : 8.5;
-                const desiredPos = new THREE.Vector3(sideX, heightY, puck.position.z + 3.2 * sgn);
+                const desiredPos = new THREE.Vector3(sideX, heightY, aim.z + 3.2 * sgn);
                 camera.position.lerp(desiredPos, 0.14);
-                camera.lookAt(puck.position.x * 0.7, 0.7, puck.position.z - 1.2 * sgn);
+                camera.lookAt(aim.x * 0.7, 0.7, aim.z - 1.2 * sgn);
             } else if (cameraMode === 'close' && player) {
                 // Ravvicinata: bassa alle spalle del giocatore controllato, sempre orientata verso la porta avversaria
-                const p = player.mesh.position;
+                const p = scorer ? player.mesh.position.clone().lerp(scorer.mesh.position, celebK) : player.mesh.position;
                 const back = isPortrait ? 9.5 : 7.4;
                 const idealPos = new THREE.Vector3(p.x * 0.85, isPortrait ? 5.4 : 4.4, Math.max(-38, Math.min(38, p.z + back * sgn)));
                 camera.position.lerp(idealPos, 0.12);
-                camera.lookAt(p.x * 0.9 + puck.position.x * 0.1, 0.9, p.z - 4.5 * sgn);
+                camera.lookAt(p.x * 0.9 + aim.x * 0.1, 0.9, p.z - 4.5 * sgn);
             } else if (cameraMode === 'top') {
                 // Dall'alto: vista tattica quasi zenitale
                 const idealPos = new THREE.Vector3(focus.x * 0.35, isPortrait ? 15 : 13.2, focus.z + (isPortrait ? 7.5 : 5.2) * sgn);
@@ -16879,7 +16873,7 @@
                 const now = performance.now();
                 const gap = broadcastCam ? (now - broadcastCam.t) / 1000 : Infinity;
                 const dtc = Math.min(0.1, Number.isFinite(gap) ? gap : 0.016);
-                const lead = new THREE.Vector3(puckPhysics.velocity.x, 0, puckPhysics.velocity.z).multiplyScalar(0.3);
+                const lead = new THREE.Vector3(puckPhysics.velocity.x, 0, puckPhysics.velocity.z).multiplyScalar(0.3 * (scorer ? 1 - celebK : 1));
                 if (lead.length() > 4.5) lead.setLength(4.5);
                 const f = focus.clone().add(lead);
                 // stessa inquadratura su tutta la pista (anche davanti alla propria porta: niente vista dall'alto)
@@ -17171,15 +17165,17 @@
                 updateCrowd(dt);
                 updatePuckCarrierUI(dt);
                 blendAllPoses(dt);
-                recordReplayFrame();
-                updateCamera();
+                if (!goalCloseup && goalCelebrationTimer <= GOAL_CLOSE_TIME) startGoalCloseup();
+                // il primo piano è una messa in scena: nel replay non entra
+                if (goalCloseup) updateGoalCloseupCamera(dt);
+                else { recordReplayFrame(); updateCamera(); }
 
                 goalCelebrationTimer -= dt;
                 if (goalCelebrationTimer <= 0) {
                     // dall'esultanza al replay con la transizione animata (l'esultanza continua finché lo schermo è coperto)
                     goalCelebrationTimer = Infinity;
                     matchTransition(() => {
-                        goalMessage.classList.add('hidden');
+                        endGoalCloseup();
                         startReplay(replayGoalSide);
                     });
                 }
@@ -17240,6 +17236,10 @@
             const fp = cameraFocusPoint && cameraFocusPoint.active ? cameraFocusPoint : null;
             if (cameraFocusPoint) cameraFocusPoint.active = false;
             window.HIL_ARENASHADOW.begin({ scene, main: mainDirLight, arena: arenaGroup, people: benchStaff.map(st => st.mesh), rink: { x: rinkWidth / 2, y: rinkLength / 2 }, cheering: crowdCheerTimer > 0 });
+            window.HIL_PEOPLESHADOW.update({
+                camera, focus: fp, rink: { x: rinkWidth / 2, y: rinkLength / 2 }, crowd: crowdMembers.map(m => m.mesh),
+                people: skaters.concat(referees, benchStaff, [benchGoalies.home, benchGoalies.guest]).map(s => s && s.mesh)
+            });
             drawScene(dt, fp);
             window.HIL_ARENASHADOW.end();
         }
@@ -18681,7 +18681,7 @@
             cutaway = null;
             shotCharging = false;
             ['cut-overlay', 'match-stats-modal'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.add('hidden'); });
-            goalMessage.classList.add('hidden');
+            endGoalCloseup();
             faceoffOverlay.classList.add('hidden');
             uiLayer.classList.add('hidden');
             replayUi.classList.add('hidden');
