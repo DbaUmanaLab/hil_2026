@@ -38,6 +38,17 @@
             return m;
         };
 
+        // ---------- 0. pavimento di servizio sotto tutto il capannone (fra balaustre, panchine, tribuna e pareti): cemento
+        // verniciato grigio, appena sotto la pista. Senza, fuori dalle balaustre si vedeva il vuoto
+        const serviceFloor = new THREE.Mesh(
+            new THREE.PlaneGeometry(XE - XW + 1, 2 * HL + 1),       // un poco oltre le pareti: niente fessura alla base
+            new THREE.MeshStandardMaterial({ color: 0x74797e, roughness: 0.78, metalness: 0 })
+        );
+        serviceFloor.rotation.x = -Math.PI / 2;
+        serviceFloor.position.set(CXH, -0.015, 0);
+        serviceFloor.receiveShadow = preset.shadows;
+        targetGroup.add(serviceFloor);
+
         // ---------- 1. pareti: blocchi bianchi, fascia finestrata, fascia alta più scura
         function wallPlane(mat, w, h, x, y, z, rotY) {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
