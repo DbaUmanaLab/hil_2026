@@ -42,7 +42,7 @@ js = [text('src/vendor/three.min.js'),
 })();''',
       text('src/game/GoalieStickModel.js'), text('src/game/Player3DModel.js'), text('src/game/Goalie3DModel.js'), text('src/game/Referee3DModel.js'), text('src/game/Heads.js'), text('src/game/Helmets.js'), text('src/game/Player3D.js'), text('src/game/Goalie3D.js'), text('src/game/Referee3D.js'), text('src/game/Bodies3D.js'), text('src/game/PoseContact.js'), text('src/game/MotionClipsData.js'), text('src/game/MotionClips.js'), text('src/game/PoseBlend.js'),
       # il piccolo tifoso al vetro
-      text('src/game/people3d/bimbo_1.js'), text('src/game/people3d/donna_1.js'), text('src/game/people3d/warmup.js'), text('src/game/People3D.js'), text('src/game/Crowd3D.js'), text('src/game/FanMovesData.js'), text('src/game/SaveMovesData.js'), text('src/game/LineupMovesData.js'), text('src/game/FanMeet.js'), text('src/game/Warmup.js'),
+      text('src/game/people3d/bimbo_1.js'), text('src/game/people3d/donna_1.js'), text('src/game/people3d/warmup.js'), text('src/game/People3D.js'), text('src/game/Crowd3D.js'), text('src/game/FanMovesData.js'), text('src/game/SaveMovesData.js'), text('src/game/FoulMovesData.js'), text('src/game/LineupMovesData.js'), text('src/game/FanMeet.js'), text('src/game/Warmup.js'),
       # le pose del gioco, senza modifiche
       "var gameState = 'playing', puck = null, clock = { t: 0, getElapsed() { return this.t; } };\n" + ''.join(next(l for l in game.split('\n') if k in l) + '\n' for k in ('const LEG_UPPER', 'const SHOT_ANIM_TIME', 'const STICK_DOWN_STATES', 'const _gs =')) +
       game[game.index('        const GOAL_CELEBRATIONS'):game.index('        let celebrationHistory')] +

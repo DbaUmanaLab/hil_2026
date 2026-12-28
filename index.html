@@ -3017,6 +3017,8 @@
     <script src="src/game/Crowd3D.js"></script>
     <script src="src/game/FanMovesData.js"></script>
     <script src="src/game/SaveMovesData.js"></script>
+    <script src="src/game/FoulMovesData.js"></script>
+    <script src="src/game/FoulAnimator.js"></script>
     <script src="src/game/FanMeet.js"></script>
     <script src="src/game/LineupMovesData.js"></script>
     <script src="src/graphics/Seats3DModel.js"></script>
@@ -10476,7 +10478,7 @@
         }
 
         // fermi in campo con la pala a terra; altrove (saluto, cerimonie) la stecca segue le mani
-        const STICK_DOWN_STATES = new Set(['playing', 'faceoff', 'goalie_freeze', 'penalty_call', 'goal_celebration']);
+        const STICK_DOWN_STATES = new Set(['playing', 'foul', 'faceoff', 'goalie_freeze', 'penalty_call', 'goal_celebration']);
         function setSkaterHockeyReadyPose(s, stride = 0, shootSwing = 0, charge = 0) {
             if (!s) return;
 
@@ -11922,8 +11924,10 @@
             } else if (state === 'penalty_call' && penaltyCall) {
                 const c = penaltyCall, P = c.s.mesh.position, r = near(P.x, P.z);
                 c.ref = r;
-                // fischio, il fallo, poi i due minuti o le mani sui fianchi per l'espulsione
-                if (r) R.gesture(r, [['fischio', 724, 758], ...(FOUL_SIGN[c.type] ? [FOUL_SIGN[c.type]] : []), c.kind === 'minor' ? 'due' : 'penalita'], { hold: 0.9 });
+                // fischio, il fallo, poi i due minuti o le mani sui fianchi per l'espulsione. I falli senza un segnale loro:
+                // solo quello generico, due minuti o mani sui fianchi
+                const own = FOUL_SIGN[c.type], last = c.kind !== 'minor' || (!own && Math.random() < 0.5) ? 'penalita' : 'due';
+                if (r) R.gesture(r, [['fischio', 724, 758], ...(own ? [own] : []), last], { hold: 0.9 });
             }
         }
         // contrasto regolare: "niente di fatto", senza fermare il gioco
@@ -12733,7 +12737,7 @@
             // fine partita). In silenzio solo mentre si gioca.
             const cinematic = !window.logoIntroOpen && (gamePaused || statsOpen || gameState === 'menu' || gameState === 'lineup_loading' || gameState === 'logo_intro'
                 || gameState === 'arena_tour' || gameState === 'intro' || gameState === 'cutaway' || gameState === 'replay'
-                || gameState === 'faceoff' || gameState === 'goalie_freeze' || gameState === 'penalty_call' || gameState === 'goal_celebration'
+                || gameState === 'faceoff' || gameState === 'goalie_freeze' || gameState === 'foul' || gameState === 'penalty_call' || gameState === 'goal_celebration'
                 || gameState === 'period_break' || gameState === 'postgame' || gameState === 'match_over');
             // playlist: menu (track 1-3), schermate della competizione (track 4), partita (ingame_track 1-4, a caso)
             if (ga.setBgContext) {
@@ -12814,7 +12818,7 @@
         function syncBroadcastHud() {
             const cutEl = document.getElementById('cut-overlay');
             if (cutEl && gameState !== 'cutaway' && gameState !== 'goalie_freeze' && gameState !== 'penalty_call' && !cutEl.classList.contains('hidden')) { cutEl.classList.add('hidden'); cutaway = null; }
-            const inPlay = gameState === 'cutaway' || gameState === 'faceoff' || gameState === 'playing' || gameState === 'goal_celebration' || gameState === 'goalie_freeze' || gameState === 'penalty_call';
+            const inPlay = gameState === 'cutaway' || gameState === 'faceoff' || gameState === 'playing' || gameState === 'goal_celebration' || gameState === 'goalie_freeze' || gameState === 'foul' || gameState === 'penalty_call';
             if (gameState !== 'playing') setHudCarrierTag(null, false);
             const key = inPlay ? 'play' : 'off';
             if (key === hudStateKey) return;
@@ -13573,7 +13577,7 @@
         }
 
         // =====================================================================
-        // FALLI E PENALITÀ — carica, ostruzione, trattenuta, colpo di bastone (tutti col pulsante di contrasto).
+        // FALLI E PENALITÀ — carica, ostruzione, trattenuta, sgambetto, bastone alto, gomitata, eccesso di durezza (tutti col pulsante di contrasto).
         // Penalità minore (2') o espulsione (il giocatore non rientra, squadra in inferiorità per 5').
         // Le panche puniti stanno sul lato dei cronometristi, opposto alle panchine.
         // =====================================================================
@@ -13587,7 +13591,7 @@
         const PENALTY_ROLE_TXT = { minor: '2 minuti', expulsion: 'Espulso • 5 minuti di inferiorità' };
         // nome del fallo da mostrare: il tipo resta in italiano perché lo usa anche la telecronaca
         // ("Carica" ha un'altra traduzione altrove, per questo i nomi inglesi sono qui e non nel dizionario)
-        const PENALTY_NAMES_EN = { 'Colpo di bastone': 'Slashing', 'Ostruzione': 'Interference', 'Carica': 'Body checking', 'Trattenuta': 'Holding' };
+        const PENALTY_NAMES_EN = { 'Colpo di bastone': 'Slashing', 'Ostruzione': 'Interference', 'Carica': 'Body checking', 'Trattenuta': 'Holding', 'Sgambetto': 'Tripping', 'Bastone alto': 'High-sticking', 'Gomitata': 'Elbowing', 'Eccesso di durezza': 'Roughing' };
         function penaltyName(type) { return I18N.lang === 'en' ? (PENALTY_NAMES_EN[type] || _t(type)) : type; }
 
         // penalità in corso della squadra: corrono al massimo due alla volta, le altre aspettano
@@ -13884,11 +13888,19 @@
                 if (kind === 'body' && p > 0.3 && Math.random() < 0.5) refereeWaveOff(checker.mesh.position.x, checker.mesh.position.z);
                 return false;
             }
-            return callPenalty(checker, type, Math.random() < ejectP ? 'expulsion' : 'minor');
+            // il gesto dal video decide il nome: col bastone sgambetto o bastone alto, col corpo a volte gomitata o pugni
+            if (window.HIL_FOULS && window.HIL_FOULS.able(checker) && window.HIL_FOULS.able(victim)) {
+                const r = Math.random();
+                if (kind === 'stick') type = r < 0.6 ? 'Sgambetto' : 'Bastone alto';
+                else if (type === 'Carica' && r < 0.25) type = 'Gomitata';
+                else if (r > 0.92) { type = 'Eccesso di durezza'; ejectP = Math.max(ejectP, 0.3); }
+            }
+            return callPenalty(checker, type, Math.random() < ejectP ? 'expulsion' : 'minor', victim);
         }
 
         // ---------- chiamata: fischio, il colpevole va in panca puniti seguito dalla telecamera
-        function callPenalty(offender, type, kind) {
+        // victim: chi lo ha subito. Prima del fischio i due eseguono il fallo (stato 'foul', src/game/FoulAnimator.js), registrato per il replay
+        function callPenalty(offender, type, kind, victim) {
             if (gameState !== 'playing' || penaltyCall) return false;
             const team = offender.team;
             const total = kind === 'expulsion' ? PENALTY_EXPULSION_SECS : PENALTY_MINOR_SECS;
@@ -13914,15 +13926,60 @@
             const ownZ = team === 'home' ? 1 : -1;            // l'ingaggio va nella zona di difesa di chi ha commesso fallo
             const side = Math.abs(puck.position.x) > 0.3 ? Math.sign(puck.position.x) : (Math.random() < 0.5 ? -1 : 1);
             penaltyCall = { s: offender, team, type, kind, t: 0, stage: 'whistle', sitT: 0, view: Math.random() < 0.3 ? 'player' : 'ref', spot: { x: side * FACEOFF_DOT_X, z: ownZ * FACEOFF_DOT_Z } };
+            const F = window.HIL_FOULS, act = F && victim && F.pick(type);
+            penaltyCall.scene = act ? F.start(offender, victim, act, foulInside) : null;
+            if (penaltyCall.scene) {
+                penaltyCall.tape = replayBuffer.slice(-20).map((snap, i, a) => ({ t: penaltyCall.scene.t - (a.length - i) / 60, snap }));
+                gameState = 'foul';
+            } else whistlePenalty();
+            return true;
+        }
+        // un punto riportato dentro la pista e fuori dalle porte
+        function foulInside(p, r) {
+            constrainToCurvedRink(p, null, r, 0);
+            const s = Math.sign(p.z), dz = p.z - s * (goalOffsetZ + GOAL_D / 2), w = GOAL_HALF_W + r * 0.7, d = GOAL_D / 2 + r * 0.7;
+            if (Math.abs(p.x) < w && Math.abs(dz) < d) { if (w - Math.abs(p.x) < d - Math.abs(dz)) p.x = (p.x < 0 ? -1 : 1) * w; else p.z -= s * (dz * s + d); }
+        }
+        const FOUL_WHISTLE = 0.45, FOUL_LIVE = 1.1;          // secondi dal contatto: fischio, stacco sull'arbitro o su chi esce
+        // il fallo in campo: i due lo eseguono, gli altri si fermano, la telecamera di gioco si avvicina
+        function updateFoul(dt) {
+            const c = penaltyCall, S = c.scene;
+            window.HIL_FOULS.update(S, dt);
+            glideOthersToStop(c.s, dt);
+            puckPhysics.velocity.multiplyScalar(Math.pow(0.15, dt));
+            puck.position.addScaledVector(puckPhysics.velocity, dt);
+            constrainToCurvedRink(puck.position, puckPhysics.velocity, 0.15, 0.4);
+            puck.position.y = Math.max(puckPhysics.height / 2, puck.position.y + puckPhysics.velocity.y * dt);
+            puckPhysics.velocity.y -= 9.8 * dt;
+            if (!c.hit && S.t >= S.via) {
+                c.hit = true;
+                if (window.gameAudio && !['sgambetto', 'trattiene'].includes(S.id)) window.gameAudio.playBodycheck();
+            }
+            if (!c.blown && S.t >= S.via + FOUL_WHISTLE) { c.blown = true; if (window.gameAudio) window.gameAudio.playWhistle(); }
+            const A = S.off.mesh.position, B = S.vic.mesh.position, mid = new THREE.Vector3((A.x + B.x) / 2, 0.9, (A.z + B.z) / 2);
+            if (!c.look) { const dir = camera.getWorldDirection(new THREE.Vector3()); c.look = camera.position.clone().addScaledVector(dir, camera.position.distanceTo(mid)); }
+            c.look.lerp(mid, 1 - Math.exp(-5 * dt));
+            // scende e si avvicina, dallo stesso lato: dall'alto il gesto non si capisce
+            const away = camera.position.clone().sub(mid).setY(0);
+            if (away.lengthSq() < 0.5) away.set(0, 0, 1);
+            const near = away.setLength(5.2).add(mid).setY(3.4);
+            foulInside(near, 0.4);
+            c.ease = Math.min(1, (c.ease || 0) + dt * 3);
+            if (camera.position.distanceTo(mid) > 5) camera.position.lerp(near, 1 - Math.exp(-3.4 * c.ease * dt));
+            camera.lookAt(c.look);
+            if (S.t >= S.via + FOUL_LIVE) whistlePenalty();
+        }
+
+        function whistlePenalty() {
+            const team = penaltyCall.team;
             gameState = 'penalty_call';
             if (window.gameAudio) {
-                window.gameAudio.playWhistle();
+                if (!penaltyCall.blown) window.gameAudio.playWhistle();
                 if (window.gameAudio.playCrowdOoh) window.gameAudio.playCrowdOoh(team === 'guest' ? 0.75 : 0.45);
             }
             showPenaltyCard(penaltyCall);
             document.getElementById('cut-overlay').classList.remove('hidden');
             updatePenaltyHud();
-            return true;
         }
         // cartello: durante il segnale il fallo e l'arbitro (ref), altrimenti chi lo ha commesso con fallo e minuti
         function showPenaltyCard(c, ref) {
@@ -13994,6 +14051,7 @@
             const t = clock.getElapsed();
             skaters.forEach(k => {
                 if (k === except || k.isGoalie || !k.onIce) return;
+                if (penaltyCall && penaltyCall.scene && penaltyCall.scene.vicOn && penaltyCall.scene.vic === k) return;      // sta ancora subendo il fallo
                 k.velocity.multiplyScalar(Math.pow(0.12, dt));
                 k.mesh.position.addScaledVector(k.velocity, dt);
                 constrainToCurvedRink(k.mesh.position, k.velocity, 0.72, 0.35);
@@ -14012,7 +14070,9 @@
         function updatePenaltyCall(dt) {
             const c = penaltyCall;
             if (!c) return;
+            if (c.replay) { updateFoulReplay(dt); return; }
             c.t += dt;
+            if (c.scene) window.HIL_FOULS.update(c.scene, dt, c.stage !== 'whistle');
             const s = c.s, bz = penaltyBoxZ(s.team), seat = penaltySeatPos(s);
             glideOthersToStop(s, dt);
             puckPhysics.velocity.multiplyScalar(Math.pow(0.05, dt));
@@ -14022,7 +14082,10 @@
             const signs = ref && window.HIL_PLAYS && ref.body3D;
             if (ref && !signs) { ref.rightArmPivot.rotation.set(2.75, 0, -0.1); ref.rightElbowPivot.rotation.set(0.1, 0, 0); }
 
-            if (c.stage === 'whistle') {
+            const X = window.HIL_FOULS && window.HIL_FOULS.able(s) ? window.HIL_FOULS : null;       // uscita dal video (src/game/FoulAnimator.js)
+            if (c.stage === 'whistle' && c.scene && c.scene.offOn) {
+                if (c.t > 0.8) c.stage = 'skate';
+            } else if (c.stage === 'whistle') {
                 s.velocity.multiplyScalar(Math.pow(0.1, dt));
                 s.mesh.position.addScaledVector(s.velocity, dt);
                 setSkaterHockeyReadyPose(s, 0, 0);
@@ -14030,12 +14093,22 @@
             } else if (c.stage === 'skate') {
                 if (steerSkaterTo(s, PENALTY_DOOR_X + 0.9, bz, 8.5, dt, 12, 0.5)) c.stage = 'door';
             } else if (c.stage === 'door') {
-                if (steerSkaterTo(s, PENALTY_DOOR_X - 0.95, bz, 3.4, dt, 9, 0.28)) c.stage = 'seat';
+                if (steerSkaterTo(s, PENALTY_DOOR_X - 0.95, bz, 3.4, dt, 9, 0.28)) { c.stage = 'seat'; c.seatT = 0; c.seatFrom = s.mesh.position.clone(); c.seatYaw = s.rotationY; }
+                if (X) { X.exit(s, 'verso_panca', c.headDown = (c.headDown || 0) + dt); s.mesh.rotation.z = 0; }      // testa bassa
+            } else if (c.stage === 'seat' && X) {
+                // entra con la stecca ritta, si slaccia il casco, si gira verso la pista e si siede
+                const k = c.seatT += dt, w = smooth01(Math.min(1, k / 2.7)), f = c.seatFrom;
+                s.mesh.position.set(f.x + (seat.x - f.x) * w, 0, f.z + (seat.z - f.z) * w);
+                let turn = Math.PI / 2 - c.seatYaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+                s.rotationY = c.seatYaw + turn * smooth01(Math.min(1, k / 0.6)) + X.exit(s, 'entra_panca', k);
+                s.mesh.rotation.set(0, s.rotationY, 0); s.leanZ = 0;
+                if (k >= X.end('entra_panca')) { c.stage = 'sit'; c.satT = 0; }
             } else if (c.stage === 'seat') {
                 if (steerSkaterTo(s, seat.x, seat.z, 2.6, dt, 9, 0.25)) { c.stage = 'sit'; holdPenaltyBoxSkater(s); }
             } else {
                 holdPenaltyBoxSkater(s);
-                if (c.stage === 'sit') s.bodyPivot.rotation.x = -0.25;                   // si siede e abbassa la testa
+                if (c.stage === 'sit' && X && c.satT != null) X.exit(s, 'seduto_panca', c.satT += dt);
+                else if (c.stage === 'sit') s.bodyPivot.rotation.x = -0.25;                   // si siede e abbassa la testa
             }
             // l'arbitro segnala: inquadratura su di lui (7 volte su 10), altrimenti si segue chi esce
             if (c.view === 'ref' && !c.shot && !c.close && ref && c.t > 0.35) {
@@ -14046,9 +14119,9 @@
             }
             if (c.shot) c.shot.t += dt;
             const told = c.shot ? (signs ? !ref.sign : c.shot.t > 2.5) || c.shot.t > 7 : c.stage === 'sit' && (c.sitT += dt) > 0.5;
-            if (!c.close && (told || c.t > 11)) {
+            if (!c.close && (told || c.t > 15)) {
                 // in ogni caso si chiude su di lui, già seduto: mezzo busto da dentro la panca, con nome, fallo e minuti
-                c.stage = 'close'; c.shot = null; c.close = { t: 0, zs: Math.sign(bz - seat.z) };
+                c.stage = 'close'; c.shot = null; c.close = { t: 0, zs: Math.sign(bz - seat.z), hand: !!X && Math.random() < 0.5 };      // mano sul casco, oppure scuote la testa
                 holdPenaltyBoxSkater(s);
                 if (window.HIL_POSE) window.HIL_POSE.reset(s);
                 showPenaltyCard(c);
@@ -14058,15 +14131,18 @@
                 const q = c.close, k = Math.min(1, (q.t += dt) / PENALTY_CLOSE_TIME);
                 // sbuffa, scuote la testa e torna a guardare la pista
                 const no = smooth01(Math.max(0, Math.min(1, (q.t - 0.7) / 0.3))) * (1 - smooth01(Math.max(0, Math.min(1, (q.t - 1.7) / 0.4))));
-                s.bodyPivot.rotation.x = -0.12 - 0.05 * Math.sin(q.t * 2.2);
-                s.headGroup.rotation.set(-0.12 * no, Math.sin((q.t - 0.7) * 8.5) * 0.26 * no + 0.12 * q.zs, 0);
-                updateSkaterStickPose(s);
+                if (q.hand) X.exit(s, 'seduto_panca', 1.15 + q.t);
+                else {
+                    s.bodyPivot.rotation.x = -0.12 - 0.05 * Math.sin(q.t * 2.2);
+                    s.headGroup.rotation.set(-0.12 * no, Math.sin((q.t - 0.7) * 8.5) * 0.26 * no + 0.12 * q.zs, 0);
+                    updateSkaterStickPose(s);
+                }
                 if (!q.head || q.t < 0.1) { s.mesh.updateMatrixWorld(true); q.head = s.headGroup.getWorldPosition(new THREE.Vector3()); }
                 const head = q.head, e = smooth01(k);
                 camera.position.set(head.x + 1.14 - 0.16 * e, head.y + 0.1, head.z + q.zs * (0.4 - 0.22 * e));
                 camera.lookAt(head.x, head.y - 0.1, head.z);
                 focusCameraOn(head.x, head.y, head.z);
-                if (q.t >= PENALTY_CLOSE_TIME) finishPenaltyCall();
+                if (q.t >= PENALTY_CLOSE_TIME && !startFoulReplay()) finishPenaltyCall();
                 return;
             }
             if (c.shot) {
@@ -14081,14 +14157,62 @@
             const far = c.stage === 'whistle' || c.stage === 'skate';
             const camTarget = far
                 ? new THREE.Vector3(Math.min(P.x + 4.6, 14), 2.7, P.z + 3.4 * zs)
-                : new THREE.Vector3(-15.3, 1.85, bz + 2.7 * zs);
+                : X && c.stage !== 'door' ? new THREE.Vector3(-16.7, 1.95, bz + 0.9 * zs)          // entra e si siede: più vicino, davanti alla porta
+                    : new THREE.Vector3(-15.3, 1.85, bz + 2.7 * zs);
             camera.position.lerp(camTarget, far ? 0.06 : 0.05);
             camera.lookAt(P.x, 1.05, P.z);
             if (!far) focusCameraOn(P.x, 1.05, P.z);
         }
 
+        // ---------- replay del fallo, senza comandi: le pose registrate durante il fallo, rallentate sul contatto
+        const FOUL_SLOW = 0.28;
+        function startFoulReplay() {
+            const c = penaltyCall;
+            if (!c || !c.scene || !c.tape || c.tape.length < 20) return false;
+            const S = c.scene, last = c.tape[c.tape.length - 1].snap, busy = [S.off, S.vic];
+            const folk = last.skaters.map((p, i) => [p.x, p.z, 0.9, skaters[i]]).filter(p => !busy.includes(p[3]) && p[3] && p[3].mesh.visible).concat(last.refs.map(r => [r.x, r.z, 0.9]), [[0, goalOffsetZ + 0.5, 1.9], [0, -goalOffsetZ - 0.5, 1.9]]);
+            const shot = window.HIL_FOULS.camera(S, foulInside, folk);
+            c.replay = { t: Math.max(c.tape[0].t, S.via - 0.75), end: Math.min(c.tape[c.tape.length - 1].t, S.via + 1.05), i: 0, real: 0, shot, look: null };
+            restorePuckCamFov();
+            puckCamSavedFov = camera.fov;
+            camera.fov = 34;
+            camera.updateProjectionMatrix();
+            document.getElementById('cut-tag').innerHTML = '<b></b>REPLAY';
+            document.getElementById('cut-title').textContent = penaltyName(c.type);
+            document.getElementById('cut-sub').textContent = skaterFullName(c.s);
+            restartAnim(document.getElementById('cut-l3'));
+            penaltyCut();
+            updateFoulReplay(0);
+            return true;
+        }
+        function updateFoulReplay(dt) {
+            const c = penaltyCall, r = c.replay, S = c.scene, T = c.tape, d = r.t - S.via;
+            const slow = smooth01(Math.max(0, Math.min(1, (d + 0.23) / 0.08))) * (1 - smooth01(Math.max(0, Math.min(1, (d - 0.5) / 0.15))));
+            r.real += dt;
+            r.t += dt * (1 - (1 - FOUL_SLOW) * slow);
+            if (r.t >= r.end) { finishPenaltyCall(); return; }
+            while (r.i < T.length - 2 && T[r.i + 1].t <= r.t) r.i++;
+            const a = T[r.i], b = T[r.i + 1];
+            applyReplaySnapshot(a.snap);
+            easeReplaySnapshot(a.snap, b.snap, Math.max(0, Math.min(1, (r.t - a.t) / Math.max(1e-4, b.t - a.t))));
+            const A = S.off.mesh.position, B = S.vic.mesh.position, mid = new THREE.Vector3((A.x + B.x) / 2, 0.92 - 0.25 * smooth01(Math.max(0, Math.min(1, d / 0.7))), (A.z + B.z) / 2);
+            if (r.look) r.look.lerp(mid, 1 - Math.exp(-7 * dt)); else r.look = mid.clone();
+            // gira piano attorno al contatto
+            const off = r.shot.pos.clone().sub(r.shot.mid).applyAxisAngle(new THREE.Vector3(0, 1, 0), (r.real - 1.8) * 0.07);
+            camera.position.copy(r.shot.mid).add(off);
+            foulInside(camera.position, 0.35);
+            camera.lookAt(r.look);
+            focusCameraOn(r.look.x, r.look.y, r.look.z);
+        }
+
         function finishPenaltyCall() {
             const c = penaltyCall;
+            if (c && c.replay) {
+                restorePuckCamFov();
+                c.tape = null;
+            }
+            if (c && c.scene) { c.scene.vicOn = c.scene.offOn = false; [c.scene.vic, c.scene.off].forEach(k => { k.velocity.set(0, 0, 0); k.stunTimer = 0; }); }
+            if (window.HIL_POSE) skaters.concat(referees).forEach(k => window.HIL_POSE.reset(k));      // stacco: nessun raccordo con la scena di prima
             penaltyCall = null;
             document.getElementById('cut-overlay').classList.add('hidden');
             if (c) {
@@ -15034,6 +15158,34 @@
                 r.mesh.rotation.set(0, rf.rotY, 0);
                 r.rotationY = rf.rotY;
                 if (rf.pose) replayPose(r, rf.pose); else setSkaterHockeyReadyPose(r, rf.spd > 0.4 ? Math.sin(rf.walk) * 0.45 : 0, 0);
+            });
+        }
+
+        // fra due istantanee vicine: al rallentatore il movimento resta fluido
+        const _rq = new THREE.Quaternion(), _rv = new THREE.Vector3();
+        function easeReplaySnapshot(A, B, k) {
+            if (!B || k <= 0) return;
+            const mix = (a, b) => a + (b - a) * k, turn = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+            const pose = (s, p) => {
+                let i = 0;
+                REPLAY_Q.forEach(n => { if (s[n]) s[n].quaternion.slerp(_rq.fromArray(p, i), k); i += 4; });
+                REPLAY_P.forEach(n => { if (s[n]) s[n].position.lerp(_rv.fromArray(p, i), k); i += 3; });
+            };
+            puck.position.lerp(_rv.set(B.puck.x, B.puck.y, B.puck.z), k);
+            A.skaters.forEach((a, i) => {
+                const s = skaters[i], b = B.skaters[i];
+                if (!s || !b || Math.hypot(b.x - a.x, b.z - a.z) > 1) return;
+                s.mesh.position.set(mix(a.x, b.x), mix(a.y, b.y), mix(a.z, b.z));
+                s.mesh.rotation.set(turn(a.rotX, b.rotX), turn(a.rotY, b.rotY), turn(a.rotZ || 0, b.rotZ || 0));
+                if (b.pose) pose(s, b.pose);
+                if (s.stickGroup && b.stickPos && b.stickQuat) { s.stickGroup.position.lerp(b.stickPos, k); s.stickGroup.quaternion.slerp(b.stickQuat, k); }
+            });
+            (A.refs || []).forEach((a, i) => {
+                const r = referees[i], b = B.refs && B.refs[i];
+                if (!r || !b) return;
+                r.mesh.position.set(mix(a.x, b.x), mix(a.y || 0, b.y || 0), mix(a.z, b.z));
+                r.mesh.rotation.y = r.rotationY = turn(a.rotY, b.rotY);
+                if (b.pose) pose(r, b.pose);
             });
         }
 
@@ -17347,6 +17499,15 @@
                 blendAllPoses(dt);
                 recordReplayFrame();
                 updateCamera();
+            } else if (gameState === 'foul') {
+                const S = penaltyCall.scene;
+                updateReferees(dt);
+                updateFoul(dt);
+                updateBenchStaff(dt);
+                updateCrowd(dt);
+                blendAllPoses(dt);
+                recordReplayFrame();
+                penaltyCall.tape.push({ t: S.t, snap: replayBuffer[replayBuffer.length - 1] });
             } else if (gameState === 'penalty_call') {
                 updateReferees(dt);
                 updatePenaltyCall(dt);
@@ -17393,7 +17554,7 @@
             }
 
             // il replay rimette le pose registrate (già fuse): lì niente raccordi
-            if (gameState !== 'replay' && gameState !== 'menu') blendAllPoses(dt);
+            if (gameState !== 'replay' && gameState !== 'menu' && !(gameState === 'penalty_call' && penaltyCall && penaltyCall.replay)) blendAllPoses(dt);
             if (fanScene && fanScene.id) fanScene.g.stick(fanScene.t);       // la stecca regalata, sulle pose già fuse
             // presa del portiere: il guantone si è appena spostato coi raccordi, il disco lo segue
             if (gameState === 'goalie_freeze' && goalieFreeze) placeFrozenPuck(goalieFreeze);
@@ -18681,7 +18842,7 @@
         // statistiche e ritorno al menu principale.
         // =====================================================================
         let gamePaused = false;
-        const PAUSABLE_STATES = new Set(['playing', 'faceoff', 'cutaway', 'goal_celebration', 'goalie_freeze', 'penalty_call']);
+        const PAUSABLE_STATES = new Set(['playing', 'foul', 'faceoff', 'cutaway', 'goal_celebration', 'goalie_freeze', 'penalty_call']);
         let pausePage = null;
         let pauseCine = null;
         let pauseFocusIdx = 0;
@@ -18845,7 +19006,7 @@
                 applyCutCamera(sh, cutaway.t / (sh.duration || CUT_SHOT_DURATION));
                 return;
             }
-            if (gameState === 'goalie_freeze' || gameState === 'penalty_call') return;   // la regia riprende da sola
+            if (gameState === 'goalie_freeze' || gameState === 'foul' || gameState === 'penalty_call') return;   // la regia riprende da sola
             if (gameState === 'faceoff') {
                 camera.position.copy(faceoffCameraPos());
                 camera.lookAt(faceoffSpot.x, 0.7, faceoffSpot.z);

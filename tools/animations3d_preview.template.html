@@ -177,6 +177,17 @@ const SHAKES = { h_stretta: shake('stretta', 'stretta'), h_pugno: shake('pugno_m
     h_tutti: ['Quattro avversari, quattro saluti', { clip: chain(['stretta', 'pugno_mano', 'pacca', 'cenno']), rate: 1, d: 5.2, once: 1, v: SC.v / 7, with: foes(['stretta', 'pugno_mano', 'cenno', 'pacca']) }] };
 // il portiere dopo la presa (tools/generate_save_moves.py): il disco resta nel guantone
 const SV = window.HIL_SAVE_MOVES, save = k => [SV[k].name, { clip: SV[k], rate: SV[k].rate, d: (SV[k].n - 1) / SV[k].fps / SV[k].rate, once: 1, v: 0, glove: 1, src: encodeURIComponent(SV[k].src) }];
+// i falli (tools/generate_foul_moves.py): chi li commette e chi li subisce, sugli stessi fotogrammi
+const FO = window.HIL_FOUL_MOVES, FALLI = Object.keys(FO).filter(k => FO[k].vs), secs = c => (c.n - 1) / c.fps;
+// lo stesso percorso visto da chi subisce
+const inverse = path => path.map(([t, x, z, y]) => { const sn = Math.sin(-y), cs = Math.cos(-y); return [t, -(x * cs + z * sn), -(-x * sn + z * cs), -y]; });
+const foul = (k, o) => { const c = FO[k]; return [c.name, Object.assign({ clip: c, rate: 1, d: secs(c), once: 1, v: c.v, halt: c.halt, src: encodeURIComponent(c.src), with: [['rival', FO[c.vs], 0, c.dove]] }, o)]; };
+const suffer = k => { const c = FO[k], u = FO[c.vs]; return [u.name, { clip: u, rate: 1, d: secs(u), once: 1, v: u.v, halt: c.via + .25, src: encodeURIComponent(u.src), with: [['rival', c, 0, inverse(c.dove)]] }]; };
+// il replay: parte poco prima del contatto, rallenta sul fallo, senza comandi. a: secondi saltati all'inizio
+const FCAM = { sgambetto: [.7, .10, 5, -.6, .65, -.7], bastone_alto: [-.6, .06, 4.2, -.55, .95, -.3], pugni: [-1.15, .08, 3.5, 0, 1.15, -.45], trattiene: [.45, .10, 4.2, .1, .95, -.3], gomitata: [.2, .06, 4.4, -.55, .9, 0], travolge: [-1.0, .10, 5, -.2, .9, -.9] };
+const replay = k => { const c = FO[k], a = Math.max(0, c.via - .7); return ['Replay: ' + c.name.toLowerCase(), foul(k, { a, d: 2.0, halt: c.halt ? c.halt - a : null, slow: [c.via - a - .15, c.via - a + .5], fcam: FCAM[k], with: [['rival', FO[c.vs], a, c.dove.map(p => [p[0] - a, p[1], p[2], p[3]])]] })[1]]; };
+// l'uscita in panca puniti: entrando ha la panca davanti, poi si gira (turned) e si siede
+const EXIT = Object.fromEntries(['verso_panca', 'entra_panca', 'seduto_panca'].map(k => { const c = FO[k], sit = k === 'seduto_panca'; return ['e_' + k, [c.name, { clip: c, rate: 1, d: c.loop != null ? sit ? 5 : 2 : secs(c), once: c.loop == null ? 1 : 0, v: c.v, src: encodeURIComponent(c.src), bench: k === 'verso_panca' ? 0 : 1, turned: k === 'entra_panca' ? 1 : 0, next: k === 'entra_panca' ? 'e_seduto_panca' : null }]]; }));
 const HUG = [[0, 0, -1.1, Math.PI], [.25, 0, -.66, Math.PI]];
 const GLIDE = { pugno_ginocchio: .35, lazo: .5, strappo: .3, chitarra: .4, bacio: .3, saluto: .4, pompa: 0, tribuna: .55, nome: .45, cuore: .4 };
 // parti del video del portiere: [fotogramma iniziale, finale]
@@ -186,6 +197,10 @@ const MOVES = {
         'Schierati prima della partita': Object.fromEntries(Object.keys(LM).map(k => ['l_' + k, line(k)])),
         'La stretta di mano fra le squadre': SHAKES,
         'Sotto i tifosi, dal video': { f_pugno: fan('pugno'), f_chiacchiera: fan('chiacchiera'), f_scherza: fan('scherza'), f_stecca: fan('stecca') },
+        'Falli, chi li commette': Object.fromEntries(FALLI.map(k => ['o_' + k, foul(k)])),
+        'Falli, chi li subisce': Object.fromEntries(FALLI.map(k => ['u_' + k, suffer(k)])),
+        'Verso la panca puniti': EXIT,
+        'Falli, il replay al rallentatore': Object.fromEntries(FALLI.map(k => ['x_' + k, replay(k)])),
         'Riscaldamento': { w_passaggi: ['Passaggi in riscaldamento', { warm: 1, v: 0, d: 9 }] },
         'Contrasti e cadute': {
             k_carica: fest('carica', { with: [['rival', 'caduta', -.1, [[0, -1.05, -.45, 0], [.3, -.64, -.30, 0], [.65, -.62, -.75, .1], [1.07, -.75, -.9, .15]]]] }),
@@ -216,7 +231,7 @@ const MOVES = {
 };
 const FOULS = 'still:.5 ' + ['carica', 'ostruzione', 'trattenuta', 'bastone'].map(k => 'p_r_fischio:.55 p_r_' + k + ' p_r_due').join(' still:.6 ') + ' still:.6 p_r_fischio:.55 p_r_carica p_r_penalita still:1';
 const PRESETS = {
-    player: { 'Riscaldamento': 'w_passaggi:12', 'La stretta di mano': 'still:.6 h_tutti still:1', 'I saluti uno per uno': 'still:.5 h_stretta still:.5 h_pugno still:.5 h_pacca still:.5 h_cenno still:1', 'La formazione schierata': 'l_fianco l_appoggio l_gira l_scioglie l_traverso still:1', 'Sotto i tifosi': 'f_pugno f_chiacchiera f_scherza f_stecca', 'Contrasti e cadute': 'two:1.2 k_carica two:1.5 k_caduta k_rialzata two:1.5 k_caricacade two:1.5 k_corpo two:1.2', 'Panchina e compagni': 'k_batte:2.5 k_pugnosu:3 k_steccasu:3 k_tutti:4 two:1 k_abbraccio:3 k_braccetto:3 k_mucchio:3.5 two:1',
+    player: { 'I falli': FALLI.map(k => 'two:1 o_' + k).join(' ') + ' two:1', 'I falli in replay': FALLI.map(k => 'still:.5 x_' + k).join(' ') + ' still:.5', 'In panca puniti': 'two:1 e_verso_panca:2 e_entra_panca e_seduto_panca:5.5', 'Chi li subisce': FALLI.map(k => 'two:1 u_' + k).join(' ') + ' two:1', 'Riscaldamento': 'w_passaggi:12', 'La stretta di mano': 'still:.6 h_tutti still:1', 'I saluti uno per uno': 'still:.5 h_stretta still:.5 h_pugno still:.5 h_pacca still:.5 h_cenno still:1', 'La formazione schierata': 'l_fianco l_appoggio l_gira l_scioglie l_traverso still:1', 'Sotto i tifosi': 'f_pugno f_chiacchiera f_scherza f_stecca', 'Contrasti e cadute': 'two:1.2 k_carica two:1.5 k_caduta k_rialzata two:1.5 k_caricacade two:1.5 k_corpo two:1.2', 'Panchina e compagni': 'k_batte:2.5 k_pugnosu:3 k_steccasu:3 k_tutti:4 two:1 k_abbraccio:3 k_braccetto:3 k_mucchio:3.5 two:1',
         'Tutte le nuove': 'two:1.2 p_riparti two:1.2 p_conduzione p_finta two:1.2 puck:1 p_polso two:1 puck:1 p_trascinato two:1 puck:1 p_schiaffo two:1 p_prima still:.6 p_incorsa two:1 still:.4 p_centro p_ingaggio p_ingaggiodietro two:1', 'Ingaggio': 'two:1 still:.4 p_centro p_ingaggio p_ingaggiodietro two:1.2', 'Contropiede': 'puck:1.5 p_conduzione:2 p_finta glide:1 c_lazo',
         'I tiri a confronto': 'puck:1.2 p_polso two:1 puck:1.2 p_trascinato two:1 puck:1.2 shot two:1 puck:1.2 p_schiaffo two:1', 'Le due frenate': 'two:1.5 brake still:.5 two:1.5 p_riparti two:1', 'Azione da gol': 'still:1 two one puck:1.5 shot glide:.8 c_lazo', 'Cambi di pattinata': 'still:1 two one two left right glide brake still:1 back still:1', 'I due tiri a confronto': 'puck:1.5 old two:1.2 puck:1.5 shot two:1.2',
         'Tiro da ogni situazione': 'still:1 shot still:1 one:1.5 shot left shot right shot glide brake', 'Tutte le esultanze': Object.keys(VM.cel).map(k => 'two:1 c_' + k).join(' ') + ' two:1', 'Tutto': '' },
@@ -273,7 +288,7 @@ function crew(s, o, t, dt) {
     }
     return out;
 }
-function begin(id) { const s = me(); S.prev = S.cur; S.cur = id; S.t = 0; S.since = 0; M.away = 0; if (cam.target.y === .85 || cam.target.y === 1.2) cam.target.y = def().sponda ? 1.2 : .85; if (!(def().clip && S.prev && (flat(S.who)[S.prev] || [0, {}])[1].clip === def().clip)) M.x0 = null; if (meet) { meet.end(); meet.group.visible = false; } if (def().fan) { placeMeet(s, def().fan); meet.group.visible = true; meet.start(def().fan, s); { const c = def().cam; [cam.yaw, cam.pitch, cam.dist] = c; M.base = s.rotationY; cam.target.set(c[3], c[4], c[5]).applyAxisAngle(up3, s.rotationY); } S.wasFan = 1; M.fv = 0; } else if (S.wasFan) { S.wasFan = 0; setView(S.view); } if (def().warm) { warmScene(); if (!S.wasWarm) { cam.yaw = 0; cam.pitch = .2; cam.dist = 8.5; } S.wasWarm = 1; M.fv = 0; } else if (S.wasWarm) { S.wasWarm = 0; setView(S.view); } if (warm) warm.group.visible = !!def().warm; if (S.who === 'player') s.mesh.visible = !def().warm; s.goalBrace = null; if (def().brace) s.goalBrace = { t: 0, dur: 1, front: true }; if (def().puck) { M.flown = 0; M.fly = null; } }
+function begin(id) { const s = me(); S.prev = S.cur; S.cur = id; S.t = 0; S.since = 0; M.away = 0; if (cam.target.y === .85 || cam.target.y === 1.2) cam.target.y = def().sponda ? 1.2 : .85; if (!(def().clip && S.prev && (flat(S.who)[S.prev] || [0, {}])[1].clip === def().clip)) M.x0 = null; if (meet) { meet.end(); meet.group.visible = false; } if (def().fan) { placeMeet(s, def().fan); meet.group.visible = true; meet.start(def().fan, s); { const c = def().cam; [cam.yaw, cam.pitch, cam.dist] = c; M.base = s.rotationY; cam.target.set(c[3], c[4], c[5]).applyAxisAngle(up3, s.rotationY); } S.wasFan = 1; M.fv = 0; } else if (S.wasFan) { S.wasFan = 0; setView(S.view); } if (def().fcam) { const c = def().fcam; [cam.yaw, cam.pitch, cam.dist] = c; M.base = s.rotationY; cam.target.set(c[3], c[4], c[5]).applyAxisAngle(up3, s.rotationY); S.wasReplay = 1; } else if (S.wasReplay && !def().bench) { S.wasReplay = 0; setView(S.view); } if (def().warm) { warmScene(); if (!S.wasWarm) { cam.yaw = 0; cam.pitch = .2; cam.dist = 8.5; } S.wasWarm = 1; M.fv = 0; } else if (S.wasWarm) { S.wasWarm = 0; setView(S.view); } if (warm) warm.group.visible = !!def().warm; if (S.who === 'player') s.mesh.visible = !def().warm; s.goalBrace = null; if (def().brace) s.goalBrace = { t: 0, dur: 1, front: true }; if (def().puck) { M.flown = 0; M.fly = null; } }
 const def = () => (flat(S.who)[S.cur] || flat(S.who).still)[1];
 function move(dt) {
     const s = me(), o = def(), t = S.t, celTime = o.cel ? t : 0;
@@ -347,7 +362,8 @@ function move(dt) {
         s.mesh.updateMatrixWorld(true); const n = va.set(1, 0, 0).applyQuaternion(s.leftHandAnchor.getWorldQuaternion(qa));
         puckMesh.visible = true; puckMesh.quaternion.setFromUnitVectors(up3, n); s.leftHandAnchor.getWorldPosition(puckMesh.position).addScaledVector(n, .019);
     }
-    sponda.visible = !!o.sponda; sponda.rotation.y = s.rotationY; bench.visible = !!o.bench; bench.rotation.y = s.rotationY; bench.position.set(Math.sin(s.rotationY) * .1, .5, Math.cos(s.rotationY) * .1);
+    sponda.visible = !!o.sponda; sponda.rotation.y = s.rotationY; bench.visible = !!o.bench; { const y = s.rotationY + (o.turned ? Math.PI : 0); bench.rotation.y = y; const far = .1 + (o.turned ? .5 * (1 - ss(2.7, 3.6, t)) : 0); bench.position.set(Math.sin(y) * far, .5, Math.cos(y) * far); }
+    if (o.turned && t + dt >= o.d - 1e-6) { s.rotationY += Math.PI; s.prevRotY = s.rotationY; M.base += Math.PI; cam.yaw -= Math.PI; S.wasReplay = 1; }      // la rotazione del gesto diventa quella del giocatore
     tiles.offset.x = (tiles.offset.x + s.velocity.x * dt / 1.2) % 1; tiles.offset.y = (tiles.offset.y - s.velocity.z * dt / 1.2) % 1;
     if (!o.away) { let d = s.rotationY - M.base; d = Math.atan2(Math.sin(d), Math.cos(d)); M.base += d * (1 - Math.exp(-2.2 * dt)); }
     S.t += dt;
@@ -471,7 +487,7 @@ function render() {
 const vid = $('vid'), ref = $('ref'); let vsrc = '';
 vid.onerror = () => { ref.lastChild.textContent = 'Video non trovato nella cartella videos'; };
 // inquadratura: posizione del video, ingrandimento e suo centro
-const LOOK = { s_volo: ['52% 50%', 1, '50% 50%'], s_cielo: ['60% 50%', 1, '50% 50%'], s_copre: ['60% 50%', 1, '50% 50%'], s_stringe: ['50% 50%', 1, '50% 50%', 'contain'], h_stretta: ['50% 50%', 1, '50% 50%'], h_pugno: ['50% 50%', 1, '50% 50%', 'contain'], h_pacca: ['50% 50%', 1, '50% 50%', 'contain'], h_cenno: ['30% 50%', 1.2, '40% 50%'], l_fianco: ['50% 62%', 1, '50% 50%'], l_appoggio: ['50% 62%', 1, '50% 50%'], l_gira: ['50% 62%', 1, '50% 50%'], l_scioglie: ['50% 62%', 1, '50% 50%'], l_traverso: ['50% 62%', 1, '50% 50%'], f_arbitro: ['50% 30%', 1, '50% 50%'], a_annuncio: ['50% 50%', 1, '50% 50%'], f_pugno: ['50% 50%', 1.2, '50% 50%'], f_chiacchiera: ['0% 50%', 1, '50% 50%'], f_scherza: ['50% 50%', 1, '50% 50%'], f_stecca: ['12% 50%', 1.2, '20% 60%'], ...Object.fromEntries(['carica', 'caricacade', 'caduta', 'rialzata'].map(k => ['k_' + k, ['50% 50%', 2, '8% 34%']])), k_corpo: ['50% 50%', 2, '45% 38%'], ...Object.fromEntries(['abbraccio', 'abbracciato', 'braccetto', 'mucchio'].map(k => ['k_' + k, ['50% 50%', 1.7, '50% 100%']])), ...Object.fromEntries(['p_centro', 'p_ingaggio', 'p_ingaggiodietro'].map(k => [k, ['50% 50%', 1.6, '39.5% 53%']])), p_polso: ['88% 50%', 1, '50% 50%'], p_r_chinato: ['50% 60%', 1.3, '50% 60%'], p_prima: ['50% 50%', 2.1, '42% 50%'], p_incorsa: ['50% 50%', 2.1, '22% 50%'] };
+const LOOK = { s_volo: ['52% 50%', 1, '50% 50%'], s_cielo: ['60% 50%', 1, '50% 50%'], s_copre: ['60% 50%', 1, '50% 50%'], s_stringe: ['50% 50%', 1, '50% 50%', 'contain'], h_stretta: ['50% 50%', 1, '50% 50%'], h_pugno: ['50% 50%', 1, '50% 50%', 'contain'], h_pacca: ['50% 50%', 1, '50% 50%', 'contain'], h_cenno: ['30% 50%', 1.2, '40% 50%'], ...Object.fromEntries(FALLI.flatMap(k => ['o_', 'u_', 'x_'].map(p => [p + k, ['50% 50%', 1, '50% 50%', 'contain']]))), ...Object.fromEntries(Object.keys(EXIT).map(k => [k, ['50% 45%', 1, '50% 50%', 'contain']])), l_fianco: ['50% 62%', 1, '50% 50%'], l_appoggio: ['50% 62%', 1, '50% 50%'], l_gira: ['50% 62%', 1, '50% 50%'], l_scioglie: ['50% 62%', 1, '50% 50%'], l_traverso: ['50% 62%', 1, '50% 50%'], f_arbitro: ['50% 30%', 1, '50% 50%'], a_annuncio: ['50% 50%', 1, '50% 50%'], f_pugno: ['50% 50%', 1.2, '50% 50%'], f_chiacchiera: ['0% 50%', 1, '50% 50%'], f_scherza: ['50% 50%', 1, '50% 50%'], f_stecca: ['12% 50%', 1.2, '20% 60%'], ...Object.fromEntries(['carica', 'caricacade', 'caduta', 'rialzata'].map(k => ['k_' + k, ['50% 50%', 2, '8% 34%']])), k_corpo: ['50% 50%', 2, '45% 38%'], ...Object.fromEntries(['abbraccio', 'abbracciato', 'braccetto', 'mucchio'].map(k => ['k_' + k, ['50% 50%', 1.7, '50% 100%']])), ...Object.fromEntries(['p_centro', 'p_ingaggio', 'p_ingaggiodietro'].map(k => [k, ['50% 50%', 1.6, '39.5% 53%']])), p_polso: ['88% 50%', 1, '50% 50%'], p_r_chinato: ['50% 60%', 1.3, '50% 60%'], p_prima: ['50% 50%', 2.1, '42% 50%'], p_incorsa: ['50% 50%', 2.1, '22% 50%'] };
 function syncVideo() {
     const o = def(); if (!o.src) { if (!ref.hidden) { ref.hidden = true; vid.pause(); } return; }
     const L = LOOK[S.cur] || ['50% 55%', 1, '50% 50%'];
@@ -485,7 +501,9 @@ function syncVideo() {
 let last = 0;
 function frame(t) {
     const real = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    const dt = real * S.rate * (S.slow === 'on' && S.since < .6 && S.prev ? .25 : 1);
+    const sl = def().slow, k = sl ? 1 - .72 * ss(sl[0] - .08, sl[0], S.t) * (1 - ss(sl[1], sl[1] + .15, S.t)) : 1;      // replay: rallenta sul contatto
+    if (sl) cam.yaw += real * S.rate * .09;
+    const dt = real * S.rate * k * (S.slow === 'on' && S.since < .6 && S.prev ? .25 : 1);
     if (dt > 0) advance(dt); render(); syncVideo();
 }
 HIL_POSE.smooth = true; setWho('player'); begin('two'); S.prev = null; setView('tre'); renderer.setAnimationLoop(frame);
