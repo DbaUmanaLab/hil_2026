@@ -1,0 +1,52 @@
+"""Il marcatore sotto i tifosi, da videos/on goal crowd player interactions.mp4, e l'arbitro prima della partita, da videos/referee pre match.mp4 -> src/game/FanMovesData.js
+(nel gioco: src/game/FanMeet.js, che mette in scena anche il bimbo e chi lo accompagna).
+
+Stesso metodo di tools/generate_contact_moves.py: pose chiave lette sui fotogrammi (30 al secondo), il resto con la cinematica inversa.
+Uso (dalla cartella del progetto):  python tools/generate_fan_moves.py .
+"""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from generate_video_moves import build
+from generate_contact_moves import world, C
+from generate_play_moves import REF
+
+SRC = 'on goal crowd player interactions.mp4'
+B = dict(C, stick='R', g=.12, toe=[0, .3, -1], hip=[0, .81, 0], fL=[.18, 0, 0], fR=[-.18, 0, 0], aL=[-.17, 0, .02], aR=[.17, 0, .03], HR=[.32, -.46, -.12], dir=[.34, -.88, -.32], eL=[-.8, -.7, .2])
+M = {
+ # di fronte al vetro, il bimbo un po' a sinistra: allunga il pugno, due tocchi, poi un cenno
+ 'pugno': dict(name='Battipugno col bimbo', base=B, keys=[
+   [1008, dict(tor=[-.28, .10, 0], HL=[-.30, -.46, -.12], head=[-.1, .05])], [1030, dict(tor=[-.05, .13, 0], head=[.25, .08])], [1048, dict(tor=[.02, .16, 0], HL=[-.28, -.40, -.20], head=[.40, .12])],
+   [1062, dict(tor=[-.05, .20, -.03], WL=[-.36, 1.14, -.40], hip=[-.02, .80, 0])], [1071, dict(tor=[-.14, .24, -.05], WL=[-.40, 1.38, -.73], hip=[-.03, .80, -.02], head=[.50, .12])], [1077, dict(WL=[-.39, 1.34, -.54])], [1083, dict(WL=[-.40, 1.38, -.73])],
+   [1096, dict(head=[.50, .15])], [1108, dict(tor=[0, .18, 0], WL=[-.36, 1.16, -.40], hip=[0, .81, 0])], [1122, dict(HL=[-.28, -.42, -.18], tor=[.02, .14, 0], head=[.42, .22])], [1132, dict(head=[.42, .02])], [1142, dict(head=[.40, .18])], [1156, dict(head=[.35, .06])]]),
+ # di fianco al vetro (a sinistra): si china verso il bimbo e gli parla, il guanto accompagna le parole
+ 'chiacchiera': dict(name='Si china e gli parla', base=dict(B, g=.22, HR=[.28, -.44, -.22], dir=[.22, -.90, -.36]), keys=[
+   [192, dict(tor=[.10, .22, -.04], HL=[-.24, -.40, -.26], head=[.35, .10])], [214, dict(tor=[.24, .44, -.14], hip=[-.03, .79, 0], aR=[.20, 0, .10], head=[.55, .10])], [232, dict(HL=[-.16, -.16, -.40])], [244, dict(HL=[-.26, -.08, -.42], tor=[.26, .40, -.12])],
+   [256, dict(HL=[-.16, -.18, -.40], head=[.58, .22])], [268, dict(HL=[-.27, -.09, -.42], tor=[.24, .46, -.15], head=[.55, .06])], [282, dict(HL=[-.22, -.26, -.34])], [296, dict(tor=[.20, .34, -.10], HL=[-.24, -.36, -.26], head=[.60, -.06], hip=[-.02, .80, 0])],
+   [310, dict(head=[.60, .10], tor=[.24, .42, -.13])], [324, dict(head=[.55, -.02], tor=[.20, .32, -.08])], [336, dict(tor=[.16, .28, -.06])]]),
+ # di spalle al vetro: sbircia dietro, fa finta di niente, bussa col guanto e si volta ridendo
+ 'scherza': dict(name='Fa finta di niente e bussa', base=dict(B, eL=[-.9, -.3, -.3]), keys=[
+   [3705, dict(tor=[0, .14, 0], HL=[-.30, -.44, -.16], head=[0, .02])], [3726, dict(tor=[.45, .10, 0], head=[.85, .05])], [3744, dict(tor=[.48, .10, 0], head=[.90, .12])], [3760, dict(tor=[.02, .10, 0], head=[-.10, -.08])], [3780, dict(tor=[-.06, .08, .02], head=[-.25, -.18])],
+   [3794, dict(tor=[.20, .08, 0], WL=[-.58, 1.20, .12], head=[-.15, -.08])], [3802, dict(tor=[.42, .06, 0], WL=[-.56, 1.36, .36], head=[-.10, 0])], [3807, dict(WL=[-.58, 1.34, .22])], [3812, dict(WL=[-.56, 1.36, .36])], [3817, dict(WL=[-.58, 1.34, .22])], [3822, dict(WL=[-.56, 1.36, .36], head=[.20, .05])],
+   [3836, dict(tor=[.52, .08, 0], WL=[-.56, 1.24, .20], head=[.90, .12])], [3850, dict(tor=[.50, .16, .03], HL=[-.32, -.40, -.16], head=[.90, .20])], [3862, dict(tor=[.46, .06, 0], head=[.90, .02])], [3874, dict(tor=[.44, .12, 0], head=[.85, .14])]]),
+ # alza la stecca, la fa passare sopra il vetro e la lascia andare, poi applaude chi l'ha presa
+ 'stecca': dict(name='Regala la stecca', via=6390, base=dict(B, g=.40, toe=[-1, .2, -.2], eR=[.7, -.6, .3]), keys=[
+   [6312, dict(tor=[.05, .16, 0], HL=[-.28, -.44, -.18], HR=[.30, -.36, -.24], dir=[.55, -.30, -.78], head=[.20, .05])], [6330, dict(HR=[.26, -.12, -.36], dir=[.45, .62, -.64], tor=[.05, .10, 0], head=[.15, -.05])],
+   [6348, dict(HR=[.24, .14, -.34], dir=[.16, .96, -.22], tor=[0, .04, 0], head=[.10, -.15])], [6366, dict(HR=[.24, .30, -.26], dir=[.10, .98, -.10], hip=[0, .79, 0])], [6378, dict(HR=[.24, .24, -.24], hip=[0, .75, 0], tor=[.02, .10, 0])],
+   [6390, dict(HR=[.20, .52, -.30], dir=[.04, .98, -.20], hip=[0, .845, -.02], tor=[-.08, -.04, 0], head=[.10, -.30])], [6402, dict(HR=[.24, .42, -.36], head=[.25, -.10])], [6418, dict(HR=[.24, .0, -.38], HL=[-.24, -.06, -.36], hip=[0, .81, 0], tor=[0, .08, 0], head=[.30, .05])],
+   [6426, dict(HR=[.09, -.10, -.40], HL=[-.07, -.10, -.40])], [6432, dict(HR=[.22, -.08, -.38], HL=[-.20, -.08, -.38])], [6438, dict(HR=[.09, -.10, -.40], HL=[-.07, -.10, -.40])], [6444, dict(HR=[.22, -.08, -.38], HL=[-.20, -.08, -.38])], [6450, dict(HR=[.09, -.10, -.40], HL=[-.07, -.10, -.40])],
+   [6456, dict(HR=[.22, -.08, -.38], HL=[-.20, -.08, -.38])], [6462, dict(HR=[.09, -.10, -.40], HL=[-.07, -.10, -.40])], [6474, dict(HR=[.26, -.26, -.30], HL=[-.24, -.26, -.30])]]),
+ # l'arbitro alla balaustra: il bimbo dietro il vetro si è addormentato, lui chiede piano agli spalti
+ 'arbitro': dict(name='Il piccolo tifoso si è addormentato', src='referee pre match.mp4', base=dict(REF, hip=[.03, .82, 0], aL=[-.20, 0, .03], aR=[.16, 0, 0], HL=[-.28, -.47, -.12], eL=[-.8, -.2, .5], eR=[.7, -.6, .4]), keys=[
+   [262, dict(WR=[.60, 1.21, 0], tor=[0, .06, .05], head=[.25, 0])], [280, dict(head=[.10, .02])], [296, dict(tor=[-.22, .08, .06], head=[-.75, .14])], [318, dict(tor=[-.28, .09, .06], head=[-.85, .18])], [330, dict(tor=[-.12, .07, .04], head=[-.25, .06], WR=[.60, 1.21, 0])],
+   [338, dict(tor=[0, .05, .02], HR=[.32, -.26, -.34], HL=[-.30, -.36, -.28], head=[.20, 0])], [346, dict(HR=[.16, -.12, -.44], HL=[-.14, -.14, -.42], tor=[-.05, .05, 0])], [354, dict(HR=[.14, .04, -.42], HL=[-.10, .02, -.42], head=[.10, -.02])],
+   [362, dict(HR=[.34, .24, -.34], HL=[-.22, .18, -.36], tor=[-.18, .03, 0])], [371, dict(HR=[.36, .25, -.32], HL=[-.24, .17, -.35], head=[-.35, -.04])], [382, dict(HR=[.28, .02, -.44], HL=[-.18, -.04, -.44], tor=[-.22, .06, 0], head=[-.50, 0])],
+   [392, dict(HR=[.26, -.10, -.46], HL=[-.16, -.18, -.44])], [402, dict(HR=[.38, -.04, -.42], HL=[-.18, -.16, -.44], tor=[-.28, .08, .02])], [411, dict(HR=[.42, -.22, -.36], HL=[-.22, -.34, -.32], head=[-.65, .08])], [421, dict(WR=[.60, 1.21, 0], HL=[-.28, -.46, -.14], tor=[-.24, .08, .05], head=[-.80, .15])], [445, dict(head=[-.70, .12])]]),
+}
+if __name__ == '__main__':
+    root = sys.argv[1]; out = {}
+    for k, m in M.items():
+        c, miss = build(world(m['keys'], m['base']), base=m['base'], src=30); c.update(name=m['name'], src=m.get('src', SRC), v=0, rate=1, sfps=30)
+        if 'via' in m: c['via'] = round((m['via']-m['keys'][0][0])/30, 4)
+        out[k] = c; print(k, round((c['n']-1)/c['fps'], 2), 's', miss)
+    f = os.path.join(root, 'src/game/FanMovesData.js'); s = json.dumps(out, separators=(',', ':'), ensure_ascii=False)
+    open(f, 'w', encoding='utf-8', newline='\n').write('// Generato da tools/generate_fan_moves.py: il marcatore sotto i tifosi, dal video. Non modificare a mano.\nwindow.HIL_FAN_MOVES=' + s + ';\n'); print(os.path.getsize(f)//1024, 'KB')

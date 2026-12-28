@@ -211,5 +211,5 @@
         cursor = N ? (cursor + m) % N : 0;
     }
 
-    window.HIL_CROWD3D = { dress, warmup, fanLook, updateLod, has };
+    window.HIL_CROWD3D = { dress, warmup, fanLook, updateLod, has, reach };
 })();

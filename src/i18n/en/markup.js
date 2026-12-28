@@ -193,6 +193,8 @@ I18N.add('en', {
     'Livello grafica': 'Graphics level',
     'Il cambio ricostruisce il palazzetto e può richiedere qualche istante.': 'Changing it rebuilds the arena and may take a moment.',
     'Inquadratura di gioco. In partita puoi anche cambiarla al volo con il tasto': 'Gameplay camera. During a match you can also switch it on the fly with the key',
+    'Ritmo di gioco': 'Game pace',
+    'Quanto corre la partita. Vale da subito, anche a partita iniziata.': 'How fast the match runs. Takes effect right away, even mid-match.',
     'Statistiche di gioco': 'Match stats',
     '1° periodo': '1st period',
     'Tornare al menu principale?': 'Back to the main menu?',

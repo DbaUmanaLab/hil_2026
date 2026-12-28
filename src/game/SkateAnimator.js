@@ -255,7 +255,7 @@
         const v = s.velocity, speed = info.speed;
         // avanti / indietro / di traverso: prodotto scalare fra lo sguardo e la velocità
         const fx = -Math.sin(s.rotationY), fz = -Math.cos(s.rotationY);
-        const fwdDot = speed > 0.25 && !info.ahead ? (fx * v.x + fz * v.z) / speed : 1;
+        const fwdDot = speed > 0.25 && !info.ahead ? (fx * v.x + fz * v.z) / Math.max(1e-3, Math.hypot(v.x, v.z)) : 1;
         const moving = smooth(0.35, 1.6, speed);
         const push = Math.max(0, Math.min(1, 0.45 + (info.accSm || 0) / 10));        // spinta (accelera) o scivolata
         const sideways = speed > 3 ? smooth(0.45, 0.05, Math.abs(fwdDot)) : 0;           // velocità di traverso: frenata

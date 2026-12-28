@@ -174,6 +174,15 @@ R = {                                                         # referee.mp4, 60 
    [724, dict(tor=[0, .36, 0], hip=[0, .80, .02], HR=[.28, -.48, -.16], HL=[-.14, -.20, -.34], aL=[-.26, 0, 0], aR=[.26, 0, 0])], [736, dict(tor=[0, .14, 0], HL=[-.05, .07, -.27], hip=[0, .82, 0])], [762, dict(tor=[-.05, .08, 0])],
    [770, dict(HL=[-.10, -.06, -.36], HR=[.52, -.20, -.22])], [780, dict(HR=[.78, .26, -.14], HL=[-.16, -.28, -.32], tor=[-.10, .04, 0], head=[-.6, .02])], [792, dict(HR=[.76, .32, -.12], HL=[-.28, -.52, -.10], eL=[-1, -.2, .4], head=[-.8, .02])], [806, dict(HR=[.78, .28, -.14])]]),
 }
+# segnali dei falli che nel video non ci sono, dal regolamento World Skate (allegato B, Penalty Signals). Il fischietto sta nella destra
+SEGNALI = {
+ 'ostruzione': dict(name='Ostruzione', v=0, base=dict(REF, eL=[-.9, -.4, .1], eR=[.9, -.4, .1]), keys=[          # braccia incrociate davanti, pugni chiusi
+   [0, dict(tor=[0, .06, 0], HR=[.34, -.34, -.24], HL=[-.34, -.34, -.24])], [14, dict(HR=[.10, -.10, -.42], HL=[-.10, -.12, -.36])], [26, dict(HR=[-.13, -.02, -.38], HL=[.13, -.04, -.30], tor=[0, .10, 0])], [34, dict(HR=[-.12, -.03, -.37], HL=[.12, -.05, -.29])], [84, dict(tor=[.04, .06, 0])]]),
+ 'carica': dict(name='Carica col corpo', v=0, base=REF, keys=[                                                  # mano libera sulla spalla, poi aperta di lato
+   [0, dict(tor=[0, .06, 0], HR=[.27, -.47, -.10], HL=[-.30, -.34, -.24])], [20, dict(HL=[-.24, .02, -.24], eL=[-.8, -.6, -.1])], [30, dict(HL=[-.22, .04, -.18])], [42, dict(HL=[-.22, .04, -.18])], [58, dict(HL=[-.62, .06, -.26], eL=[-.7, -.7, .2], tor=[.06, .04, 0])], [66, dict(HL=[-.84, .03, -.12])], [96, dict(HL=[-.84, .02, -.12])]]),
+ 'trattenuta': dict(name='Trattenuta', v=0, base=dict(REF, eL=[-.9, -.5, .1], eR=[.9, -.5, .1]), keys=[            # una mano afferra il polso dell'altra, davanti al corpo
+   [0, dict(tor=[0, .06, 0], HR=[.32, -.36, -.26], HL=[-.30, -.38, -.22])], [16, dict(HR=[.12, -.10, -.46], HL=[-.14, -.18, -.44])], [26, dict(HR=[-.02, -.06, -.50], HL=[.05, -.12, -.455], tor=[0, .10, 0])], [40, dict(HR=[-.02, -.10, -.47], HL=[.05, -.16, -.425])], [52, dict(HR=[-.02, -.06, -.50], HL=[.05, -.12, -.455])], [84, dict()]]),
+}
 def specchia(d):                                              # la stessa posa con destra e sinistra scambiate
     o = {}
     for k, v in d.items():
@@ -191,6 +200,8 @@ R = {'pattinata': dict(name='Pattinata dal video', v=.6, loop=0, close=.2, half=
 if __name__ == '__main__':
     root = sys.argv[1]; out = {}
     for m in R.values(): m.update(src='referee.mp4', fps=60, rate=1, ref=1)
+    for m in SEGNALI.values(): m.update(src='', fps=60, rate=1, ref=1)
+    R.update(SEGNALI)
     for k, m in {**M, **{'r_'+k: m for k, m in R.items()}}.items():
         keys = m['keys']; c, miss = build(keys, base=m['base'], loop=m.get('loop'), close=m.get('close', .4), src=m['fps'])
         sec = lambda f: round((f-keys[0][0])/m['fps'], 4)

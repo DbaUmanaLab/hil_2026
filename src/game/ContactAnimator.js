@@ -4,6 +4,7 @@
 //   check(s, victim)      s ha caricato victim: gesto della spalla, dal lato in cui sta l'altro
 //   tumble(s, victim)     come check, ma nello slancio cade anche lui: resta a terra (s.stunTimer) e si rialza
 //   stun(s, dt)           una volta per frame finché s.stunTimer > 0 (posizione già scritta): caduta, a terra, rialzata.
+//                         dt: secondi veri; lo stordimento scorre col tempo di gioco (window.HIL_PACE, index.html).
 //                         Il gesto dura quanto lo stordimento; se è breve il giocatore barcolla soltanto
 //   clear(s)              non è più a terra
 //   rub(a, b, dt)         due avversari si stanno spingendo in questo frame
@@ -13,6 +14,7 @@
     const D = window.HIL_CONTACT_MOVES, C = window.HIL_CLIPS;
     if (!D || !C || typeof THREE === 'undefined') return;
     const at = (c, f) => (f - c.f0) / c.sfps, end = c => (c.n - 1) / c.fps, frame = () => window.HIL_POSE.frame;
+    const pace = () => window.HIL_PACE || 1;
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
     const able = s => !!(s && s.body3D && s.stickGroup && !s.isGoalie);
     const side = (c, flip) => flip ? C.mirror(c) : c;
@@ -30,7 +32,7 @@
         if (!check(s, victim)) return false;
         const c = D.caricacade, total = 2.2;
         s.clash = null; s.stunTimer = total;
-        s.fall = { kind: 'tumble', t: 0, total, left: total, flip: toward(s, victim) < 0, turn: 0, c };
+        s.fall = { kind: 'tumble', t: 0, total: total / pace(), left: total / pace(), flip: toward(s, victim) < 0, turn: 0, c };
         return true;
     }
 
@@ -39,13 +41,14 @@
     function stun(s, dt) {
         if (!able(s)) return false;
         let f = s.fall;
-        if (!f || s.stunTimer > f.left + 0.05) {                    // colpo nuovo
+        const left = s.stunTimer / pace();
+        if (!f || left > f.left + 0.05) {                    // colpo nuovo
             const v = s.velocity, push = Math.hypot(v.x, v.z) > 0.5 ? wrap(Math.atan2(-v.x, -v.z) - s.rotationY) : 0.3;
-            f = s.fall = { kind: 'fall', t: 0, total: s.stunTimer + dt, left: 0, flip: push < 0, turn: push };
+            f = s.fall = { kind: 'fall', t: 0, total: left + dt, left: 0, flip: push < 0, turn: push };
             f.rise = clamp(f.total * 0.45, 0.45, 1); f.short = f.total < 0.9;
             s.clash = null; if (s.play) s.play.id = null;
         }
-        f.left = s.stunTimer; f.t += dt;
+        f.left = left; f.t += dt;
         // cade nel verso della spinta: il corpo ci gira mentre perde l'equilibrio
         const step = clamp(f.turn, -9 * dt, 9 * dt); f.turn -= step; s.rotationY = wrap(s.rotationY + step);
         let c, t;

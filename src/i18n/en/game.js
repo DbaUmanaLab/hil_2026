@@ -42,8 +42,11 @@ I18N.add('en', {
     'Su telefoni e tablet scalda il dispositivo e consuma più batteria.': 'On phones and tablets it heats up the device and uses more battery.',
     'Riavvio del gioco per applicare la grafica…': 'Restarting the game to apply the graphics…',
     'Segnala il gol al tavolo dei cronometristi': 'Signals the goal to the timekeepers',
-    'Pugno a tutta la panchina': 'Fist bumps down the bench',
     'Sotto la curva dei suoi tifosi': 'In front of his fans',
+    'Battipugno con un piccolo tifoso': 'Fist bump with a young fan',
+    'Due parole con un piccolo tifoso': 'A few words with a young fan',
+    'Uno scherzo a un piccolo tifoso': 'Teasing a young fan',
+    'La sua stecca a un piccolo tifoso': 'Giving his stick to a young fan',
     'Applaude #{0} {1}': 'Applauds #{0} {1}',
     "Un sorso d'acqua dopo la rete": 'A sip of water after the goal',
     'Allenatore': 'Coach',
@@ -271,6 +274,15 @@ I18N.add('en', {
     'Premi il nuovo tasto (Esc per annullare).': 'Press the new key (Esc to cancel).',
     'Su touch screen usa i comandi a schermo. Esc mette sempre in pausa.': 'On touch screens, use the on-screen controls. Esc always pauses.',
     'Esc mette sempre in pausa.': 'Esc always pauses.',
+
+    // ritmo di gioco
+    'Come vuoi giocare?': 'How do you want to play?',
+    'Scegli il ritmo della partita.': 'Choose the pace of the game.',
+    'Puoi cambiarlo quando vuoi in Opzioni › Ritmo di gioco, anche a partita iniziata.': 'You can change it any time in Options › Game pace, even during a match.',
+    'Simulazione': 'Simulation',
+    'Arcade': 'Arcade',
+    'Velocità realistiche: si vedono i gesti e si ragiona. La partita dura di più.': 'Realistic speeds: you see every move and have time to think. Matches last longer.',
+    'Più veloce e immediato.': 'Faster and more immediate.',
 
     // telecamere e riprese della pausa
     'Laterale': 'Sideline',
