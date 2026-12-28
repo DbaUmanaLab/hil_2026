@@ -1,6 +1,7 @@
 """Anteprima del giocatore 3D in un solo file HTML, apribile con un doppio clic: preview/player3d.html
 
-Usa lo stesso modulo del gioco (src/game/Player3D.js) con i dati di tools/generate_player3d.py; modelli e immagini
+Usa lo stesso modulo del gioco (src/game/Player3D.js) con i dati di tools/generate_player3d.py e, per il secondo
+giocatore (src/game/Player3D2.js), di tools/generate_characters3d.py; modelli e immagini
 sono dentro il file. Uso (dalla cartella del progetto):  python tools/build_player3d_preview.py . [--out FILE]
 """
 import argparse, base64, json, os, re
@@ -25,7 +26,7 @@ hd = data('src/game/HeadModels.js', 'HIL_HEAD_DATA')
 slim = {'variants': [{k: v[k] for k in ('id', 'sex', 'age', 'eth', 'tex')} for v in hd['variants'] if v['id'] in used], 'masks': hd['masks']}
 heads = data('src/game/Player3DHeads.js', 'HIL_PLAYER3D_HEADS')
 heads['variants'] = [v for v in heads['variants'] if v['id'] in used]
-img = {f: uri(R(f)) for f in ['assets/player3d/gear.jpg', 'assets/player3d/gear_mask.png'] + hd['masks']}
+img = {f: uri(R(f)) for f in ['assets/player3d/gear.jpg', 'assets/player3d/gear_mask.png', 'assets/player3d2/gear.jpg', 'assets/player3d2/gear_mask.png'] + hd['masks']}
 for i in (1, 2, 3):
     for part in ('body', 'sleeve'):
         f = f'assets/player3d/kits/cittadella_{i}_{part}.jpg'; img[f] = uri(R(f))
@@ -46,7 +47,8 @@ js = [text('src/vendor/three.min.js'),
         return t;
     };
 })();''',
-      text('src/game/Player3DModel.js'), text('src/game/Heads.js'), text('src/game/Helmets.js'), text('src/game/Player3D.js')]
+      text('src/game/Player3DModel.js'), text('src/game/Heads.js'), text('src/game/Helmets.js'), text('src/game/Player3D.js'),
+      text('src/game/Player3D2Model.js'), text('src/game/Player3D2.js')]
 html = text('tools/player3d_preview.template.html').replace('/*SCRIPTS*/', '\n'.join('<script>' + s.replace('</script', '<\\/script') + '</script>' for s in js))
 out = o.out or R('preview', 'player3d.html')
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)

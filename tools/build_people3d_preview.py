@@ -1,5 +1,5 @@
 """Anteprime delle persone 3D, tre file HTML apribili con un doppio clic:
-preview/staff3d.html (allenatori e attrezzista), preview/crowd3d.html (pubblico e cronometristi), preview/warmup3d.html
+preview/staff3d.html (allenatori, attrezzista e addetto alla panca puniti), preview/crowd3d.html (pubblico con i gadget e cronometristi), preview/warmup3d.html
 
 Usano gli stessi moduli del gioco con i dati di tools/generate_people3d.py; modelli e immagini sono dentro il file.
 Uso (dalla cartella del progetto):  python tools/build_people3d_preview.py .
@@ -19,12 +19,15 @@ J = lambda x: json.dumps(x, separators=(',', ':'), ensure_ascii=False).replace('
 T = json.loads(text('src/data/teams.json'))['teams']; T = {t['id']: t for t in (T.values() if isinstance(T, dict) else T)}; cit = T['cittadella']; img = {}
 def team(i):
     t = T[i]; f = 'assets/logos/' + t['logo']; img[f] = logo(R(f)); c = t['colors']; return dict(id=i, name=t['shortName'].title(), staff=c.get('staffJacket', '#09090b'), coach=c.get('coachJacket', '#dc2626'), logo=f)
-PAGES = [('staff', 'Allenatori e attrezzista 3D', ['coach_1', 'coach_2', 'attrezzista']), ('crowd', 'Pubblico e cronometristi 3D', ['uomo_1', 'uomo_2', 'donna_1', 'bimbo_1']), ('warmup', 'Riscaldamento 3D', ['warmup'])]
+PAGES = [('staff', 'Allenatori, attrezzista e panca puniti 3D', ['coach_1', 'coach_2', 'coach_3', 'coach_4', 'attrezzista', 'panca_puniti']), ('crowd', 'Pubblico e cronometristi 3D', ['uomo_1', 'uomo_2', 'uomo_3', 'uomo_anziano_1', 'donna_1', 'bimbo_1']), ('warmup', 'Riscaldamento 3D', ['warmup'])]
 for page, title, models in PAGES:
     img.clear(); P = dict(page=page, models=models); extra = ['window.HIL_HELMET_DATA={};']
     for m in models:
         for f in (m + '.jpg', m + '_lo.jpg', m + '_mask.png'): img['assets/people3d/' + f] = uri(R('assets/people3d', f))
     if page == 'staff': P['teams'] = [team(i) for i in ('cittadella', 'vicenza', 'milano', 'asiago', 'roma', 'padova') if i in T and T[i].get('logo')]
+    if page == 'crowd':                                           # bandiera e mano di gommapiuma
+        for f in ('flag.jpg', 'flag_mask.png', 'hand.jpg'): img['assets/gadgets3d/' + f] = uri(R('assets/gadgets3d', f))
+        P['clubs'] = {k: dict(primary=a, secondary=b, logo=team(i)['logo']) for k, i, a, b in (('fans', 'cittadella', '#c8102e', '#ffffff'), ('fans2', 'asiago', '#1d4ed8', '#facc15'))}
     if page == 'warmup':
         roster = [q for q in cit['players'] if q['pos'] != 'G']; seen, pick = set(), []
         for q in roster:
@@ -44,6 +47,6 @@ for page, title, models in PAGES:
         if (/\\.jpg$|logos/.test(u)) t.colorSpace = THREE.SRGBColorSpace;
         return t;
     };
-})();'''] + extra + [text(f'src/game/people3d/{m}.js') for m in models] + [text('src/game/People3D.js')]
+})();'''] + extra + [text(f'src/game/people3d/{m}.js') for m in models] + [text('src/game/People3D.js')] + ([text('src/game/Gadgets3DModel.js'), text('src/game/Gadgets3D.js')] if page == 'crowd' else [])
     html = text('tools/people3d_preview.template.html').replace('/*TITLE*/', 'HIL 2026 · ' + title).replace('/*H1*/', title).replace('/*SCRIPTS*/', '\n'.join('<script>' + s.replace('</script', '<\\/script') + '</script>' for s in js))
     out = R('preview', page + '3d.html'); open(out, 'w', encoding='utf-8', newline='\n').write(html); print(out, round(os.path.getsize(out) / 1e6, 1), 'MB')

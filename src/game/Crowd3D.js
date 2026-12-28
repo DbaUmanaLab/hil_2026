@@ -9,7 +9,8 @@
 //
 // I perni vecchi restano come guida, senza mesh: a ogni disegno (skeleton.update, solo per chi è inquadrato) se ne
 // ricava la posa vera, con gomiti e ginocchia. Le ossa stanno fuori dalla scena, nel sistema della persona
-// (bindMode 'detached'): chi non si muove non costa niente. Gli oggetti aggiunti a un braccio guida seguono la mano.
+// (bindMode 'detached'): chi non si muove non costa niente. Gli oggetti aggiunti a un braccio guida seguono la mano;
+// quelli con userData.worn (mano di gommapiuma, src/game/Gadgets3D.js) la infilano e ne prendono anche la direzione.
 // =====================================================================
 (function () {
     const API = window.HIL_PEOPLE3D;
@@ -58,7 +59,7 @@
         strip(g); g.mesh.add(p.root);
         const conv = front === '+x' ? v => v.set(v.z, v.y, -v.x) : v => v, back = front === '+x' ? v => v.set(-v.z, v.y, v.x) : v => v;
         const turn = (from, to) => { front === '+x' ? to.set(from.z, from.y, -from.x, from.w) : to.copy(from); };
-        const bp = g.bodyPivot, hg = g.headGroup, arms = { L: g.leftArmPivot, R: g.rightArmPivot }, grips = {};
+        const bp = g.bodyPivot, hg = g.headGroup, arms = { L: g.leftArmPivot, R: g.rightArmPivot }, grips = {}, worn = {};
         const y0 = bp.position.y, x0 = bp.position.x, seated = o.seated != null ? o.seated : y0 < 0.6;
         const legs0 = g.mesh.children.filter(c => c.isMesh && c !== p.root && Math.abs(c.rotation.z) < 0.3 && c.position.y < 0.6), footX = seated && legs0.length ? legs0[0].position.x : 0;
         const A = len('kneeL'), S = len('skateL'), ankle = rest.legL.y - A - S, UP = len('elbowL'), FO = len('handL'), side = { L: -1, R: 1 }, stance = Math.random() * 0.08 - 0.04;
@@ -98,7 +99,8 @@
                 pl.set(c * 0.9, mix(-0.7, -0.1, smooth(dir.y, -0.2, 0.6)), mix(0.45, -0.35, smooth(dir.y, 0, 0.7)));
                 if (lap || typing) pl.set(c, -0.5, 0.5);
                 reach(arm, P['elbow' + s], T, pl, UP, FO);
-                hand.rotation.set(0, c * (typing ? 1.35 : lap * 1.2), 0);
+                if (worn[s] === undefined && g1.children.length) { worn[s] = null; g1.traverse(m => { if (m.userData.worn) worn[s] = m; }); if (worn[s]) hand.scale.setScalar(0.3); }     // la mano vera sta dentro la gommapiuma
+                hand.rotation.set(0, worn[s] ? c * Math.PI / 2 : c * (typing ? 1.35 : lap * 1.2), 0);
             }
             rig.updateMatrixWorld(true);
             for (const s of 'LR') hold(s);
@@ -111,6 +113,11 @@
             const G = grips[s];
             if (g1.children.length !== 1 || g1.children[0] !== G) { g1.children.filter(c => c !== G).forEach(c => G.add(c)); g1.add(G); }
             p.root.updateMatrix(); bp.updateMatrix(); g1.updateMatrix();
+            if (worn[s]) {                                  // polso contro polso, palmo in avanti a braccio alzato
+                M.multiplyMatrices(bp.matrix, g1.matrix).invert().multiply(p.root.matrix).multiply(P['hand' + s].matrixWorld).decompose(G.position, G.quaternion, G.scale);
+                G.scale.setScalar(1);
+                return;
+            }
             P['hand' + s].getWorldPosition(at).add(t.set(side[s] * -0.02, -0.075 * H1, 0).applyQuaternion(P['hand' + s].getWorldQuaternion(q)));
             at.applyMatrix4(p.root.matrix).applyMatrix4(M.multiplyMatrices(bp.matrix, g1.matrix).invert());
             G.position.set(at.x, at.y + 0.46, at.z);
@@ -124,7 +131,11 @@
             key = v; next = body.lod === 'crowd' ? now + 30 + Math.random() * 12 : 0;     // da lontano bastano ~25 pose al secondo
             pose(); update.call(this);
         };
-        const body = control(p, o, D);
+        const body = control(p, o, D), setLod = body.setLod;
+        body.setLod = function (l) {                        // bandiera e mano di gommapiuma seguono il dettaglio del corpo
+            const was = this.lod; setLod.call(this, l);
+            if (this.lod !== was && window.HIL_GADGETS3D) for (const s of 'LR') arms[s].traverse(m => { if (m.userData.gadget) window.HIL_GADGETS3D.setLod(m, this.lod); });
+        };
         g.mesh.userData.person3D = body;
         pose(); update.call(p.skeleton);
         return body;
@@ -176,10 +187,13 @@
 
     // ---------------------------------------------------------------- aspetto dei tifosi
     const PANTS = [0x1e293b, 0x111827, 0x3b4658, 0x57534e, 0x26324a, 0x8a7a5c, 0x1f2937, 0x3b4a6b], SKIN = [0xc39380, 0xd3a48f, 0xcf9f88, 0xc9998a, 0xb07f68, 0xd8ab97, 0x8a5a43];
+    const MEN = [['uomo_1', 0.31], ['uomo_2', 0.3], ['uomo_3', 0.22], ['uomo_anziano_1', 0.17]];
+    function men(v) { for (const [m, w] of MEN) { if (v < w && has(m)) return m; v -= w; } return 'uomo_1'; }
     // base: colore che il palazzetto ha dato al busto; club: { primary, secondary, logo } se porta i colori della squadra
     function fanLook(o) {
-        const r = o.random || Math.random, any = a => a[Math.floor(r() * a.length)], c = o.club, model = o.child ? 'bimbo_1' : o.cap != null && !o.female ? 'coach_1' : o.female ? 'donna_1' : r() < 0.5 ? 'uomo_1' : 'uomo_2';
+        const r = o.random || Math.random, any = a => a[Math.floor(r() * a.length)], c = o.club, model = o.child ? 'bimbo_1' : o.cap != null && !o.female ? 'coach_1' : o.female ? 'donna_1' : men(r());
         const colors = { top: c ? c.primary : o.base, trim: c ? c.secondary : any([0xf1f5f9, 0x1f2937, 0x94a3b8, 0x334155]), pants: o.pants != null ? o.pants : any(PANTS), hair: o.hair, skin: o.skin != null ? o.skin : any(SKIN), cap: o.cap != null ? o.cap : undefined };
+        if (model === 'uomo_anziano_1') { delete colors.hair; delete colors.skin; }       // i capelli bianchi e la carnagione restano i suoi
         return { model, child: !!o.child, height: o.child ? 1.16 + r() * 0.16 : o.female ? 1.58 + r() * 0.1 : 1.68 + r() * 0.12, colors, crest: c && c.logo ? c.logo : undefined };
     }
 

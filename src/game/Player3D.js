@@ -42,8 +42,8 @@
     const DIR = SPEC.dir;
 
     // ---------- geometrie: le parti che condividono il materiale sono unite (una chiamata di disegno ciascuna)
-    // tint: quale colore della squadra riceve la parte (0 pantaloni, 1 guanti, 2 casco, 3 nessuno)
-    const TINT = { pants: 0, glove: 1, helmet: 2, gear: 3 };
+    // tint: quale colore della squadra riceve la parte (0 pantaloni, 1 guanti, 2 casco, 3 nessuno, 4 calze, 5 pelle)
+    const TINT = { pants: 0, glove: 1, helmet: 2, gear: 3, sock: 4, skin: 5 };
     const HARD = { steel: 0x26262a, pad: 0x141416, strap: 0xe4e4e2 };
     const HEADGEAR = (P, n) => P.mat === 'helmet' || (P.mat === 'gear' && /^(Mask|Neck_Guard|Helmet|Liner)$/.test(n));
     const GROUPS = {
@@ -149,8 +149,11 @@
     const cached = (key, make) => matCache[key] || (matCache[key] = make());
 
     // attrezzatura: la texture nelle zone della maschera è luminanza / 1,6 da moltiplicare per il colore della squadra
-    function gearMaterial(colors) {
+    // (calze: come i pantaloni se non indicate; avambracci nudi: DATA.tones, la carnagione del volto)
+    function gearMaterial(colors, face) {
         const c = ['pants', 'glove', 'helmet'].map(k => new THREE.Color(colors[k] || '#1a1a1d'));
+        c.push(new THREE.Color(colors.sock || colors.pants || '#1a1a1d'));
+        c.push(new THREE.Color((DATA.tones && (DATA.tones[HEADS.variants[headIndex(face)].id] || Object.values(DATA.tones)[0])) || '#c79a80'));
         return cached('gear|' + c.map(x => x.getHexString()).join('|'), () => {
             const m = new THREE.MeshStandardMaterial({ map: tex(DIR + 'gear.jpg', true), roughness: 0.62 });
             m.onBeforeCompile = sh => {
@@ -159,11 +162,11 @@
                 sh.uniforms.hilGain = { value: THREE.ColorManagement.enabled ? 1.6 : 1.24 };
                 sh.vertexShader = 'attribute float hilTint;\nvarying float vHilTint;\n' +
                     sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHilTint = hilTint;');
-                sh.fragmentShader = 'uniform sampler2D hilGearMask;\nuniform vec3 hilTeam[3];\nuniform float hilGain;\nvarying float vHilTint;\n' +
+                sh.fragmentShader = 'uniform sampler2D hilGearMask;\nuniform vec3 hilTeam[5];\nuniform float hilGain;\nvarying float vHilTint;\n' +
                     sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 {
-    vec3 team = vHilTint < 0.5 ? hilTeam[0] : vHilTint < 1.5 ? hilTeam[1] : hilTeam[2];
-    float k = vHilTint > 2.5 ? 0.0 : texture2D(hilGearMask, vMapUv).r;
+    vec3 team = vHilTint < 0.5 ? hilTeam[0] : vHilTint < 1.5 ? hilTeam[1] : vHilTint < 2.5 ? hilTeam[2] : vHilTint < 4.5 ? hilTeam[3] : hilTeam[4];
+    float k = vHilTint > 2.5 && vHilTint < 3.5 ? 0.0 : texture2D(hilGearMask, vMapUv).r;
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * team * hilGain, k);
 }`)
                         // il guscio del casco è plastica lucida, la stoffa no
@@ -175,7 +178,7 @@
     }
 
     // nome e numero: sovrapposizione per giocatore sulla metà destra (dietro) della texture condivisa della divisa
-    const gear = o => SPEC.gear ? SPEC.gear(o, lib) : gearMaterial(o.colors);
+    const gear = o => SPEC.gear ? SPEC.gear(o, lib) : gearMaterial(o.colors, DATA.tones && o.head.face);
     // divise senza una texture propria di questo corpo: quella del giocatore (src/game/Kits3D.js), riportata sulle
     // misure di questa stoffa (DATA.geo): [scala u, scala v, scarto v] per busto e maniche
     const BASE = window.HIL_PLAYER3D_DATA.geo, KITS = () => window.HIL_KITS3D || {};
@@ -185,12 +188,13 @@
     })();
     const hasKit = kit => !!(DATA.kits[kit] || KITS()[kit]);
     const kitTex = (kit, part) => tex((DATA.kits[kit] ? DIR : 'assets/player3d/') + 'kits/' + kit + '_' + part + '.jpg', true);
-    // map_fragment con la texture della divisa adattata; '' se la texture è già di questo corpo
-    function fitMap(kit, part) {
-        if (DATA.kits[kit] || DATA === window.HIL_PLAYER3D_DATA) return '#include <map_fragment>';
-        const [u, v, o] = FIT[part].map(x => x.toFixed(5)), x = part === 'body' ? `(vMapUv.x < 0.5 ? 0.25 : 0.75) + clamp((vMapUv.x - (vMapUv.x < 0.5 ? 0.25 : 0.75)) * ${u}, -0.249, 0.249)` : 'vMapUv.x';
-        return `diffuseColor *= textureGrad(map, vec2(${x}, clamp(vMapUv.y * ${v} + ${o}, 0.002, 0.998)), dFdx(vMapUv), dFdy(vMapUv));`;
-    }
+    // map_fragment con la texture della divisa adattata. Le misure sono in un uniform (hilFit; 1, 1, 0 se la texture è già di
+    // questo corpo): così tutti i corpi usano gli stessi programmi della scheda grafica, lenti da compilare al primo avvio
+    const fitOf = (kit, part) => ({ value: new THREE.Vector3(...(DATA.kits[kit] || DATA === window.HIL_PLAYER3D_DATA ? [1, 1, 0] : FIT[part])) });
+    const FIT_MAP = {
+        body: '(vMapUv.x < 0.5 ? 0.25 : 0.75) + clamp((vMapUv.x - (vMapUv.x < 0.5 ? 0.25 : 0.75)) * hilFit.x, -0.2499, 0.2499)', sleeve: 'vMapUv.x'
+    };
+    const fitMap = part => `diffuseColor *= textureGrad(map, vec2(${FIT_MAP[part]}, clamp(vMapUv.y * hilFit.y + hilFit.z, 0.0005, 0.9995)), dFdx(vMapUv), dFdy(vMapUv));`;
 
     function bodyMaterial(kit, num, name, lod) {
         num = num == null ? '' : String(num); name = String(name || '').toUpperCase();
@@ -217,23 +221,21 @@
             o.anisotropy = 8;
             if (THREE.ColorManagement.enabled) o.colorSpace = THREE.SRGBColorSpace;
             m.onBeforeCompile = sh => {
-                sh.uniforms.hilNum = { value: o };
-                sh.fragmentShader = 'uniform sampler2D hilNum;\n' + sh.fragmentShader.replace('#include <map_fragment>', `${fitMap(kit, 'body')}
+                sh.uniforms.hilNum = { value: o }; sh.uniforms.hilFit = fitOf(kit, 'body');
+                sh.fragmentShader = 'uniform sampler2D hilNum;\nuniform vec3 hilFit;\n' + sh.fragmentShader.replace('#include <map_fragment>', `${fitMap('body')}
 {
     vec4 nc = texture2D(hilNum, vec2(vMapUv.x * 2.0 - 1.0, vMapUv.y));
     if (vMapUv.x > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, nc.rgb, nc.a);
 }`);
             };
-            m.customProgramCacheKey = () => 'hilPlayer3DBody' + fitMap(kit, 'body');
+            m.customProgramCacheKey = () => 'hilPlayer3DBody';
             m.userData.overlay = o;
             return m;
         });
     }
     function fitted(m, kit, part) {
-        const map = fitMap(kit, part);
-        if (map[0] === '#') return m;
-        m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', map); };
-        m.customProgramCacheKey = () => 'hilPlayer3DFit' + map;
+        m.onBeforeCompile = sh => { sh.uniforms.hilFit = fitOf(kit, part); sh.fragmentShader = 'uniform vec3 hilFit;\n' + sh.fragmentShader.replace('#include <map_fragment>', fitMap(part)); };
+        m.customProgramCacheKey = () => 'hilPlayer3DFit' + part;
         return m;
     }
     const sleeveMaterial = kit => cached('sleeve|' + kit, () =>
@@ -420,6 +422,8 @@
         define,
         grip: window.HIL_PLAYER3D_DATA.grip,                // presa della stecca nel sistema dei gomiti (asta lungo Z)
         helmets: HELMETS, defaultHelmet: DEFAULT_HELMET,
+        // campo facoltativo "model" del giocatore: 2 = maniche arrotolate (src/game/Player3D2.js), altrimenti 1
+        modelFor: player => (player && +player.model === 2 ? 2 : 1),
         // campo facoltativo "helmet" del giocatore in src/data/teams.json: 'visor' | 'cage'
         helmetFor: player => (player && HELMETS.includes(player.helmet) ? player.helmet : DEFAULT_HELMET)
     });

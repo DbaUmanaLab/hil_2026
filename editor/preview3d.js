@@ -99,8 +99,8 @@
         const isG = p.pos === 'G', kits = team.kits || {}, keys = Object.keys(kits), key = kits[kitKey] ? kitKey : keys[0], kit = kits[key] || {};
         const src = (team.jerseys || [])[keys.indexOf(key)], female = String(p.gender || '').toUpperCase() === 'F', sc = bodyScale(p.height, p.weight);
         const b = window.HIL_BODIES3D && window.HIL_BODIES3D.skater({
-            jersey: src, isGoalie: isG, number: p.num, name: p.name, club: team.id, lod: 'hi', helmet: p.helmet === 'cage' ? 'cage' : 'visor',
-            colors: { pants: css(kit.pants), glove: css(kit.glove), helmet: css(kit.helmet), accent: css(css(kit.primary) === '#ffffff' ? kit.pants : kit.primary) },
+            jersey: src, isGoalie: isG, number: p.num, name: p.name, club: team.id, lod: 'hi', helmet: p.helmet === 'cage' ? 'cage' : 'visor', model: window.HIL_PLAYER3D.modelFor(p),
+            colors: { pants: css(kit.pants), glove: css(kit.glove), helmet: css(kit.helmet), sock: css(kit.socks || kit.primary), accent: css(css(kit.primary) === '#ffffff' ? kit.pants : kit.primary) },
             head: { face: H().variantInfo(Math.max(0, H().findVariant(p.face || ''))).id, facial: female || !FACIAL_OK[p.facialHair] ? 'none' : p.facialHair, hair: p.hairColor || '#2a1d14' }
         });
         if (!b) return null;
@@ -306,7 +306,36 @@
         return out;
     }
 
+    // miniature degli allenatori: i corpi del gioco (src/game/People3D.js) coi colori e lo stemma della squadra, come in panchina
+    const COACHES = ['coach_1', 'coach_2', 'coach_3', 'coach_4'];
+    let coachR = null;
+    async function coachThumbnails(team, w, h) {
+        const API = window.HIL_PEOPLE3D;
+        if (!API) return [];
+        const c = team.colors || {}, crest = '/assets/logos/' + (team.logo || team.id + '.png'), people = COACHES.filter(m => API.data(m)).map(m => {
+            const p = API.create({ model: m, lod: 'hi', colors: API.staffColors(m, c.coachJacket || '#dc2626', c.staffJacket || '#09090b'), crest }), P = p.pivots;
+            P.armL.rotation.set(0.02, 0, -0.17); P.armR.rotation.set(0.02, 0, 0.17); P.elbowL.rotation.x = P.elbowR.rotation.x = 0.25;
+            return { m, p };
+        });
+        if (!coachR) {
+            coachR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+            coachR.outputColorSpace = THREE.LinearSRGBColorSpace;
+        }
+        coachR.setSize(w, h);
+        const scene = new THREE.Scene(), l = new THREE.DirectionalLight(0xffffff, 2.6), cam = new THREE.PerspectiveCamera(24, w / h, 0.1, 20);
+        l.position.set(-1.6, 3, -3); scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2.2), l);
+        cam.position.set(-1.1, 1.35, -4.9); cam.lookAt(0, 0.98, 0);
+        const shoot = () => people.map(({ m, p }) => { scene.add(p.root); coachR.render(scene, cam); scene.remove(p.root); return { id: m, url: coachR.domElement.toDataURL('image/png') }; });
+        shoot();                                             // prepara i materiali: solo dopo si sa quali immagini servono
+        const t0 = performance.now();
+        while (performance.now() - t0 < 8000 && API.textures().some(t => !t.image)) await new Promise(r => setTimeout(r, 60));
+        const out = shoot();
+        people.forEach(({ p }) => p.dispose());
+        return out;
+    }
+
     window.PlayerPreview = PlayerPreview;
+    window.PlayerPreview.coachThumbnails = coachThumbnails;
     window.PlayerPreview.faceThumbnails = faceThumbnails;
     window.PlayerPreview.texturesReady = texturesReady;
     window.PlayerPreview.bodyScale = bodyScale;

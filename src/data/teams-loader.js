@@ -37,7 +37,7 @@
     const T = {
         leagues: data.leagues || [],
         ids: [], rosters: {}, ratings: {}, homeArenas: {}, logos: {}, jerseys: {},
-        pngLogoClubs: new Set(), abbr: {}, coaches: {}, rosterThemes: {}, staffColors: {}, countries: {}
+        pngLogoClubs: new Set(), abbr: {}, coaches: {}, coachModels: {}, rosterThemes: {}, staffColors: {}, countries: {}
     };
     const leagueCountry = id => ((data.leagues || []).find(l => l.id === id) || {}).country || 'IT';
     const S = window.HIL_STATS;
@@ -67,6 +67,8 @@
         if (t.logoOnScoreboard !== 'drawn') T.pngLogoClubs.add(t.id);
         T.abbr[t.id] = t.abbr || t.id.slice(0, 3).toUpperCase();
         if (t.coach) T.coaches[t.id] = t.coach;
+        // corpo dell'allenatore in panchina: coach_1 ... coach_4; senza, lo sceglie il gioco
+        if (/^coach_[1-4]$/.test(t.coachModel || '')) T.coachModels[t.id] = t.coachModel;
         const c = t.colors || {};
         T.rosterThemes[t.id] = {
             photo: (t.rosterScreen && t.rosterScreen.photo) || 'cittadella.jpg',

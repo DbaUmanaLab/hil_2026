@@ -1527,13 +1527,17 @@
         return tex;
     }
 
+    // i due colori dei tifosi: se sono quasi uguali il secondo diventa bianco o nero
+    function fanColors(clubId) {
+        const theme = (TEAM_DATA.rosterThemes && TEAM_DATA.rosterThemes[clubId]) || { primary: '#1e293b', secondary: '#f8fafc' };
+        let primary = hexStr(theme.primary), secondary = hexStr(theme.secondary);
+        if (Math.abs(lum(primary) - lum(secondary)) < 0.18) secondary = lum(primary) > 0.5 ? '#111111' : '#ffffff';
+        return { primary, secondary };
+    }
     function fanGear(clubId) {
         if (gearCache[clubId]) return gearCache[clubId];
-        const theme = (TEAM_DATA.rosterThemes && TEAM_DATA.rosterThemes[clubId]) || { primary: '#1e293b', secondary: '#f8fafc' };
         const club = (window.CLUB_ROSTERS && CLUB_ROSTERS[clubId]) || TEAM_DATA.rosters[clubId] || {};
-        let primary = hexStr(theme.primary), secondary = hexStr(theme.secondary);
-        // se i due colori sono quasi uguali il secondo diventa bianco o nero
-        if (Math.abs(lum(primary) - lum(secondary)) < 0.18) secondary = lum(primary) > 0.5 ? '#111111' : '#ffffff';
+        const { primary, secondary } = fanColors(clubId);
         const ink = lum(primary) > 0.55 ? '#111111' : '#ffffff';
         const logo = logoImage(clubId);
         // Sul cilindro del busto u = 0.25 è il davanti (+X locale), u = 0.75 la schiena.
@@ -1658,7 +1662,19 @@
         return pivot;
     }
 
-    // corpo modellato (src/game/Crowd3D.js): colore del palazzetto o della squadra, bandierina nella destra
+    // gadget modellati (src/game/Gadgets3D.js) nei colori della squadra, per i corpi di Crowd3D.js: 'flag' nel pugno,
+    // 'hand' (mano di gommapiuma) infilata sulla destra. Senza i dati: la bandierina semplice
+    function addGadget(arm, clubId, kind, child) {
+        const G3 = window.HIL_GADGETS3D, logo = TEAM_DATA.logos && TEAM_DATA.logos[clubId];
+        if (!G3) return addFlag(arm, clubId);
+        const pivot = new THREE.Group(), m = G3.create(kind, Object.assign({ logo: kind === 'flag' && logo ? 'assets/logos/' + logo : null, lod: 'crowd' }, fanColors(clubId)));
+        if (kind === 'flag') { pivot.position.set(0, -0.44, 0); pivot.userData.cloth = m; m.scale.setScalar(child ? 0.8 : 0.95); }
+        else { pivot.userData.glove = m.userData.worn = true; m.scale.setScalar(child ? 0.75 : 0.95); }
+        pivot.add(m); arm.add(pivot);
+        return pivot;
+    }
+
+    // corpo modellato (src/game/Crowd3D.js): colore del palazzetto o della squadra, bandiera o mano di gommapiuma nella destra
     function dressModelled(root, headGroup, torso, arms, isChild, female, opts) {
         const r = Math.random, C3 = window.HIL_CROWD3D, gear = opts.gear !== false;
         const guest = r() < GUEST_FAN_RATIO, clubId = guest ? matchConfig.guestClub : matchConfig.homeClub, theme = gear && clubId && TEAM_DATA.rosterThemes && TEAM_DATA.rosterThemes[clubId];
@@ -1673,7 +1689,7 @@
         C3.dress({ mesh: root, bodyPivot: headGroup.parent, headGroup, leftArmPivot: left, rightArmPivot: right }, look);
         if (theme) {
             root.userData.fanOf = guest ? 'guest' : 'home';
-            if (r() < (guest ? 0.3 : 0.15)) root.userData.flagPivot = addFlag(right, clubId);
+            if (r() < (guest ? 0.38 : 0.24)) root.userData.flagPivot = addGadget(right, clubId, r() < (isChild ? 0.35 : 0.55) ? 'flag' : 'hand', isChild);
         }
         return true;
     }
@@ -2194,18 +2210,25 @@
         aimBone(arm.elbow, _E, hand);
     }
 
-    // Animazione della bandierina: il braccio la tiene alta e l'asta resta quasi verticale
+    // Animazione dei gadget. Bandiera: il braccio la tiene alta e l'asta resta quasi verticale
     function updateCrowdFlag(fan, time, cheering) {
         const fp = fan.mesh.userData.flagPivot;
         if (!fp || fan.isTimekeeper) return;
         const arm = fan.rightArmPivot;
+        if (fp.userData.glove) {                                // mano di gommapiuma: agitata in alto quando si esulta, altrimenti su ogni tanto
+            const up = cheering ? 1 : clamp(Math.sin(time * 0.45 + fan.phase * 2.3) * 3 - 0.9, 0, 1), k = up * up * (3 - 2 * up), w = Math.sin(time * (cheering ? 8.5 : 3.6) + fan.phase);
+            arm.rotation.z = 0.8 + (2.75 - 0.8) * k + w * 0.12 * k;
+            arm.rotation.x = -0.12 + w * 0.2 * k;
+            return;
+        }
         if (!cheering) {
             arm.rotation.z = 0.95 + Math.sin(time * 2.1 + fan.phase) * 0.18;
             arm.rotation.x = -0.15;
         }
         const sway = Math.sin(time * (cheering ? 9 : 2.4) + fan.phase * 1.7);
         fp.rotation.z = -arm.rotation.z + sway * (cheering ? 0.5 : 0.18);
-        fp.userData.cloth.rotation.x = sway * 0.25;
+        if (fp.userData.cloth.userData.gadget) fp.userData.cloth.rotation.y = sway * 0.3;     // l'onda del telo è nel suo materiale
+        else fp.userData.cloth.rotation.x = sway * 0.25;
     }
 
     window.HIL_PEOPLE = { dressStaff, playerTraits, traitsOf, findPlayerInfo, skaterHead, applySkaterLook, decorateCrowdMember, updateCrowdFlag, makeHand, makeHeadGeometry, applyHead, fitToSkull, skinMaterial, upgradeBody, addChestCrest, makePerson, SKATE_LIFT };

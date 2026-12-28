@@ -1,7 +1,7 @@
 """Persone modellate: pubblico, cronometristi, allenatori, attrezzista, giocatore in riscaldamento.
 
 Sorgenti:  models/NOME_tripo_textured.glb, generati con Tripo dalle foto
-Uscite, per ogni NOME (uomo_1, uomo_2, donna_1, bimbo_1, coach_1, coach_2, attrezzista, warmup):
+Uscite, per ogni NOME (uomo_1, uomo_2, uomo_3, uomo_anziano_1, donna_1, bimbo_1, coach_1..4, panca_puniti, attrezzista, warmup):
   src/game/people3d/NOME.js            geometria con pelle sui perni, tre livelli di dettaglio (hi, lo, crowd)
   assets/people3d/NOME.jpg, NOME_mask.png        colori (2048) e zone ricolorabili; NOME_lo.jpg (1024) per lo e crowd
   models/NOME.glb, models/NOME.blend   modello completo, posa a T; nel .blend c'è anche l'originale di Tripo, spento
@@ -18,7 +18,8 @@ b64 = lambda a: base64.b64encode(a.tobytes()).decode('ascii')
 # Sistema dei modelli: davanti +X, sinistra +Y, alto +Z, da -.49 a +.49. Nel gioco: davanti -Z, sinistra -X, alto +Y, metri.
 #   tall     altezza in metri, scarpe o pattini compresi
 #   parts    parti di Tripo per tipo: top busto e maniche, trim secondo colore (maglia sotto la giacca, calze), pants, head,
-#            cap berretto, hand mani, skin braccia e gambe nude, shoe, gear oggetti; mix: da dividere in base al colore
+#            cap berretto, hand mani, skin braccia e gambe nude, shoe, gear oggetti; mix: da dividere in base al colore;
+#            leg: pantalone e scarpa in un pezzo solo, divisi alla quota hem
 #   navy     tuta blu: i profili chiari sono 'trim' e il nero (cordino, fischietto) resta nero
 #   crest    stemma: |y| e z del centro, lato in metri;  badge: cartellino al collo
 SHOES, SKATES = dict(knee=-.245, ankle=-.425), dict(knee=-.225, ankle=-.385)
@@ -30,6 +31,11 @@ CFG = {
     'coach_1': dict(tall=1.98, parts=dict(mix=(0,), top=(5, 6), pants=(3, 4), hand=(7, 8), shoe=(1, 2, 9)), navy=True, **SKATES),
     'coach_2': dict(tall=1.98, parts=dict(top=(0, 4, 5, 6, 8), pants=(1, 7, 10), head=(9,), cap=(11,), hand=(12, 13), shoe=(2, 3)), navy=True, **SKATES),
     'attrezzista': dict(tall=1.96, parts=dict(top=(0, 6, 7, 9, 10), pants=(1,), head=(4,), hand=(8, 11), gear=(5, 12), shoe=(2, 3)), navy=True, **SKATES),
+    'coach_3': dict(tall=1.80, parts=dict(top=(0, 5, 6, 7, 8), pants=(4, 9, 12), leg=(2, 3), head=(1,), hand=(10, 11)), navy=True, hem=-.434, **SHOES),
+    'coach_4': dict(tall=1.80, parts=dict(mix=(0,), top=(3, 4), pants=(1, 2), hand=(7, 8), shoe=(5, 6)), navy=True, **SHOES),
+    'panca_puniti': dict(tall=1.80, parts=dict(top=(0, 3, 4), trim=(5, 12), pants=(1, 2), head=(6, 7), hand=(9, 10), shoe=(8, 11)), badge=dict(neck=.336, hood=True), **SHOES),
+    'uomo_3': dict(tall=1.84, parts=dict(top=(0,), trim=(8, 9, 10), pants=(1, 2), head=(3,), skin=(5, 6), shoe=(4, 7)), **SHOES),
+    'uomo_anziano_1': dict(tall=1.76, parts=dict(top=(0, 4, 5), pants=(1, 2), head=(3,), hand=(7, 9), shoe=(6, 8)), **SHOES),
     'warmup': dict(tall=2.01, parts=dict(top=(0,), pants=(3,), skin=(4, 5, 8, 9), trim=(6, 11), neck=(10,), shoe=(1, 2)), fist=True, helmet=7, **SKATES),
 }
 CREST = (.060, .222, .095)
@@ -79,19 +85,38 @@ def atlas(root, cache, who):
     c = P[T].mean(1)
     if 'neck' in C['parts']:                                      # del collo di Tripo resta solo il fondo, dentro il girocollo
         m = ~np.isin(K, C['parts']['neck']) | (c[:, 2] < .352); T, U, K, c = T[m], U[m], K[m], c[m]; kind.update({k: 'skin' for k in C['parts']['neck']})
+    legs = [k for k in kind if kind[k] == 'leg']; kind.update({k: 'pants' for k in legs})
     F = np.array([KINDS.index(kind[k]) if kind[k] != 'mix' else 1 for k in K])
+    for k in legs:                                                # la scarpa ha una copia sua dell'immagine: le suole bianche confinano coi pantaloni e sbaverebbero
+        m = (K == k) & (c[:, 2] < C['hem']); F[m] = KINDS.index('shoe'); K = np.where(m, k + 50, K); kind[k + 50] = 'shoe'; IMG[k + 50] = IMG[k]
     for k in [k for k in kind if kind[k] == 'mix']:
         m = np.where(K == k)[0]; im = IMG[k] / 255.; h, w = im.shape[:2]; uv = U[m].mean(1)
         col = im[((1 - uv[:, 1]) * h).astype(int).clip(0, h - 1), (uv[:, 0] * w).astype(int).clip(0, w - 1)]; q = c[m]
         skin = (col[:, 0] - col[:, 2] > .09) & (lum(col) > .16)
-        if who == 'uomo_2': hand = np.abs(q[:, 1]) > .3795; F[m[hand]] = KINDS.index('hand')
+        if who == 'coach_4':                                      # calvo, felpa grigia sotto la giacca blu: testa, felpa (trim) e giacca nella stessa parte
+            r = np.hypot(q[:, 0], q[:, 1]); up = (q[:, 2] > .412) | (skin & (q[:, 2] > .33) & (r < .085)) | ((q[:, 2] > .378) & (q[:, 0] > .035) & (r < .10))
+            F[m[(lum(col) > .27) & (col[:, 2] - col[:, 0] < .16)]] = KINDS.index('trim'); F[m[up]] = KINDS.index('head')
+        elif who == 'uomo_2': hand = np.abs(q[:, 1]) > .3795; F[m[hand]] = KINDS.index('hand')
         else:                                                     # allenatore in tuta: collo, volto, capelli e berretto nella parte del busto
             blue = col[:, 2] - col[:, 0] > .045; up = (q[:, 2] > .338) & (~blue | (q[:, 2] > .385)); r = np.hypot(q[:, 0], q[:, 1]); up |= skin & (q[:, 2] > .31) & (r < .07)
             brow = skin & (q[:, 2] < .442) & (q[:, 0] < .078); cap = up & ~brow & (((q[:, 2] > .432) | ((q[:, 0] > .078) & (q[:, 2] > .418))) | ((lum(col) < .16) & (sat(col) < .07) & (q[:, 2] > .408)))
             F[m[up]] = KINDS.index('head'); F[m[cap]] = KINDS.index('cap')
         # niente triangoli isolati: vince la maggioranza dei vicini
-        for _ in range(4):
+        for _ in range(12 if who == 'coach_4' else 4):
             n = np.zeros((len(P), len(KINDS))); np.add.at(n, T.ravel(), np.eye(len(KINDS))[np.repeat(F, 3)]); F[m] = n[T[m]].sum(1).argmax(1)
+        if who == 'coach_4':                                      # isole di felpa sul pizzetto o sui profili della giacca: prendono il tipo che le circonda
+            for kd in ('trim', 'head', 'top', 'trim'):
+                t = np.where(F[m] == KINDS.index(kd))[0]; lab = np.arange(len(P)); tri = T[m[t]]
+                while True:
+                    low = lab[tri].min(1); new = lab.copy(); np.minimum.at(new, tri.ravel(), np.repeat(low, 3)); new = new[new]
+                    if (new == lab).all(): break
+                    lab = new
+                g = lab[tri[:, 0]]; cnt = np.bincount(g, minlength=len(P)); big = cnt[g] >= .08 * cnt.max(); bad = m[t[~big]]
+                vote = np.zeros((len(P), len(KINDS))); ok = np.setdiff1d(m, bad); np.add.at(vote, T[ok].ravel(), np.eye(len(KINDS))[np.repeat(F[ok], 3)]); left = bad
+                while len(left):                                  # dal bordo verso l'interno
+                    v = vote[T[left]].sum(1); hit = v.sum(1) > 0
+                    if not hit.any(): break
+                    F[left[hit]] = v[hit].argmax(1); np.add.at(vote, T[left[hit]].ravel(), np.eye(len(KINDS))[np.repeat(F[left[hit]], 3)]); left = left[~hit]
     # riquadri: potenze di due in ordine di grandezza; se non ci stanno si dimezzano prima i pantaloni
     size = {k: min(1024, IMG[k].shape[0]) for k in kind}
     for t in ('pants', 'pants', 'shoe', 'gear', 'top', 'skin', 'shoe'):
@@ -112,6 +137,11 @@ def atlas(root, cache, who):
         d = ImageDraw.Draw(m); s = size[k]
         for t in U[K == k]: d.polygon([(a * s, (1 - b) * s) for a, b in t], fill=255)
         return np.array(m) > 0
+    def area(k, *names):                                          # zona della texture occupata dai triangoli di quei tipi
+        from PIL import ImageDraw, ImageFilter
+        g = Image.new('L', (size[k],) * 2); d = ImageDraw.Draw(g)
+        for q in U[np.isin(F, [KINDS.index(n) for n in names]) & (K == k)]: d.polygon([(x * size[k], (1 - y) * size[k]) for x, y in q], fill=255)
+        return np.asarray(g.filter(ImageFilter.MaxFilter(3))) / 255.
     def fill(im, on):                                             # spazi vuoti fra i pezzi: prendono il colore vicino, così nei livelli ridotti non affiora il nero
         im = im if im.ndim == 3 else im[..., None]; lv = [(im * on[..., None], on.astype(float)[..., None])]; half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
         while len(lv[-1][0]) > 1: lv.append((half(lv[-1][0]), half(lv[-1][1])))
@@ -129,6 +159,11 @@ def atlas(root, cache, who):
                 b = ss(.34, .5, l) * (1 - ss(.16, .24, s)) * (1 - ss(.015, .045, blur(im[..., 0] - im[..., 2], 1.5 * r))); a = 1 - ss(.24, .36, l) * (1 - ss(.16, .24, s))
                 if t != 'pants': a = a * (ss(.018, .05, blur(im[..., 2] - im[..., 0], 1.5 * r)) if who != 'attrezzista' else 1)
             if t != 'pants': a, b = a * (1 - skin), b * (1 - skin)
+            if legs and t == 'pants':                             # niente profili: i texel chiari sul bordo sono sbavature di Tripo
+                on[k] = np.asarray(Image.fromarray((on[k] * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5))) > 0
+                a, b = one, zero; small[k] = im * np.minimum(1, 1.35 * np.median(l[on[k]]) / np.maximum(l, 1e-4))[..., None]
+            if t == 'mix' and who == 'coach_4':
+                f = area(k, 'head'); g = area(k, 'trim') * (1 - f); a = (1 - f) * (1 - g); b = g * ss(.10, .2, blur(l, 1.2 * r)) + f * skin; IMG['f'] = f
             if t == 'mix' and who == 'coach_1':                   # testa nella stessa immagine: pelle nel verde, capelli e berretto nel rosso
                 f = np.zeros(l.shape); g = Image.new('L', (size[k],) * 2); from PIL import ImageDraw; d = ImageDraw.Draw(g)
                 h = np.isin(F, [KINDS.index('head'), KINDS.index('cap')]) & (K == k)
@@ -297,7 +332,7 @@ def inside(root, who, blend):
 
     # ------------------------------------------------------------------ cartellino: nastro appoggiato alla stoffa e tessera
     def badge():
-        bvh = BVHTree.FromPolygons(P.tolist(), T[F == kidx['top']].tolist()); zv, hood = .185, C['badge'].get('hood'); q = V[(np.abs(V[:, 1]) < .05) & (np.abs(V[:, 2] - .352) < .004)]; q = q[q[:, 0] > q[:, 0].max() - .10]; NX = float(mid(q)[0])
+        bvh = BVHTree.FromPolygons(P.tolist(), T[np.isin(F, [kidx['top'], kidx['trim']])].tolist()); zv, hood = .185, C['badge'].get('hood'); q = V[(np.abs(V[:, 1]) < .05) & (np.abs(V[:, 2] - .352) < .004)]; q = q[q[:, 0] > q[:, 0].max() - .10]; NX = float(mid(q)[0])
         def front(y, z):
             h = bvh.ray_cast(Vector((.5, y, z)), Vector((-1, 0, 0))); return h[0].x if h[0] else XC
         def around(t):                                            # giro del collo: sul girocollo, dall'alto

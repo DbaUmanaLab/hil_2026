@@ -44,6 +44,7 @@ squadre. L'editor **non fa parte del gioco**: le build Android e iOS copiano sol
 | `colors` | `primary`/`secondary`: colori della squadra nelle schermate. `staffJacket`/`coachJacket`: giacche di magazziniere e allenatore in panchina |
 | `rosterScreen` | `photo` (file in `assets/rosters_backgrounds/strip/`) e `focus` (punto da tenere al centro, es. `"50% 30%"`) |
 | `coach` | `{ "first", "last", "role", "note" }`, oppure `null` |
+| `coachModel` | facoltativo: aspetto dell'allenatore in panchina. `coach_1` tuta, `coach_2` giacca, pantaloni e berretto, `coach_3` giacca col fischietto, `coach_4` giacca aperta sulla felpa. Se manca lo sceglie il gioco (`coach_1` in casa, `coach_2` in trasferta) |
 | `players` | tutti i giocatori della rosa (portieri compresi): vedi «Giocatori» |
 | `lineup` | formazione: `{ "goalie": id, "backupGoalie": id, "lines": [ { "C": id, "LW": id, "RW": id, "D": id }, ×3 ] }` con gli `id` dei giocatori. Chi non è in formazione è una riserva |
 | `kits` | divise: `{ "label", "primary", "pants", "helmet", "glove", "socks" }`, colori come `"#rrggbb"`. La maglia è l'immagine di `jerseys` (`primary` ne è solo il colore di riferimento, usato per i dettagli): pantaloni, casco, guanti e calzettoni (`socks`) si colorano qui. Senza `socks` i calzettoni prendono i colori dell'immagine della maglia |
@@ -59,6 +60,7 @@ Ogni elemento di `players`:
 | `num`, `first`, `name` | numero di maglia, nome, cognome (in MAIUSCOLO) |
 | `pos` | ruolo: `G` portiere, `C` centro, `LW` ala sinistra, `RW` ala destra, `D` difensore |
 | `helmet` | facoltativo, giocatori di movimento: `visor` (casco con visiera, valore di serie) o `cage` (casco con griglia) |
+| `model` | facoltativo, giocatori di movimento: `2` = maniche arrotolate, avambracci nudi e nastro alle caviglie. Se manca (o `1`) il corpo con le maniche lunghe |
 | `nat` | nazionalità, codice ISO a 2 lettere (`"IT"`, `"FR"`, ...): bandiera nel roster e in partita. Le bandiere disponibili sono in `src/ui/Flags.js` |
 | `gender` | `"M"` o `"F"` (giocatrice: volto femminile, niente barba) |
 | `height`, `weight` | altezza in cm e peso in kg: statura e corporatura del modello 3D e peso nei contrasti |

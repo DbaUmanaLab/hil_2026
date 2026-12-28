@@ -80,12 +80,14 @@ function validate(next, current) {
     next.teams.forEach(t => {
         const where = `${t.name || t.id}`;
         if (!Array.isArray(t.players)) { errors.push(`${where}: manca l'elenco dei giocatori`); return; }
+        if (t.coachModel != null && !/^coach_[1-4]$/.test(t.coachModel)) errors.push(`${where}: tipo di allenatore non valido (${t.coachModel})`);
         const seen = new Set(), seenNum = new Set();
         t.players.forEach(p => {
             if (!p.id || seen.has(p.id)) errors.push(`${where}: giocatore senza codice o con codice ripetuto (${p.id})`);
             seen.add(p.id);
             if (!String(p.name || '').trim()) errors.push(`${where}: un giocatore non ha il cognome`);
             if (!POS.has(p.pos)) errors.push(`${where}: ${p.name}: ruolo non valido`);
+            if (p.model != null && ![1, 2].includes(p.model)) errors.push(`${where}: ${p.name}: tipo di giocatore non valido (${p.model})`);
             const k = p.num + '|' + p.name;
             if (seenNum.has(k)) errors.push(`${where}: due giocatori con lo stesso numero e cognome (${p.num} ${p.name})`);
             seenNum.add(k);

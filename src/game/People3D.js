@@ -9,7 +9,7 @@
 //   HIL_PEOPLE3D.create({ model: 'coach_1', colors: { top: '#172554' }, crest: 'assets/logos/cittadella.png' });
 //   HIL_PEOPLE3D.create({ model: 'warmup', head: { face: 'm_cau_y2' }, helmet: 'cage' });  // volto e casco del giocatore
 //
-// model: uomo_1 | uomo_2 | donna_1 | bimbo_1 | coach_1 | coach_2 | attrezzista | warmup;  lod: 'hi' | 'lo' | 'crowd'
+// model: uomo_1 | uomo_2 | uomo_3 | uomo_anziano_1 | donna_1 | bimbo_1 | coach_1..coach_4 | attrezzista | panca_puniti | warmup;  lod: 'hi' | 'lo' | 'crowd'
 // colors: top, trim (profili o maglia sotto la giacca), pants, hair, cap, skin; quelli non indicati restano della foto.
 // Perni (davanti -Z, sinistra -X): hip, body, head, arm/elbow/hand, leg/knee/skate con L e R. Le ossa hanno le misure
 // di ogni modello: per appoggiarlo a terra bastano i piedi (vedi preview/people3d.html).
@@ -190,7 +190,7 @@
     }
 
     // ---------------------------------------------------------------- vestiti dello staff
-    // main, second: colori dello staff della squadra (numero o '#rrggbb'). Solo la tuta è in coordinato (coach_1 e attrezzista): giacca e
+    // main, second: colori dello staff della squadra (numero o '#rrggbb'). Solo la tuta è in coordinato (coach_1, coach_3 e attrezzista): giacca e
     // pantaloni uguali. L'allenatore col giubbotto (coach_2) ha giubbotto, pantaloni e berretto di colori diversi fra loro.
     const COACH_PANTS = [0x2b2f36, 0x8a7a5c, 0x2f4468, 0x6b7280, 0x4a3b2e], COACH_CAPS = [0x111214, 0xe5e7eb, 0x7f1d1d, 0x1e3a5f];
     function apart(a, b) {                                       // quanto si distinguono a occhio due colori (0..~1,7)
@@ -205,10 +205,12 @@
     function staffColors(model, mainColor, secondColor) {
         const main = new THREE.Color(mainColor).getHex(), second = new THREE.Color(secondColor).getHex();
         const n = (main ^ (second >> 3)) >>> 0, k = n % COACH_PANTS.length, trim = 0xe5e7eb;
+        if (model === 'coach_4') return { top: main, pants: distinct([...COACH_PANTS.slice(k), ...COACH_PANTS.slice(0, k)], [main]), trim: 0x9aa3ad };     // felpa grigia sotto la giacca
         if (model !== 'coach_2') return { top: main, pants: main, trim, cap: distinct([second, ...COACH_CAPS], [main]) };
         const pants = distinct([...COACH_PANTS.slice(k), ...COACH_PANTS.slice(0, k)], [main]);
         return { top: main, pants, trim, cap: distinct([second, ...COACH_CAPS], [main, pants]) };
     }
 
-    window.HIL_PEOPLE3D = { create, staffColors, lods: LODS, models: () => Object.keys(all()), data: m => all()[m] };
+    window.HIL_PEOPLE3D = { create, staffColors, lods: LODS, models: () => Object.keys(all()), data: m => all()[m],
+        textures: () => Object.values(texCache) };
 })();

@@ -2994,6 +2994,8 @@
     <script src="src/game/Referee3DModel.js"></script>
     <script src="src/game/Kits3D.js"></script>
     <script src="src/game/Player3D.js"></script>
+    <script src="src/game/Player3D2Model.js"></script>
+    <script src="src/game/Player3D2.js"></script>
     <script src="src/game/Goalie3D.js"></script>
     <script src="src/game/Referee3D.js"></script>
     <script src="src/game/Bodies3D.js"></script>
@@ -3002,13 +3004,20 @@
     <script src="src/game/People3D.js"></script>
     <script src="src/game/people3d/uomo_1.js"></script>
     <script src="src/game/people3d/uomo_2.js"></script>
+    <script src="src/game/people3d/uomo_3.js"></script>
+    <script src="src/game/people3d/uomo_anziano_1.js"></script>
     <script src="src/game/people3d/donna_1.js"></script>
     <script src="src/game/people3d/bimbo_1.js"></script>
     <script src="src/game/people3d/coach_1.js"></script>
     <script src="src/game/people3d/coach_2.js"></script>
+    <script src="src/game/people3d/coach_3.js"></script>
+    <script src="src/game/people3d/coach_4.js"></script>
     <script src="src/game/people3d/attrezzista.js"></script>
+    <script src="src/game/people3d/panca_puniti.js"></script>
     <script src="src/game/people3d/warmup.js"></script>
     <script src="src/game/Crowd3D.js"></script>
+    <script src="src/game/Gadgets3DModel.js"></script>
+    <script src="src/game/Gadgets3D.js"></script>
     <script src="src/game/Warmup.js"></script>
     <script>
         // --- SQUADRE E LEGHE: dati in src/data/teams.json, caricati da src/data/teams-loader.js (TEAM_DATA) ---
@@ -9965,8 +9974,8 @@
             if (!B.hasKit({ isRef, isGoalie, kit: kitName })) return null;
             const info = isRef || !window.HIL_PEOPLE ? null : window.HIL_PEOPLE.findPlayerInfo(clubId, jerseyNum, playerName);
             const b = B.skater({
-                isRef, isGoalie, kit: kitName, number: jerseyNum, name: playerName, club: clubId, helmet: window.HIL_PLAYER3D.helmetFor(info),
-                colors: isRef ? {} : { pants: css(kit.pants), glove: css(kit.glove), helmet: css(kit.helmet), accent: css(kit.primary === 0xffffff ? kit.pants : kit.primary) },
+                isRef, isGoalie, kit: kitName, number: jerseyNum, name: playerName, club: clubId, helmet: window.HIL_PLAYER3D.helmetFor(info), model: window.HIL_PLAYER3D.modelFor(info),
+                colors: isRef ? {} : { pants: css(kit.pants), glove: css(kit.glove), helmet: css(kit.helmet), sock: css(kit.socks != null ? kit.socks : kit.primary), accent: css(kit.primary === 0xffffff ? kit.pants : kit.primary) },
                 head: isRef ? {} : window.HIL_PEOPLE.skaterHead(window.HIL_PEOPLE.traitsOf(clubId, jerseyNum, playerName, isGoalie), isGoalie),
                 logo: isGoalie && getActiveQualityPreset().id !== 'low' ? gearLogoTexture('#111114', null).image : null, lod: 'lo'
             });
@@ -11179,9 +11188,12 @@
             const crestSrc = TEAM_DATA.logos && TEAM_DATA.logos[crestClub] ? 'assets/logos/' + TEAM_DATA.logos[crestClub] : '';
             // corpo modellato coi colori dello staff e lo stemma (src/game/Crowd3D.js); senza i dati si usa quello di riserva
             const C3 = window.HIL_CROWD3D, topCol = isCoach ? secondaryColor : primaryColor;
-            const staffModel = isCoach ? (teamSide === 'home' ? 'coach_1' : 'coach_2') : 'attrezzista';
+            // allenatore: il corpo scelto nell'editor (campo coachModel della squadra)
+            const chosen = (TEAM_DATA.coachModels || {})[clubId] || (TEAM_DATA.coachModels || {})[baseClubId];
+            const staffModel = !isCoach ? 'attrezzista' : C3 && C3.has(chosen) ? chosen : teamSide === 'home' ? 'coach_1' : 'coach_2';
+            const onSkates = window.HIL_PEOPLE3D && window.HIL_PEOPLE3D.data(staffModel) && window.HIL_PEOPLE3D.data(staffModel).height > 1.9;
             const body3D = C3 && C3.dress({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, {
-                model: staffModel, height: isCoach ? 1.86 : 1.84, front: '-z', seated: false, lod: 'lo', shadow: true,
+                model: staffModel, height: !isCoach ? 1.84 : onSkates ? 1.86 : 1.8, front: '-z', seated: false, lod: 'lo', shadow: true,
                 colors: window.HIL_PEOPLE3D.staffColors(staffModel, topCol, isCoach ? primaryColor : secondaryColor), crest: crestSrc || undefined
             });
             if (!body3D) {
@@ -13720,8 +13732,8 @@
         // addetto alla porta della panca puniti: in piedi dietro la balaustra, dal lato in cui la porta si apre,
         // col cartellino al collo. Si gira e accompagna la porta quando un giocatore entra o esce (updateCrowd).
         function createPenaltyDoorAttendant(team) {
-            const cz = penaltyBoxZ(team), out = cz > 0 ? 1 : -1, female = team === 'guest';
-            const topCol = 0x1b2a4a, pantsCol = 0x111827, hairCol = female ? 0x4a3222 : 0x181210;
+            const cz = penaltyBoxZ(team), out = cz > 0 ? 1 : -1, guest = team === 'guest', female = false;
+            const topCol = guest ? 0x2b3038 : 0x1b2a4a, pantsCol = 0x111827, hairCol = guest ? 0x4a3a2e : 0x6f6c69;
             const jacketMat = new THREE.MeshStandardMaterial({ color: topCol, roughness: 0.55 });
             const pantsMat = new THREE.MeshStandardMaterial({ color: pantsCol, roughness: 0.75 });
             const skinMat = new THREE.MeshStandardMaterial({ color: 0xecc4b0, roughness: 0.6 });
@@ -13757,9 +13769,9 @@
             });
             const C3 = window.HIL_CROWD3D;
             const body = C3 && C3.dress({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, {
-                model: female ? 'donna_1' : 'uomo_2', height: female ? 1.68 : 1.78, seated: false, shadow: true,
+                model: C3.has('panca_puniti') ? 'panca_puniti' : 'uomo_2', height: guest ? 1.74 : 1.79, seated: false, shadow: true,
                 colors: { top: topCol, pants: pantsCol, hair: hairCol },
-                badge: { role: female ? 'ADDETTA' : 'ADDETTO' }
+                badge: { role: 'ADDETTO' }
             });
             if (!body) window.HIL_PEOPLE.upgradeBody(root, bodyPivot, [leftArmPivot, rightArmPivot], { skinMat });
             crowdMembers.push({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, baseY: 0.12, phase: out * 1.3, standing: true, doorTeam: team, doorSide: out });
@@ -17206,6 +17218,7 @@
             const players = skaters.concat(referees, [benchGoalies.home, benchGoalies.guest].filter(Boolean));
             if (window.HIL_BODIES3D) window.HIL_BODIES3D.updateLod(players, camera, L.bodies);
             if (window.HIL_CROWD3D) window.HIL_CROWD3D.updateLod(crowdMembers.concat(benchStaff), camera, L.people, L.bodies > 0);
+            if (window.HIL_GADGETS3D) window.HIL_GADGETS3D.wind(performance.now() / 1000);      // le bandiere ondeggiano
             window.HIL_LOD.update(camera, [
                 { list: crowdMembers, near: L.crowd, cell: L.crowdCell, abs: L.crowdAbs },
                 { list: players, near: L.players, cell: L.playersCell, abs: L.playersAbs }

@@ -3,7 +3,7 @@
 // tutte le animazioni di index.html. Lo usa anche l'editor (editor/preview3d.js), così l'anteprima è quella del gioco.
 //
 //   const b = HIL_BODIES3D.skater({ jersey: 'assets/jerseys/bari.png', colors: { pants, glove, helmet, accent }, number, name,
-//                                   isGoalie, isRef, helmet: 'visor' | 'cage', head: { face, facial, hair }, club, lod });
+//                                   isGoalie, isRef, model: 1 | 2, helmet: 'visor' | 'cage', head: { face, facial, hair }, club, lod });
 //   b.fields: mesh, hipGroup, bodyPivot, ... con gli stessi nomi di createSkater;  b.body: setLook, setLod, setWidth...
 //   b.setStick(gruppo): la stecca da impugnare. null se mancano i dati o la divisa: si usa il corpo di riserva.
 //
@@ -18,7 +18,7 @@
 
     // nome della divisa: quello dell'immagine della maglia
     const kitOf = src => String(src || '').split('?')[0].split('/').pop().replace(/\.png$/i, '');
-    const typeOf = o => (o.isRef ? window.HIL_REFEREE3D : o.isGoalie ? window.HIL_GOALIE3D : P3);
+    const typeOf = o => (o.isRef ? window.HIL_REFEREE3D : o.isGoalie ? window.HIL_GOALIE3D : +o.model === 2 && window.HIL_PLAYER3D2 || P3);      // model 2: maniche arrotolate (Player3D2.js)
 
     // ---------------------------------------------------------------- presa della stecca
     const SKATER_UP = P3.rest.elbow, X = V(), Y = V(), Z = V(), n = V(), u = V(), f = V(), pole = V(), e1 = V(), e2 = V(), W = V(), hx = V(), hy = V(), hz = V(), tmp = V();
@@ -47,7 +47,7 @@
         return Math.max(0, Math.abs(twist) - 0.9) + phi * phi * 0.3 + Math.max(0, miss) * 25;
     }
     const PREF = { L: V(-0.8, -0.35, 0.5).normalize(), R: V(0.75, -0.6, 0.45).normalize() };
-    function rigArms(P, guide, anchors) {
+    function rigArms(P, guide, anchors, K) {
         const st = { L: { w: null, phi: null, arm: new THREE.Quaternion(), elbow: new THREE.Quaternion() }, R: { w: null, phi: null, arm: new THREE.Quaternion(), elbow: new THREE.Quaternion() } };
         const T = V(), a = V(), O = V(), want = V();
         return stick => {
@@ -65,7 +65,7 @@
                 if (on) {
                     // il gomito resta vicino a quello della posa e gira quanto basta perché l'avambraccio non si torca troppo
                     want.set(0, -1, 0).applyQuaternion(g.arm.quaternion).multiplyScalar(0.8).add(PREF[s]).normalize();
-                    const G = P3.grip[s]; let best = 9e9, phi = 0;
+                    const G = K.grip[s]; let best = 9e9, phi = 0;
                     const lo = c.phi == null ? -1.2 : c.phi - 0.12, hi = c.phi == null ? 1.21 : c.phi + 0.121;
                     for (let k = lo; k <= hi; k += 0.12) { const v = solve(A.position, T, a, want, k, G) - (k === c.phi ? 1e-3 : 0); if (v < best) { best = v; phi = k; } }
                     c.phi = Math.max(-1.4, Math.min(1.4, phi)); solve(A.position, T, a, want, c.phi, G, c);
@@ -130,7 +130,7 @@ diffuseColor.rgb *= 0.55 + 0.9 * hs;`);
             }
             hair.visible = true; hair.updateMatrixWorld(true);
         }
-        const sync = field ? rigArms(P, guide, anchors) : null, update = body.skeleton.update;
+        const sync = field ? rigArms(P, guide, anchors, K) : null, update = body.skeleton.update;
         body.skeleton.update = function () {
             if (sync) sync(stick);
             if (bare() && window.HIL_HEADS) hairUp(); else if (hair) hair.visible = false;
@@ -140,7 +140,7 @@ diffuseColor.rgb *= 0.55 + 0.9 * hs;`);
             body, kit,
             setStick(g) { stick = g; if (g && !g.parent) root.add(g); },
             // centro del pugno (mondo): dove sta un oggetto tenuto in mano
-            fist(s, out) { return field ? P['elbow' + s].localToWorld(out.fromArray(P3.grip[s])) : anchors[s].getWorldPosition(out); },
+            fist(s, out) { return field ? P['elbow' + s].localToWorld(out.fromArray(K.grip[s])) : anchors[s].getWorldPosition(out); },
             fields: {
                 mesh: root, hipGroup: P.hip, bodyPivot: P.body, headGroup: P.head, headMesh: null, helmetObj: body.helmetObj, torsoMesh: null, jerseyBones: null,
                 leftLegPivot: P.legL, leftKneePivot: P.kneeL, leftSkate: P.skateL, rightLegPivot: P.legR, rightKneePivot: P.kneeR, rightSkate: P.skateR,

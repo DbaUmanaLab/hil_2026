@@ -280,3 +280,9 @@ input[type=color] { width: 40px; height: 34px; border: 1px solid var(--line); bo
 .kit-photo[hidden] { display: none; }
 .kit-photo img { width: 100%; display: block; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .5)); }
 .kit-photo figcaption { margin-top: 4px; font-size: 10px; line-height: 1.2; opacity: .75; overflow-wrap: anywhere; }
+
+/* scelta del tipo di allenatore */
+.coaches { display: flex; flex-wrap: wrap; gap: 10px; }
+.coach { width: 128px; padding: 6px 6px 9px; display: grid; gap: 6px; justify-items: center; background: #0c1426; border: 2px solid var(--line); border-radius: 12px; color: #cbd5e1; font-size: 13px; cursor: pointer; }
+.coach img, .coach i { width: 112px; height: 157px; display: grid; place-items: center; font-style: normal; font-size: 34px; }
+.coach.is-on { border-color: var(--accent-2); color: #fff; font-weight: 700; }

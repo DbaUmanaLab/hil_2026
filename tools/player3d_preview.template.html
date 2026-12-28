@@ -38,6 +38,7 @@ p { color:var(--dim); margin:8px 0 0; }
 <aside>
   <h1>Giocatore 3D, Cittadella</h1>
   <div class="seg" id="mode"></div>
+  <h2>Modello</h2><div class="seg" id="model"></div>
   <h2>Maglia</h2><div class="seg" id="kit"></div>
   <h2>Casco</h2><div class="seg" id="helmet"></div>
   <h2>Posa</h2><div class="seg" id="pose"></div>
@@ -60,7 +61,8 @@ const POSES = [['stand', 'In piedi'], ['ready', 'Pronto'], ['skate', 'Pattinata'
 const VIEWS = { tre: ['Tre quarti', .45, .10], front: ['Davanti', 0, .06], side: ['Lato', 1.57, .06], back: ['Dietro', Math.PI, .08], face: ['Volto', .45, .02] };
 const store = { get() { try { return JSON.parse(localStorage.getItem('hil_player3d_helmets')) || {}; } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('hil_player3d_helmets', JSON.stringify(v)); } catch (e) {} } };
 const helmets = store.get();
-const S = { mode: 'one', kit: 0, pose: 'ready', view: 'tre', player: 0, skin: null };
+const MODELS = [[1, 'Giocatore 1'], [2, 'Giocatore 2, maniche arrotolate']], ENGINE = () => (S.model === 2 ? HIL_PLAYER3D2 : HIL_PLAYER3D);
+const S = { mode: 'one', model: /[#&]modello2/.test(location.hash) ? 2 : 1, kit: 0, pose: 'ready', view: 'tre', player: 0, skin: null };
 const helmetOf = p => HIL_PLAYER3D.helmetFor({ helmet: helmets[p.id] || p.helmet });
 
 let renderer;
@@ -113,7 +115,7 @@ function placeStick(g, heel, dir, up, pitch) {
 const UP = .29;
 // la mano ruota attorno all'avambraccio finché l'asta passa nel pugno (HIL_PLAYER3D.grip, asta lungo Z, pollice verso la lama)
 function grab(P, s, g, y, pref) {
-    const G = HIL_PLAYER3D.grip[s], T = onStick(g, y), axis = new V3(0, 1, 0).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
+    const G = ENGINE().grip[s], T = onStick(g, y), axis = new V3(0, 1, 0).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
     const el = P['elbow' + s], q = new THREE.Quaternion(), roll = new THREE.Quaternion(), off = new V3(), Y = new V3(0, 1, 0);
     const shoulder = P.body.localToWorld(P['arm' + s].position.clone()), n = T.clone().sub(shoulder).normalize(), want = new V3(...pref).normalize();
     const e1 = want.clone().addScaledVector(n, -want.dot(n)).normalize(), e2 = new V3().crossVectors(n, e1);
@@ -194,15 +196,16 @@ function hold(P, g, top, low) {
 // ---------------------------------------------------------------- giocatori in scena
 const actors = [];
 function spawn(n) {
+    if (actors.length && actors[0].model !== S.model) while (actors.length) scene.remove(actors.pop().p.root);
     while (actors.length > n) { const a = actors.pop(); scene.remove(a.p.root); }
     while (actors.length < n) {
-        const p = HIL_PLAYER3D.create({ kit: 'cittadella_1', colors: D.kits.white }), g = makeStick();
-        p.root.add(g); scene.add(p.root); actors.push({ p, g });
+        const p = ENGINE().create({ kit: 'cittadella_1', colors: D.kits.white }), g = makeStick();
+        p.root.add(g); scene.add(p.root); actors.push({ p, g, model: S.model });
     }
 }
 function dress(a, kit, player, helmet) {
     const r = D.roster[player];
-    a.p.setKit(KITS[kit][0], D.kits[KITS[kit][1]]);
+    const k = D.kits[KITS[kit][1]]; a.p.setKit(KITS[kit][0], Object.assign({ sock: k.socks || k.primary }, k));
     a.p.setPlayer(r.num, r.name, { face: r.face, facial: r.facialHair, hair: r.hairColor, skin: S.skin });
     a.p.setHelmet(helmet);
 }
@@ -254,6 +257,7 @@ function seg(id, items, get, set) {
 const segs = [];
 function choose(player, h) { helmets[D.roster[player].id] = h; store.set(helmets); apply(); }
 seg('mode', [['one', 'Un giocatore'], ['all', 'Tutte le maglie, due caschi']], () => S.mode, v => { S.mode = v; apply(); setView(S.view && S.view !== 'face' ? S.view : 'tre'); });
+seg('model', MODELS, () => S.model, v => { S.model = +v; apply(); setView(S.view || 'tre'); });
 seg('kit', KITS.map((k, i) => [i, k[2]]), () => S.mode === 'one' ? S.kit : -1, v => { const all = S.mode === 'all'; S.kit = +v; S.mode = 'one'; apply(); if (all) setView('tre'); });
 seg('helmet', HELM, () => S.mode === 'one' ? helmetOf(D.roster[S.player]) : '', v => { const all = S.mode === 'all'; S.mode = 'one'; choose(S.player, v); if (all) setView('tre'); });
 seg('pose', POSES, () => S.pose, v => { S.pose = v; apply(); setView(S.view || 'tre'); });

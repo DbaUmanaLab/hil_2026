@@ -314,7 +314,9 @@
                 <div class="field full"><span class="lbl">Barba e baffi</span>
                     <div class="seg" data-seg="facialHair">${FACIAL.map(([k, n]) => `<button type="button" data-v="${k}" class="${(p.facialHair || 'none') === k ? 'is-on' : ''}" ${female && k !== 'none' ? 'disabled' : ''}>${n}</button>`).join('')}</div>
                     ${p.pos === 'G' ? '<span class="help">Il portiere gioca con la maschera: in partita la barba non si vede.</span>' : ''}</div>
-                ${p.pos !== 'G' ? `<div class="field full"><span class="lbl">Casco</span>
+                ${p.pos !== 'G' ? `<div class="field full"><span class="lbl">Tipo di giocatore</span>
+                    <div class="seg" data-seg="model"><button type="button" data-v="1" class="${+p.model !== 2 ? 'is-on' : ''}">1 · Maniche lunghe</button><button type="button" data-v="2" class="${+p.model === 2 ? 'is-on' : ''}">2 · Maniche arrotolate, nastro alle caviglie</button></div></div>
+                <div class="field full"><span class="lbl">Casco</span>
                     <div class="seg" data-seg="helmet"><button type="button" data-v="visor" class="${p.helmet !== 'cage' ? 'is-on' : ''}">Con visiera</button><button type="button" data-v="cage" class="${p.helmet === 'cage' ? 'is-on' : ''}">Con griglia</button></div></div>` : ''}
             </div>
         </div>
@@ -405,7 +407,8 @@
             const k = seg.dataset.seg, v = b.dataset.v;
             if (k === 'pos') return changePos(p, v);
             if (k === 'gender') return changeGender(p, v);
-            p[k] = v;
+            if (k === 'model') { if (+v === 2) p.model = 2; else delete p.model; }     // 1 è il valore di serie: non si scrive nel file
+            else p[k] = v;
             seg.querySelectorAll('button').forEach(x => x.classList.toggle('is-on', x === b));
             commit();
         }));
@@ -614,6 +617,27 @@
         ks.slice(0, -1).forEach(k => { if (cur[k] == null) cur[k] = {}; cur = cur[k]; });
         cur[ks[ks.length - 1]] = v;
     }
+    // tipo di allenatore: miniature del corpo vero coi colori della squadra (campo coachModel; senza, sceglie il gioco)
+    const COACHES = [['', 'Automatico'], ['coach_1', '1 · Tuta'], ['coach_2', '2 · Giacca e berretto'], ['coach_3', '3 · Giacca e fischietto'], ['coach_4', '4 · Giacca e felpa']];
+    let coachShots = {}, coachTimer = 0;
+    const coachKey = t => [t.id, (t.colors || {}).coachJacket, (t.colors || {}).staffJacket].join('|');
+    function coachesHtml(t) {
+        const shots = coachShots.key === coachKey(t) ? coachShots.urls : {};
+        return COACHES.map(([v, n]) => `<button type="button" class="coach ${(t.coachModel || '') === v ? 'is-on' : ''}" data-coach="${v}" aria-pressed="${(t.coachModel || '') === v}">${v ? (shots[v] ? `<img src="${shots[v]}" alt="">` : '<i></i>') : '<i>🎲</i>'}<span>${n}</span></button>`).join('');
+    }
+    function shootCoaches() {
+        clearTimeout(coachTimer);
+        coachTimer = setTimeout(async () => {
+            const t = team(), key = coachKey(t);
+            if (coachShots.key === key || !window.PlayerPreview) return;
+            let list = [];
+            try { list = await window.PlayerPreview.coachThumbnails(t, 150, 210); } catch (e) { return; }      // senza WebGL restano i nomi
+            if (coachKey(team()) !== key) return shootCoaches();
+            coachShots = { key, urls: Object.fromEntries(list.map(s => [s.id, s.url])) };
+            const box = $('#coaches');
+            if (box) box.innerHTML = coachesHtml(t);
+        }, 250);
+    }
     function renderTeamForm() {
         const t = team();
         const txt = (path, label, extra) => `<div class="field"><label>${label}</label><input class="input" data-tpath="${path}" value="${esc(getPath(t, path) || '')}" ${extra || ''}></div>`;
@@ -654,6 +678,9 @@
                     ${txt('coach.role', 'Ruolo')}${txt('coach.note', 'Nota (es. assistenti)')}
                 </div><button type="button" class="btn ghost" id="btn-coach-del" style="margin-top:10px">Togli allenatore</button>`
                 : '<p class="ro">Nessun allenatore indicato.</p><button type="button" class="btn" id="btn-coach-add">＋ Aggiungi allenatore</button>'}
+                <div class="field" style="margin-top:14px"><span class="lbl">Aspetto in panchina</span>
+                    <div class="coaches" id="coaches">${coachesHtml(t)}</div>
+                    <span class="help">I colori sono quelli scelti sopra per le giacche. Con «Automatico» il gioco usa il tipo 1 in casa e il tipo 2 in trasferta.</span></div>
             </div>
             <div class="card" style="margin-top:14px"><h3>👕 Divise <small>— colori di casco, pantaloni, guanti e calzettoni in partita</small></h3>
                 <div class="kits">${kits.map((k, i) => {
@@ -677,6 +704,7 @@
                 if (el.dataset.tpath === 'abbr') v = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
                 setPath(t, el.dataset.tpath, v);
                 if (el.dataset.tpath === 'name') renderTeamList();
+                if (/Jacket$/.test(el.dataset.tpath)) shootCoaches();
                 if (/\.glove$/.test(el.dataset.tpath)) { const dot = el.parentNode.querySelector('.glove-dot'); if (dot) dot.style.background = v; }
                 commit();
             });
@@ -693,6 +721,14 @@
             commit();
             renderTeamForm();
         }));
+        $('#coaches').addEventListener('click', e => {
+            const b = e.target.closest('[data-coach]');
+            if (!b) return;
+            if (b.dataset.coach) t.coachModel = b.dataset.coach; else delete t.coachModel;
+            $('#coaches').innerHTML = coachesHtml(t);
+            commit();
+        });
+        if (state.tab === 'team') shootCoaches();
         const add = $('#btn-coach-add'), del = $('#btn-coach-del');
         if (add) add.addEventListener('click', () => { t.coach = { first: '', last: '', role: 'Head Coach', note: '' }; commit(); renderTeamForm(); });
         if (del) del.addEventListener('click', () => { t.coach = null; commit(); renderTeamForm(); });
@@ -718,6 +754,7 @@
     }
     function setTab(tab) {
         state.tab = tab;
+        if (tab === 'team') shootCoaches();
         document.querySelectorAll('.tab').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
         ['players', 'lineup', 'team'].forEach(k => { $('#tab-' + k).hidden = k !== tab; });
         if (preview) preview.visible = tab === 'players';
