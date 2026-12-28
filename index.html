@@ -3018,6 +3018,7 @@
     <script src="src/game/Crowd3D.js"></script>
     <script src="src/game/Gadgets3DModel.js"></script>
     <script src="src/game/Gadgets3D.js"></script>
+    <script src="src/game/GoalieDrink.js"></script>
     <script src="src/game/Warmup.js"></script>
     <script>
         // --- SQUADRE E LEGHE: dati in src/data/teams.json, caricati da src/data/teams-loader.js (TEAM_DATA) ---
@@ -14443,16 +14444,20 @@
                         }
                     };
                 }
-                // il portiere battuto, da vicino: maschera alzata sopra la testa, beve dalla borraccia
+                // il portiere battuto, da vicino: spinge la maschera sopra la testa e beve dalla borraccia (src/game/GoalieDrink.js)
                 case 'goal_goalie': {
                     const gk = skaters.find(s => s.team === other && s.isGoalie);
-                    if (!gk) return null;
-                    const mask = gk.headGroup.children.find(c => c.userData && c.userData.maskDesign);
-                    let saved = null, bottle = null;
+                    if (!gk || !window.HIL_GOALIE_DRINK) return null;
+                    const clubId = gk.team === 'home' ? matchConfig.homeClub : matchConfig.guestClub, club = CLUB_ROSTERS[clubId];
+                    const css = n => '#' + new THREE.Color(n).getHexString();
+                    const kit = club && club.kits && (club.kits[gk.team === 'home' ? matchConfig.homeKit : matchConfig.guestKit] || Object.values(club.kits)[0]);
+                    const dyes = kit ? [kit.primary, kit.pants, kit.glove, kit.helmet].filter(c => c != null) : [];
+                    const dye = dyes.find(c => { const h = new THREE.Color(c).getHSL({}); return h.s > 0.35 && h.l > 0.12 && h.l < 0.8; });     // un colore vivo della divisa, non bianco o nero
+                    let drink = null;
                     const headPos = () => gk.headGroup.getWorldPosition(new THREE.Vector3());
                     const fwd = () => V(-Math.sin(gk.rotationY), 0, -Math.cos(gk.rotationY));
                     return {
-                        tag: 'IL PORTIERE', title: `#${gk.jerseyNum} ${skaterFullName(gk)}`, sub: _t('Un sorso d\'acqua dopo la rete'), duration: 3.4,
+                        tag: 'IL PORTIERE', title: `#${gk.jerseyNum} ${skaterFullName(gk)}`, sub: _t('Un sorso d\'acqua dopo la rete'), duration: window.HIL_GOALIE_DRINK.DURATION,
                         cam: k => {
                             gk.mesh.updateMatrixWorld(true);
                             const h = headPos().add(V(0, 0.12, 0)), f = fwd(), side = V(f.z, 0, -f.x);
@@ -14461,41 +14466,17 @@
                         },
                         onStart: () => {
                             setSkaterHockeyReadyPose(gk, 0, 0);
-                            if (mask) {
-                                saved = { pos: mask.position.clone(), rot: mask.rotation.clone() };
-                                // maschera spinta in su e indietro, appoggiata sopra la testa
-                                mask.position.set(saved.pos.x, saved.pos.y + 0.15, saved.pos.z + 0.13);
-                                mask.rotation.set(saved.rot.x + 0.95, saved.rot.y, saved.rot.z);
-                            }
+                            drink = window.HIL_GOALIE_DRINK.start(gk, { primary: css(dye != null ? dye : 0x1d4ed8), logo: TEAM_DATA.logos && TEAM_DATA.logos[clubId] ? 'assets/logos/' + TEAM_DATA.logos[clubId] : null });
                             if (gk.stickGroup) gk.stickGroup.visible = false;
-                            // borraccia davanti alla bocca, inclinata (la mano destra la regge)
-                            bottle = new THREE.Group();
-                            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xe8eef7, roughness: 0.35, transparent: true, opacity: 0.92 }));
-                            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.04, 12), new THREE.MeshStandardMaterial({ color: 0x1f4fbf, roughness: 0.5 }));
-                            cap.position.y = 0.12;
-                            const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.011, 0.03, 8), new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.6 }));
-                            spout.position.y = 0.155;
-                            bottle.add(body, cap, spout);
-                            // fondo in alto e in avanti, beccuccio sulle labbra: il centro della borraccia sta sopra e davanti
-                            // alla bocca, lungo la direzione del beccuccio
-                            bottle.position.set(0.01, 0.13, -0.25);
-                            bottle.rotation.set(2.05, 0, -0.1);
-                            gk.headGroup.add(bottle);
+                            if (drink) drink.update(0);
                         },
                         update: (t) => {
                             setSkaterHockeyReadyPose(gk, 0, 0);
-                            // braccio destro alzato verso la bocca; testa un po' all'indietro mentre beve
-                            const sip = Math.min(1, t / 0.6);
-                            gk.rightArmPivot.rotation.set(0.6 + sip * 1.35, 0.25, -0.35 * sip);
-                            gk.rightElbowPivot.rotation.set(0.2 + sip * 1.55, 0, 0);
-                            gk.headGroup.rotation.x = 0.3 * sip + Math.sin(t * 2.4) * 0.03;   // testa all'indietro mentre beve
-                            if (bottle) bottle.rotation.x = 2.05 + 0.25 * sip;   // il fondo sale mentre beve
+                            if (drink) drink.update(t);
                         },
                         onEnd: () => {
-                            if (mask && saved) { mask.position.copy(saved.pos); mask.rotation.copy(saved.rot); }
-                            if (bottle) { gk.headGroup.remove(bottle); bottle.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+                            if (drink) drink.stop();
                             if (gk.stickGroup) gk.stickGroup.visible = true;
-                            gk.headGroup.rotation.x = 0;
                             setSkaterHockeyReadyPose(gk, 0, 0);
                         },
                         goalieSkater: gk

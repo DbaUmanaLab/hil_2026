@@ -1,9 +1,10 @@
 // =====================================================================
-// GADGET DEL PUBBLICO: bandiera e mano di gommapiuma, dai modelli di Tripo, nei colori della squadra.
+// GADGET: bandiera e mano di gommapiuma del pubblico, borraccia del portiere, dai modelli di Tripo, nei colori della squadra.
 // Dati: src/game/Gadgets3DModel.js, assets/gadgets3d/ (tools/generate_gadgets3d.py).
 //
 //   const f = HIL_GADGETS3D.create('flag', { primary: '#dc2626', secondary: '#ffffff', logo: 'assets/logos/cittadella.png', lod: 'crowd' });
 //   const h = HIL_GADGETS3D.create('hand', { primary: '#dc2626' });      // mano destra infilata: polso all'origine, dito verso -Y
+//   const b = HIL_GADGETS3D.create('bottle', { primary, logo });         // borraccia: pugno all'origine, beccuccio verso +Y
 //   HIL_GADGETS3D.setLod(f, 'hi'); HIL_GADGETS3D.wind(secondi);          // il telo ondeggia da solo
 // La bandiera ha l'asta lungo Y, l'impugnatura all'origine e il telo verso +Z.
 // =====================================================================
@@ -41,20 +42,20 @@
     }
 
     // La texture è quella di Tripo resa neutra (luminanza / 1,6); dove la maschera è bianca prende i colori della squadra.
-    // Il logo è proiettato sulle due facce del telo, sempre dritto. Bandiera e mano usano lo stesso programma (hilBox.z = 0: niente
+    // Il logo è proiettato sulle due facce del telo, sempre dritto. Tutti i gadget usano lo stesso programma (hilBox.z = 0: niente
     // onda e un colore solo): compilarne uno in più rallenterebbe il primo avvio.
     function material(kind, o) {
         const a = new THREE.Color(o.primary || '#1d4ed8'), b = new THREE.Color(o.secondary || o.primary || '#1d4ed8'), key = [kind, a.getHexString(), b.getHexString(), o.logo || ''].join('|');
         if (matCache[key]) return matCache[key];
-        const m = new THREE.MeshStandardMaterial({ map: tex(DIR + kind + '.jpg', true), roughness: kind === 'flag' ? 0.62 : 0.8, side: THREE.DoubleSide });
+        const m = new THREE.MeshStandardMaterial({ map: tex(DIR + kind + '.jpg', true), roughness: { flag: 0.62, hand: 0.8, bottle: 0.34 }[kind], side: THREE.DoubleSide });
         const gain = managed() ? 1.6 : 1.24, flag = kind === 'flag', D = DATA[kind];
         m.onBeforeCompile = sh => {
             sh.uniforms.hilA = { value: a.clone().multiplyScalar(gain) };
             sh.uniforms.hilB = { value: (flag ? b : a).clone().multiplyScalar(gain) };
-            sh.uniforms.hilMask = { value: flag ? tex(DIR + 'flag_mask.png') : full };
-            sh.uniforms.hilLogo = { value: flag && o.logo ? tex(o.logo, true) : blank };
+            sh.uniforms.hilMask = { value: kind !== 'hand' ? tex(DIR + kind + '_mask.png') : full };
+            sh.uniforms.hilLogo = { value: kind !== 'hand' && o.logo ? tex(o.logo, true) : blank };
             sh.uniforms.hilTime = time;
-            sh.uniforms.hilBox = { value: flag ? new THREE.Vector4(D.max[2] * 0.53, 0.41, D.max[2], 0.27) : new THREE.Vector4(0, 0, 0, 1) };   // centro del telo (z, y), larghezza, lato del logo
+            sh.uniforms.hilBox = { value: flag ? new THREE.Vector4(D.max[2] * 0.53, 0.41, D.max[2], 0.27) : new THREE.Vector4(0, kind === 'bottle' ? -0.09 : 0, 0, kind === 'bottle' ? 0.05 : 1) };   // centro del telo (z, y), larghezza, lato del logo
             sh.vertexShader = 'uniform float hilTime;\nuniform vec4 hilBox;\nvarying vec3 vHilP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vHilP = vec3(position.z, position.y, normal.x);
 if (hilBox.z > 0.0) {   // onda che nasce all'asta e cresce verso il bordo libero

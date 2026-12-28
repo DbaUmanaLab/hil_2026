@@ -2067,8 +2067,9 @@
     const SKATE_LIFT = 0.1;
     // bastone dei giocatori in riscaldamento (sistema della persona, guarda +X, destra = +Z): mano alta,
     // inclinazione dell'asta e distanza fra le mani, scelte perché le braccia ci arrivino per tutto il
-    // movimento del colpo (busto piegato in avanti di ~0.2 rad)
-    const STICK = { px: 0.2, py: 1.0, pz: 0.12, tx: -0.25, tz: 0.38, gap: 0.27 };
+    // movimento del colpo (busto piegato in avanti di ~0.2 rad). La mano alta sta davanti alla pancia, al centro: più
+    // vicina o più a destra, il braccio sinistro attraverserebbe il busto del corpo modellato
+    const STICK = { px: 0.4, py: 1.04, pz: 0.0, tx: -0.3, tz: 0.34, gap: 0.27 };
     const ARM_UPPER = 0.28, ARM_LOWER = 0.3;      // spalla-gomito, gomito-centro del guanto
 
     let chassisMat = null;

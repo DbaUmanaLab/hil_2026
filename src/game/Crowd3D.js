@@ -161,7 +161,7 @@
         const pose = { L: [0.55, -0.15, 0.95], R: [0.42, 0.17, 0.85] }, reachY = ([a, b, c]) => (A * Math.cos(a) + S * Math.cos(a - c)) * Math.cos(b), drop = A + S - Math.max(reachY(pose.L), reachY(pose.R));
         for (const s of 'LR') { const [a, b, c] = pose[s]; P['leg' + s].position.y = rest['leg' + s].y - drop; P['leg' + s].rotation.set(a, 0, b); P['knee' + s].rotation.set(-c, 0, 0); P['skate' + s].rotation.set(c - a, 0, -b * 0.8); }
         P.hip.position.y = rest.hip.y - drop;
-        const a = V(), want = V(), PREF = { L: V(-0.8, -0.5, 0.4).normalize(), R: V(0.75, -0.6, 0.45).normalize() }, at = [0.02, -0.33];
+        const a = V(), want = V(), PREF = { L: V(-0.9, -0.45, 0).normalize(), R: V(0.75, -0.6, 0.45).normalize() }, at = [0.02, -0.33];
         function sync() {
             const b = g.bodyPivot.quaternion, h = g.headGroup.quaternion;
             P.body.quaternion.set(b.z, b.y, -b.x, b.w).multiply(q.setFromAxisAngle(x.set(1, 0, 0), -0.16)); P.head.quaternion.set(h.z, h.y, -h.x, h.w).multiply(q.setFromAxisAngle(x, 0.08));
