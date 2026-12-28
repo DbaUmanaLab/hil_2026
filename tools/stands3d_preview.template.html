@@ -82,7 +82,7 @@ Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near:
 const W = 36, H = HIL_BOARDS.HEIGHT, T = HIL_BOARDS.THICK, GL = 1.05, rightX = W / 2 + T / 2, leftX = -rightX, tableX = -W / 2 - 1.25;
 const EL = {
     step: ['Cemento', 'Gradoni degli spalti, nel colore di ogni palazzetto', 'concrete_color', [-20.6, .8, 4.5, .9, .55, 4.2]],
-    plank: ['Legno verniciato', 'Assi su cui siede il pubblico (la stessa foto delle panchine, con la tinta del palazzetto)', 'bench_wood_color', [-20.5, 1.0, 3.2, .8, .6, 2.4]],
+    plank: ['Legno verniciato', 'Assi su cui siede il pubblico, solo CUS Verona e Vicenza (la stessa foto delle panchine, con la tinta del palazzetto)', 'bench_wood_color', [-20.5, 1.0, 3.2, .8, .6, 2.4]],
     rail: ['Metallo spazzolato', 'Corrimano davanti alla prima fila', 'metal_color', [-19.77, 1.4, 2.6, .5, .25, 1.1]],
     fan: ['Legno e metallo verniciato', 'Gradinata dei tifosi in fondo alla pista (solo Cittadella)', 'bench_wood_color', [6.8, .8, -39.6, 0, .4, 6.5]]
 };
@@ -111,7 +111,12 @@ function build() {
     // spalti: misure di buildArenaCrowd
     for (let r = 0; r < 4; r++) {
         const x = -W / 2 - 2.35 - r * 1.25, y = .55 * (r + 1);
-        bx('step', old.step, neu.step, 'concrete', 1.3, y, len, x, y / 2, cz); bx('plank', old.plank, neu.plank, 'bench_wood', .45, .08, len - .5, x - .15, y + .34, cz);
+        bx('step', old.step, neu.step, 'concrete', 1.3, y, len, x, y / 2, cz);
+        if (C) {   // Cittadella: seggiolini blu scuro, come nel gioco (buildArenaCrowd); non cambiano con le texture
+            const spots = [];
+            for (let z = cz - len / 2 + .45; z <= cz + len / 2 - .4; z += .525) spots.push([x - .12, y, z]);
+            HIL_SEATS.add(root, spots, 0x3558c4, { seatH: .38 });
+        } else bx('plank', old.plank, neu.plank, 'bench_wood', .45, .08, len - .5, x - .15, y + .34, cz);
         if (!r) add('rail', old.rail, new THREE.CylinderGeometry(.03, .03, len - .5, 10), neu.rail, X.tube(.03, len - .5, 'metal'), x + .58, y + .85, cz, m => { m.rotation.x = Math.PI / 2; });
     }
     if (C) {   // gradinata dei tifosi: misure di buildCittadellaFanStand (cittadella.js)
@@ -134,7 +139,7 @@ function build() {
     const slab = new THREE.Mesh(new THREE.PlaneGeometry(90, 120), std({ color: 0x6d7077, roughness: .9 })); slab.rotation.x = -Math.PI / 2; slab.position.y = -.01; slab.receiveShadow = true; root.add(slab);
     dress();
 }
-function dress() { const e = $('fan'); if (e) e.hidden = arena.id !== 'cittadella'; for (const i of items) { const [g, m] = on[i.key] ? i.b : i.a; i.m.geometry = g; i.m.material = m; } ui(); }
+function dress() { const e = $('fan'); if (e) { e.hidden = arena.id !== 'cittadella'; $('plank').hidden = !e.hidden; } for (const i of items) { const [g, m] = on[i.key] ? i.b : i.a; i.m.geometry = g; i.m.material = m; } ui(); }
 
 // ---------------------------------------------------------------- telecamera: [x, y, z, giro, altezza, distanza]; il giro è dal lato della pista
 const VIEWS = { file: ['Dalla pista', [-21.5, 1.2, 4, .75, .3, 11]], alto: ['Dall\'alto', [-22, 1.2, 2, 1.1, .75, 9]], seduti: ['Da seduti', [-20.6, 1.2, 0, .12, .12, 4]] };
@@ -171,7 +176,7 @@ $('arena').onchange = e => { arena = PREVIEW.find(a => a.id === e.target.value);
 for (const k in VIEWS) button($('views'), VIEWS[k][0], () => view === k, () => look(VIEWS[k][1], k));
 for (const k in EL) {
     const d = document.createElement('div'), im = document.createElement('img'), b = document.createElement('b'), p = document.createElement('p'), s = document.createElement('div');
-    d.className = 'el'; if (k === 'fan') d.id = 'fan'; im.src = EL[k].src; im.alt = ''; b.textContent = EL[k][0]; p.textContent = EL[k][1]; s.className = 'seg'; d.append(im, b, p, s); $('list').append(d);
+    d.className = 'el'; d.id = k; im.src = EL[k].src; im.alt = ''; b.textContent = EL[k][0]; p.textContent = EL[k][1]; s.className = 'seg'; d.append(im, b, p, s); $('list').append(d);
     button(s, 'Guarda', () => view === k, () => look(EL[k][3], k)); button(s, 'Oggi', () => !on[k], () => { on[k] = false; look(EL[k][3], k); dress(); }); button(s, 'Nuova', () => on[k], () => { on[k] = true; look(EL[k][3], k); dress(); });
 }
 function ui() { for (const [b, t] of checks) b.setAttribute('aria-pressed', String(!!t())); $('tag').textContent = every(true) ? 'Con texture reali' : every(false) ? 'Oggi' : 'Misto'; }

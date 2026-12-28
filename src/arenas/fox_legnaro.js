@@ -252,7 +252,7 @@
         const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, LEN), wallMat);
         kerb.position.set(GX, 0.45, 0);
         const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.5, LEN), glassMat);
-        glass.position.set(GX, 1.65, 0);
+        glass.position.set(GX, 1.64, 0);
         const cap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, LEN), darkMat);
         cap.position.set(GX, 2.42, 0);
         targetGroup.add(kerb, glass, cap);

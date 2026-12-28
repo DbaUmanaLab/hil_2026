@@ -461,9 +461,9 @@
         // ---------- 11. montanti dei vetri (lato tribuna) e paletti della rete bassa sui fondi (dietro le porte
         //            non ci sono vetri, solo le reti: index.html, ARENA_FILE_TEX.cittadella.endNets)
         const postPositions = [];
-        for (let z = -28.5; z <= 28.51; z += 2.375) postPositions.push([-18.085, 1.15, z, 1.05]);
+        for (let z = -28.5; z <= 28.51; z += 2.375) postPositions.push([-18.085, 1.13, z, 1.09]);
         [-1, 1].forEach(dir => { for (let x = -10.5; x <= 10.51; x += 5.25) postPositions.push([x, 1.15, dir * 36.13, 1.35]); });
-        const glassPosts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1, 0.06), steelMat, postPositions.length);
+        const glassPosts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 1, 0.06), steelMat, postPositions.length)       /* più spessi del vetro (6 cm): a filo sfarfallavano */;
         postPositions.forEach(([x, y, z, h], i) => {
             tmpM.makeScale(1, h, 1).setPosition(x, y + h / 2, z);
             glassPosts.setMatrixAt(i, tmpM);
@@ -857,7 +857,7 @@
             side: THREE.DoubleSide, roughness: 0.9
         }));
         drape.rotation.y = Math.PI / 2;                 // guarda verso +X, cioè la pista
-        drape.position.set(S + 0.05, deckY + 1.0 - 1.15, 0);
+        drape.position.set(S + 0.08, deckY + 1.0 - 1.15, 0);
         tower.add(drape);
 
         // piedini a vite sotto i montanti
@@ -1078,19 +1078,20 @@
         // spostata sul lato destro della porta guardandola dalla pista (verso +X, lato panchine)
         const cx = 6.8, W = 6.2, D = 0.62, H = 0.32, N = 3;
         const frontZ = backZ + N * D;
-        const plankMat = new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 0.75 });
-        const riserMat = new THREE.MeshStandardMaterial({ color: 0x8a6239, roughness: 0.85 });
-        const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.45, roughness: 0.45 });
+        const SURF = window.HIL_SURFACES;                    // legno e metallo veri (src/graphics/CommonSurfaces.js)
+        const plankMat = SURF.material('bench_wood', 0xffe8d0);
+        const riserMat = SURF.material('bench_wood', 0xb89878);
+        const redMat = SURF.material('metal', 0xd42a2a);
         const stand = new THREE.Group();
         targetGroup.add(stand);
         const stepTop = i => H * (i + 1);
         const stepZ = i => frontZ - (i + 0.5) * D;          // centro del gradino i (0 = davanti, il più basso)
         for (let i = 0; i < N; i++) {
             const depth = (N - i) * D;
-            const riser = new THREE.Mesh(new THREE.BoxGeometry(W, H, depth), riserMat);
+            const riser = new THREE.Mesh(SURF.box(W, H, depth, 'bench_wood'), riserMat);
             riser.position.set(cx, H * i + H / 2, backZ + depth / 2);
             riser.receiveShadow = true;
-            const plank = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.04, D - 0.04), plankMat);
+            const plank = new THREE.Mesh(SURF.box(W + 0.04, 0.04, D - 0.04, 'bench_wood'), plankMat);
             plank.position.set(cx, stepTop(i) + 0.02, stepZ(i));
             plank.receiveShadow = true;
             stand.add(riser, plank);
@@ -1098,7 +1099,7 @@
         // telaio rosso: corrimano inclinati sui due lati e ringhiera dietro l'ultimo gradino
         const tube = (a, b, r = 0.03) => {
             const dir = new THREE.Vector3().subVectors(b, a), len = dir.length();
-            const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), redMat);
+            const m = new THREE.Mesh(SURF.tube(r, len, 'metal', 8), redMat);
             m.position.addVectors(a, b).multiplyScalar(0.5);
             m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
             stand.add(m);

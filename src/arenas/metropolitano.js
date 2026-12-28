@@ -147,7 +147,7 @@
         const glassMat = window.HIL_ARENA_MATS.plexiglass();
         const GX = -rinkWidth / 2 - 0.13, G0 = -27.5, G1 = 27.5;
         const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.0, G1 - G0), glassMat);
-        glass.position.set(GX, 1.15 + 0.5, 0);
+        glass.position.set(GX, 1.14 + 0.5, 0);
         targetGroup.add(glass);
         const frame = [[V(GX, 2.15, G0), V(GX, 2.15, G1), 0.04]];
         for (let z = G0; z <= G1 + 0.01; z += 2.5) frame.push([V(GX, 1.15, z), V(GX, 2.15, z), 0.05]);

@@ -7293,7 +7293,7 @@
                     color: 0xe0f2fe,
                     transparent: true,
                     opacity: 0.22,
-                    side: THREE.DoubleSide
+                    side: THREE.DoubleSide, depthWrite: false
                 });
 
             // rete di protezione sopra la balaustra (al posto dei vetri), maglia di 12 cm
@@ -7317,7 +7317,7 @@
 
                 const g = new THREE.Mesh(window.HIL_SURFACES.box(0.06, glassH, sec.len, 'glass'), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noSideGlass || fileArena.noGlass)) g.visible = false;
-                g.position.set(leftX, boardHeight + glassH / 2, sec.z);
+                g.position.set(leftX, boardHeight - GLASS_SINK + glassH / 2, sec.z);
                 arenaGroup.add(g);
             });
 
@@ -7338,7 +7338,7 @@
                 }
                 const endG = new THREE.Mesh(window.HIL_SURFACES.box(straightEndLen, 1.35, 0.06, 'glass'), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noGlass)) endG.visible = false;
-                endG.position.set(0, boardHeight + 0.675, endZ);
+                endG.position.set(0, boardHeight - GLASS_SINK + 0.675, endZ);
                 arenaGroup.add(endG);
             });
 
@@ -7366,7 +7366,7 @@
                     const name = (c.cz < 0 ? 'N' : 'S') + (c.cx < 0 ? 'W' : 'E');
                     if (leftSide && arc > 0) {
                         const gl = new THREE.Mesh(window.HIL_SURFACES.fit(new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, glassH, 8, 1, true, glassFrom, arc), arc * cornerRadius, glassH, 'glass'), glassMat);
-                        gl.position.set(c.cx, boardHeight + glassH / 2, c.cz);
+                        gl.position.set(c.cx, boardHeight - GLASS_SINK + glassH / 2, c.cz);
                         arenaGroup.add(gl);
                     }
                     if (fileArena.openCorner === name) return;
@@ -7382,7 +7382,7 @@
                     window.HIL_SURFACES.fit(new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, glassH, 24, 1, true, c.startAng, Math.PI / 2), cornerRadius * Math.PI / 2, glassH, 'glass'),
                     glassMat
                 );
-                curveGlass.position.set(c.cx, boardHeight + glassH / 2, c.cz);
+                curveGlass.position.set(c.cx, boardHeight - GLASS_SINK + glassH / 2, c.cz);
                 if (fileArena && (fileArena.glassBoards || fileArena.noGlass)) curveGlass.visible = false;
                 arenaGroup.add(curveGlass);
             });
@@ -7401,7 +7401,7 @@
 
                 const g = new THREE.Mesh(window.HIL_SURFACES.box(0.06, glassH, sec.len, 'glass'), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noSideGlass || fileArena.noGlass || fileArena.noBenchGlass)) g.visible = false;
-                g.position.set(rightX, boardHeight + glassH / 2, sec.z);
+                g.position.set(rightX, boardHeight - GLASS_SINK + glassH / 2, sec.z);
                 arenaGroup.add(g);
             });
 
@@ -7474,7 +7474,7 @@
                             color: 0xe2e8f0,
                             transparent: true,
                             opacity: 0.3,
-                            side: THREE.DoubleSide
+                            side: THREE.DoubleSide, depthWrite: false
                         });
                     // tettoia curva in policarbonato lungo la panchina: arco dalla cima della parete di fondo
                     // (x = rightX + 2.8, y 2.5) alla balaustra (x = rightX + 0.1), colmo a 3 m. Prima il mezzo
@@ -7762,7 +7762,7 @@
                 color: 0xe0f2fe,
                 transparent: true,
                 opacity: 0.24,
-                side: THREE.DoubleSide
+                side: THREE.DoubleSide, depthWrite: false
             });
 
             const platform = new THREE.Mesh(window.HIL_SURFACES.box(1.75, 0.14, 5.8, 'rubber'), platformMat);
@@ -8368,22 +8368,11 @@
 
         // --- PUBBLICO SUGLI SPALTI O IN PIEDI IN FONDO ALLA PISTA ---
         function buildArenaCrowd(targetGroup, arenaId) {
-            const pbr = getPhotorealisticPBRMaps();
-            const stepMat = new THREE.MeshStandardMaterial({
-                color: arenaId === 'vicenza' ? 0xa19e96 : 0x334155,
-                bumpMap: pbr.brickBump,
-                bumpScale: 0.014,
-                roughness: 0.8
-            });
-            const plankMat = new THREE.MeshStandardMaterial({
-                map: pbr.woodDiffuse,
-                bumpMap: pbr.woodBump,
-                bumpScale: 0.015,
-                roughnessMap: pbr.woodRough,
-                color: arenaId === 'vicenza' ? 0xd29a52 : 0x92400e,
-                roughness: 0.65
-            });
-            const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.28 });
+            // spalti: cemento, legno verniciato e metallo spazzolato veri (src/graphics/CommonSurfaces.js), con le tinte del palazzetto
+            const SURF = window.HIL_SURFACES, vic = arenaId === 'vicenza';
+            const stepMat = SURF.material('concrete', vic ? 0xa19e96 : 0x334155);
+            const plankMat = SURF.material('bench_wood', vic ? 0xffe2b8 : 0xb8703c);
+            const railMat = SURF.material('metal', 0xd5dae0);
             const hairMat = new THREE.MeshStandardMaterial({ color: 0x181210, roughness: 0.75 });
             const pantsMatCrowd = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
             const handMat = new THREE.MeshStandardMaterial({ color: 0xecc4b0, roughness: 0.6 });
@@ -8435,7 +8424,7 @@
                 const tribuneLen = arenaId === 'cittadella' ? 53.5 : 56;
                 const tribuneCenterZ = arenaId === 'cittadella' ? 1.25 : 0;
 
-                const step = new THREE.Mesh(new THREE.BoxGeometry(1.3, rowY, tribuneLen), stepMat);
+                const step = new THREE.Mesh(SURF.box(1.3, rowY, tribuneLen, 'concrete'), stepMat);
                 step.position.set(rowX, rowY / 2, tribuneCenterZ);
                 step.receiveShadow = true;
                 targetGroup.add(step);
@@ -8449,13 +8438,13 @@
                     }
                     HIL_SEATS.add(targetGroup, spots, window.HIL_LINEAR ? 0x3558c4 : 0x182c70, { seatH: 0.38 });   // blu scuro: in resa lineare la stessa tinta sarebbe quasi nera
                 } else {
-                    const benchPlank = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, tribuneLen - 0.5), plankMat);
+                    const benchPlank = new THREE.Mesh(SURF.box(0.45, 0.08, tribuneLen - 0.5, 'bench_wood'), plankMat);
                     benchPlank.position.set(rowX - 0.15, rowY + 0.34, tribuneCenterZ);
                     targetGroup.add(benchPlank);
                 }
 
                 if (row === 0) {
-                    const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, tribuneLen - 0.5, 10), railMat);
+                    const topRail = new THREE.Mesh(SURF.tube(0.03, tribuneLen - 0.5, 'metal'), railMat);
                     topRail.rotation.x = Math.PI / 2;
                     topRail.position.set(rowX + 0.58, rowY + 0.85, tribuneCenterZ);
                     targetGroup.add(topRail);
@@ -13566,6 +13555,8 @@
             skaters.forEach(s => { if (s.penaltyBox || s.waitInBox || s.expelled) holdPenaltyBoxSkater(s); });
         }
 
+        // i vetri entrano di un centimetro nel bordo della balaustra: appoggiati alla stessa quota i due piani sfarfallavano
+        const GLASS_SINK = 0.01;
         // Balaustra centrale del lato cronometristi divisa in tre pezzi più due porte (una per panca puniti).
         // La texture di ogni pezzo riprende esattamente il tratto della balaustra intera che sostituisce.
         function buildPenaltyBoxBoards(sec, leftX, boardHeight, boardThick, glassH, glassMat, fileArena, preset, arenaId) {
@@ -13596,7 +13587,7 @@
                 arenaGroup.add(b);
                 const g = new THREE.Mesh(window.HIL_SURFACES.box(0.06, glassH, z1 - z0, 'glass'), glassMat);
                 g.visible = !hideGlass;
-                g.position.set(leftX, boardHeight + glassH / 2, (z0 + z1) / 2);
+                g.position.set(leftX, boardHeight - GLASS_SINK + glassH / 2, (z0 + z1) / 2);
                 arenaGroup.add(g);
             });
             doors.forEach(([team, dz]) => {
