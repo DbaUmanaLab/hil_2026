@@ -38,7 +38,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             targetGroup.add(m);
             return m;
@@ -187,7 +187,7 @@
         for (let z = -ZT; z <= ZT + 0.01; z += 2) fence.push([V(FENCE_X, 0, z), V(FENCE_X, 1.25, z), 0.05]);
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(fence), greyMat));
         const TIERS = 5, STEP_D = 0.8, STEP_H = 0.4, BASE = 0.3, X0 = FENCE_X - 0.5;   // ultima fila a -25,8 m, parete a -26
-        const concrete = new THREE.MeshStandardMaterial({ color: 0x9e9a92, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0x9e9a92);
         for (let k = 0; k < TIERS; k++) {
             const h = BASE + k * STEP_H, xa = X0 - (k + 1) * STEP_D;
             box(STEP_D, h, TL, concrete, xa + STEP_D / 2, h / 2, 0);

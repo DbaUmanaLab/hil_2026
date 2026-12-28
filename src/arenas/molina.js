@@ -120,12 +120,12 @@
         ceilGroup.add(shade, face, new THREE.Mesh(mergeBeamGeometry(rods), darkMat));
 
         // ---------- 5. tribuna (lato cronometristi, -x): gradoni con sedute blu, galleria sopra
-        const concMat = new THREE.MeshStandardMaterial({ color: 0xd9cfc2, roughness: 0.85 });
+        const concMat = HIL_SURFACES.material('concrete', 0xd9cfc2);
         const seatPos = [];
         [[-30, -7.6], [7.6, 30]].forEach(([z0, z1]) => {
             for (let r = 0; r < 3; r++) {
                 const x = -22.2 - r * 1.0, y = 0.35 + r * 0.45;
-                const step = new THREE.Mesh(new THREE.BoxGeometry(1.0, y, z1 - z0), concMat);
+                const step = new THREE.Mesh(HIL_SURFACES.geo(1.0, y, z1 - z0, concMat), concMat);
                 step.position.set(x, y / 2, (z0 + z1) / 2);
                 targetGroup.add(step);
                 for (let z = z0 + 0.4; z < z1 - 0.2; z += 0.55) seatPos.push(V(x + 0.1, y, z));
@@ -134,7 +134,7 @@
         // seggiolini a guscio rivolti verso la pista (+x), seduta a 40 cm dal gradino (src/graphics/Seats3D.js)
         HIL_SEATS.add(targetGroup, seatPos.map(p => [p.x, p.y, p.z]), 0x1d4ed8, { seatH: 0.4, roughness: 0.5 });
         // galleria superiore: soletta, ringhiera blu e finestre
-        const gallery = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, 2 * ZE), concMat);
+        const gallery = new THREE.Mesh(HIL_SURFACES.geo(3.4, 0.35, 2 * ZE, concMat), concMat);
         gallery.position.set(-XW + 1.7, 4.4, 0);
         targetGroup.add(gallery);
         const rail = [[V(-XW + 3.4, 5.55, -ZE), V(-XW + 3.4, 5.55, ZE), 0.07], [V(-XW + 3.4, 5.0, -ZE), V(-XW + 3.4, 5.0, ZE), 0.05]];

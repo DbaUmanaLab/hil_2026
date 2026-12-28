@@ -1,7 +1,8 @@
 // Superfici con texture reali per gli elementi uguali in tutti i palazzetti: panchine, panca puniti, tavolo dei
-// cronometristi, balaustre e plexiglass; spalti di Cittadella, CUS Verona e Vicenza. Immagini: tools/generate_common_textures.py (ambientCG, CC0).
+// cronometristi, balaustre e plexiglass; spalti e gradoni. Immagini: tools/generate_common_textures.py (ambientCG, CC0).
 //   HIL_SURFACES.material(nome, colore)          rubber, bench_wood, painted_wood, desk_wood, metal, concrete; il colore tinge
 //   HIL_SURFACES.box(w, h, d, nome)              parallelepipedo con la texture in misura reale (metri), venature lungo il lato lungo
+//   HIL_SURFACES.geo(w, h, d, mat)               come box, ma sceglie da sé secondo il materiale (moduli in src/arenas/)
 //   HIL_SURFACES.scratchBoard(mat)               graffi sulle balaustre: rilievo e zone opache, le grafiche non cambiano (lo chiama RinkBoards.js)
 //   HIL_SURFACES.scratchGlass(mat)               graffi sul plexiglass (geometria da box(..., 'glass'))
 (function () {
@@ -32,11 +33,16 @@
     }
     function material(name, color) {
         const k = S[name], m = new THREE.MeshStandardMaterial({ map: tex(name + '_color', true), roughness: k.flat, metalness: k.metalness, color: color != null ? color : 0xffffff });
+        m.userData.surface = name;
         if (LIFT[name]) m.color.multiplyScalar(LIFT[name][window.HIL_LINEAR ? 1 : 0]);      // foto grigie da tingere, un po' scure: così resta la tinta chiesta
         if (detailed()) {
             m.normalMap = tex(name + '_normal'); m.normalScale.set(k.bump, k.bump);
             m.roughnessMap = tex(name + '_rough'); m.roughness = 1;
-        } else m.color.multiplyScalar(0.72);          // in Bassa le luci sono più forti: il legno chiaro si brucerebbe
+        } else {                                      // in Bassa le luci sono più forti: legno e cemento chiari si brucerebbero
+            m.color.multiplyScalar(0.72);
+            const top = Math.max(m.color.r, m.color.g, m.color.b);
+            if (name === 'concrete' && top > 0.47) m.color.multiplyScalar(0.47 / top);
+        }
         return m;
     }
     function box(w, h, d, name) {
@@ -49,6 +55,8 @@
         }
         return g;
     }
+    // parallelepipedo per un materiale qualsiasi: in metri se è uno di questi, altrimenti normale
+    const geo = (w, h, d, mat) => mat.userData.surface ? box(w, h, d, mat.userData.surface) : new THREE.BoxGeometry(w, h, d);
     // geometrie curve (vetri degli angoli): coordinate 0-1 portate in metri
     function fit(g, w, h, name) {
         const U = g.attributes.uv, k = S[name].size;
@@ -82,5 +90,5 @@
         mat.alphaMap = tex('scratch_glass'); mat.opacity = Math.min(1, mat.opacity / 0.42);     // il fondo dell'immagine vale 0,42
         return mat;
     }
-    window.HIL_SURFACES = { material, box, fit, tube, scratchBoard, scratchGlass, S };
+    window.HIL_SURFACES = { material, box, geo, fit, tube, scratchBoard, scratchGlass, S };
 })();

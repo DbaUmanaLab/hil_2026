@@ -31,7 +31,7 @@
             (parent || targetGroup).add(m); return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z); (parent || targetGroup).add(m); return m;
         };
         const lit = (t, k) => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k || 0.12, roughness: 0.8, side: THREE.DoubleSide });
@@ -217,7 +217,7 @@
 
         // ---------- 5. tribunetta rialzata sul lato ovest: gradoni, seggiolini neri, ringhiera e scale
         const ZT = 17, STEP_D = 0.85, STEP_H = 0.42, ROWS = 4, X0 = -rinkWidth / 2 - 3.6, Y0 = 1.0;
-        const concrete = std(0xb8b4ac, 0.9);
+        const concrete = HIL_SURFACES.material('concrete', 0xb8b4ac);
         const rowsAt = [];
         for (let k = 0; k < ROWS; k++) {
             const xf = X0 - k * STEP_D, h = Y0 + k * STEP_H;

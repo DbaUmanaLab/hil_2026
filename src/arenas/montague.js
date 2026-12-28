@@ -138,12 +138,12 @@
         // ---------- 5. lato pubblico (-x): corridoio, muro bianco con le porte, ringhiera blu, tribuna di seggiolini blu
         const SZ0 = -27, SZ1 = 27, SL = SZ1 - SZ0;
         const XW = -20.9, WALL_H = 2.6, STEP_D = 0.85, STEP_H = 0.42, ROWS = lowQ ? 7 : 10, WALK = 1.4;
-        const concrete = std(0xbfc1c2, 0.9);
+        const concrete = HIL_SURFACES.material('concrete', 0xbfc1c2);
         const bulk = new THREE.Mesh(new THREE.BoxGeometry(0.3, WALL_H, SL), new THREE.MeshStandardMaterial({ map: tex('block_wall.jpg', 0.1, SL / 4), color: 0xffffff, roughness: 0.85 }));
         bulk.position.set(XW - 0.15, WALL_H / 2, 0);
         targetGroup.add(bulk);
         // passerella in cima al muro, poi le file
-        const walk = new THREE.Mesh(new THREE.BoxGeometry(WALK, WALL_H, SL), concrete);
+        const walk = new THREE.Mesh(HIL_SURFACES.geo(WALK, WALL_H, SL, concrete), concrete);
         walk.position.set(XW - 0.3 - WALK / 2, WALL_H / 2, 0);
         targetGroup.add(walk);
         const X0 = XW - 0.3 - WALK;
@@ -151,13 +151,13 @@
         const seatSpots = [];
         for (let k = 1; k <= ROWS; k++) {
             const h = WALL_H + k * STEP_H, xa = X0 - (k - 1) * STEP_D;
-            const step = new THREE.Mesh(new THREE.BoxGeometry(STEP_D, h, SL), concrete);
+            const step = new THREE.Mesh(HIL_SURFACES.geo(STEP_D, h, SL, concrete), concrete);
             step.position.set(xa - STEP_D / 2, h / 2, 0);
             targetGroup.add(step);
             for (let z = SZ0 + 0.45; z < SZ1 - 0.3; z += 0.5) if (!AISLES.some(a => Math.abs(z - a) < 0.75)) seatSpots.push(V(xa - 0.42, h, z));
         }
         const XB = X0 - ROWS * STEP_D, Y_TOP = WALL_H + ROWS * STEP_H;
-        const top = new THREE.Mesh(new THREE.BoxGeometry(XB - XL, Y_TOP, 2 * ZE), concrete);
+        const top = new THREE.Mesh(HIL_SURFACES.geo(XB - XL, Y_TOP, 2 * ZE, concrete), concrete);
         top.position.set((XL + XB) / 2, Y_TOP / 2, 0);
         targetGroup.add(top);
         HIL_SEATS.add(targetGroup, seatSpots.map(p => [p.x, p.y, p.z]), 0x1f3fb4, { roughness: 0.45 });
@@ -186,7 +186,7 @@
             rail.push([V(SX1, 1.0, zLow), V(SX1, WALL_H + 1.0, zHigh), 0.05], [V(SX0, 1.0, zLow), V(SX0, WALL_H + 1.0, zHigh), 0.05]);
             for (let u = 0; u <= 1.001; u += 0.25) { const z = zLow + (zHigh - zLow) * u, y = WALL_H * u; rail.push([V(SX1, y, z), V(SX1, y + 1.0, z), 0.03]); }
         });
-        const stepMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(SX1 - SX0, 1, RUN), concrete, stair.length);
+        const stepMesh = new THREE.InstancedMesh(HIL_SURFACES.geo(SX1 - SX0, 1, RUN, concrete), concrete, stair.length);
         stair.forEach((p, i) => { tmpM.makeScale(1, p.h, 1).setPosition(p.x, p.y, p.z); stepMesh.setMatrixAt(i, tmpM); });
         stepMesh.instanceMatrix.needsUpdate = true;
         targetGroup.add(stepMesh);

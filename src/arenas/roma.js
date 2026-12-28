@@ -196,10 +196,11 @@
         // ---------- 7. piccola tribuna con i seggiolini verdi (lato -x)
         const ZS0 = -16, ZS1 = 16, SLEN = ZS1 - ZS0, X0 = -21.4, STEP_D = 0.9, STEP_H = 0.4, TIERS = 4;
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x9aa1a8, roughness: 0.5, metalness: 0.5 });
+        const deckMat = HIL_SURFACES.material('metal', 0x9aa1a8);     // piani in metallo spazzolato
         const seatSpots = [];
         for (let k = 0; k < TIERS; k++) {
             const h = (k + 1) * STEP_H, xa = X0 - k * STEP_D - STEP_D / 2;
-            const deck = new THREE.Mesh(new THREE.BoxGeometry(STEP_D, 0.08, SLEN), frameMat);
+            const deck = new THREE.Mesh(HIL_SURFACES.geo(STEP_D, 0.08, SLEN, deckMat), deckMat);
             deck.position.set(xa, h, 0);
             targetGroup.add(deck);
             for (let z = ZS0 + 0.25; z < ZS1 - 0.2; z += 0.5) seatSpots.push([xa, h + 0.04, z]);

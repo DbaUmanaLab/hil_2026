@@ -135,21 +135,21 @@
         // ---------- 5. tribuna (-x): gradinata in cemento, panche di legno, prima fila di seggiolini gialli
         const Z0 = -31, Z1 = 31, SL = Z1 - Z0;
         const X_FRONT = -22.4, STEP_D = 0.85, STEP_H = 0.42, TIERS = lowQ ? 5 : 7, FRONT_H = 0.9;
-        const concrete = std(0xb9bbbd, 0.9);
-        const wood = new THREE.MeshStandardMaterial({ map: getPhotorealisticPBRMaps().woodDiffuse, color: 0xe2b26a, roughness: 0.6 });
-        const front = new THREE.Mesh(new THREE.BoxGeometry(0.3, FRONT_H, SL), concrete);
+        const concrete = HIL_SURFACES.material('concrete', 0xb9bbbd);
+        const wood = HIL_SURFACES.material('bench_wood', 0xffe2b8);
+        const front = new THREE.Mesh(HIL_SURFACES.geo(0.3, FRONT_H, SL, concrete), concrete);
         front.position.set(X_FRONT, FRONT_H / 2, 0);
         targetGroup.add(front);
         const seatSpots = [], benchRows = [];
         for (let k = 0; k < TIERS; k++) {
             const h = FRONT_H + k * STEP_H, xa = X_FRONT - 0.15 - k * STEP_D;     // bordo anteriore del gradino
-            const step = new THREE.Mesh(new THREE.BoxGeometry(STEP_D, h, SL), concrete);
+            const step = new THREE.Mesh(HIL_SURFACES.geo(STEP_D, h, SL, concrete), concrete);
             step.position.set(xa - STEP_D / 2, h / 2, 0);
             targetGroup.add(step);
             if (k === 0) { for (let z = Z0 + 0.5; z < Z1 - 0.3; z += 0.52) seatSpots.push(V(xa - 0.5, h, z)); }
             else {
                 // panca: asse di legno su due sostegni gialli a ogni campata
-                const plank = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, SL - 0.4), wood);
+                const plank = new THREE.Mesh(HIL_SURFACES.geo(0.34, 0.06, SL - 0.4, wood), wood);
                 plank.position.set(xa - 0.55, h + 0.42, 0);
                 targetGroup.add(plank);
                 benchRows.push({ xa, h });
@@ -163,7 +163,7 @@
         HIL_SEATS.add(targetGroup, seatSpots.map(p => [p.x, p.y, p.z]), 0xf6c91c, { roughness: 0.45 });
         // muro di fondo della gradinata e corridoio in alto
         const backX = X_FRONT - 0.15 - TIERS * STEP_D, topH = FRONT_H + TIERS * STEP_H;
-        const back = new THREE.Mesh(new THREE.BoxGeometry(backX - XL, topH, 2 * ZE), concrete);
+        const back = new THREE.Mesh(HIL_SURFACES.geo(backX - XL, topH, 2 * ZE, concrete), concrete);
         back.position.set((XL + backX) / 2, topH / 2, 0);
         targetGroup.add(back);
         // ringhiera gialla sul fronte della tribuna e ai lati

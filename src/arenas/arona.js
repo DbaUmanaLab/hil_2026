@@ -39,7 +39,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             targetGroup.add(m);
             return m;
@@ -202,8 +202,8 @@
         targetGroup.add(rings);
         // gradoni in cemento chiaro con la pedata color sabbia
         const TIERS = 6, STEP_D = 0.85, STEP_H = 0.42, BASE = 2.0, X0 = PAR_X + 0.12;
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xa9a49a, roughness: 0.9 });
-        const tread = new THREE.MeshStandardMaterial({ color: 0xcdb48a, roughness: 0.8 });
+        const concrete = HIL_SURFACES.material('concrete', 0xa9a49a);
+        const tread = HIL_SURFACES.material('bench_wood', 0xffe8c0);
         for (let k = 0; k < TIERS; k++) {
             const h = BASE + k * STEP_H, xa = X0 + k * STEP_D;
             box(STEP_D, h, TL, concrete, xa + STEP_D / 2, h / 2, 0);

@@ -37,7 +37,7 @@
             (parent || targetGroup).add(m); return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z); (parent || targetGroup).add(m); return m;
         };
         const lit = (t, k) => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k || 0.12, roughness: 0.8, side: THREE.DoubleSide });
@@ -207,14 +207,8 @@
         stand({ axis: 'x', sign: 1, front: GAL_X + 0.6, from: -32, to: 32, base: GAL_Y, rows: lowQ ? 4 : 5, wall: XE, color: z => (z < 0 ? 'yellow' : 'blue') });
         // testata nord: tribunetta gialla davanti alla vetrata
         stand({ axis: 'z', sign: -1, front: 39.6, from: -20, to: 20, base: 0.9, rows: lowQ ? 4 : 5, wall: -ZN - 0.4, color: x => (x < 0 ? 'yellow' : 'blue') });
-        const concrete = std(0x9a9c9e, 0.9);
-        const tIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), concrete, treads.length);
-        treads.forEach(([cx, cz, sx, h, sz], i) => {
-            dummy.position.set(cx, h / 2, cz); dummy.rotation.set(0, 0, 0); dummy.scale.set(sx, h, sz); dummy.updateMatrix();
-            tIM.setMatrixAt(i, dummy.matrix);
-        });
-        tIM.instanceMatrix.needsUpdate = true;
-        targetGroup.add(tIM);
+        const concrete = HIL_SURFACES.material('concrete', 0x9a9c9e);
+        treads.forEach(([cx, cz, sx, h, sz]) => box(sx, h, sz, concrete, cx, h / 2, cz));
         Object.entries({ blue: 0x1f3f9e, yellow: 0xf0c020 }).forEach(([key, c]) => HIL_SEATS.add(targetGroup, seats.filter(s => s[4] === key), c, { roughness: 0.45 }));
         // corridoio rialzato sul lato -X: piano a 2,4 m dal vetro alla parete, fronte bianco, ringhiera col vetro
         const CORR_X = 22.3, CORR_Y = 2.4;

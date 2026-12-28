@@ -45,7 +45,7 @@
             (grp || targetGroup).add(m);
             return m;
         };
-        const box = (sx, sy, sz, x, y, z, mat, grp) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); (grp || targetGroup).add(m); return m; };
+        const box = (sx, sy, sz, x, y, z, mat, grp) => { const m = new THREE.Mesh(HIL_SURFACES.geo(sx, sy, sz, mat), mat); m.position.set(x, y, z); (grp || targetGroup).add(m); return m; };
         const darkMat = new THREE.MeshStandardMaterial({ map: tex('dark_wall.jpg', 1, 1), roughness: 0.85 });
         const darkWall = (w, h) => { const m = darkMat.clone(); m.map = tex('dark_wall.jpg', w / 4, h / 4); return m; };
 
@@ -210,7 +210,7 @@
             railArr.push([P(top + 0.2, H + 1.0, st.v0), P(top + 0.2, H + 1.0, st.v1), 0.04]);
             st.aisles.forEach(a => railArr.push([P(0.3, st.front + 1.0, a), P(top, H + 1.0, a), 0.03]));
         };
-        const concMat = new THREE.MeshStandardMaterial({ map: tex('floor_grey.jpg', 1, 1), roughness: 0.9 });
+        const concMat = HIL_SURFACES.material('concrete', 0xb4b2ac);
         const teleMat = std(0x2b2d33, 0.7, 0.2);               // telescopiche: struttura scura
         // sotto la vetrata: seggiolini rossi, il settore centrale marrone scuro (come nelle foto)
         stand({ map: (u, v) => [FR + u, v], face: Math.PI, rows: ROWS_R, front: FRONT_R, topD: TOP_R, v0: -30, v1: 30, mat: teleMat,

@@ -192,19 +192,19 @@
         const whiteWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, FRONT_H, SL), new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.8 }));
         whiteWall.position.set(X0, FRONT_H / 2, 0);
         targetGroup.add(whiteWall);
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xb6b4ae, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0xb6b4ae);
         // seggiolini a guscio rivolti verso la pista (+x), seduta a 38 cm dal gradino (src/graphics/Seats3D.js)
         const seatPos = [];
         for (let k = 0; k < TIERS; k++) {
             const h = FRONT_H + k * STEP_H;
             const xa = X0 - 0.12 - k * STEP_D;
-            const step = new THREE.Mesh(new THREE.BoxGeometry(STEP_D, h, SL), concrete);
+            const step = new THREE.Mesh(HIL_SURFACES.geo(STEP_D, h, SL, concrete), concrete);
             step.position.set(xa - STEP_D / 2, h / 2, 0);
             targetGroup.add(step);
             for (let z = ZS0 + 0.5; z < ZS1 - 0.4; z += 0.56) seatPos.push([xa - 0.56, h, z]);      // in fondo al gradino: davanti c'è posto per chi sta in piedi
         }
         const backX = X0 - 0.12 - TIERS * STEP_D;
-        const back = new THREE.Mesh(new THREE.BoxGeometry(backX - XW, FRONT_H + TIERS * STEP_H, SL), concrete);
+        const back = new THREE.Mesh(HIL_SURFACES.geo(backX - XW, FRONT_H + TIERS * STEP_H, SL, concrete), concrete);
         back.position.set((XW + backX) / 2, (FRONT_H + TIERS * STEP_H) / 2, 0);
         targetGroup.add(back);
         HIL_SEATS.add(targetGroup, seatPos, 0xf2f2ee, { seatH: 0.38, roughness: 0.5 });

@@ -246,7 +246,7 @@
 
         // ---------- 10. piccola tribuna dietro il vetro (lato opposto alle panchine)
         const Z0 = -16, Z1 = 16, LEN = Z1 - Z0;
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xa3a6aa, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0xa3a6aa);
         const glassMat = window.HIL_ARENA_MATS.plexiglass();
         const GX = -21.2;                                    // vetro della tribuna
         const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, LEN), wallMat);
@@ -266,7 +266,7 @@
         const seatsPerRow = Math.floor(LEN / seatPitch);
         const seatSpots = [];
         rows.forEach(rw => {
-            const st = new THREE.Mesh(new THREE.BoxGeometry(1.1, rw.y, LEN), concrete);
+            const st = new THREE.Mesh(HIL_SURFACES.geo(1.1, rw.y, LEN, concrete), concrete);
             st.position.set(rw.x, rw.y / 2, 0);
             targetGroup.add(st);
             for (let k = 0; k < seatsPerRow; k++) {

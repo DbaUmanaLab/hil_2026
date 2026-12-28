@@ -38,7 +38,7 @@
             return m;
         };
         const box = (w, h, d, mat, x, y, z, parent) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat);
             m.position.set(x, y, z);
             (parent || targetGroup).add(m);
             return m;
@@ -160,12 +160,13 @@
         });
 
         // ---------- 5. tribunetta coi seggiolini rossi sotto la testata nord e ballatoio con le panche a ovest
-        const concrete = new THREE.MeshStandardMaterial({ color: 0xa29e96, roughness: 0.9 });
+        const concrete = HIL_SURFACES.material('concrete', 0xa29e96);
+        const stepWood = HIL_SURFACES.material('bench_wood', 0xc89a6a);
         const seatSpots = [];
         const NZ0 = -37.2, NT = 4, ND = 0.7, NH = 0.4, NW = 22;   // ultima fila contro la testata (z = -40)
         for (let k = 0; k < NT; k++) {
             const h = (k + 1) * NH, zf = NZ0 - k * ND;
-            box(NW, h, ND, k % 2 ? wood : concrete, 0, h / 2, zf - ND / 2);
+            box(NW, h, ND, k % 2 ? stepWood : concrete, 0, h / 2, zf - ND / 2);
             for (let x = -NW / 2 + 0.5; x <= NW / 2 - 0.5; x += lowQ ? 0.62 : 0.52) seatSpots.push([x, h, zf - ND * 0.55]);
         }
         HIL_SEATS.add(targetGroup, seatSpots.map(([x, y, z]) => [x, y, z, -Math.PI / 2]), 0xc8202a, { roughness: 0.35 });
