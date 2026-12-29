@@ -124,6 +124,17 @@ const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, .08, .42), new THREE.Mes
 // la sponda davanti alla panchina
 const sponda = new THREE.Group(); for (const [y, h, d, c] of [[.53, 1.0, .08, 0xf1f3f6], [.12, .24, .09, 0xe3b521], [1.045, .05, .12, 0x1d2f5c]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(5.2, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: .5 })); m.position.set(0, y, -.52); m.castShadow = m.receiveShadow = true; sponda.add(m); } sponda.visible = false; scene.add(sponda);
 
+// porta del dopo gol, creata quando serve
+let goalMesh = null;
+function props(s, o, t) {
+    const m = S.scene && S.scene[0][1];
+    if (o.goal && !goalMesh) { goalMesh = HIL_GOAL3D.create(); scene.add(goalMesh); }
+    if (goalMesh) { goalMesh.visible = !!o.goal; if (o.goal) goalMesh.position.set(-m.x, 0, -m.z); }
+    if (o.puck3 || o.lama) { const p = o.puck3 ? o.puck3(t).map((v, i) => i === 1 ? v : v - (i ? m.z : m.x)) : null; puckMesh.visible = true;
+        if (p) puckMesh.position.fromArray(p); else { const P = GM.michigan.puck, x = Math.min(P.length - 1, Math.floor(t * o.rate * 30)), h = GM.michigan.hit * 30; if (x > h + 3) puckMesh.visible = false; puckMesh.position.fromArray(P[x]).applyAxisAngle(up3, s.rotationY); } }
+    if (o.panca) { bench.visible = true; bench.scale.x = 2.2; bench.rotation.y = 0; bench.position.set(0, .5, .1); } else bench.scale.x = 1;
+}
+
 // balaustra, vetro e tifosi: creati alla prima scena
 let meet = null;
 function meetScene() {
@@ -136,6 +147,11 @@ function meetScene() {
     meet.group.traverse(o => { o.frustumCulled = false; }); meet.group.visible = false; scene.add(meet.group); return meet;
 }
 // due giocatori in felpa che si passano il disco (src/game/Warmup.js), al posto del giocatore
+let mister = null;
+function misterScene(on, t) {
+    if (on && !mister) { mister = HIL_PEOPLE3D.create({ model: 'coach_1', lod: 'hi', colors: { top: '#172554' }, crest: 'assets/logos/cittadella.png' }); scene.add(mister.root); }
+    if (!mister) return; mister.root.visible = !!on; if (on) HIL_GOAL_SCENES.coach(mister.pivots, t);
+}
 let warm = null;
 function warmScene() {
     if (warm) return warm;
@@ -190,7 +206,7 @@ const replay = k => { const c = FO[k], a = Math.max(0, c.via - .7); return ['Rep
 const EXIT = Object.fromEntries(['verso_panca', 'entra_panca', 'seduto_panca'].map(k => { const c = FO[k], sit = k === 'seduto_panca'; return ['e_' + k, [c.name, { clip: c, rate: 1, d: c.loop != null ? sit ? 5 : 2 : secs(c), once: c.loop == null ? 1 : 0, v: c.v, src: encodeURIComponent(c.src), bench: k === 'verso_panca' ? 0 : 1, turned: k === 'entra_panca' ? 1 : 0, next: k === 'entra_panca' ? 'e_seduto_panca' : null }]]; }));
 // la festa di fine partita e la seconda stretta di mano (tools/generate_win_moves.py, src/game/WinParty.js): scene con tutta la squadra.
 // scene(t): [chi, posa] per ognuno, il primo è il giocatore principale; look: giro, altezza, distanza e centro della telecamera
-const WM = Object.assign({}, window.HIL_WIN_MOVES, window.HIL_MATCH_MOVES), WP = window.HIL_WIN_PARTY, win = (k, o) => { const c = WM[k]; return [c.name, Object.assign({ clip: c, rate: 1, d: c.loop != null ? 3 : secs(c), once: c.loop == null ? 1 : 0, v: c.v, src: encodeURIComponent(c.src) }, o)]; };
+const WM = Object.assign({}, window.HIL_WIN_MOVES, window.HIL_MATCH_MOVES, window.HIL_GOAL_MOVES, { seduto: window.HIL_FOUL_MOVES.seduto_panca }), WP = window.HIL_WIN_PARTY, win = (k, o) => { const c = WM[k]; return [c.name, Object.assign({ clip: c, rate: 1, d: c.loop != null ? 3 : secs(c), once: c.loop == null ? 1 : 0, v: c.v, src: encodeURIComponent(c.src) }, o)]; };
 const PARTY = WP.party({ goalie: 6, from: [[0, 8.5], [1.0, 11], [-4.5, -9], [4.2, -9.6], [-1.6, -8.4], [1.7, -10], [.4, -13], [-5.6, -11.5], [5.8, -12], [-7, -8], [7.2, -9]].map(([x, z]) => ({ x, z })) });
 const PARTY_WHO = [null, 'mate0', 'mate1', 'mate2', 'mate3', 'mate4', 'goalie1', 'mate5', 'mate6', 'mate7', 'mate8'];
 const lost = (i, t) => ({ x: -7.5 + i * 1.7 + .85 * t, z: 4.1 + (i % 2) * .8, yaw: -Math.PI / 2, clip: 'sconfitto', t: t + i * .9 });
@@ -238,8 +254,33 @@ const HUG = [[0, 0, -1.1, Math.PI], [.25, 0, -.66, Math.PI]];
 const GLIDE = { pugno_ginocchio: .35, lazo: .5, strappo: .3, chitarra: .4, bacio: .3, saluto: .4, pompa: 0, tribuna: .55, nome: .45, cuore: .4 };
 // parti del video del portiere: [fotogramma iniziale, finale]
 const GK = (a, b, o) => Object.assign({ clip: VM.goalie, a: (a - 2) / 30, d: (b - a) / 30, once: 1, v: 0, mirror: 1, src: 'goalie%20skills.mp4' }, o);
+// il dopo gol (tools/generate_goal_moves.py, src/game/GoalScenes.js). goal: porta all'origine della scena; puck(t): il disco
+const GS = window.HIL_GOAL_SCENES, GM = window.HIL_GOAL_MOVES, gm = (k, o) => win(k, Object.assign({ rate: GM[k].rate, d: GM[k].loop != null ? Math.max(4, secs(GM[k])) : secs(GM[k]) / GM[k].rate }, o));
+const cast = (f, who, first) => t => { const L = f(t).map(([id, p]) => [who[id], p]), i = L.findIndex(x => x[0] === first); return [[null, L[i][1]], ...L.filter((_, j) => j !== i)]; };
+const src = v => encodeURIComponent(v + '.mp4'), W0 = { portiere: 'goalie1', a: 'me', b: 'mate0', c: 'mate1', d: 'mate2' };
+const mic = t => { const p = GS.michigan(t), gk = t < GS.T_HIT + .15 ? ['gkpalo', t + 1] : ['gkbattuto', t - GS.T_HIT - .15]; return [[null, p], ['goalieR', { x: .95, z: .42, yaw: Math.PI - .1, clip: gk[0], t: gk[1], speed: 0 }],
+    ['rival', { x: 1.5, z: 2.5, yaw: .35, clip: t < GS.T_HIT + .3 ? 'copre' : 'incredulo', t: t < GS.T_HIT + .3 ? t : t - GS.T_HIT - .3, speed: 0 }], ['rival2', { x: -1.7, z: 2.9, yaw: -.5, clip: t < GS.T_HIT + .5 ? 'copre' : 'traverso', t: t < GS.T_HIT + .5 ? t + 1.3 : t - GS.T_HIT - .5, speed: 0 }]]; };
+const sway = (t, a) => a * Math.sin(t * 1.3);
+const DOPO = {
+    y_subito: ['Dopo il gol subìto: tutta la scena', { scene: cast(GS.subito, W0, 'me'), d: 9, once: 1, rate: 1, v: 0, fermo: 1, goal: 1, clip0: 180.4, src: src('gols'), look: [.6, .2, 7, 0, .9, 0], puck3: () => [.6, .02, -.75],
+        shots: [[0, t => ({ pos: [-5.2 + .15 * t, 3.1, 8.6 - .12 * t], look: [.2, .75, 1.7], fov: 34 })], [4.6, t => { const u = t - 4.6; return { pos: [-2.2 + .1 * u, 1.45, 4.9 - .12 * u], look: [.55, .95, .9], fov: 36 }; }]] }],
+    y_michigan: ['Gol alla Michigan: tutta la scena', { scene: mic, d: 5.6, once: 1, rate: 1, v: 0, fermo: 1, goal: 1, clip0: 450.4, src: src('gols'), look: [.6, .2, 6, 0, .9, 0], puck3: t => GS.michigan(t).puck,
+        shots: [[0, t => ({ pos: [5.6 - .2 * t, 2.1, -4.6 + .1 * t], look: [Math.min(1.7, GS.michigan(t).x + .5), .85, -.5], fov: 36 })]] }],
+    y_michigan2: ['Michigan, visto da davanti e al rallentatore', { scene: t => mic(.9 + t * .45), d: 5.4, once: 1, rate: 1, v: 0, fermo: 1, goal: 1, clip0: 450.4, vid: t => 451.0 + t * .75, src: src('gols'), look: [.6, .2, 6, 0, .9, 0], puck3: t => GS.michigan(.9 + t * .45).puck,
+        shots: [[0, t => ({ pos: [4.4, 1.25, 3.6], look: [1.55, .85, -.5], fov: 34 })]] }],
+    y_michigan3: ['Michigan, dall\'alto', { scene: t => mic(1.2 + t * .3), d: 6, once: 1, rate: 1, v: 0, fermo: 1, goal: 1, clip0: 4, vid: t => 4 + t, src: src('gol cinematic'), look: [.6, 1.4, 6, 0, .9, 0], puck3: t => GS.michigan(1.2 + t * .3).puck,
+        shots: [[0, t => ({ pos: [.4, 7.2, .62], look: [.4, 0, .6], fov: 46 })]] }],
+    y_mister: ['L\'allenatore battuto, in panchina', { mister: 1, d: 6, once: 1, rate: 1, v: 0, fermo: 1, clip0: 27.6, src: src('gol cinematic'), look: [.5, .08, 2.8, -.2, 1.3, 0] }],
+    y_panchina: ['Il marcatore in panchina riceve i complimenti', { scene: cast(GS.bench, { marcatore: 'me', uno: 'mate0', due: 'mate1', sedutoa: 'mate2', sedutob: 'mate3' }, 'me'), d: 5.6, once: 1, rate: 1, v: 0, fermo: 1, panca: 1, clip0: 19.3, src: src('gol cinematic'), look: [0, .1, 4, 0, 1.1, 0],
+        shots: [[0, t => ({ pos: [-.75 + sway(t, .03), 1.62, -3.7 + .12 * t], look: [.08, 1.20, 0], fov: 28 })]] }] };
+const D1 = k => 'd_' + k, ONE = (ks, o) => Object.fromEntries(ks.map(k => [D1(k), gm(k, o)]));
+const UNO = (k, d, clip0, shot) => ({ scene: t => [[null, { x: 0, z: 0, yaw: 0, clip: k, t, speed: 0 }]], d, once: 1, rate: 1, v: 0, fermo: 1, clip0, src: src('gol cinematic'), look: [0, .1, 4, 0, 1.3, 0], shots: [[0, shot]] });
+const ARB = { d_centro: ['A centro pista: annuncia il gol', UNO('rannuncia', 8.4, 11.6, t => ({ pos: [.25 + sway(t, .03), 1.72, -3.5], look: [0, 1.36, 0], fov: 24 }))], d_attesa: ['Piegato, aspetta la ripresa', UNO('rginocchia', 4.6, 23.4, t => ({ pos: [-1.5 + .05 * t, 1.25, -2.0], look: [0, 1.12, -.25], fov: 28 }))] };
 const MOVES = {
     player: {
+        'Dopo il gol, nuove scene': DOPO,
+        'Gol subìto, i gesti': ONE(['incredulo', 'traverso', 'mano', 'gambali', 'consola', 'piegato', 'lento']),
+        'Attacco e difesa, dal video dei gol': Object.assign(ONE(['copre', 'tende']), { d_michigan: gm('michigan', { lama: 1 }) }),
         'Schierati prima della partita': Object.fromEntries(Object.keys(LM).map(k => ['l_' + k, line(k)])),
         'Festa di fine partita, nuova': WINS,
         'Festa di fine partita, i gesti uno per uno': WIN_ONE,
@@ -273,20 +314,20 @@ const MOVES = {
         'Nuove, dai video': Object.fromEntries(Object.keys(PM).filter(k => !PM[k].ref).map(k => ['p_' + k, play(k)])),
         'Altro': { brace: ['Appoggio alla porta', { brace: 1, v: 0, d: 1, once: 1 }], mate: ['Festa dei compagni', { cel: 'mate', v: 0, d: 2 }], bench: ['In panchina', { bench: 1, v: 0, d: 2 }], benchc: ['Panchina che esulta', { bench: 2, v: 0, d: 2 }] },
         'Esultanze (dal video)': Object.fromEntries(Object.entries(VM.cel).map(([id, c]) => ['c_' + id, [c.name, { clip: c, d: 3.2, v: GLIDE[id], away: id === 'nome', src: 'celebrations.mp4' }]])) },
-    goalie: { 'Riscaldamento, nuovo': { h_tutta: ['Riscaldamento con le due inquadrature', SCALDA], h_gesto: win('gkscalda', { d: 10.4 }) }, 'Festa di fine partita, nuova': { g1_gkarriva: win('gkarriva'), g1_gkstretto: win('gkstretto') }, 'Dopo la parata, dal video': Object.fromEntries(Object.keys(SV).map(k => ['s_' + k, save(k)])), 'Festa, dal video': { k_gioia: fest('gioia') }, 'Dal video': {
+    goalie: { 'Gol subìto, dal video': ONE(['gkbattuto', 'gkrialza', 'gkpalo']), 'Riscaldamento, nuovo': { h_tutta: ['Riscaldamento con le due inquadrature', SCALDA], h_gesto: win('gkscalda', { d: 10.4 }) }, 'Festa di fine partita, nuova': { g1_gkarriva: win('gkarriva'), g1_gkstretto: win('gkstretto') }, 'Dopo la parata, dal video': Object.fromEntries(Object.keys(SV).map(k => ['s_' + k, save(k)])), 'Festa, dal video': { k_gioia: fest('gioia') }, 'Dal video': {
         v_all: ['Tutta la sequenza', GK(2, 284)], v_stance: ['Attesa bassa', GK(152, 186)], v_drop: ['Discesa in farfalla', GK(14, 40)], v_post: ['Rialzo e spinta dal palo', GK(40, 110)], v_pad: ['Parata di gambale', GK(110, 152)],
         v_paddle: ['Paletta a terra', GK(186, 224)], v_up: ['Rialzata e riposo', GK(224, 284)] },
         'Di oggi': { still: ["Attesa", { v: 0, d: 1.5 }], fly: ['Farfalla', { fly: 1, v: 0, d: 1.5 }], side: ['Spostamento a destra', { slide: 1.6, d: 1 }], sidel: ['Spostamento a sinistra', { slide: -1.6, d: 1 }],
         flyside: ['Scivolata in farfalla', { fly: 1, slide: 1.2, d: 1 }], poke: ['Allungo col bastone', { poke: 1, v: 0, d: .7, once: 1 }], mate: ['Esultanza', { cel: 'mate', v: 0, d: 2 }] } },
-    referee: { 'Presentazione, seconda versione': { b_tutta: ['Presentazione dal casco, tutta', REFS], ...Object.fromEntries(['aparla', 'apatto', 'apattina', 'aferma', 'aarriva', 'aintesa'].map(k => ['b_' + k, win(k)])) }, 'Prima della partita': { a_annuncio: (c => [c.name, { clip: c, rate: 1, d: (c.n - 1) / c.fps, once: 1, v: 0, src: encodeURIComponent(c.src) }])(window.HIL_FAN_MOVES.annuncio), f_arbitro: fan('arbitro') }, 'Segnali dei falli': Object.fromEntries(['r_carica', 'r_ostruzione', 'r_trattenuta', 'r_bastone', 'r_due', 'r_penalita'].map(k => ['p_' + k, play(k, { puck: 0 })])), 'Nuovi, dal video': Object.fromEntries(Object.keys(PM).filter(k => PM[k].ref && !['r_carica', 'r_ostruzione', 'r_trattenuta', 'r_bastone', 'r_due', 'r_penalita'].includes(k)).map(k => ['p_' + k, play(k, { puck: 0 })])), 'Di oggi': { still: ['Fermo', { v: 0, d: 1.5 }], skate: ['Pattinata', { v: 1, d: 2.5 }], slow: ['Pattinata lenta', { v: .45, d: 2 }], arm: ['Braccio alzato', { arm: 1, v: 0, d: 2 }], point: ['Indica il giocatore', { arm: 2, v: 0, d: 2 }] } }
+    referee: { 'Dopo il gol, dal video': Object.assign({ ...ARB }, ONE(['rannuncia', 'rginocchia'])), 'Presentazione, seconda versione': { b_tutta: ['Presentazione dal casco, tutta', REFS], ...Object.fromEntries(['aparla', 'apatto', 'apattina', 'aferma', 'aarriva', 'aintesa'].map(k => ['b_' + k, win(k)])) }, 'Prima della partita': { a_annuncio: (c => [c.name, { clip: c, rate: 1, d: (c.n - 1) / c.fps, once: 1, v: 0, src: encodeURIComponent(c.src) }])(window.HIL_FAN_MOVES.annuncio), f_arbitro: fan('arbitro') }, 'Segnali dei falli': Object.fromEntries(['r_carica', 'r_ostruzione', 'r_trattenuta', 'r_bastone', 'r_due', 'r_penalita'].map(k => ['p_' + k, play(k, { puck: 0 })])), 'Nuovi, dal video': Object.fromEntries(Object.keys(PM).filter(k => PM[k].ref && !['r_carica', 'r_ostruzione', 'r_trattenuta', 'r_bastone', 'r_due', 'r_penalita'].includes(k)).map(k => ['p_' + k, play(k, { puck: 0 })])), 'Di oggi': { still: ['Fermo', { v: 0, d: 1.5 }], skate: ['Pattinata', { v: 1, d: 2.5 }], slow: ['Pattinata lenta', { v: .45, d: 2 }], arm: ['Braccio alzato', { arm: 1, v: 0, d: 2 }], point: ['Indica il giocatore', { arm: 2, v: 0, d: 2 }] } }
 };
 const FOULS = 'still:.5 ' + ['carica', 'ostruzione', 'trattenuta', 'bastone'].map(k => 'p_r_fischio:.55 p_r_' + k + ' p_r_due').join(' still:.6 ') + ' still:.6 p_r_fischio:.55 p_r_carica p_r_penalita still:1';
 const PRESETS = {
-    player: { 'Festa di fine partita': 'g_tutta', 'Festa, tre momenti': 'g_corsa g_mucchio g_scioglie', 'Seconda stretta di mano': 'j_fila j_vicino', 'Pattinata vera: scatto, planata, curva': 'z_attesaalta:2 z_scatto z_planata z_scatto:.9 z_incrocio z_planata:1 z_largo:2.4 z_attesaalta:2', 'Pattinata di oggi, stesso percorso': 'still:2 two:1.8 glide:1.4 two:.9 left:2.4 glide:1 two:2.4 still:2', 'Esultanze vere': 'two:1 q_indica two:.8 q_saltello q_casco q_trio', 'I falli': FALLI.map(k => 'two:1 o_' + k).join(' ') + ' two:1', 'I falli in replay': FALLI.map(k => 'still:.5 x_' + k).join(' ') + ' still:.5', 'In panca puniti': 'two:1 e_verso_panca:2 e_entra_panca e_seduto_panca:5.5', 'Chi li subisce': FALLI.map(k => 'two:1 u_' + k).join(' ') + ' two:1', 'Riscaldamento': 'w_passaggi:12', 'La stretta di mano': 'still:.6 h_tutti still:1', 'I saluti uno per uno': 'still:.5 h_stretta still:.5 h_pugno still:.5 h_pacca still:.5 h_cenno still:1', 'La formazione schierata': 'l_fianco l_appoggio l_gira l_scioglie l_traverso still:1', 'Sotto i tifosi': 'f_pugno f_chiacchiera f_scherza f_stecca', 'Contrasti e cadute': 'two:1.2 k_carica two:1.5 k_caduta k_rialzata two:1.5 k_caricacade two:1.5 k_corpo two:1.2', 'Panchina e compagni': 'k_batte:2.5 k_pugnosu:3 k_steccasu:3 k_tutti:4 two:1 k_abbraccio:3 k_braccetto:3 k_mucchio:3.5 two:1',
+    player: { 'Dopo il gol': 'y_michigan y_michigan2 y_michigan3 y_subito y_panchina y_mister', 'Le reazioni una per una': 'two:1 d_incredulo d_traverso d_mano d_gambali d_consola d_piegato d_lento:3 two:1', 'Festa di fine partita': 'g_tutta', 'Festa, tre momenti': 'g_corsa g_mucchio g_scioglie', 'Seconda stretta di mano': 'j_fila j_vicino', 'Pattinata vera: scatto, planata, curva': 'z_attesaalta:2 z_scatto z_planata z_scatto:.9 z_incrocio z_planata:1 z_largo:2.4 z_attesaalta:2', 'Pattinata di oggi, stesso percorso': 'still:2 two:1.8 glide:1.4 two:.9 left:2.4 glide:1 two:2.4 still:2', 'Esultanze vere': 'two:1 q_indica two:.8 q_saltello q_casco q_trio', 'I falli': FALLI.map(k => 'two:1 o_' + k).join(' ') + ' two:1', 'I falli in replay': FALLI.map(k => 'still:.5 x_' + k).join(' ') + ' still:.5', 'In panca puniti': 'two:1 e_verso_panca:2 e_entra_panca e_seduto_panca:5.5', 'Chi li subisce': FALLI.map(k => 'two:1 u_' + k).join(' ') + ' two:1', 'Riscaldamento': 'w_passaggi:12', 'La stretta di mano': 'still:.6 h_tutti still:1', 'I saluti uno per uno': 'still:.5 h_stretta still:.5 h_pugno still:.5 h_pacca still:.5 h_cenno still:1', 'La formazione schierata': 'l_fianco l_appoggio l_gira l_scioglie l_traverso still:1', 'Sotto i tifosi': 'f_pugno f_chiacchiera f_scherza f_stecca', 'Contrasti e cadute': 'two:1.2 k_carica two:1.5 k_caduta k_rialzata two:1.5 k_caricacade two:1.5 k_corpo two:1.2', 'Panchina e compagni': 'k_batte:2.5 k_pugnosu:3 k_steccasu:3 k_tutti:4 two:1 k_abbraccio:3 k_braccetto:3 k_mucchio:3.5 two:1',
         'Tutte le nuove': 'two:1.2 p_riparti two:1.2 p_conduzione p_finta two:1.2 puck:1 p_polso two:1 puck:1 p_trascinato two:1 puck:1 p_schiaffo two:1 p_prima still:.6 p_incorsa two:1 still:.4 p_centro p_ingaggio p_ingaggiodietro two:1', 'Ingaggio': 'two:1 still:.4 p_centro p_ingaggio p_ingaggiodietro two:1.2', 'Contropiede': 'puck:1.5 p_conduzione:2 p_finta glide:1 c_lazo',
         'I tiri a confronto': 'puck:1.2 p_polso two:1 puck:1.2 p_trascinato two:1 puck:1.2 shot two:1 puck:1.2 p_schiaffo two:1', 'Le due frenate': 'two:1.5 brake still:.5 two:1.5 p_riparti two:1', 'Azione da gol': 'still:1 two one puck:1.5 shot glide:.8 c_lazo', 'Cambi di pattinata': 'still:1 two one two left right glide brake still:1 back still:1', 'I due tiri a confronto': 'puck:1.5 old two:1.2 puck:1.5 shot two:1.2',
         'Tiro da ogni situazione': 'still:1 shot still:1 one:1.5 shot left shot right shot glide brake', 'Tutte le esultanze': Object.keys(VM.cel).map(k => 'two:1 c_' + k).join(' ') + ' two:1', 'Tutto': '' },
-    goalie: { 'Riscaldamento': 'h_tutta', 'Dopo la parata': 'still:.8 s_volo still:.8 s_cielo still:.8 s_copre still:.8 s_stringe still:1', 'Dalla farfalla': 'v_drop s_volo still:.6 v_drop s_cielo still:.6 v_drop s_copre still:.6 v_drop s_stringe still:1', 'Festa': 'still:1 k_gioia:4 still:1', 'Dal video': 'v_all still:1', 'Mosse del video': 'still:.8 v_drop still:.8 v_pad still:.8 v_stance v_paddle v_up still:1', 'Parata': 'still:1 side sidel fly flyside still:1 poke', 'Tutto': '' }, referee: { 'Prima della partita': 'still:.6 a_annuncio still:.6 f_arbitro still:1', 'Le chiamate complete': FOULS, 'Pattinata e chinato': 'still:.6 p_r_pattinata:4.8 p_r_chinato still:1', 'Le due pattinate': 'still:.5 skate:3 still:.5 p_r_pattinata:4.8 still:1', 'Gesti del video': 'p_r_pattinata:3.2 ' + Object.keys(PM).filter(k => PM[k].ref && PM[k].src && PM[k].loop == null).map(k => 'p_' + k).join(' still:.5 ') + ' still:1', 'Azione di gioco': 'still:1 slow skate still:1 arm point still:1', 'Tutto': '' }
+    goalie: { 'Riscaldamento': 'h_tutta', 'Dopo la parata': 'still:.8 s_volo still:.8 s_cielo still:.8 s_copre still:.8 s_stringe still:1', 'Dalla farfalla': 'v_drop s_volo still:.6 v_drop s_cielo still:.6 v_drop s_copre still:.6 v_drop s_stringe still:1', 'Festa': 'still:1 k_gioia:4 still:1', 'Dal video': 'v_all still:1', 'Mosse del video': 'still:.8 v_drop still:.8 v_pad still:.8 v_stance v_paddle v_up still:1', 'Parata': 'still:1 side sidel fly flyside still:1 poke', 'Tutto': '' }, referee: { 'Dopo il gol': 'd_centro d_attesa', 'Prima della partita': 'still:.6 a_annuncio still:.6 f_arbitro still:1', 'Le chiamate complete': FOULS, 'Pattinata e chinato': 'still:.6 p_r_pattinata:4.8 p_r_chinato still:1', 'Le due pattinate': 'still:.5 skate:3 still:.5 p_r_pattinata:4.8 still:1', 'Gesti del video': 'p_r_pattinata:3.2 ' + Object.keys(PM).filter(k => PM[k].ref && PM[k].src && PM[k].loop == null).map(k => 'p_' + k).join(' still:.5 ') + ' still:1', 'Azione di gioco': 'still:1 slow skate still:1 arm point still:1', 'Tutto': '' }
 };
 const flat = who => Object.assign({}, ...Object.values(MOVES[who]));
 const S = { who: 'player', mode: 'live', rate: 1, slow: 'off', view: 'tre', speed: 7, low: 'on', fix: 'on', seq: [], sel: -1, time: 0, cur: 'two', prev: null, t: 0, since: 9 };
@@ -322,7 +363,7 @@ function reset() {
 }
 const CREW = {};                                            // chi, creato quando serve
 function along(path, t) { let i = 0; while (i < path.length - 2 && t > path[i + 1][0]) i++; const a = path[i], b = path[i + 1] || a, k = b === a ? 0 : Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))); return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * k); }
-const member = id => CREW[id] || (CREW[id] = { s: id === 'goalie1' ? person('goalie') : id === 'ref2' ? person('referee', null, D.others[2].face) : person('player', { rival: id.startsWith('rival'), i: (id === 'rival' ? 0 : id.startsWith('rival') ? +id.slice(5) : 1 + +id.slice(4)) % D.others.length }), age: 9 });
+const member = id => CREW[id] || (CREW[id] = { s: id === 'goalie1' ? person('goalie') : id === 'goalieR' ? person('goalie', { rival: true, i: 5 }) : id === 'ref2' ? person('referee', null, D.others[2].face) : person('player', { rival: id.startsWith('rival'), i: (id === 'rival' ? 0 : id.startsWith('rival') ? +id.slice(5) : 1 + +id.slice(4)) % D.others.length }), age: 9 });
 const FREE = new Set(['passa', 'stringe', 'stringebraccio', 'mezzoabbraccio']);      // a mani libere
 function crew(s, o, t, dt) {
     const out = [];
@@ -344,15 +385,16 @@ function crew(s, o, t, dt) {
     for (const id in CREW) {                                // finita la mossa resta dov'è, mentre il giocatore si allontana
         const P = CREW[id]; if (!P.s.mesh.visible) continue;
         if (P.now !== S.tick) { P.age += dt; P.t += dt; P.s.mesh.position.x -= s.velocity.x * dt; P.s.mesh.position.z -= s.velocity.z * dt; if (P.age > 2.5 || !dt || P.s.mesh.position.length() > 9 || P.age > .05 && (P.clip.loop != null || S.scene)) { P.s.mesh.visible = false; continue; } }
-        HIL_CLIPS.apply(P.s, P.clip, Math.max(0, P.t)); if (P.s.isGoalie && (!P.clip.gstick || P.clip.gw)) updateStick(P.s); out.push(P.s);
+        HIL_CLIPS.apply(P.s, P.clip, Math.max(0, P.t)); if (P.s.isGoalie && (!P.clip.gstick || P.clip.gw)) updateStick(P.s); if (P.s.isGoalie && o.scene) P.s.contactFrame = HIL_POSE.frame; out.push(P.s);
     }
     return out;
 }
-function begin(id) { const s = me(); S.prev = S.cur; S.cur = id; S.t = 0; S.since = 0; M.away = 0; if (cam.target.y === .85 || cam.target.y === 1.2) cam.target.y = def().sponda ? 1.2 : .85; if (!(def().clip && S.prev && (flat(S.who)[S.prev] || [0, {}])[1].clip === def().clip)) M.x0 = null; if (meet) { meet.end(); meet.group.visible = false; } if (def().fan) { placeMeet(s, def().fan); meet.group.visible = true; meet.start(def().fan, s); { const c = def().cam; [cam.yaw, cam.pitch, cam.dist] = c; M.base = s.rotationY; cam.target.set(c[3], c[4], c[5]).applyAxisAngle(up3, s.rotationY); } S.wasFan = 1; M.fv = 0; } else if (S.wasFan) { S.wasFan = 0; setView(S.view); } if (def().fcam) { const c = def().fcam; [cam.yaw, cam.pitch, cam.dist] = c; M.base = s.rotationY; cam.target.set(c[3], c[4], c[5]).applyAxisAngle(up3, s.rotationY); S.wasReplay = 1; } else if (S.wasReplay && !def().bench && !def().look) { S.wasReplay = 0; setView(S.view); } if (!def().scene) { S.scene = null; if (s.stickGroup) s.stickGroup.visible = true; } if (def().look) { const c = def().look; [cam.yaw, cam.pitch, cam.dist] = c; M.base = 0; cam.target.set(c[3], c[4], c[5]); S.wasReplay = 1; } if (def().warm) { warmScene(); if (!S.wasWarm) { cam.yaw = 0; cam.pitch = .2; cam.dist = 8.5; } S.wasWarm = 1; M.fv = 0; } else if (S.wasWarm) { S.wasWarm = 0; setView(S.view); } if (warm) warm.group.visible = !!def().warm; if (S.who === 'player') s.mesh.visible = !def().warm; s.goalBrace = null; if (def().brace) s.goalBrace = { t: 0, dur: 1, front: true }; if (def().puck) { M.flown = 0; M.fly = null; } }
+function begin(id) { const s = me(); S.prev = S.cur; S.cur = id; S.t = 0; S.since = 0; M.away = 0; if (cam.target.y === .85 || cam.target.y === 1.2) cam.target.y = def().sponda ? 1.2 : .85; if (!(def().clip && S.prev && (flat(S.who)[S.prev] || [0, {}])[1].clip === def().clip)) M.x0 = null; if (meet) { meet.end(); meet.group.visible = false; } if (def().fan) { placeMeet(s, def().fan); meet.group.visible = true; meet.start(def().fan, s); { const c = def().cam; [cam.yaw, cam.pitch, cam.dist] = c; M.base = s.rotationY; cam.target.set(c[3], c[4], c[5]).applyAxisAngle(up3, s.rotationY); } S.wasFan = 1; M.fv = 0; } else if (S.wasFan) { S.wasFan = 0; setView(S.view); } if (def().fcam) { const c = def().fcam; [cam.yaw, cam.pitch, cam.dist] = c; M.base = s.rotationY; cam.target.set(c[3], c[4], c[5]).applyAxisAngle(up3, s.rotationY); S.wasReplay = 1; } else if (S.wasReplay && !def().bench && !def().look) { S.wasReplay = 0; setView(S.view); } if (!def().scene) { S.scene = null; if (s.stickGroup) s.stickGroup.visible = true; } if (def().look) { const c = def().look; [cam.yaw, cam.pitch, cam.dist] = c; M.base = 0; cam.target.set(c[3], c[4], c[5]); S.wasReplay = 1; } if (def().warm) { warmScene(); if (!S.wasWarm) { cam.yaw = 0; cam.pitch = .2; cam.dist = 8.5; } S.wasWarm = 1; M.fv = 0; } else if (S.wasWarm) { S.wasWarm = 0; setView(S.view); } if (warm) warm.group.visible = !!def().warm; if (S.who === 'player') s.mesh.visible = !def().warm && !def().mister; s.goalBrace = null; if (def().brace) s.goalBrace = { t: 0, dur: 1, front: true }; if (def().puck) { M.flown = 0; M.fly = null; } }
 const def = () => (flat(S.who)[S.cur] || flat(S.who).still)[1];
 function move(dt) {
     const s = me(), o = def(), t = S.t, celTime = o.cel ? t : 0; let sv = null;
     if (o.scene) { const a = o.scene(t), h = 1 / 120, b = o.scene(t + h)[0][1], m = a[0][1]; S.scene = a; s.rotationY = m.yaw; M.turn = 0; sv = [(b.x - m.x) / h, (b.z - m.z) / h]; }
+    misterScene(o.mister, t);
     if (o.warm && dt) { warm.T += dt; HIL_WARMUP.passing.update(warm.pair, dt, warm.T); }
     HIL_POSE.tick(); S.tick = (S.tick || 0) + 1; clock.t += dt; S.since += dt;
     // velocità e direzione
@@ -378,7 +420,7 @@ function move(dt) {
     // posa
     if (o.cel) { currentGoalCelebration = { id: o.cel }; applyGoalCelebrationPose(s, celTime, o.cel !== 'mate');
         s.stickMode = o.cel; }
-    else if (o.scene) { s.leanZ = 0; s.mesh.rotation.z = 0; const p = S.scene[0][1]; HIL_CLIPS.apply(s, WM[p.clip], Math.max(0, p.t)); if (s.isGoalie) updateStick(s); }
+    else if (o.scene) { s.leanZ = 0; s.mesh.rotation.z = 0; const p = S.scene[0][1]; HIL_CLIPS.apply(s, WM[p.clip], Math.max(0, p.t)); if (s.isGoalie) { updateStick(s); s.contactFrame = HIL_POSE.frame; } }
     else if (o.clip) { s.leanZ = 0; s.mesh.rotation.z = 0; M.rx = HIL_CLIPS.apply(s, o.clip, t * (o.rate || 1) + (o.a || 0)); if (o.clip.yaw) s.mesh.rotation.y = s.rotationY + lerpAt(o.clip.yaw, t); if (o.clip.side) M.side = -o.clip.side; if (M.x0 == null) M.x0 = M.rx - (M.gx || 0); if (s.isGoalie && (!o.clip.gstick || o.clip.gw)) updateStick(s); }
     else if (o.bench) setSkaterBenchPose(s, o.bench === 2);
     else if (s.isRef) {
@@ -427,6 +469,7 @@ function move(dt) {
     }
     sponda.visible = !!o.sponda; sponda.rotation.y = s.rotationY; bench.visible = !!o.bench; { const y = s.rotationY + (o.turned ? Math.PI : 0); bench.rotation.y = y; const far = .1 + (o.turned ? .5 * (1 - ss(2.7, 3.6, t)) : 0); bench.position.set(Math.sin(y) * far, .5, Math.cos(y) * far); }
     if (o.turned && t + dt >= o.d - 1e-6) { s.rotationY += Math.PI; s.prevRotY = s.rotationY; M.base += Math.PI; cam.yaw -= Math.PI; S.wasReplay = 1; }      // la rotazione del gesto diventa quella del giocatore
+    props(s, o, t);
     tiles.offset.x = (tiles.offset.x + s.velocity.x * dt / 1.2) % 1; tiles.offset.y = (tiles.offset.y - s.velocity.z * dt / 1.2) % 1;
     if (o.scene) { const m0 = S.scene[0][1]; cam.target.set(o.centro ? -m0.x : 0, cam.target.y, o.centro ? -m0.z : 0); if (!o.far && S.scene[0][1].speed > .3) M.base = 0; }
     else if (!o.away) { let d = s.rotationY - M.base; d = Math.atan2(Math.sin(d), Math.cos(d)); M.base += d * (1 - Math.exp(-2.2 * dt)); }
@@ -548,9 +591,9 @@ function render() {
     camera.position.y = Math.max(.04, camera.position.y); camera.lookAt(cam.target);
     const shots = def().shots, hidden = []; if (shots && S.scene && !S.free) {      // montaggio: quale inquadratura, in coordinate della scena
         const sh = shots.filter(x => S.t >= x[0] - 1e-6).pop()[1](S.t), m = S.scene[0][1];
-        camera.position.set(sh.pos[0] - m.x, sh.pos[1], sh.pos[2] - m.z); camera.up.set(0, 1, 0); camera.lookAt(sh.look[0] - m.x, sh.look[1], sh.look[2] - m.z); if (sh.roll) camera.rotateZ(sh.roll); camera.fov = sh.fov; camera.near = sh.casco ? .3 : .05; camera.updateProjectionMatrix();
+        camera.position.set(sh.pos[0] - m.x, sh.pos[1], sh.pos[2] - m.z); camera.up.set(0, 1, 0); camera.lookAt(sh.look[0] - m.x, sh.look[1], sh.look[2] - m.z); if (sh.roll) camera.rotateZ(sh.roll); camera.fov = sh.fov; camera.near = sh.casco ? .3 : .05; if (def().fermo && !ref.hidden && w > 700) { const off = Math.min(w * .16, ref.offsetWidth * .55); camera.setViewOffset(w, h, off, 0, w, h); } else camera.clearViewOffset(); camera.updateProjectionMatrix();
         if (sh.casco) hidden.push(me().headGroup);
-    } else if (camera.fov !== 30) { camera.fov = 30; camera.near = .05; camera.updateProjectionMatrix(); }
+    } else if (camera.fov !== 30 || camera.view && camera.view.enabled) { camera.clearViewOffset(); camera.fov = 30; camera.near = .05; camera.updateProjectionMatrix(); }
     hidden.forEach(h => { h.visible = false; }); renderer.render(scene, camera); hidden.forEach(h => { h.visible = true; }); label();
 }
 // video accanto, allo stesso punto del gesto

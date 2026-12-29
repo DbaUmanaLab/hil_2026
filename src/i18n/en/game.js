@@ -47,6 +47,12 @@ I18N.add('en', {
     'La sua stecca a un piccolo tifoso': 'Giving his stick to a young fan',
     'Applaude #{0} {1}': 'Applauds #{0} {1}',
     "Un sorso d'acqua dopo la rete": 'A sip of water after the goal',
+    'I complimenti dei compagni in panchina': 'Congratulated by his teammates on the bench',
+    'Non ha gradito • {0}': 'Not impressed • {0}',
+    'Convalida la rete': 'Confirms the goal',
+    'Aspetta la ripresa del gioco': 'Waiting for play to resume',
+    'GOL SUBÌTO': 'GOAL CONCEDED',
+    'Braccio teso ai tifosi': 'Arm out to the fans',
     'Allenatore': 'Coach',
     'Calibrata sulle prestazioni del dispositivo al primo avvio ({0}: {1}). Si abbassa da sola se il gioco rallenta.':
         'Calibrated to your device on first launch ({0}: {1}). Lowers itself automatically if the game slows down.',
