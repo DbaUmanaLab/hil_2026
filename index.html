@@ -788,180 +788,6 @@
             .sbc-name { font-size: 12px; max-width: 60vw; }
         }
 
-        /* --- SCHERMATA ROSTER (stile broadcast: fascia squadra + elenco) --- */
-        #prematch-lineup-screen {
-            --rs-primary: #c8102e;
-            --rs-secondary: #14235a;
-            --rs-gold: #f6b511;
-            --rs-navy: #0c2461;
-            background: #06143a;
-            font-family: 'Oswald', 'Arial Narrow', 'Roboto Condensed', Impact, sans-serif;
-            color: #fff;
-        }
-        .rs-stage { position: absolute; inset: 0; display: flex; }
-        .rs-strip {
-            position: relative; flex: 0 0 clamp(230px, 27vw, 540px); overflow: hidden;
-            background: var(--rs-primary);
-        }
-        .rs-photo {
-            position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-            opacity: 0; transition: opacity .9s ease; filter: saturate(1.1) contrast(1.06);
-            transform-origin: 50% 40%;
-        }
-        .rs-photo.is-active { opacity: 1; animation: rsKenBurns 11s linear both; }
-        @keyframes rsKenBurns { from { transform: scale(1.04); } to { transform: scale(1.16); } }
-        .rs-tint {
-            position: absolute; inset: 0; pointer-events: none;
-            background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.12) 40%, rgba(0,0,0,.78) 100%);
-            background:
-                linear-gradient(180deg, color-mix(in srgb, var(--rs-primary) 78%, transparent) 0%, color-mix(in srgb, var(--rs-primary) 30%, transparent) 38%, color-mix(in srgb, var(--rs-secondary) 55%, transparent) 70%, var(--rs-secondary) 100%);
-            transition: background .9s ease;
-        }
-        .rs-pattern {
-            position: absolute; inset: 0; pointer-events: none; opacity: .16; mix-blend-mode: screen;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 14l4.7 9.5 10.5 1.5-7.6 7.4 1.8 10.4L30 37.9l-9.4 4.9 1.8-10.4-7.6-7.4 10.5-1.5z'/%3E%3Cpath d='M86 78l20 34h10M118 78l-20 34H88'/%3E%3Ccircle cx='108' cy='30' r='5'/%3E%3Cpath d='M24 96l5 5m0-5l-5 5'/%3E%3C/g%3E%3C/svg%3E");
-            background-size: 140px 140px;
-        }
-        .rs-strip-content {
-            position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; align-items: center;
-            justify-content: space-between; padding: clamp(14px, 3.2vh, 40px) clamp(12px, 1.6vw, 28px);
-            text-align: center;
-        }
-        .rs-strip-main { display: flex; flex-direction: column; align-items: center; }
-        .rs-side-chip {
-            font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; letter-spacing: .18em;
-            font-size: clamp(9px, 1.5vh, 13px); text-transform: uppercase; color: #111827;
-            background: var(--rs-gold); padding: .45em 1.1em; border-radius: 999px;
-            box-shadow: 0 4px 14px rgba(0,0,0,.35);
-        }
-        .rs-badge-wrap { position: relative; display: grid; place-items: center; width: clamp(130px, min(17vw, 34vh), 290px); aspect-ratio: 1; }
-        .rs-badge-rays {
-            position: absolute; inset: -32%; border-radius: 50%;
-            background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.22) 0deg 6deg, transparent 6deg 18deg);
-            -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%);
-                    mask-image: radial-gradient(circle, #000 25%, transparent 68%);
-            animation: rsSpin 36s linear infinite;
-        }
-        @keyframes rsSpin { to { transform: rotate(360deg); } }
-        .rs-badge {
-            position: relative; width: 100%; height: 100%; border-radius: 50%;
-            background: radial-gradient(circle at 38% 30%, #ffffff 0%, #f1f5f9 62%, #cbd5e1 100%);
-            border: clamp(4px, .5vw, 8px) solid var(--rs-gold);
-            box-shadow: 0 0 0 clamp(3px, .35vw, 6px) var(--rs-secondary), 0 18px 40px rgba(0,0,0,.55), inset 0 -6px 18px rgba(15,23,42,.18);
-            display: grid; place-items: center;
-        }
-        .rs-badge img { width: 74%; height: 74%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.25)); }
-        .rs-team-name {
-            font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; text-transform: uppercase;
-            font-size: clamp(18px, min(2.4vw, 4.6vh), 44px); line-height: .98; letter-spacing: .01em;
-            text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.55);
-            margin-top: clamp(10px, 2.2vh, 26px);
-        }
-        .rs-league {
-            margin-top: .55em; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
-            font-size: clamp(10px, 1.7vh, 15px); color: rgba(255,255,255,.88);
-        }
-        .rs-game-plate {
-            background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%); border-radius: 12px;
-            padding: clamp(5px, .9vh, 10px) clamp(10px, 1.2vw, 16px);
-            box-shadow: 0 6px 18px rgba(0,0,0,.45);
-        }
-        .rs-game-plate img { display: block; height: clamp(26px, 5vh, 50px); width: auto; }
-        .rs-goldbar { flex: 0 0 clamp(5px, .5vw, 9px); background: linear-gradient(180deg, #ffd34d, var(--rs-gold) 40%, #c98a00); box-shadow: 0 0 18px rgba(246,181,17,.45); z-index: 3; }
-        .rs-panel {
-            position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column;
-            background:
-                radial-gradient(ellipse 80% 60% at 50% 40%, rgba(37,99,235,.28) 0%, transparent 70%),
-                linear-gradient(180deg, #0d2a6e 0%, var(--rs-navy) 45%, #061640 100%);
-        }
-        .rs-edge { flex: 0 0 clamp(8px, 1.1vw, 18px); background: var(--rs-primary); border-left: clamp(3px, .35vw, 6px) solid var(--rs-gold); transition: background .9s ease; }
-        .rs-head { text-align: center; padding-top: clamp(10px, 3.2vh, 38px); }
-        .rs-title {
-            font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; color: var(--rs-gold);
-            font-size: clamp(30px, min(5.6vw, 10vh), 104px); line-height: .9; letter-spacing: .015em;
-            text-shadow: 0 4px 0 rgba(0,0,0,.25);
-        }
-        .rs-sub { margin-top: .5em; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; font-size: clamp(10px, 1.9vh, 17px); color: #bfdbfe; }
-        /* elenco attaccato al titolo (centrato in verticale lasciava una fascia vuota prima dei nomi) */
-        .rs-list-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: clamp(6px, 1.6vh, 20px) clamp(14px, 3vw, 56px); }
-        .rs-list { width: 100%; max-width: 900px; font-size: clamp(14px, min(2.05vw, 3.55vh), 38px); }
-        .rs-row {
-            display: grid; grid-template-columns: 3.1em minmax(0, 1.9fr) minmax(0, .85fr) 4.6em; column-gap: .9em;
-            align-items: baseline; line-height: 1.32; font-weight: 600; text-transform: uppercase; white-space: nowrap;
-        }
-        .rs-row > span { overflow: hidden; text-overflow: ellipsis; }
-        .rs-first { font-weight: 400; opacity: .82; }
-        .rs-extras { margin-top: .55em; font-size: .5em; line-height: 1.45; letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.72); }
-        .rs-extras b { color: var(--rs-gold); font-weight: 600; margin-right: .35em; }
-        .rs-sep { margin: 0 .7em; color: rgba(255,255,255,.3); }
-        .rs-list.is-crowded { font-size: clamp(13px, min(1.85vw, 3.2vh), 34px); }
-        .rs-extras.is-long { font-size: .46em; line-height: 1.4; }
-        .rs-anim-in .rs-extras { animation: rsRowIn .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 45ms + 160ms); }
-        .rs-num { text-align: right; }
-        .rs-role, .rs-line { font-weight: 500; text-transform: none; }
-        .rs-line { text-align: right; color: rgba(255,255,255,.78); }
-        .rs-row.is-gold, .rs-row.is-gold .rs-line { color: var(--rs-gold); }
-        .rs-gap { height: .38em; }
-        .rs-divider { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.12); display: none; }
-        .rs-foot { text-align: center; font-weight: 500; font-size: clamp(10px, 1.7vh, 15px); color: var(--rs-gold); padding-bottom: clamp(4px, 1vh, 10px); letter-spacing: .02em; }
-        .rs-bottom { display: flex; align-items: center; gap: clamp(8px, 1.4vw, 20px); padding: clamp(6px, 1.4vh, 14px) clamp(12px, 2.2vw, 32px) calc(clamp(6px, 1.4vh, 14px) + env(safe-area-inset-bottom, 0px)); background: rgba(2,8,28,.55); border-top: 1px solid rgba(255,255,255,.08); }
-        .rs-progress { flex: 1 1 auto; display: flex; gap: 6px; min-width: 0; }
-        .rs-seg { flex: 1 1 0; min-width: 0; }
-        .rs-seg-label { font-size: clamp(9px, 1.5vh, 12px); letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.55); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s; }
-        .rs-seg.is-current .rs-seg-label { color: #fff; }
-        .rs-seg-track { height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
-        .rs-seg-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd34d, var(--rs-gold)); }
-        .rs-btn {
-            display: inline-flex; align-items: center; gap: .55em; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 600;
-            text-transform: uppercase; letter-spacing: .08em; font-size: clamp(11px, 1.8vh, 15px); color: #e2e8f0;
-            padding: .45em .9em; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06);
-            transition: background .2s, border-color .2s; white-space: nowrap;
-        }
-        .rs-btn:hover { background: rgba(255,255,255,.14); }
-        .rs-btn.is-primary { color: #111827; background: var(--rs-gold); border-color: var(--rs-gold); }
-        .rs-btn.is-primary:hover { background: #ffd34d; }
-        .rs-key { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; font-size: .8em; font-weight: 700; color: #fff; }
-
-        /* Entrata/uscita animate al cambio squadra */
-        .rs-anim-in .rs-row { animation: rsRowIn .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 45ms + 160ms); }
-        .rs-anim-in .rs-badge-wrap { animation: rsBadgeIn .75s cubic-bezier(.2,1.35,.35,1) both; }
-        .rs-anim-in .rs-team-name, .rs-anim-in .rs-league { animation: rsUp .6s .22s cubic-bezier(.2,.8,.2,1) both; }
-        .rs-anim-in .rs-title { animation: rsUp .5s cubic-bezier(.2,.8,.2,1) both; }
-        .rs-anim-in .rs-sub { animation: rsUp .5s .08s cubic-bezier(.2,.8,.2,1) both; }
-        .rs-anim-out .rs-row, .rs-anim-out .rs-badge-wrap, .rs-anim-out .rs-team-name, .rs-anim-out .rs-league, .rs-anim-out .rs-sub {
-            transition: opacity .3s ease, transform .3s ease; opacity: 0; transform: translateX(-24px);
-        }
-        @keyframes rsRowIn { from { opacity: 0; transform: translateX(46px); } to { opacity: 1; transform: none; } }
-        @keyframes rsBadgeIn { from { opacity: 0; transform: scale(.55) rotate(-14deg); } to { opacity: 1; transform: none; } }
-        @keyframes rsUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-
-        /* Telefono in verticale: fascia squadra in alto, elenco sotto */
-        @media (orientation: portrait) and (max-width: 820px) {
-            .rs-stage { flex-direction: column; }
-            .rs-strip { flex: 0 0 31vh; }
-            .rs-strip-content { justify-content: center; padding: 5vh 5vw 2.5vh; }
-            /* logo e nome in riga: la riga non supera la fascia e il nome si restringe (fitTeamNameToBox),
-               così con i nomi lunghi il logo non esce più dal bordo sinistro */
-            .rs-strip-main { flex-direction: row; gap: 5vw; width: 100%; min-width: 0; justify-content: center; }
-            .rs-strip-main > .rs-badge-wrap { flex: 0 0 auto; }
-            .rs-strip-text { flex: 0 1 auto; min-width: 0; }
-            .rs-team-name { overflow: hidden; text-overflow: ellipsis; }
-            .rs-strip-content > .rs-side-chip { position: absolute; top: 2vh; left: 50%; transform: translateX(-50%); }
-            .rs-game-plate { display: none; }
-            .rs-badge-wrap { width: min(36vw, 20vh); }
-            .rs-strip-text { text-align: left; }
-            .rs-team-name { font-size: clamp(18px, 6.4vw, 34px); margin-top: 0; }
-            .rs-goldbar { flex: 0 0 5px; }
-            .rs-edge { display: none; }
-            .rs-list { font-size: clamp(13px, 4.1vw, 22px); }
-            .rs-row { grid-template-columns: 2.7em minmax(0, 1.5fr) minmax(0, 1fr) 4.2em; column-gap: .6em; }
-            .rs-seg-label { display: none; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .rs-photo.is-active, .rs-badge-rays { animation: none; }
-            .rs-anim-in .rs-row, .rs-anim-in .rs-badge-wrap, .rs-anim-in .rs-team-name, .rs-anim-in .rs-league, .rs-anim-in .rs-title, .rs-anim-in .rs-sub { animation-duration: .01ms; animation-delay: 0ms; }
-        }
-
         /* --- INTRO PARTITA: copertina chiara (logo esteso del gioco e stemmi delle squadre) che si apre in due ante --- */
         #logo-intro-overlay { --li2-navy: #13234a; background: transparent; }
         .li2-door { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; will-change: transform;
@@ -1219,6 +1045,7 @@
     <link rel="stylesheet" href="src/ui/kitpick.css">
     <link rel="stylesheet" href="src/ui/teampick.css">
     <link rel="stylesheet" href="src/ui/mainmenu.css">
+    <link rel="stylesheet" href="src/ui/lineupshow.css">
     <link rel="preload" href="assets/backgrounds/inline_tiles.jpg" as="image">
 </head>
 <body>
@@ -1463,61 +1290,6 @@
     <!-- Fondo scuro della scelta di squadre, maglie e palazzetto: le tre schermate (src/ui/TeamPick.js, KitPick.js,
          ArenaPick.js) si aprono sopra. Visibile = si è nel pre-partita dell'amichevole -->
     <div id="start-screen" class="hidden fixed inset-0 bg-slate-950 pointer-events-auto z-50 overflow-hidden"></div>
-
-    <!-- SCHERMATA DI CARICAMENTO PRE-PARTITA — STILE NHL 06 "EDIT LINES" -->
-    <div id="prematch-lineup-screen" class="hidden fixed inset-0 pointer-events-auto z-[55] overflow-hidden select-none">
-        <div class="rs-stage">
-            <!-- Fascia squadra: foto, colori, logo -->
-            <aside class="rs-strip" aria-hidden="true">
-                <img id="rs-photo-a" class="rs-photo" alt="">
-                <img id="rs-photo-b" class="rs-photo" alt="">
-                <div class="rs-tint"></div>
-                <div class="rs-pattern"></div>
-                <div class="rs-strip-content">
-                    <span id="rs-side-chip" class="rs-side-chip">Squadra di casa</span>
-                    <div class="rs-strip-main">
-                        <div class="rs-badge-wrap">
-                            <div class="rs-badge-rays"></div>
-                            <div class="rs-badge"><img id="rs-team-logo" alt="" draggable="false"></div>
-                        </div>
-                        <div class="rs-strip-text">
-                            <div id="rs-team-name" class="rs-team-name">Cittadella HP</div>
-                            <div id="rs-league" class="rs-league">Serie A • FISR</div>
-                        </div>
-                    </div>
-                    <div class="rs-game-plate"><img src="assets/logos/game%20extended.png" alt="HIL 2026 - Hockey in line" draggable="false"></div>
-                </div>
-            </aside>
-            <div class="rs-goldbar"></div>
-
-            <!-- Pannello elenco giocatori -->
-            <main class="rs-panel">
-                <div class="rs-head">
-                    <div class="rs-title">ROSTER</div>
-                    <div id="rs-sub" class="rs-sub">Cittadella HP • Squadra di casa</div>
-                </div>
-                <div class="rs-list-wrap">
-                    <div id="rs-list" class="rs-list" role="list"></div>
-                </div>
-                <div class="rs-foot">* In arancione il quintetto titolare: portiere e prima linea</div>
-                <div class="rs-bottom">
-                    <button type="button" id="lineup-back-btn" class="rs-btn"><span class="rs-key bg-red-600">B</span>Indietro</button>
-                    <div class="rs-progress">
-                        <div id="rs-seg-0" class="rs-seg is-current">
-                            <div id="rs-seg-label-0" class="rs-seg-label">Casa</div>
-                            <div class="rs-seg-track"><div id="rs-seg-fill-0" class="rs-seg-fill"></div></div>
-                        </div>
-                        <div id="rs-seg-1" class="rs-seg">
-                            <div id="rs-seg-label-1" class="rs-seg-label">Ospiti</div>
-                            <div class="rs-seg-track"><div id="rs-seg-fill-1" class="rs-seg-fill"></div></div>
-                        </div>
-                    </div>
-                    <button type="button" id="lineup-ready-btn" class="rs-btn is-primary"><span class="rs-key bg-emerald-600">A</span><span id="lineup-ready-label">Ospiti ▶</span></button>
-                </div>
-            </main>
-            <div class="rs-edge"></div>
-        </div>
-    </div>
 
     <!-- SCHERMATA STATISTICHE FINE PERIODO / FINE PARTITA -->
     <div id="match-stats-modal" class="hidden sx fixed inset-0 flex items-center justify-center p-3 sm:p-6 pointer-events-auto z-[58] overflow-hidden">
@@ -2823,7 +2595,7 @@
         function inMenuForUiSound() {
             if (typeof gameState === 'undefined') return true;
             if (typeof gamePaused !== 'undefined' && gamePaused) return true;
-            if (gameState === 'menu') return true;
+            if (gameState === 'menu' || gameState === 'lineup_loading') return true;
             const st = document.getElementById('match-stats-modal');
             return !!(st && !st.classList.contains('hidden')) || !!(window.Ceremony && window.Ceremony.isOverlayOpen && window.Ceremony.isOverlayOpen());
         }
@@ -3123,7 +2895,6 @@
         let lastCarrierBadgeKey = '';
 
         // Schermata Caricamento Pre-Partita
-        let lineupLoadingTimer = 0;
         const LINEUP_LOADING_DURATION = 4.2;
 
         // Stato delle 3 linee e stamina
@@ -4739,12 +4510,13 @@
         // La ripresa a 360° blocca il thread principale per un attimo (6 viste del palazzetto più il filtraggio):
         // se la scena non si vede (intro del logo, menu) si rimanda al primo fotogramma disegnato, così
         // l'animazione iniziale e i menu restano fluidi.
-        let arenaReflectionPending = false;
+        let arenaReflectionPending = false, matchPrepHold = false;
         // anche la schermata del titolo: il palazzetto dietro si intravede appena, la ripresa può aspettare l'ingresso
         // nei menu o in partita (altrimenti il titolo si fermerebbe un attimo appena finita l'intro)
         function reflectionsCanWait() {
             // anche mentre i fari si accendono (src/game/LightsUp.js): la ripresa va fatta a luci piene
             if (window.HIL_LIGHTSUP && window.HIL_LIGHTSUP.active()) return true;
+            if (matchPrepHold) return true;       // caricamento della partita: li riprende prepareMatch, a shader pronti
             return menuCoversScene() || (typeof titleSplashScreen !== 'undefined' && titleSplashScreen && !titleSplashScreen.classList.contains('hidden'));
         }
         function captureArenaReflections() {
@@ -11162,22 +10934,24 @@
             return m ? m[1] : GAME_BADGE_SRC;
         }
 
-        function startLogoIntro() {
-            const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
-            const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
-            const arenaInfo = ARENA_CATALOG[matchConfig.arena];
-
-            // Prepara la scena principale con la stessa inquadratura d'inizio panoramica,
-            // così quando le ante si aprono l'arena è già pronta dietro.
-            arenaTourOverlay.classList.add('hidden');
-            introOverlay.classList.add('hidden');
-            faceoffOverlay.classList.add('hidden');
-            actionControlsBar.classList.add('hidden');
+        // la scena con l'inquadratura d'inizio panoramica: quando le ante si aprono l'arena è già pronta dietro
+        function setMatchOpeningView() {
             puck.position.set(0, puckPhysics.height / 2, 0);
             puckPhysics.velocity.set(0, 0, 0);
             placeBenchSkatersImmediate();
             camera.position.set(0, 12.2, 31);
             camera.lookAt(0, 5.5, -10);
+        }
+        function startLogoIntro() {
+            const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
+            const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
+            const arenaInfo = ARENA_CATALOG[matchConfig.arena];
+
+            arenaTourOverlay.classList.add('hidden');
+            introOverlay.classList.add('hidden');
+            faceoffOverlay.classList.add('hidden');
+            actionControlsBar.classList.add('hidden');
+            setMatchOpeningView();
             if (window.gameAudio) window.gameAudio.startCrowdLoop('ambient');
             // di sera il palazzetto aspetta a luci basse: i fari si accendono con la prima inquadratura (src/game/LightsUp.js)
             if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.dim();
@@ -16601,8 +16375,7 @@
             } else if (gameState === 'postgame') {
                 window.Ceremony.updatePostMatch(dt);
             } else if (gameState === 'lineup_loading') {
-                // La schermata roster è opaca e copre tutto: niente rendering 3D, solo il timer
-                updateLineupLoadingScreen(dt);
+                // la schermata delle formazioni è opaca e copre tutto: niente disegno 3D (lo prepara prepareMatch)
                 return;
             }
 
@@ -16690,39 +16463,12 @@
         // Rating statici per club (OFF, DEF, GOA)
         const CLUB_RATINGS = TEAM_DATA.ratings;
 
-        // Nomi lunghi (es. KRAKEN CAMAIORE): restano su una riga riducendo il carattere quanto basta
-        function fitTeamNameToBox(el) {
-            if (!el) return;
-            el.style.fontSize = '';
-            el.style.whiteSpace = 'nowrap';
-            const avail = el.clientWidth;
-            if (!avail) {
-                // schermata ancora nascosta (caricamento): riprova appena è visibile, intanto il testo può andare a capo
-                el.style.whiteSpace = '';
-                el._fitTries = (el._fitTries || 0) + 1;
-                if (el._fitTries < 120) requestAnimationFrame(() => fitTeamNameToBox(el));
-                return;
-            }
-            el._fitTries = 0;
-            // la colonna visibile può essere più stretta del contenitore del nome: conta il primo antenato che ritaglia
-            let clip = el.parentElement;
-            while (clip && getComputedStyle(clip).overflowX === 'visible') clip = clip.parentElement;
-            const visW = clip ? clip.getBoundingClientRect().width - 28 : avail;
-            const limit = Math.min(avail, visW);
-            const textW = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
-            let size = parseFloat(getComputedStyle(el).fontSize);
-            for (let i = 0; i < 14 && Math.max(el.scrollWidth > avail ? el.scrollWidth : 0, textW()) > limit && size > 12; i++) {
-                size *= 0.93;
-                el.style.fontSize = size + 'px';
-            }
-        }
-
         // Squadre che giocano in casa in ciascun palazzetto (per i loghi nelle schede)
         function getArenaHomeClubs(arenaId) {
             return CLUB_IDS.filter(id => (HOME_CLUB_ARENAS[id] || id) === arenaId);
         }
 
-        // palazzetto della partita: qui si sceglie soltanto (e si comincia a scaricarne il file), lo costruisce launchMatchNow
+        // palazzetto della partita: qui si sceglie soltanto (e si comincia a scaricarne il file), lo costruisce prepareMatch
         function selectArena(arenaId) {
             if (!ARENA_CATALOG[arenaId] || DISABLED_ARENAS.has(arenaId) || matchConfig.arena === arenaId) return;
             matchConfig.arena = arenaId;
@@ -16859,17 +16605,9 @@
             return 'GRN';
         }
 
-        // --- SCHERMATA ROSTER: CASA (10 s) POI OSPITI (10 s) ---
-        const ROSTER_TEAM_DURATION = 10;
-        // Foto della fascia (ritagliate/ingrandite in assets/rosters_backgrounds/strip),
-        // punto focale del ritaglio e colori della squadra.
+        // Foto delle squadre (ritagliate/ingrandite in assets/rosters_backgrounds/strip), punto focale del ritaglio e colori
         const ROSTER_THEMES = TEAM_DATA.rosterThemes;
         const ROSTER_ROLE_LABELS = { C: 'Centro', LW: 'Ala sinistra', RW: 'Ala destra', D: 'Difensore', G: 'Portiere' };
-        let rosterShowIdx = -1;
-        let rosterClubs = [];
-        let rosterPhotoFront = 'a';
-        let rosterSwapTimeout = null;
-        let rosterStartMs = 0;
 
         function rosterEsc(v) {
             return String(v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -16906,170 +16644,100 @@
             return sk ? `${skaterFlagHTML(sk)} #${rosterEsc(sk.jerseyNum)} ${rosterEsc(skaterFullName(sk))}` : '';
         }
 
-        function renderRosterRowsHTML(club) {
-            const groups = [[{ role: 'G', num: club.goalie.num, name: club.goalie.name, first: club.goalie.first, line: 'Titolare', gold: true, src: club.goalie }]];
-            club.lines.forEach((line, li) => {
-                groups.push(line.map(pl => ({ role: pl.role, num: pl.num, name: pl.name, first: pl.first, line: _t('Linea {0}', li + 1), gold: li === 0, src: pl })));
-            });
-            let i = 0;
-            return groups.map((g, gi) => (gi > 0 ? '<div class="rs-gap"></div>' : '') + g.map(pl => `
-                <div class="rs-row${pl.gold ? ' is-gold' : ''}" role="listitem" style="--i:${i++}">
-                    <span class="rs-num">#${rosterEsc(pl.num)}</span>
-                    <span class="rs-name">${playerFlagHTML(club.id, pl.src)} ${pl.first ? `<span class="rs-first">${rosterEsc(pl.first)}</span> ` : ''}${rosterEsc(pl.name)}</span>
-                    <span class="rs-role">${ROSTER_ROLE_LABELS[pl.role] || pl.role}</span>
-                    <span class="rs-line">${pl.line}</span>
-                </div>`).join('')).join('') + renderRosterExtrasHTML(club, i);
-        }
-
-        // Riserve e portieri di riserva: una riga compatta in fondo all'elenco
-        // Rose lunghe (molte riserve): iniziale del nome al posto del nome intero e carattere più piccolo
-        const ROSTER_LONG_EXTRAS = 8;
-        function rosterExtrasCount(club) { return (club.backupGoalies || []).length + (club.reserves || []).length; }
-        function renderRosterExtrasHTML(club, startIdx) {
-            const long = rosterExtrasCount(club) > ROSTER_LONG_EXTRAS;
-            const nameOf = pl => long && pl.first ? `${pl.first.split(' ')[0][0]}. ${pl.name}` : playerFullName(pl.first, pl.name);
-            const fmt = list => list.map(pl => `#${rosterEsc(pl.num)} ${playerFlagHTML(club.id, pl)} ${rosterEsc(nameOf(pl))}`).join(' · ');
-            const parts = [];
-            if (club.backupGoalies && club.backupGoalies.length) parts.push(`<b>Portieri di riserva</b> ${fmt(club.backupGoalies)}`);
-            if (club.reserves && club.reserves.length) parts.push(`<b>Riserve</b> ${fmt(club.reserves)}`);
-            return parts.length ? `<div class="rs-extras${long ? ' is-long' : ''}" style="--i:${startIdx}">${parts.join('<span class="rs-sep">|</span>')}</div>` : '';
-        }
-
-        // L'elenco deve stare tutto nel pannello, senza barra di scorrimento: se le righe (o le riserve che
-        // vanno a capo) superano l'altezza disponibile, il carattere scende a piccoli passi finché ci stanno
-        function fitRosterList() {
-            const list = document.getElementById('rs-list');
-            const wrap = list && list.parentElement;
-            if (!wrap || !wrap.clientHeight) return;
-            list.style.fontSize = '';
-            let size = parseFloat(getComputedStyle(list).fontSize);
-            for (let guard = 0; guard < 30 && wrap.scrollHeight > wrap.clientHeight + 1 && size > 9; guard++) {
-                size *= 0.95;
-                list.style.fontSize = size.toFixed(2) + 'px';
-            }
-        }
-        window.addEventListener('resize', () => {
-            const sc = document.getElementById('prematch-lineup-screen');
-            if (sc && !sc.classList.contains('hidden')) fitRosterList();
-        });
-
-        function restartRosterAnim(el) {
-            el.classList.remove('rs-anim-in', 'rs-anim-out');
-            void el.offsetWidth;
-            el.classList.add('rs-anim-in');
-        }
-
-        function showRosterTeam(idx) {
-            const screen = document.getElementById('prematch-lineup-screen');
-            const club = rosterClubs[idx];
-            if (!screen || !club) return;
-            const isFirst = rosterShowIdx < 0;
-            rosterShowIdx = idx;
-            const theme = ROSTER_THEMES[club.id] || ROSTER_THEMES.cittadella;
-            const isHome = idx === 0;
-            const league = TEAM_DATA.leagueOf(club.league).rosterLabel;
-
-            // Foto: dissolvenza incrociata tra i due livelli
-            const front = document.getElementById(rosterPhotoFront === 'a' ? 'rs-photo-a' : 'rs-photo-b');
-            const back = document.getElementById(rosterPhotoFront === 'a' ? 'rs-photo-b' : 'rs-photo-a');
-            back.src = 'assets/rosters_backgrounds/strip/' + theme.photo;
-            back.style.objectPosition = theme.focus;
-            back.classList.remove('is-active');
-            void back.offsetWidth;
-            back.classList.add('is-active');
-            front.classList.remove('is-active');
-            rosterPhotoFront = rosterPhotoFront === 'a' ? 'b' : 'a';
-            screen.style.setProperty('--rs-primary', theme.primary);
-            screen.style.setProperty('--rs-secondary', theme.secondary);
-
-            // Segmenti di avanzamento e pulsante principale
-            [0, 1].forEach(k => document.getElementById('rs-seg-' + k).classList.toggle('is-current', k === idx));
-            document.getElementById('lineup-ready-label').textContent = isHome ? 'Ospiti ▶' : 'Inizia partita';
-
-            const fillContent = () => {
-                document.getElementById('rs-side-chip').textContent = isHome ? 'Squadra di casa' : 'Squadra ospite';
-                const logoSrc = (getClubLogoSVG(club.id).match(/src="([^"]+)"/) || [])[1] || '';
-                const logo = document.getElementById('rs-team-logo');
-                logo.src = logoSrc;
-                logo.alt = 'Logo ' + club.name;
-                setTeamNameWithFlag(document.getElementById('rs-team-name'), club.id, club.name);
-                fitTeamNameToBox(document.getElementById('rs-team-name'));
-                document.getElementById('rs-league').textContent = league;
-                document.getElementById('rs-sub').textContent = club.name + ' • ' + _t(isHome ? 'Squadra di casa' : 'Squadra ospite');
-                const rsList = document.getElementById('rs-list');
-                rsList.innerHTML = renderRosterRowsHTML(club);
-                rsList.classList.toggle('is-crowded', rosterExtrasCount(club) > ROSTER_LONG_EXTRAS);
-                fitRosterList();
-                restartRosterAnim(screen);
-            };
-
-            clearTimeout(rosterSwapTimeout);
-            if (isFirst) {
-                fillContent();
-            } else {
-                screen.classList.remove('rs-anim-in');
-                screen.classList.add('rs-anim-out');
-                rosterSwapTimeout = setTimeout(fillContent, 320);
-            }
-        }
-
-        function advanceRosterScreen() {
-            if (gameState !== 'lineup_loading') return;
-            if (rosterShowIdx === 0) {
-                rosterStartMs = performance.now() - ROSTER_TEAM_DURATION * 1000;
-                lineupLoadingTimer = ROSTER_TEAM_DURATION;
-                showRosterTeam(1);
-            } else {
-                finishPreMatchLineupScreen();
-            }
-        }
-
+        // --- FORMAZIONI E CARICAMENTO DELLA PARTITA (src/ui/LineupShow.js) ---
+        // La schermata compare subito e sotto si prepara la partita, a passi: palazzetto, squadre, immagini, shader e
+        // un primo disegno nascosto. L'avanzamento è quello vero; "Indietro" ferma il lavoro al passo in corso.
+        let matchPrepId = 0;
+        const LOAD_STEPS = { arena: 'Costruzione del palazzetto', teams: 'Ingresso delle squadre', light: 'Luci e riflessi', last: 'Ultimi ritocchi', ready: 'La pista è pronta' };
         function showPreMatchLineupScreen() {
-            const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
-            const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
-            rosterClubs = [homeClub, guestClub];
-            rosterShowIdx = -1;
-
-            document.getElementById('rs-seg-label-0').textContent = _t('Casa • {0}', homeClub.shortName || homeClub.name);
-            document.getElementById('rs-seg-label-1').textContent = _t('Ospiti • {0}', guestClub.shortName || guestClub.name);
-            document.getElementById('rs-seg-fill-0').style.width = '0%';
-            document.getElementById('rs-seg-fill-1').style.width = '0%';
-            // Precarica la foto della squadra ospite per una dissolvenza pulita
-            const guestTheme = ROSTER_THEMES[guestClub.id];
-            if (guestTheme) new Image().src = 'assets/rosters_backgrounds/strip/' + guestTheme.photo;
-
-            const backBtn = document.getElementById('lineup-back-btn');
-            if (backBtn) backBtn.onclick = () => {
-                clearTimeout(rosterSwapTimeout);
-                document.getElementById('prematch-lineup-screen').classList.add('hidden');
-                returnToMatchOrigin();
-            };
-
-            lineupLoadingTimer = 0;
-            rosterStartMs = performance.now();
+            const id = ++matchPrepId;
             gameState = 'lineup_loading';
-            document.getElementById('prematch-lineup-screen').classList.remove('hidden');
-            showRosterTeam(0);
+            window.LineupShow.open({
+                home: matchConfig.homeClub, guest: matchConfig.guestClub, arena: (ARENA_CATALOG[matchConfig.arena] || {}).name || '',
+                onBack: () => { matchPrepId++; matchPrepHold = false; returnToMatchOrigin(); },
+                onStart: finishPreMatchLineupScreen
+            });
+            titleSplashScreen.classList.add('hidden');
+            startScreen.classList.add('hidden');
+            return id;
         }
-
-        function updateLineupLoadingScreen() {
-            // Tempo reale (non il dt limitato del game loop): 10 s per squadra anche se gli fps calano
-            lineupLoadingTimer = (performance.now() - rosterStartMs) / 1000;
-            const t = lineupLoadingTimer;
-            const f0 = Math.min(1, t / ROSTER_TEAM_DURATION);
-            const f1 = Math.max(0, Math.min(1, (t - ROSTER_TEAM_DURATION) / ROSTER_TEAM_DURATION));
-            document.getElementById('rs-seg-fill-0').style.width = (f0 * 100).toFixed(1) + '%';
-            document.getElementById('rs-seg-fill-1').style.width = (f1 * 100).toFixed(1) + '%';
-            if (t >= ROSTER_TEAM_DURATION && rosterShowIdx === 0) showRosterTeam(1);
-            if (t >= ROSTER_TEAM_DURATION * 2) finishPreMatchLineupScreen();
-        }
-
         function finishPreMatchLineupScreen() {
-            clearTimeout(rosterSwapTimeout);
-            const screen = document.getElementById('prematch-lineup-screen');
-            if (screen) screen.classList.add('hidden');
             uiLayer.classList.remove('hidden');
             startLogoIntro();
+        }
+        // immagini della scena: si aspetta che siano arrivate (non oltre 2,5 s senza progressi) e si mandano alla scheda
+        // video poche alla volta, altrimenti le carica tutte insieme il primo fotogramma
+        async function uploadSceneTextures(alive, onStep) {
+            const list = new Set(), fix = window.HIL_LINEAR_FIX_TEXTURE, COLOR = ['map', 'emissiveMap', 'specularColorMap', 'sheenColorMap'];
+            scene.traverse(o => {
+                if (!o.material) return;
+                (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => Object.keys(m).forEach(k => {
+                    const t = m[k];
+                    if (!t || !t.isTexture || t.isRenderTargetTexture) return;
+                    if (fix && COLOR.includes(k) && m.blending !== THREE.AdditiveBlending) fix(t);      // colore giusto prima del caricamento (three-compat.js)
+                    list.add(t);
+                }));
+            });
+            const all = [...list], arrived = t => !!t.image && t.image.complete !== false;
+            let left = all.length, still = performance.now();
+            while (alive()) {
+                const n = all.filter(t => !arrived(t)).length;
+                if (n < left) { left = n; still = performance.now(); }
+                onStep((all.length - n) / Math.max(1, all.length) * 0.5);
+                if (!n || performance.now() - still > 2500) break;
+                await new Promise(r => setTimeout(r, 60));
+            }
+            let t0 = performance.now();
+            for (let i = 0; i < all.length && alive(); i++) {
+                if (arrived(all[i])) try { renderer.initTexture(all[i]); } catch (e) { /* si carica al primo disegno */ }
+                if (performance.now() - t0 > 12) { onStep(0.5 + i / all.length * 0.5); await new Promise(r => requestAnimationFrame(r)); t0 = performance.now(); }
+            }
+        }
+        async function prepareMatch(id) {
+            const alive = () => id === matchPrepId, show = (p, step) => { if (alive()) window.LineupShow.progress(p, LOAD_STEPS[step]); };
+            // due fotogrammi: la schermata si aggiorna prima di un passo che occupa il processore
+            const breathe = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            show(0.03, 'arena');
+            const arena = matchConfig.arena, P = window.HIL_PHYSICS;
+            if (ARENA_MODULE_FILES[arena] && !arenaBuilders[arena]) await loadArenaModule(arena).catch(() => {});
+            // la partita parte quando la fisica è pronta (Rapier: `await RAPIER.init()` in src/game/Physics.js;
+            // senza WebAssembly o se il caricamento non riesce si gioca con la fisica di riserva)
+            if (P && !P.available) await new Promise(r => P.whenReady(r));
+            if (!alive()) return;
+            show(0.12, 'arena'); await breathe(); await breathe(); if (!alive()) return;
+            resetMatchState();
+            matchPrepHold = true;
+            buildSelectedArena(arena);
+            show(0.35, 'teams'); await breathe(); await breathe(); if (!alive()) return;
+            buildMatchTeams();
+            show(0.5, 'light'); await breathe(); if (!alive()) return;
+            // tutto ciò che segue serve solo a evitare scatti: se qualcosa non riesce la partita parte lo stesso
+            try {
+                await uploadSceneTextures(alive, k => show(0.5 + k * 0.2, 'light')); if (!alive()) return;
+                const reflections = arenaReflectionPending || arenaReflectionTimers.length > 0;
+                if (reflections) {
+                    // la ripresa dei riflessi disegna senza mappa d'ambiente: sono altre varianti degli shader
+                    const env = scene.environment; let ready;
+                    scene.environment = null;
+                    try { ready = compileScene(true); } finally { scene.environment = env; }
+                    await Promise.race([ready, wait(15000)]); if (!alive()) return;
+                    show(0.78, 'light');
+                }
+                await Promise.race([compileScene(true), wait(15000)]); if (!alive()) return;
+                show(0.85, 'light'); await breathe(); await breathe(); if (!alive()) return;
+                // riflessi del palazzetto subito, invece che col timer di scheduleArenaReflections
+                matchPrepHold = false;
+                if (reflections) {
+                    arenaReflectionTimers.forEach(clearTimeout); arenaReflectionTimers = []; arenaReflectionPending = false;
+                    captureArenaReflections();
+                }
+                show(0.92, 'last'); await breathe(); await breathe(); if (!alive()) return;
+                setMatchOpeningView();
+                renderMainFrame(0.016);
+            } catch (e) { console.warn('[caricamento]', e); }
+            if (alive()) matchPrepHold = false;
+            show(1, 'ready');
         }
 
         function handleEndOfPeriod() {
@@ -17257,17 +16925,14 @@
             preloadArenaModule(matchConfig.arena);
         }
 
-        // la partita parte quando la fisica è pronta (Rapier: `await RAPIER.init()` in src/game/Physics.js;
-        // senza WebAssembly o se il caricamento non riesce si gioca con la fisica di riserva)
+        // si aprono le formazioni e sotto si prepara la partita (prepareMatch)
         function launchMatchFromCurrentConfig() {
-            const go = () => {
-                if (window.HIL_PHYSICS && !window.HIL_PHYSICS.available) window.HIL_PHYSICS.whenReady(launchMatchNow);
-                else launchMatchNow();
-            };
-            // palazzetto scelto senza aspettarne l'anteprima: prima il suo file, poi la partita
-            const id = matchConfig.arena;
-            if (typeof arenaBuilders !== 'undefined' && ARENA_MODULE_FILES[id] && !arenaBuilders[id]) loadArenaModule(id).catch(() => {}).then(go);
-            else go();
+            const id = showPreMatchLineupScreen();
+            prepareMatch(id).catch(e => {
+                console.error('[partita] preparazione non riuscita:', e);
+                if (id !== matchPrepId) return;
+                matchPrepId++; matchPrepHold = false; window.LineupShow.close(); returnToMatchOrigin();
+            });
         }
         function buildMatchPhysics() {
             const P = window.HIL_PHYSICS;
@@ -17282,7 +16947,7 @@
             // BVH sulle geometrie dei bastoni e delle porte (raycast precisi se servono)
             skaters.forEach(sk => { if (sk.stickGroup) P.prepareBVH(sk.stickGroup, 64); });
         }
-        function launchMatchNow() {
+        function resetMatchState() {
             try { telemetryMatchStart(); } catch (e) { console.warn('[telemetry]', e); }
             if (window.Ceremony) { window.Ceremony.reset(); window.Ceremony.clearMvp(); }
             scoreHome = 0;
@@ -17309,7 +16974,8 @@
             carrierHoldTimer = 0;
             scoreHomeEl.textContent = '0';
             scoreGuestEl.textContent = '0';
-            buildSelectedArena(matchConfig.arena);
+        }
+        function buildMatchTeams() {
             rebuildMatchTeams();
             if (window.HIL_TACTICS) window.HIL_TACTICS.beginMatch(matchConfig.homeClub, matchConfig.guestClub);
             buildMatchPhysics();
@@ -17319,10 +16985,6 @@
             applyMatchConfigToHUD();
             updateScoreboardVisuals();
             updatePuckCarrierUI(0);
-
-            titleSplashScreen.classList.add('hidden');
-            startScreen.classList.add('hidden');
-            showPreMatchLineupScreen();
         }
 
         // =====================================================================
@@ -18379,11 +18041,6 @@
             // MainMenu.js è caricato dopo questo script
             if (window.MainMenu) mountMainMenu(); else document.addEventListener('DOMContentLoaded', mountMainMenu);
 
-            const lineupReadyBtn = document.getElementById('lineup-ready-btn');
-            if (lineupReadyBtn) {
-                lineupReadyBtn.addEventListener('click', advanceRosterScreen);
-            }
-
             const endPeriodBtn = document.getElementById('end-period-btn');
             if (endPeriodBtn) {
                 endPeriodBtn.addEventListener('click', () => {
@@ -18446,10 +18103,10 @@
                     return;
                 }
 
-                // intermezzi (roster, sigla, presentazione del palazzetto e delle squadre): OK del
+                // intermezzi (sigla, presentazione del palazzetto e delle squadre): OK del
                 // telecomando, Invio o A del controller fanno come "Salta"
                 if ((e.key === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) {
-                    const skip = { lineup_loading: advanceRosterScreen, logo_intro: finishLogoIntro, arena_tour: finishArenaTour, intro: finishIntro }[gameState];
+                    const skip = { logo_intro: finishLogoIntro, arena_tour: finishArenaTour, intro: finishIntro }[gameState];
                     if (skip) { e.preventDefault(); skip(); return; }
                 }
 
@@ -18856,7 +18513,6 @@
             updateFaceoff,
             applyMatchConfigToHUD,
             showPreMatchLineupScreen,
-            updateLineupLoadingScreen,
             handleEndOfPeriod,
             openMatchStatsModal,
             launchMatchFromCurrentConfig,
@@ -18953,6 +18609,7 @@
     <script src="src/ui/KitPick.js"></script>
     <script src="src/ui/ArenaPick.js"></script>
     <script src="src/ui/MainMenu.js"></script>
+    <script src="src/ui/LineupShow.js"></script>
     <script src="src/input/Gamepad.js"></script>
     <script src="src/data/funFacts.js"></script>
     <script src="src/audio/commentaryPhrases.js"></script>

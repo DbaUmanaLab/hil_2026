@@ -172,7 +172,6 @@ I18N.add('en', {
     'PRIMA DELL\'INGAGGIO': 'BEFORE THE FACEOFF',
 
     // scelta di squadre, divise e palazzetto
-    'Ospiti ▶': 'Away ▶',
     'Liga Élite • Spagna': 'Liga Élite • Spain',
     'Ligue Élite • Francia': 'Ligue Élite • France',
     'Extraliga • Repubblica Ceca': 'Extraliga • Czech Republic',
@@ -213,11 +212,7 @@ I18N.add('en', {
 
     // formazioni prima della partita
     'Titolare': 'Starter',
-    'Portieri di riserva': 'Backup goalies',
     'Riserve': 'Reserves',
-    'Inizia partita': 'Start match',
-    'Casa • {0}': 'Home • {0}',
-    'Ospiti • {0}': 'Away • {0}',
 
     // fine periodo / fine partita
     ' • AI RIGORI {0}-{1}': ' • SHOOTOUT {0}-{1}',

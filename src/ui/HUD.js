@@ -15,10 +15,6 @@ export function showPreMatchLineupScreen(gs) {
     if (window.gameAPI) return window.gameAPI.showPreMatchLineupScreen();
 }
 
-export function updateLineupLoadingScreen(dt, gs) {
-    if (window.gameAPI) return window.gameAPI.updateLineupLoadingScreen(dt);
-}
-
 export function handleEndOfPeriod(gs) {
     if (window.gameAPI) return window.gameAPI.handleEndOfPeriod();
 }

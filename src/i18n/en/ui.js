@@ -175,5 +175,16 @@ I18N.add('en', {
     'leghe': 'leagues',
     'palazzetti': 'arenas',
     'Ultimo salvataggio': 'Last save',
-    'Stagione {0} • {1}': 'Season {0} • {1}'
+    'Stagione {0} • {1}': 'Season {0} • {1}',
+    // formazioni e caricamento della partita (LineupShow.js)
+    'Costruzione del palazzetto': 'Building the arena',
+    'Ingresso delle squadre': 'Teams coming in',
+    'Luci e riflessi': 'Lights and reflections',
+    'Ultimi ritocchi': 'Final touches',
+    'La pista è pronta': 'The rink is ready',
+    'Pronto': 'Ready',
+    'Tutto pronto': 'All set',
+    'Ancora un attimo': 'Just a moment',
+    'Si parte appena è pronto': 'We start as soon as it is ready',
+    'Staff': 'Staff'
 });
