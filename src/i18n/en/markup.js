@@ -47,7 +47,6 @@ I18N.add('en', {
     'Selezione Squadre e Leghe': 'Teams & Leagues',
     '1. Squadre': '1. Teams',
     '2. Maglie': '2. Jerseys',
-    '3. Palazzetto 3D': '3. 3D Arena',
     '🏟️ Palazzetto: PalaHockey Cittadella': '🏟️ Arena: PalaHockey Cittadella',
     'SQUADRA DI CASA': 'HOME TEAM',
     'SQUADRA OSPITE': 'AWAY TEAM',

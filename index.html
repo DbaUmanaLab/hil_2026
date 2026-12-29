@@ -1201,124 +1201,6 @@
             .sbc-name { font-size: 12px; max-width: 60vw; }
         }
 
-        /* --- STEP 3: SCELTA PALAZZETTO — riquadro scuro con l'anteprima 3D dal vivo in una finestra ---
-           Il riquadro è trasparente: il fondo scuro lo disegna l'ombra (enorme) della finestra, ritagliata dal
-           riquadro, e fuori dal riquadro l'ombra del riquadro stesso vela il palazzetto. Così la finestra resta un
-           buco sulla scena 3D, che syncArenaViewOffset proietta proprio lì dentro. */
-        .as-stage:not(.hidden) { display: flex; }
-        .as-stage { position: relative; flex-direction: column; overflow: hidden; color: #ececec;
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; --as-acc: #e8742a; --as-acc-h: #f0843c; --as-panel: #262626; }
-        .as-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: clamp(10px, 2.2vh, 26px) clamp(10px, 3vw, 48px); }
-        .as-card { position: relative; isolation: isolate; width: min(1400px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden;
-            border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 0 300vmax rgba(14,14,14,.72); }
-        /* la finestra (z 0) e il resto (z 1) nello stesso contesto del riquadro: .as-main non deve crearne uno suo */
-        .as-card > :not(.as-main), .as-main > .as-info { position: relative; z-index: 1; }
-        .as-card, .as-bar { pointer-events: auto; }
-        .as-card-head { flex: none; text-align: center; padding: 9px 16px; background: linear-gradient(180deg, #4a4a4a 0%, #333 100%); color: var(--as-acc-h);
-            font-weight: 700; letter-spacing: .06em; font-size: clamp(14px, 1.5vw, 18px); box-shadow: 0 1px 0 rgba(0,0,0,.6); }
-        .as-hero { flex: none; display: flex; align-items: center; gap: clamp(12px, 1.6vw, 20px); padding: clamp(12px, 2.2vh, 22px) clamp(14px, 2.6vw, 36px) 0; min-width: 0; }
-        .as-crests { display: flex; flex: none; }
-        .as-crests:empty { display: none; }
-        .as-crests .as-mini-logo { width: clamp(46px, 5.6vw, 72px); height: clamp(46px, 5.6vw, 72px); border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.6), 0 6px 16px rgba(0,0,0,.45); }
-        .as-crests .as-mini-logo img { width: 78%; height: 78%; object-fit: contain; }
-        .as-crests .as-mini-logo + .as-mini-logo { margin-left: -14px; }
-        .as-hero-txt { min-width: 0; }
-        .as-hero-name { font-weight: 700; font-size: clamp(18px, 2.4vw, 30px); line-height: 1.1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .as-hero-sub { margin-top: 3px; font-size: clamp(11px, 1.1vw, 14px); color: #a6a6a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .as-main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(210px, 1fr); gap: clamp(14px, 2.4vw, 36px); align-items: start;
-            padding: clamp(10px, 2vh, 20px) clamp(14px, 2.6vw, 36px) clamp(12px, 2.2vh, 22px); }
-        /* la finestra sul palazzetto: il suo bordo e l'ombra che fa da fondo al riquadro */
-        .as-view { position: relative; z-index: 0; width: 100%; aspect-ratio: 16 / 9; max-height: clamp(150px, calc(100dvh - 450px), 620px); pointer-events: none;
-            box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 0 0 300vmax var(--as-panel); }
-        .as-live { position: absolute; left: 10px; top: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 2px;
-            background: rgba(20,20,20,.72); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .06em; }
-        .as-live i { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; animation: asPulse 1.4s ease-in-out infinite; }
-        @keyframes asPulse { 50% { opacity: .35; } }
-        .as-view-fade { position: absolute; inset: 0; z-index: 1; pointer-events: none;
-            background: linear-gradient(rgba(24,24,24,.6), rgba(24,24,24,.78)), var(--as-thumb, none) center / cover no-repeat, #1c1c1c; opacity: 0; transition: opacity .35s ease; display: grid; place-items: center; }
-        .as-view-fade.is-on { opacity: 1; transition-duration: .18s; }
-        .as-fade-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-        .as-view-fade .as-fade-inner > span { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #a6a6a6; }
-        .as-view-fade .ks-loader { position: relative; left: auto; top: auto; transform: scale(.62); margin: -24px 0; }
-        .as-view-fade.is-on .ks-loader { opacity: 1; }
-        /* colonna destra: orario e dati */
-        .as-info { min-width: 0; display: flex; flex-direction: column; gap: clamp(8px, 1.5vh, 14px); }
-        .as-info-h { font-weight: 700; font-size: clamp(13px, 1.3vw, 17px); color: #fff; }
-        .as-times { display: flex; gap: 14px; pointer-events: auto; }
-        .arena-time-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #d6d6d6; font-size: 11px; font-weight: 600; letter-spacing: .04em; }
-        .arena-time-btn svg { width: clamp(42px, 4.6vw, 56px); height: clamp(42px, 4.6vw, 56px); padding: 11px; border-radius: 50%; box-sizing: border-box;
-            fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); background: rgba(255,255,255,.04); transition: background .2s, box-shadow .2s, color .2s; }
-        .arena-time-btn[data-time="night"] svg path { fill: currentColor; stroke: none; }
-        .arena-time-btn[data-time="day"] svg circle { fill: currentColor; }
-        .arena-time-btn:hover:not(:disabled) svg { box-shadow: inset 0 0 0 2px var(--as-acc); }
-        .arena-time-btn.is-active { color: #fff; }
-        .arena-time-btn.is-active svg { background: var(--as-acc); box-shadow: inset 0 0 0 2px var(--as-acc); color: #fff; }
-        .arena-time-btn:disabled { opacity: .3; cursor: not-allowed; }
-        .as-facts { display: grid; gap: 4px; margin: 4px 0 0; }
-        .as-facts > div { display: flex; gap: 6px; font-size: clamp(13px, 1.3vw, 16px); font-weight: 700; color: #fff; min-width: 0; }
-        .as-facts dt::after { content: ':'; }
-        .as-facts dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .as-facts dd b { color: var(--as-acc-h); }
-        .as-desc { font-size: clamp(11px, 1.5vh, 13px); line-height: 1.45; color: #9d9d9d; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-        /* righe di scelta in basso, come nell'elenco della foto: quella attiva arancione */
-        .as-rows { flex: none; padding-bottom: clamp(8px, 1.6vh, 16px); }
-        .as-row { display: grid; grid-template-columns: minmax(90px, 1fr) auto minmax(0, 1.4fr); align-items: center; gap: 14px; min-height: 30px;
-            padding: 0 clamp(14px, 2.6vw, 36px); font-size: clamp(13px, 1.25vw, 15px); color: #e6e6e6; }
-        .as-row.is-sel { background: var(--as-acc); color: #fff; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
-        .as-row-l { white-space: nowrap; }
-        .as-row:not(.is-sel) .as-row-l { color: #a6a6a6; }
-        .as-row-ctl { display: flex; gap: 2px; min-width: 52px; pointer-events: auto; }
-        .as-arr { width: 26px; height: 26px; display: grid; place-items: center; font-size: 13px; color: #fff; border-radius: 2px; transition: background .15s; }
-        .as-arr:hover { background: rgba(0,0,0,.2); }
-        .as-row-v { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        /* touch (telefoni e tablet): frecce grandi da dito, riga più alta */
-        @media (pointer: coarse), (max-width: 640px), (max-height: 560px) {
-            .as-row.is-sel { min-height: 44px; }
-            .as-row-ctl { gap: 6px; }
-            .as-arr { width: 42px; height: 38px; font-size: 17px; background: rgba(0,0,0,.16); }
-            .as-arr:active { background: rgba(0,0,0,.3); }
-        }
-        /* barra inferiore */
-        .as-bar { position: relative; z-index: 2; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            padding: 8px clamp(12px, 1.6vw, 16px) calc(8px + env(safe-area-inset-bottom, 0px)); background: #161616; border-top: 1px solid rgba(255,255,255,.08); }
-        .as-bar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-        .as-bar-btn { font-size: 13px; font-weight: 600; letter-spacing: .04em; color: #fff; background: #3a3a3a; padding: 7px 14px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.5); transition: background .2s; white-space: nowrap; }
-        .as-bar-btn:hover { background: #4a4a4a; }
-        .as-bar-hint { font-size: 12px; color: rgba(255,255,255,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .as-go { font-size: clamp(13px, 1.2vw, 15px); font-weight: 700; letter-spacing: .04em; color: #fff; background: var(--as-acc); padding: 8px 22px; border-radius: 2px;
-            text-shadow: 0 1px 1px rgba(0,0,0,.25); box-shadow: 0 0 0 1px rgba(0,0,0,.5); transition: background .2s; white-space: nowrap; }
-        .as-go:hover { background: var(--as-acc-h); }
-        .as-anim .as-hero, .as-anim .as-facts, .as-anim .as-row.is-sel .as-row-v { animation: asPickIn .35s cubic-bezier(.2,.8,.2,1) both; }
-        .as-anim.is-back .as-hero, .as-anim.is-back .as-facts, .as-anim.is-back .as-row.is-sel .as-row-v { animation-name: asPickInBack; }
-        @keyframes asPickIn { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
-        @keyframes asPickInBack { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
-        /* schermi bassi (telefono in orizzontale): via l'intestazione con gli stemmi, la descrizione e la seconda riga */
-        @media (max-height: 700px) { .as-desc { -webkit-line-clamp: 2; } }
-        @media (max-height: 560px) {
-            .as-wrap { padding: 6px 10px; }
-            .as-card-head { padding: 5px 12px; font-size: 13px; }
-            .as-hero, .as-desc, .as-row:not(.is-sel), .as-info-h { display: none; }
-            .as-main { padding: 8px 14px; gap: 14px; }
-            .as-view { max-height: max(100px, calc(100dvh - 236px)); }
-            .as-times { gap: 10px; }
-            .arena-time-btn { flex-direction: row; }
-            .arena-time-btn svg { width: 36px; height: 36px; padding: 8px; }
-            .as-facts > div { font-size: 12px; }
-            .as-bar { padding-top: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px)); }
-            .as-bar-hint { display: none; }
-        }
-        /* telefono in verticale: tutto in colonna */
-        @media (max-width: 640px) {
-            .as-wrap { padding: 8px; align-items: flex-start; }
-            .as-main { grid-template-columns: minmax(0, 1fr); }
-            .as-view { max-height: none; }
-            .as-desc { display: none; }
-            .as-crests .as-mini-logo { width: 44px; height: 44px; }
-            .as-row { grid-template-columns: auto auto minmax(0, 1fr); padding: 0 14px; }
-            .as-bar-hint { display: none; }
-        }
-        @media (prefers-reduced-motion: reduce) { .as-live i { animation: none; } .as-anim .as-hero, .as-anim .as-facts, .as-anim .as-row.is-sel .as-row-v { animation-duration: .01ms; } }
-
         /* --- SCHERMATA ROSTER (stile broadcast: fascia squadra + elenco) --- */
         #prematch-lineup-screen {
             --rs-primary: #c8102e;
@@ -1750,6 +1632,7 @@
     <!-- tema "console" dei menu (html.ui-console), come la schermata iniziale: dopo gli stili della pagina, così li ritocca -->
     <link rel="stylesheet" href="src/ui/menutheme.css">
     <link rel="stylesheet" href="src/ui/matchscreen.css">
+    <link rel="stylesheet" href="src/ui/arenapick.css">
     <link rel="preload" href="assets/backgrounds/inline_tiles.jpg" as="image">
 </head>
 <body>
@@ -2079,7 +1962,7 @@
         </div>
     </div>
 
-    <!-- SCHERMATA PRE-PARTITA A 3 STEP (Step 1: Squadre & Leghe | Step 2: Maglie 3D | Step 3: Palazzetto 3D) -->
+    <!-- SCHERMATA PRE-PARTITA A 3 STEP (Step 1: Squadre & Leghe | Step 2: Maglie 3D | Step 3: Palazzetto, src/ui/ArenaPick.js) -->
     <div id="start-screen" class="hidden fixed inset-0 bg-slate-950 flex items-start sm:items-center justify-center pointer-events-auto z-50 p-2 sm:p-5 overflow-hidden transition-colors duration-300">
         <div id="prematch-modal-box" data-fit="0" class="w-full max-w-5xl rounded-2xl overflow-hidden border-2 border-slate-600 shadow-[0_0_50px_rgba(0,0,0,0.85)] my-auto glass-obsidian">
             
@@ -2105,7 +1988,7 @@
                         <div class="flex items-center gap-1">
                             <button type="button" data-goto-step="1" class="step-tab-btn text-[10px] sm:text-xs font-black uppercase px-2.5 py-0.5 rounded bg-slate-950 text-amber-300 border border-amber-300/60 transition">1. Squadre</button>
                             <button type="button" data-goto-step="2" class="step-tab-btn text-[10px] sm:text-xs font-bold uppercase px-2.5 py-0.5 rounded bg-black/25 text-slate-950 hover:bg-black/40 transition">2. Maglie</button>
-                            <button type="button" data-goto-step="3" class="step-tab-btn text-[10px] sm:text-xs font-bold uppercase px-2.5 py-0.5 rounded bg-black/25 text-slate-950 hover:bg-black/40 transition">3. Palazzetto 3D</button>
+                            <button type="button" data-goto-step="3" class="step-tab-btn text-[10px] sm:text-xs font-bold uppercase px-2.5 py-0.5 rounded bg-black/25 text-slate-950 hover:bg-black/40 transition">3. Palazzetto</button>
                         </div>
                     </div>
                 </div>
@@ -2309,68 +2192,7 @@
                 </div>
             </div>
 
-            <!-- STEP 3: SCELTA PALAZZETTO — stile della scelta squadre, con l'anteprima 3D a tutto schermo dietro -->
-            <div id="prematch-step-3" class="hidden as-stage flex-1 min-h-0">
-                <!-- Scelta del palazzetto: riquadro scuro con l'anteprima 3D dal vivo in una finestra (la regia gira da
-                     sola, updateStep3ArenaCamera). Il riquadro è trasparente: il colore lo dà l'ombra della finestra, così
-                     la finestra resta un buco sulla scena 3D disegnata sotto (syncArenaViewOffset la fa combaciare). -->
-                <div class="as-wrap">
-                    <div class="as-card">
-                        <div class="as-card-head">Palazzetti</div>
-                        <div class="as-hero">
-                            <div id="step3-arena-logos" class="as-crests"></div>
-                            <div class="as-hero-txt">
-                                <div id="step3-arena-clubs" class="as-hero-name">Cittadella HP</div>
-                                <div id="step3-arena-location" class="as-hero-sub">Cittadella (PD) • Veneto, Italia</div>
-                            </div>
-                        </div>
-                        <div class="as-main">
-                            <section id="arena-3d-view" class="as-view" aria-hidden="true">
-                                <span class="as-live"><i></i>In diretta</span>
-                                <div id="arena-view-fade" class="as-view-fade"><div class="as-fade-inner"><div class="ks-loader" aria-hidden="true"><span class="ks-loader-badge"><img src="assets/logos/game%20badge.png" alt="" draggable="false"></span></div><span>Caricamento palazzetto…</span></div></div>
-                            </section>
-                            <div class="as-info">
-                                <div class="as-info-h">Orario della partita</div>
-                                <div class="as-times" role="group" aria-label="Orario della partita">
-                                    <button type="button" data-time="day" class="arena-time-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><span>Giorno</span></button>
-                                    <button type="button" data-time="night" class="arena-time-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg><span>Sera</span></button>
-                                </div>
-                                <dl class="as-facts">
-                                    <div><dt>Palazzetto</dt><dd><b id="step3-arena-index">1</b>/<span id="step3-arena-total">1</span></dd></div>
-                                    <div><dt>Capienza</dt><dd id="step3-arena-cap">—</dd></div>
-                                    <div><dt>Superficie</dt><dd id="step3-arena-surf">—</dd></div>
-                                    <div><dt>Copertura</dt><dd id="step3-arena-roof">—</dd></div>
-                                </dl>
-                                <p id="step3-arena-desc" class="as-desc"></p>
-                            </div>
-                        </div>
-                        <div class="as-rows">
-                            <div class="as-row is-sel">
-                                <span class="as-row-l">Palazzetto</span>
-                                <span class="as-row-ctl">
-                                    <button type="button" id="prev-arena-btn" class="as-arr" aria-label="Palazzetto precedente">&#9664;</button>
-                                    <button type="button" id="next-arena-btn" class="as-arr" aria-label="Palazzetto successivo">&#9654;</button>
-                                </span>
-                                <span id="step3-arena-name" class="as-row-v">PalaHockey Cittadella</span>
-                            </div>
-                            <div class="as-row">
-                                <span class="as-row-l">Utilizzo</span>
-                                <span class="as-row-ctl"></span>
-                                <span id="step3-arena-selected-pill" class="as-row-v">Impianto di casa</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Barra inferiore, come nello step 1 -->
-                <div class="as-bar">
-                    <div class="as-bar-left">
-                        <button type="button" id="back-to-step2-btn" data-keyback class="as-bar-btn">◀ Maglie</button>
-                        <span class="as-bar-hint">◀ ▶ per cambiare palazzetto</span>
-                    </div>
-                    <button type="button" id="start-btn" data-focus class="as-go">Scendi in pista ▶</button>
-                </div>
-            </div>
+            <!-- Passo 3, scelta del palazzetto: src/ui/ArenaPick.js -->
         </div>
     </div>
 
@@ -3716,10 +3538,10 @@
         // frecce = tic acuto ('move'); pulsanti che portano a un'altra sezione = colpo pieno ('confirm');
         // indietro/chiudi = colpo che scende ('back'); gli altri pulsanti = clic medio ('select').
         const UI_SND_ARROW = '[data-dir], [data-pg], .uk-pg-btn, .cycle-team-btn, .cycle-league-btn, .cycle-kit-btn, .nhl-arrow-btn, '
-            + '.as-arrow, .ks-arrow, .cp-arrow, .cp-mini-arrow, #prev-arena-btn, #next-arena-btn, #replay-prev-btn, #replay-next-btn';
+            + '.as-arrow, .ks-arrow, .cp-arrow, .cp-mini-arrow, [data-ap-step], #replay-prev-btn, #replay-next-btn';
         const UI_SND_BACK = '[data-keyback], [data-pz-close], [data-act="back"], #replay-exit-btn, #stats-menu-btn';
         const UI_SND_NAV = '#splash-options-btn, .splash-tile, [data-splash-action], .is-primary, .is-go, [data-goto-step], .step-tab-btn, .cp-tab, .mg-nav-btn, '
-            + '.pz-item, [data-pz], #pz-quit-confirm, #to-step2-btn, #to-step3-btn, #start-btn, #start-next-period-btn, '
+            + '.pz-item, [data-pz], #pz-quit-confirm, #to-step2-btn, #to-step3-btn, #start-next-period-btn, '
             + '#stats-rematch-btn, #stats-comp-btn, [id^="skip-"], .bx-skip, [data-act="start"], [data-act="pick"], [data-act="pick-btn"]';
         function uiSoundKind(el) {
             if (el.matches(UI_SND_ARROW)) return 'move';
@@ -5299,15 +5121,6 @@
             dragging: false,
             lastX: 0
         };
-        const arenaPreviewState = {
-            view: 'overview',
-            yaw: 0.45,
-            pitch: 0.32,
-            dist: 28,
-            dragging: false,
-            lastX: 0,
-            lastY: 0
-        };
 
         // Tabellone e Cronometro
         let scoreboardCtx = null, scoreboardTex = null;
@@ -5667,13 +5480,11 @@
         let arenaReflectionTimers = [];
         // schermate che coprono tutta la scena 3D: intro del logo e scelta di squadre e maglie (passi 1 e 2)
         function menuCoversScene() {
-            // ingresso nella scelta del palazzetto: velo di caricamento mentre si preparano shader e texture
-            if (arenaWarmupHold) return true;
             // presentazione della partita (src/ui/MatchIntro.js): schermata opaca dopo la scelta del palazzetto.
             // Prima il palazzetto sotto continuava a essere animato e disegnato a ogni fotogramma (anche con la
             // grafica Ultra) e la presentazione e la finestra degli schemi andavano a scatti.
             if (window.MatchIntro && window.MatchIntro.isOpen()) return true;
-            return !!window.logoIntroOpen || (gameState === 'menu' && (currentPreMatchStep === 1 || currentPreMatchStep === 2) && !startScreen.classList.contains('hidden'));
+            return !!window.logoIntroOpen || (gameState === 'menu' && !startScreen.classList.contains('hidden'));
         }
         // La ripresa a 360° blocca il thread principale per un attimo (6 viste del palazzetto più il filtraggio):
         // se la scena non si vede (intro del logo, menu) si rimanda al primo fotogramma disegnato, così
@@ -7219,9 +7030,7 @@
         }
 
         // --- COSTRUZIONE ARENA SELEZIONATA ---
-        let builtArenaId = null;            // palazzetto attualmente costruito in scena
         function buildSelectedArena(arenaId) {
-            builtArenaId = arenaId;
             if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.abort();      // accensione dei fari in corso: valori originali
             const oldArenaGroup = arenaGroup;
             if (arenaGroup) {
@@ -17417,12 +17226,11 @@
             if (window.HIL_POSE && !gamePaused) window.HIL_POSE.tick();
             const dt = Math.min(clock.getDelta(), 0.05);
             syncGamePace();
-            syncArenaViewOffset();
             syncBroadcastHud();
             syncGameAudio(dt);
             // intro del logo a schermo: la scena è coperta dal bianco, niente aggiornamenti né disegno (animazione fluida)
             if (window.logoIntroOpen) return;
-            // scelta delle squadre e delle maglie (passi 1 e 2): la schermata è opaca e copre tutto, quindi il
+            // scelta delle squadre e delle maglie (passi 1 e 2) e del palazzetto (passo 3, solo foto): la schermata è opaca e copre tutto, quindi il
             // palazzetto non si aggiorna né si disegna (i menu restano fluidi; l'anteprima della maglia ha il suo renderer)
             if (menuCoversScene()) return;
             // schermata del titolo (scelta della modalità): ha lo sfondo opaco e copre tutto il palazzetto. Disegnarlo
@@ -17445,13 +17253,9 @@
             if (window.HIL_SHOT) window.HIL_SHOT.hide(puck);
             if (gameState === 'menu') {
                 updateCrowd(dt);
-                if (currentPreMatchStep === 3) {
-                    updateStep3ArenaCamera(dt);
-                } else if (currentPreMatchStep === 1 || !titleSplashScreen.classList.contains('hidden')) {
-                    const t = clock.getElapsed() * 0.18;
-                    camera.position.set(Math.sin(t) * 14, 11.5, 22 + Math.cos(t) * 5);
-                    camera.lookAt(0, 2.2, 0);
-                }
+                const t = clock.getElapsed() * 0.18;
+                camera.position.set(Math.sin(t) * 14, 11.5, 22 + Math.cos(t) * 5);
+                camera.lookAt(0, 2.2, 0);
             } else if (gameState === 'logo_intro') {
                 updateLogoIntro(dt);
                 updateCrowd(dt);
@@ -17671,64 +17475,8 @@
         }
         prematchCompactMq.addEventListener('change', () => { applyPrematchPick(); if (currentPreMatchStep === 1) renderStep1Teams(); });
 
-        // Ingresso nella scelta del palazzetto: il palazzetto è già costruito (scelta della squadra di casa) ma non
-        // ancora disegnato, e il primo disegno (shader da compilare, texture da caricare in scheda video) bloccava lo
-        // schermo per qualche secondo sul pulsante "Avanti". Ora si mostra subito lo step 3 col velo di caricamento,
-        // si sospende il disegno 3D e, a velo visibile, si compilano gli shader (compileAsync: in parallelo dove il
-        // browser lo permette) e si caricano le texture poche per fotogramma; poi due fotogrammi sotto il velo e via.
-        // var (non let): menuCoversScene, molto più in alto, lo legge anche se il ciclo partisse prima di qui
-        var arenaWarmupHold = false, arenaWarmupToken = 0;
-        function cancelArenaWarmup() {
-            if (!arenaWarmupHold) return;
-            arenaWarmupToken++;
-            arenaWarmupHold = false;
-            const fade = document.getElementById('arena-view-fade');
-            if (fade) fade.classList.remove('is-on');
-        }
-        function beginArenaWarmup() {
-            const fade = document.getElementById('arena-view-fade');
-            if (!fade || !renderer || !scene || !camera) return;
-            const token = ++arenaWarmupToken;
-            arenaWarmupHold = true;
-            fade.style.transition = 'none';                 // velo pieno da subito, senza dissolvenza d'entrata
-            fade.classList.add('is-on');
-            void fade.offsetWidth;
-            fade.style.transition = '';
-            let finished = false;
-            const finish = () => {
-                if (finished || token !== arenaWarmupToken) return;
-                finished = true;
-                arenaWarmupHold = false;                    // il ciclo principale torna a disegnare, sotto il velo
-                requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
-                    if (token === arenaWarmupToken) fade.classList.remove('is-on');
-                })));
-            };
-            setTimeout(finish, 8000);                       // rete di sicurezza: mai un velo infinito
-            // un fotogramma per far comparire lo step 3 e il velo, poi il lavoro pesante
-            requestAnimationFrame(() => setTimeout(async () => {
-                if (token !== arenaWarmupToken) return;
-                try { await loadArenaModule(matchConfig.arena); } catch (e) { /* palazzetto di riserva */ }
-                try {
-                    await compileScene(true);
-                } catch (e) { console.warn('[palazzetto] compilazione', e); }
-                if (token !== arenaWarmupToken) return;
-                const texs = new Set();
-                try { collectSceneResources(scene, null, null, texs); } catch (e) { /* niente */ }
-                const list = [...texs].filter(t => t.image && !t.isRenderTargetTexture);
-                const step = () => {
-                    if (token !== arenaWarmupToken) return;
-                    const t0 = performance.now();
-                    while (list.length && performance.now() - t0 < 12) { try { renderer.initTexture(list.pop()); } catch (e) { /* niente */ } }
-                    if (list.length) requestAnimationFrame(step); else finish();
-                };
-                step();
-            }, 30));
-        }
-
         function setPreMatchStep(stepNum, pick = 'home') {
-            const prevStep = currentPreMatchStep;
-            const startVisible = !startScreen.classList.contains('hidden');
-            if (stepNum !== 3) cancelArenaWarmup();
+            if (stepNum !== 3 && window.ArenaPick) window.ArenaPick.close();
             currentPreMatchStep = stepNum;
             prematchPick = pick;
             // cambiare passo non deve mai mostrare la schermata: la apre solo chi la vuole (con remove('hidden')).
@@ -17737,13 +17485,11 @@
             const startWasHidden = startScreen.classList.contains('hidden');
             const step1 = document.getElementById('prematch-step-1');
             const step2 = document.getElementById('prematch-step-2');
-            const step3 = document.getElementById('prematch-step-3');
             const badge = document.getElementById('prematch-step-badge');
             const sub = document.getElementById('prematch-subtitle');
 
             step1.classList.add('hidden');
             step2.classList.add('hidden');
-            step3.classList.add('hidden');
 
             document.querySelectorAll('.step-tab-btn').forEach(btn => {
                 const s = parseInt(btn.dataset.gotoStep, 10);
@@ -17767,16 +17513,10 @@
                 sub.textContent = 'Selezione Divise';
                 renderStep2Kits();
             } else if (stepNum === 3) {
-                startScreen.className = 'fixed inset-0 bg-transparent flex flex-col pointer-events-none z-50 p-0';
-                prematchModalBox.className = 'w-full h-full flex flex-col overflow-hidden bg-transparent pointer-events-none';
-                const headerBar = prematchModalBox.firstElementChild;
-                if (headerBar) headerBar.classList.add('pointer-events-auto');
-                step3.classList.remove('hidden');
-                badge.textContent = 'Step 3 di 3';
-                sub.textContent = 'Scelta Palazzetto 3D';
-                renderStep3Arena();
-                if (prevStep !== 3) resetArenaPanorama();
-                if (prevStep !== 3 && startVisible) beginArenaWarmup();
+                // schermata a sé sopra il pre-partita (src/ui/ArenaPick.js); sotto resta solo il fondo scuro
+                startScreen.className = 'fixed inset-0 bg-slate-950 pointer-events-auto z-50 overflow-hidden';
+                prematchModalBox.className = 'hidden';
+                openArenaPick();
             }
             if (startWasHidden) startScreen.classList.add('hidden');
             applyPrematchPick();
@@ -18090,201 +17830,20 @@
             return CLUB_IDS.filter(id => (HOME_CLUB_ARENAS[id] || id) === arenaId);
         }
 
-        function arenaMiniLogoHTML(clubId) {
-            const src = (getClubLogoSVG(clubId).match(/src="([^"]+)"/) || [])[1] || '';
-            const club = CLUB_ROSTERS[clubId];
-            return `<span class="as-mini-logo" title="${club ? club.name : ''}"><img src="${src}" alt="" draggable="false"></span>`;
-        }
-
-        // dir: +1/-1 se si arriva dalle frecce (verso dell'animazione), 0 altrimenti
-        function renderStep3Arena(animate = false, dir = 1) {
-            const info = ARENA_CATALOG[matchConfig.arena];
-            const defaultHomeArena = HOME_CLUB_ARENAS[matchConfig.homeClub] || matchConfig.homeClub;
-            const isHomeArena = matchConfig.arena === defaultHomeArena;
-
-            const homeClubs = getArenaHomeClubs(matchConfig.arena);
-            document.getElementById('step3-arena-logos').innerHTML = homeClubs.map(arenaMiniLogoHTML).join('');
-            document.getElementById('step3-arena-selected-pill').textContent = isHomeArena
-                ? _t('Impianto di casa • {0}', CLUB_ROSTERS[matchConfig.homeClub].shortName || CLUB_ROSTERS[matchConfig.homeClub].name)
-                : _t('Campo neutro • Casa {0}', info.clubBadge.replace(/^Casa:\s*/, ''));
-            document.getElementById('step3-arena-name').textContent = info.shortTitle;
-            // intestazione del riquadro: le squadre che giocano in casa qui (come il club nella foto di riferimento)
-            const clubNames = homeClubs.map(id => CLUB_ROSTERS[id] && (CLUB_ROSTERS[id].shortName || CLUB_ROSTERS[id].name)).filter(Boolean);
-            document.getElementById('step3-arena-clubs').textContent = clubNames.length ? clubNames.join(' • ') : info.shortTitle;
-            document.getElementById('step3-arena-location').textContent = info.location;
-            document.getElementById('step3-arena-desc').textContent = info.desc;
-            document.getElementById('step3-arena-cap').textContent = info.capacity;
-            document.getElementById('step3-arena-surf').textContent = info.surface;
-            document.getElementById('step3-arena-roof').textContent = info.roof;
-            // la foto del palazzetto, scurita, sotto la scritta di caricamento mentre si costruisce la scena
-            const thumbSrc = 'assets/arenas/thumbs/' + matchConfig.arena + '.jpg';
-            const fadeEl = document.getElementById('arena-view-fade');
-            if (fadeEl) fadeEl.style.setProperty('--as-thumb', `url("${thumbSrc}")`);
-            document.getElementById('step3-arena-index').textContent = SELECTABLE_ARENA_IDS.indexOf(matchConfig.arena) + 1;
-            document.getElementById('step3-arena-total').textContent = SELECTABLE_ARENA_IDS.length;
-
-            renderTimeOfDayButtons();
-
-            if (animate) {
-                const stage = document.getElementById('prematch-step-3');
-                stage.classList.remove('as-anim', 'is-back');
-                void stage.offsetWidth;
-                stage.classList.add('as-anim');
-                if (dir < 0) stage.classList.add('is-back');
-            }
-        }
-
-        // Giorno / Sera: il giorno solo nei palazzetti che lo supportano (gli altri restano di sera)
-        function renderTimeOfDayButtons() {
-            const ok = arenaSupportsDay(matchConfig.arena);
-            const eff = isDaytimeMatch() ? 'day' : 'night';
-            document.querySelectorAll('.arena-time-btn').forEach(btn => {
-                btn.classList.toggle('is-active', btn.dataset.time === eff);
-                btn.disabled = btn.dataset.time === 'day' && !ok;
-                btn.title = btn.disabled ? 'Partita di giorno non disponibile in questo palazzetto' : '';
-            });
-        }
-        // Nell'anteprima del palazzetto il cambio di luce è pesante (ombre di tutto il palazzetto, mappa
-        // d'ombra più grande, shader da ricompilare): si copre con lo stesso velo del cambio palazzetto e
-        // lo si toglie solo quando la scena nuova è pronta e disegnata.
-        let timeOfDayBusy = false;
-        function setTimeOfDay(mode) {
-            const next = mode === 'day' ? 'day' : 'night';
-            if (timeOfDayBusy) return;
-            const changed = matchConfig.timeOfDay !== next;
-            matchConfig.timeOfDay = next;
-            try { localStorage.setItem('hil_time_of_day', next); } catch (e) {}
-            renderTimeOfDayButtons();
-            const fade = document.getElementById('arena-view-fade');
-            const preview = changed && fade && currentPreMatchStep === 3 && !startScreen.classList.contains('hidden');
-            if (!preview) { applyTimeOfDay(); return; }
-            timeOfDayBusy = true;
-            const label = fade.querySelector('.as-fade-inner > span');
-            const prevText = label ? label.textContent : '';
-            if (label) label.textContent = next === 'day' ? 'Entra il sole…' : 'Si accendono i fari…';
-            fade.classList.add('is-on');
-            const done = () => requestAnimationFrame(() => requestAnimationFrame(() => {
-                fade.classList.remove('is-on');
-                if (label) setTimeout(() => { label.textContent = prevText; }, 400);
-                timeOfDayBusy = false;
-            }));
-            setTimeout(() => {                          // il velo è comparso (.18 s): si può bloccare il disegno
-                try { applyTimeOfDay(); } catch (e) { console.error(e); }
-                try {
-                    Promise.resolve(renderer && compileScene(true)).then(done, done);
-                } catch (e) { done(); }
-            }, 220);
-        }
-
-        // La scena 3D si proietta dentro la finestra dell'anteprima (#arena-3d-view): la camera inquadra esattamente
-        // la finestra (stesso aspetto, centro nella finestra) e il resto dello schermo ne è il prolungamento, velato
-        // dal riquadro scuro. Fuori dallo step 3 la proiezione torna a tutto schermo.
-        let arenaViewOffsetKey = '';
-        function syncArenaViewOffset() {
-            if (!camera) return;
-            const viewEl = document.getElementById('arena-3d-view');
-            const active = gameState === 'menu' && currentPreMatchStep === 3 && viewEl &&
-                !startScreen.classList.contains('hidden') && !document.getElementById('prematch-step-3').classList.contains('hidden');
-            const W = window.innerWidth, H = window.innerHeight;
-            let r = null;
-            if (active) {
-                const b = viewEl.getBoundingClientRect();
-                if (b.width > 8 && b.height > 8) r = b;
-            }
-            const key = r ? `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)},${W},${H}` : 'off';
-            if (key === arenaViewOffsetKey) return;
-            arenaViewOffsetKey = key;
-            if (!r) { camera.aspect = W / H; camera.clearViewOffset(); return; }
-            camera.aspect = r.width / r.height;
-            camera.setViewOffset(r.width, r.height, -r.left, -r.top, W, H);
-        }
-
-        // Regia automatica dell'anteprima del palazzetto: inquadrature che si alternano da sole (niente pulsanti
-        // per la telecamera). La camera insegue posizione e punto di mira dell'inquadratura corrente, così al
-        // cambio passa da una all'altra con un volo morbido. Le misure valgono per tutte le piste (circa 40 x 20 m).
-        const ARENA_PANO_SHOT = 8.5;                    // secondi per inquadratura
-        const ARENA_PANO_SHOTS = [
-            // 1. giro alto attorno alla pista, sotto il tetto
-            (u, st) => [Math.sin(st.yaw) * 15.5, 8.4, Math.cos(st.yaw) * 30, 0, 2.0, 0],
-            // 2. carrello basso lungo la balaustra
-            (u) => [-8.6, 1.9, -15 + u * 30, 2, 1.4, -6 + u * 12],
-            // 3. gru dietro la porta: sale e si apre su tutta la pista
-            (u) => [-6 + u * 12, 2.6 + u * 6.4, 18.5, 0, 1.2, -2],
-            // 4. dal centro pista, sguardo che gira sulle tribune
-            (u) => { const a = 0.7 + u * 2.4; return [0, 2.5, 0, Math.sin(a) * 22, 3.6, Math.cos(a) * 22]; },
-            // 5. campo lungo dall'angolo opposto, in alto
-            (u) => [10.5 - u * 4, 11.5, -26 + u * 3, -1, 0.6, 2],
-        ];
-        const arenaPano = { t: 0, look: null, tmpP: null, tmpL: null };
-        function resetArenaPanorama() { arenaPano.t = 0; arenaPano.look = null; }
-
-        function updateStep3ArenaCamera(dt) {
-            if (!arenaPano.tmpP) { arenaPano.tmpP = new THREE.Vector3(); arenaPano.tmpL = new THREE.Vector3(); }
-            arenaPreviewState.yaw += dt * 0.22;
-            arenaPano.t += dt;
-            const n = ARENA_PANO_SHOTS.length;
-            const idx = Math.floor(arenaPano.t / ARENA_PANO_SHOT) % n;
-            const u = (arenaPano.t % ARENA_PANO_SHOT) / ARENA_PANO_SHOT;
-            const v = ARENA_PANO_SHOTS[idx](u, arenaPreviewState);
-            arenaPano.tmpP.set(v[0], v[1], v[2]);
-            arenaPano.tmpL.set(v[3], v[4], v[5]);
-            if (!arenaPano.look) {                      // primo fotogramma: la camera parte già in posizione
-                arenaPano.look = arenaPano.tmpL.clone();
-                camera.position.copy(arenaPano.tmpP);
-            }
-            const k = 1 - Math.pow(0.955, dt * 60);
-            camera.position.lerp(arenaPano.tmpP, k);
-            arenaPano.look.lerp(arenaPano.tmpL, k);
-            camera.lookAt(arenaPano.look);
-        }
-
-        // Cambio palazzetto con dissolvenza: la ricostruzione dell'arena avviene "al buio",
-        // poi la camera rientra in volo verso la nuova inquadratura.
-        // Si può andare avanti ("Scendi in pista") anche col palazzetto non ancora pronto: la costruzione
-        // dell'anteprima in sospeso si annulla (cancelArenaPreview) e la partita costruisce comunque il suo.
-        let arenaSwitchTimer = null, arenaSwitchToken = 0;
-        function cancelArenaPreview() {
-            clearTimeout(arenaSwitchTimer);
-            arenaSwitchTimer = null;
-            arenaSwitchToken++;
-            cancelArenaWarmup();
-            const fade = document.getElementById('arena-view-fade');
-            if (fade) fade.classList.remove('is-on');
-        }
-        // ritorno allo step 3 (es. "Indietro" dalla presentazione): ricostruisce l'anteprima se era stata saltata
-        function ensureArenaPreview() {
-            if (builtArenaId === matchConfig.arena) return;
-            const id = matchConfig.arena;
-            builtArenaId = null;
-            matchConfig.arena = null;
-            selectArena(id, 1);
-        }
-        function selectArena(arenaId, dir = 1) {
+        // palazzetto della partita: qui si sceglie soltanto (e si comincia a scaricarne il file), lo costruisce launchMatchNow
+        function selectArena(arenaId) {
             if (!ARENA_CATALOG[arenaId] || DISABLED_ARENAS.has(arenaId) || matchConfig.arena === arenaId) return;
             matchConfig.arena = arenaId;
             preloadArenaModule(arenaId);
-            renderStep3Arena(true, dir);
-            const fade = document.getElementById('arena-view-fade');
-            const inStep3 = currentPreMatchStep === 3 && fade;
-            if (inStep3) fade.classList.add('is-on');
-            clearTimeout(arenaSwitchTimer);
-            const token = ++arenaSwitchToken;
-            // la costruzione blocca il thread per un attimo: parte solo quando si smette di sfogliare
-            arenaSwitchTimer = setTimeout(() => {
-                arenaSwitchTimer = null;
-                const id = matchConfig.arena;
-                // aspetta il file del palazzetto (on demand) per non mostrare la pista "nuda" sotto la dissolvenza
-                loadArenaModule(id).catch(() => {}).then(() => {
-                    if (matchConfig.arena !== id || token !== arenaSwitchToken) return;
-                    buildSelectedArena(id);
-                    updateScoreboardVisuals();
-                    if (inStep3) {
-                        arenaPreviewState.yaw += 0.9;
-                        resetArenaPanorama();
-                        requestAnimationFrame(() => requestAnimationFrame(() => { if (token === arenaSwitchToken) fade.classList.remove('is-on'); }));
-                    }
-                });
-            }, inStep3 ? 380 : 0);
+        }
+        // passo 3 dell'amichevole; "Indietro" torna alle maglie, "Scendi in pista" va alla presentazione della partita
+        function openArenaPick() {
+            window.ArenaPick.open({
+                onArena: selectArena,
+                onTime: t => { matchConfig.timeOfDay = t; try { localStorage.setItem('hil_time_of_day', t); } catch (e) {} },
+                onBack: () => setPreMatchStep(2, 'guest'),
+                onPlay: () => openMatchIntro('friendly', openArenaPick)
+            });
         }
 
         function applyMatchConfigToHUD() {
@@ -20059,33 +19618,6 @@
             swipeCycle(document.querySelector('#prematch-step-1 .s1-body'), (side, d) => `.cycle-team-btn[data-side="${side}"][data-dir="${d}"]`);
             swipeCycle(document.querySelector('#prematch-step-2 .ks-row'), (side, d) => `.cycle-kit-btn[data-kit-side="${side}"][data-dir="${d}"]`);
 
-            const prevArenaBtn = document.getElementById('prev-arena-btn');
-            const nextArenaBtn = document.getElementById('next-arena-btn');
-            if (prevArenaBtn) prevArenaBtn.addEventListener('click', () => {
-                const idx = (SELECTABLE_ARENA_IDS.indexOf(matchConfig.arena) - 1 + SELECTABLE_ARENA_IDS.length) % SELECTABLE_ARENA_IDS.length;
-                selectArena(SELECTABLE_ARENA_IDS[idx], -1);
-            });
-            if (nextArenaBtn) nextArenaBtn.addEventListener('click', () => {
-                const idx = (SELECTABLE_ARENA_IDS.indexOf(matchConfig.arena) + 1) % SELECTABLE_ARENA_IDS.length;
-                selectArena(SELECTABLE_ARENA_IDS[idx], 1);
-            });
-
-            document.querySelectorAll('.arena-time-btn').forEach(btn => {
-                btn.addEventListener('click', () => { if (!btn.disabled) setTimeOfDay(btn.dataset.time); });
-            });
-
-            const backToStep2Btn = document.getElementById('back-to-step2-btn');
-            if (backToStep2Btn) backToStep2Btn.addEventListener('click', () => setPreMatchStep(2, 'guest'));
-
-            const startBtn = document.getElementById('start-btn');
-            if (startBtn) {
-                startBtn.addEventListener('click', () => {
-                    // amichevole: presentazione della partita, da lì il livello della CPU (proposto l'ultimo usato)
-                    cancelArenaPreview();
-                    openMatchIntro('friendly', () => { ensureArenaPreview(); if (window.UIKit) window.UIKit.focus(startBtn); });
-                });
-            }
-
             const menuBackBtn = document.getElementById('menu-back-btn');
             if (menuBackBtn) {
                 menuBackBtn.addEventListener('click', () => {
@@ -20313,10 +19845,6 @@
                     isDraggingOrbit = true;
                     lastPointerX = e.clientX;
                     lastPointerY = e.clientY;
-                } else if (gameState === 'menu' && currentPreMatchStep === 3) {
-                    arenaPreviewState.dragging = true;
-                    arenaPreviewState.lastX = e.clientX;
-                    arenaPreviewState.lastY = e.clientY;
                 }
             });
             window.addEventListener('mousemove', (e) => {
@@ -20327,18 +19855,10 @@
                     lastPointerY = e.clientY;
                     replayDragYaw = Math.max(-1.4, Math.min(1.4, replayDragYaw - dx * 0.006));
                     replayDragLift = Math.max(-1.5, Math.min(3, replayDragLift + dy * 0.012));
-                } else if (arenaPreviewState.dragging && gameState === 'menu' && currentPreMatchStep === 3) {
-                    const dx = e.clientX - arenaPreviewState.lastX;
-                    const dy = e.clientY - arenaPreviewState.lastY;
-                    arenaPreviewState.lastX = e.clientX;
-                    arenaPreviewState.lastY = e.clientY;
-                    arenaPreviewState.yaw -= dx * 0.008;
-                    arenaPreviewState.pitch = Math.max(0.12, Math.min(1.1, arenaPreviewState.pitch + dy * 0.006));
                 }
             });
             window.addEventListener('mouseup', () => {
                 isDraggingOrbit = false;
-                arenaPreviewState.dragging = false;
             });
             // zoom del replay con la rotella
             canvas.addEventListener('wheel', (e) => {
@@ -20366,10 +19886,6 @@
                     isDraggingOrbit = true;
                     lastPointerX = e.touches[0].clientX;
                     lastPointerY = e.touches[0].clientY;
-                } else if (gameState === 'menu' && currentPreMatchStep === 3) {
-                    arenaPreviewState.dragging = true;
-                    arenaPreviewState.lastX = e.touches[0].clientX;
-                    arenaPreviewState.lastY = e.touches[0].clientY;
                 }
             }, { passive: true });
             canvas.addEventListener('touchmove', (e) => {
@@ -20381,18 +19897,10 @@
                     lastPointerY = e.touches[0].clientY;
                     replayDragYaw = Math.max(-1.4, Math.min(1.4, replayDragYaw - dx * 0.006));
                     replayDragLift = Math.max(-1.5, Math.min(3, replayDragLift + dy * 0.012));
-                } else if (arenaPreviewState.dragging && gameState === 'menu' && currentPreMatchStep === 3) {
-                    const dx = e.touches[0].clientX - arenaPreviewState.lastX;
-                    const dy = e.touches[0].clientY - arenaPreviewState.lastY;
-                    arenaPreviewState.lastX = e.touches[0].clientX;
-                    arenaPreviewState.lastY = e.touches[0].clientY;
-                    arenaPreviewState.yaw -= dx * 0.008;
-                    arenaPreviewState.pitch = Math.max(0.12, Math.min(1.1, arenaPreviewState.pitch + dy * 0.006));
                 }
             }, { passive: true });
             canvas.addEventListener('touchend', () => {
                 isDraggingOrbit = false;
-                arenaPreviewState.dragging = false;
             });
 
             if (camBtn) camBtn.addEventListener('click', cycleCameraMode);
@@ -20581,7 +20089,6 @@
             updateIntro,
             startFaceoff,
             updateFaceoff,
-            updateStep3ArenaCamera,
             applyMatchConfigToHUD,
             showPreMatchLineupScreen,
             updateLineupLoadingScreen,
@@ -20591,7 +20098,6 @@
             setPreMatchStep,
             renderStep1Teams,
             renderStep2Kits,
-            renderStep3Arena,
             selectArena,
             recordReplayFrame,
             applyReplayFrame,
@@ -20679,6 +20185,7 @@
     <script src="src/ui/uikit.js"></script>
     <script src="src/ui/PlayerStage.js"></script>
     <script src="src/ui/MatchIntro.js"></script>
+    <script src="src/ui/ArenaPick.js"></script>
     <script src="src/input/Gamepad.js"></script>
     <script src="src/data/funFacts.js"></script>
     <script src="src/audio/commentaryPhrases.js"></script>

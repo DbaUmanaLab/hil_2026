@@ -105,13 +105,13 @@ html.ui-console #back-to-splash-btn:hover { background: #4a4a4a !important; }
 html.ui-console #back-to-splash-btn span:last-child { color: #e6e6e6 !important; font-weight: 600 !important; letter-spacing: .02em !important; }
 
 /* pulsanti: arancione pieno per andare avanti (come AVANTI), antracite per gli altri */
-html.ui-console #to-step2-btn, html.ui-console .ks-btn.is-primary, html.ui-console .as-go {
+html.ui-console #to-step2-btn, html.ui-console .ks-btn.is-primary {
     background: var(--c-acc) !important; color: #fff !important; border: 0 !important; border-radius: 2px !important;
     box-shadow: none !important; font-weight: 700 !important; letter-spacing: .04em !important; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
-html.ui-console #to-step2-btn:hover, html.ui-console .ks-btn.is-primary:hover, html.ui-console .as-go:hover { background: var(--c-acc-h) !important; transform: none !important; }
-html.ui-console #swap-teams-btn, html.ui-console .ks-btn:not(.is-primary), html.ui-console .as-bar-btn, html.ui-console #prematch-step-1.is-single[data-pick="guest"] .s1-back-btn {
+html.ui-console #to-step2-btn:hover, html.ui-console .ks-btn.is-primary:hover { background: var(--c-acc-h) !important; transform: none !important; }
+html.ui-console #swap-teams-btn, html.ui-console .ks-btn:not(.is-primary), html.ui-console #prematch-step-1.is-single[data-pick="guest"] .s1-back-btn {
     background: var(--c-bar) !important; color: #fff !important; border: 0 !important; border-radius: 2px !important; font-weight: 600 !important; letter-spacing: .04em !important; }
-html.ui-console #swap-teams-btn:hover, html.ui-console .ks-btn:not(.is-primary):hover, html.ui-console .as-bar-btn:hover { background: var(--c-charcoal-h) !important; }
+html.ui-console #swap-teams-btn:hover, html.ui-console .ks-btn:not(.is-primary):hover { background: var(--c-charcoal-h) !important; }
 
 /* step 1 */
 html.ui-console #prematch-step-1 { background: var(--c-bg); }

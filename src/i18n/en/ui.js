@@ -47,6 +47,11 @@ I18N.add('en', {
     'Linee e allenatore': 'Lines and coach',
     'Torna ai valori': 'Back to ratings',
     'Scendi in pista': 'Hit the rink',
+    'Scegli il palazzetto': 'Choose the arena',
+    'Campo neutro': 'Neutral venue',
+    'Gioca qui in casa': 'Plays its home games here',
+    '{0} di {1}': '{0} of {1}',
+    '3. Palazzetto': '3. Arena',
     // intro del logo
     'Tocca lo schermo o premi un tasto': 'Tap the screen or press any key',
     // livelli (DIFFICULTY_LEVELS in index.html)

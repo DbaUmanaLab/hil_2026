@@ -43,10 +43,6 @@ export function renderStep2Kits(gs) {
     if (window.gameAPI) return window.gameAPI.renderStep2Kits();
 }
 
-export function renderStep3Arena(gs) {
-    if (window.gameAPI) return window.gameAPI.renderStep3Arena();
-}
-
 export function selectArena(arenaId, gs) {
     if (window.gameAPI) return window.gameAPI.selectArena(arenaId);
 }

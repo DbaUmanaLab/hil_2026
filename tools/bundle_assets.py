@@ -7,7 +7,7 @@ Uscita di default: deploy/bundle-assets/assets (ignorata da git). La lanciano da
 
 1. Esclusioni (il gioco non li carica mai):
    - le foto originali dei palazzetti e dei roster (assets/arenas/*, assets/rosters_backgrounds/*): servono solo
-     come riferimento per ricostruire i palazzetti; il gioco usa arenas/thumbs/ e rosters_backgrounds/strip/;
+     come riferimento per ricostruire i palazzetti; il gioco usa arenas/screen/ e rosters_backgrounds/strip/;
    - track_5.mp3 (identica a track_3, vedi src/audio/AudioManager.js) e qualche file rimasto senza riferimenti
      (elenco ORPHANS: da aggiornare se uno di quei file torna in uso, altrimenti nell'app manca).
 2. Ricompressione (solo se il file viene davvero più piccolo, altrimenti si copia l'originale):
@@ -59,8 +59,10 @@ ORPHANS = {
 
 def excluded(rel):
     parts = rel.split('/')
-    # foto originali: solo i file direttamente in arenas/ e rosters_backgrounds/, non thumbs/ e strip/
+    # foto originali: solo i file direttamente in arenas/ e rosters_backgrounds/, non screen/ e strip/
     if len(parts) == 2 and parts[0] in ('arenas', 'rosters_backgrounds'):
+        return True
+    if parts[:2] == ['arenas', 'thumbs']:      # miniature: solo per l'editor
         return True
     if rel in ORPHANS:
         return True

@@ -1,0 +1,56 @@
+/* --- src/ui/arenapick.css ---
+   Scelta del palazzetto (src/ui/ArenaPick.js), nello stile della presentazione della partita. Va dopo matchscreen.css, di cui
+   usa pannello (.mx-panel), titoli (.mx-top) e pulsanti a riquadri (.mx-tile). */
+.cp-overlay.ap-screen { grid-template: "top match" auto "panel stand" minmax(0, 1fr) "tiles tiles" auto / minmax(0, .66fr) minmax(0, 1fr); }
+/* la foto del palazzetto a tutto schermo; a sinistra e sui bordi i fari nei colori di chi ci gioca */
+.ap-screen > .ap-live { position: absolute; inset: 0; overflow: hidden; background: #0a0c12; }
+.ap-live > div { position: absolute; inset: 0 0 0 22%; background: center / cover; opacity: 0; transition: opacity .5s; animation: ap-drift 24s ease-in-out infinite alternate; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%); mask-image: linear-gradient(90deg, transparent, #000 22%); } .ap-live > .is-on { opacity: 1; }
+@keyframes ap-drift { from { transform: scale(1.03); } to { transform: scale(1.12) translateX(-1.5%); } }
+.ap-screen > .mx-bg { -webkit-mask-image: linear-gradient(90deg, #000 12%, rgba(0,0,0,.72) 34%, transparent 60%); mask-image: linear-gradient(90deg, #000 12%, rgba(0,0,0,.72) 34%, transparent 60%); }
+.ap-screen > .ap-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(6,8,13,.78) 0%, rgba(6,8,13,0) 26%), linear-gradient(180deg, rgba(6,8,13,.5) 0%, rgba(6,8,13,0) 18%); }
+
+.ap-match { grid-area: match; display: flex; justify-content: flex-end; align-items: center; gap: calc(var(--u) * .7); align-self: start; font-size: max(12px, calc(var(--u) * .95)); font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.6), 0 0 14px rgba(0,0,0,.5); }
+.ap-match .mx-crest { width: max(26px, calc(var(--u) * 2.5)); height: max(26px, calc(var(--u) * 2.5)); object-fit: contain; }
+
+.ap-panel.mx-panel { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); padding: calc(var(--u) * 2) calc(var(--u) * 2.2); background: linear-gradient(100deg, rgba(9,11,18,.88) 0%, rgba(9,11,18,.76) 100%); }
+.ap-panel > .mx-mark { right: -34%; height: 112%; }
+.ap-use { display: inline-flex; align-items: center; gap: .5em; margin-bottom: .55em; font-size: max(12px, calc(var(--u) * .92)); font-weight: 700; }
+.ap-use::before { content: ""; width: .62em; height: .62em; background: var(--mx-ink); }
+.ap-panel .mx-title h2 { font-size: max(24px, calc(var(--u) * 3)); }
+.ap-facts { margin: 0; display: grid; gap: calc(var(--u) * .95); }
+.ap-facts div { display: grid; grid-template-columns: calc(var(--u) * 7.6) minmax(0, 1fr); align-items: baseline; gap: calc(var(--u) * 1); }
+.ap-facts dt { font-size: max(12px, calc(var(--u) * .95)); color: rgba(255,255,255,.72); }
+.ap-facts dd { margin: 0; font-size: max(13px, calc(var(--u) * 1.15)); font-weight: 700; line-height: 1.25; }
+.ap-facts dd b { font-size: max(30px, calc(var(--u) * 3.7)); font-weight: 800; line-height: .9; margin-right: .22em; font-variant-numeric: tabular-nums; }
+.ap-desc { flex: 0 1 auto; min-height: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; font-size: max(12.5px, calc(var(--u) * .98)); line-height: 1.5; color: rgba(255,255,255,.84); }
+.ap-clubs { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * .5) calc(var(--u) * 1.3); }
+.ap-clubs h3 { flex-basis: 100%; font-size: max(12px, calc(var(--u) * .95)); font-weight: 500; color: rgba(255,255,255,.72); }
+.ap-clubs span { display: flex; align-items: center; gap: .5em; font-size: max(13px, calc(var(--u) * 1.05)); font-weight: 700; }
+.ap-clubs .mx-crest { width: max(28px, calc(var(--u) * 2.8)); height: max(28px, calc(var(--u) * 2.8)); object-fit: contain; }
+
+/* pulsanti: il palazzetto con le sue frecce, giorno e sera affiancati */
+.ap-tiles.mx-tiles { grid-template-columns: .62fr 1.8fr .8fr .8fr 1.35fr; }
+.ap-turn { display: grid; grid-template-columns: max(48px, calc(var(--u) * 4.6)) minmax(0, 1fr) max(48px, calc(var(--u) * 4.6)); background: rgba(9,11,18,.82); }
+.ap-turn > div { align-self: center; min-width: 0; text-align: center; display: grid; gap: .2em; } .ap-turn b { font-size: max(13px, calc(var(--u) * 1.15)); font-weight: 800; line-height: 1.15; } .ap-turn small { font-size: max(12px, calc(var(--u) * .92)); color: rgba(255,255,255,.8); font-variant-numeric: tabular-nums; }
+.ap-arr { appearance: none; border: 0; padding: 0; cursor: pointer; color: #fff; background: rgba(255,255,255,.1); display: grid; place-items: center; transition: background .15s; } .ap-arr:hover { background: rgba(255,255,255,.24); }
+.ap-arr svg { width: max(20px, calc(var(--u) * 2)); height: max(20px, calc(var(--u) * 2)); fill: none; stroke: currentColor; stroke-width: 3; }
+.ap-pair { margin-right: calc(var(--u) * -.6 + 2px); }
+.ap-screen .ap-arr:is(:focus-visible, .uk-focus) { outline: 3px solid #fff; outline-offset: -3px; }
+
+/* telefono in orizzontale */
+@media (max-height: 520px) and (orientation: landscape) {
+    .cp-overlay.ap-screen { grid-template-columns: minmax(0, .82fr) minmax(0, 1fr); }
+    .ap-panel.mx-panel { padding: 10px 14px; gap: 8px; } .ap-panel .mx-title { display: block; white-space: normal; } .ap-panel .mx-title h2 { font-size: 19px; } .ap-use { margin-bottom: 2px; } .ap-panel .mx-title p { margin-top: 2px; }
+    .ap-facts { gap: 4px; } .ap-facts div { grid-template-columns: 68px minmax(0, 1fr); gap: 8px; } .ap-facts dd b { font-size: 22px; } .ap-desc { display: none; } .ap-clubs h3 { flex-basis: auto; }
+    .ap-tiles.mx-tiles { grid-template-columns: .7fr 1.7fr .75fr .75fr 1.3fr; } .ap-tiles .mx-tile { padding: 4px 8px; } .ap-tiles .mx-tile:not(.is-go) .mx-ico { display: none; }
+}
+/* telefono in verticale: palazzetto in alto, pannello sotto */
+@media (max-width: 760px) and (orientation: portrait) {
+    .cp-overlay.ap-screen { grid-template: "top" auto "stand" 30vh "panel" max-content "tiles" auto / minmax(0, 1fr); }
+    .ap-screen > :is(.ap-live, .ap-shade) { position: fixed; } .ap-screen > .ap-live { bottom: auto; height: 52vh; } .ap-live > div { left: 0; -webkit-mask-image: none; mask-image: none; }
+    .ap-screen > .mx-bg { -webkit-mask-image: linear-gradient(0deg, #000 50%, transparent 72%); mask-image: linear-gradient(0deg, #000 50%, transparent 72%); }
+    .ap-screen > .ap-shade { background: linear-gradient(180deg, rgba(6,8,13,.6) 0%, rgba(6,8,13,0) 20%); }
+    .ap-match { display: none; } .ap-panel.mx-panel { padding: 18px 16px; gap: 16px; } .ap-facts { gap: 10px; } .ap-facts div { grid-template-columns: 90px minmax(0, 1fr); } .ap-facts dd { font-size: 15px; } .ap-desc { font-size: 14.5px; -webkit-line-clamp: 5; }
+    .ap-tiles.mx-tiles { grid-template-columns: 1fr 1fr; } .ap-tiles .mx-tile.is-go { grid-row: 1; } .ap-turn { grid-column: 1 / -1; min-height: 60px; } .ap-tiles .is-back { grid-row: 4; grid-column: 1 / -1; } .ap-pair { margin-right: -6px; }
+}
+@media (prefers-reduced-motion: reduce) { .ap-live > div { animation: none; } }

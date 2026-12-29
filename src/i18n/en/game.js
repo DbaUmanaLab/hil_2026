@@ -188,7 +188,6 @@ I18N.add('en', {
     'Step 3 di 3': 'Step 3 of 3',
     'Selezione Squadre e Leghe': 'Teams & Leagues',
     'Selezione Divise': 'Kits',
-    'Scelta Palazzetto 3D': '3D Arena',
     'Tutte ({0})': 'All ({0})',
     'Liga Élite • Spagna': 'Liga Élite • Spain',
     'Ligue Élite • Francia': 'Ligue Élite • France',
