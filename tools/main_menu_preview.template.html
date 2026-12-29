@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it" class="ui-console">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scelta della modalità di gioco</title>
+/*STYLES*/
+<style>
+html, body { margin: 0; height: 100%; background: #14161c; overflow: hidden; font-family: system-ui, 'Segoe UI', sans-serif; }
+*, *::before, *::after { box-sizing: border-box; } button { font: inherit; } img { display: block; }
+#prova { position: fixed; inset: 0 0 auto; height: 38px; z-index: 9990; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #000; color: #b9bdc7; font-size: 13px; overflow-x: auto; white-space: nowrap; }
+#prova button { border: 0; background: #23262f; color: #fff; padding: 5px 12px; cursor: pointer; } #prova button.on { background: #eceef2; color: #14161c; }
+.hm-screen { top: 38px; } .shot #prova { display: none; } .shot .hm-screen { top: 0; }
+#msg { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; background: #eceef2; color: #14161c; padding: 10px 18px; display: none; }
+</style>
+</head>
+<body>
+<div id="prova"><span>Anteprima:</span><button type="button" data-s="0" class="on">Prima volta</button><button type="button" data-s="1">Con partite salvate</button></div><main id="title-splash-screen"></main><div id="msg" role="status"></div>
+/*SCRIPTS*/
+<script>
+{
+    if (/[?&#]shot/.test(location.href)) document.documentElement.classList.add('shot');
+    const msg = document.getElementById('msg'); let timer;
+    const say = t => { msg.textContent = t; msg.style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => { msg.style.display = ''; }, 2200); };
+    let music = true, saved = false; const el = document.getElementById('title-splash-screen'), bar = document.querySelectorAll('#prova button');
+    const SAVES = { competition: { name: 'Cittadella HP • Serie A 2025/26', progress: 'Regular season • giornata 7 di 16' }, manager: { name: 'Asiago Vipers • Carriera', progress: 'Stagione 2, play-off' } };
+    const go = () => MainMenu.open(el, { onMode: id => say('Nel gioco si apre: ' + MainMenu.MODES.find(m => m.id === id).title), onMusic() { music = !music; }, musicOn: () => music, onCredits() { say('Nel gioco: crediti'); }, onOptions() { say('Nel gioco: opzioni'); }, settings: () => ({ level: 'Normale', pace: 'Simulazione' }), saves: () => (saved ? SAVES : {}) });
+    bar.forEach(b => { b.onclick = () => { saved = b.dataset.s === '1'; bar.forEach(x => x.classList.toggle('on', x === b)); go(); }; });
+    window.GO = s => { saved = s; go(); }; go();
+}
+</script>
+</body></html>

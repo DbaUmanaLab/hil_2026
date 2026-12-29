@@ -1,0 +1,51 @@
+/* Scelta della modalità di gioco (MainMenu.js, schermata iniziale), nello stile delle schermate dell'amichevole. Va dopo matchscreen.css e arenapick.css,
+   di cui usa foto a tutto schermo (.ap-live, .ap-shade), pannello (.mx-panel) e pulsanti a riquadri (.mx-tile). */
+.hm-screen { --u: min(1vw, 1.78vh); --gx: max(16px, 4vw); --mx-ink: #fff; --mx-base: #10131c; --acc: #e8742a;
+    position: fixed; inset: 0; overflow: hidden; display: grid; grid-template: "head" auto "panel" minmax(0, 1fr) "tiles" auto "foot" auto / minmax(0, 1fr); padding: calc(var(--u) * 2) var(--gx) calc(var(--u) * 1.1); background: var(--mx-base); color: #fff; }
+.hm-screen > .ap-live { position: absolute; inset: 0; overflow: hidden; background: #0a0c12; } .hm-screen .ap-live > div { inset: 0 0 0 24%; animation-play-state: paused; } .hm-screen .ap-live > .is-on { animation-play-state: running; }
+.hm-screen > .mx-bg { -webkit-mask-image: linear-gradient(90deg, #000 16%, rgba(0,0,0,.75) 34%, transparent 58%); mask-image: linear-gradient(90deg, #000 16%, rgba(0,0,0,.75) 34%, transparent 58%); }
+.hm-screen > .ap-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(6,8,13,.86) 0%, rgba(6,8,13,.5) 20%, rgba(6,8,13,0) 40%), linear-gradient(180deg, rgba(6,8,13,.62) 0%, rgba(6,8,13,0) 20%); }
+
+.hm-screen.hidden { display: none; }
+
+.hm-head { grid-area: head; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.hm-logo { display: block; background: #fff; padding: calc(var(--u) * .5) calc(var(--u) * 1); } .hm-logo img { display: block; height: max(34px, calc(var(--u) * 3.9)); width: auto; }
+.hm-nav { display: flex; gap: calc(var(--u) * .4); }
+.hm-btn { appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: .6em; min-height: max(44px, calc(var(--u) * 3)); padding: 0 calc(var(--u) * 1.2); color: #fff; background: rgba(9,11,18,.78); font-size: max(13px, calc(var(--u) * 1)); font-weight: 700; transition: background .15s; }
+.hm-btn:hover { background: rgba(40,44,58,.92); } .hm-btn svg { width: 1.45em; height: 1.45em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.hm-panel.mx-panel { grid-area: panel; align-self: end; width: min(100%, calc(var(--u) * 46)); display: flex; flex-direction: column; gap: calc(var(--u) * 2); padding: 0 0 calc(var(--u) * 2.4); background: none; overflow: visible; text-shadow: 0 1px 3px rgba(0,0,0,.5), 0 0 18px rgba(0,0,0,.45); }
+.hm-panel .mx-title h2 { font-size: max(34px, calc(var(--u) * 5)); line-height: 1; color: #fff; white-space: nowrap; } .hm-panel .mx-title p { margin-top: .75em; max-width: 27em; min-height: 2.9em; font-size: max(14px, calc(var(--u) * 1.3)); line-height: 1.45; color: #fff; }
+.hm-panel .ap-use { font-size: max(13px, calc(var(--u) * 1.1)); }
+/* stessa altezza per tutte le modalità: il titolo resta fermo passando dall'una all'altra */
+.hm-facts { min-height: calc(var(--u) * 7.6); display: flex; align-items: flex-end; }
+.hm-set { margin: 0; display: flex; gap: calc(var(--u) * 3); } .hm-set dt { font-size: max(13px, calc(var(--u) * 1.05)); } .hm-set dd { margin: .15em 0 0; font-size: max(17px, calc(var(--u) * 1.8)); font-weight: 800; }
+.hm-nums { display: flex; gap: calc(var(--u) * 3); } .hm-num { display: grid; } .hm-num b { font-size: max(30px, calc(var(--u) * 3.8)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } .hm-num span { font-size: max(13px, calc(var(--u) * 1.05)); }
+.hm-list { max-width: calc(var(--u) * 46); display: flex; flex-wrap: wrap; gap: calc(var(--u) * .5); } .hm-list li { padding: .5em .9em; background: rgba(9,11,18,.7); font-size: max(13px, calc(var(--u) * 1.05)); font-weight: 700; text-shadow: none; }
+.hm-save { align-self: flex-start; display: grid; gap: .25em; padding: calc(var(--u) * 1) calc(var(--u) * 1.3); background: rgba(9,11,18,.78); border-left: 4px solid var(--mx-ink); text-shadow: none; } .hm-save small { font-size: max(12px, calc(var(--u) * .9)); color: rgba(255,255,255,.8); } .hm-save b { font-size: max(15px, calc(var(--u) * 1.35)); } .hm-save span { font-size: max(13px, calc(var(--u) * 1.05)); }
+
+.hm-tiles.mx-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 0; }
+.hm-tiles .mx-tile { min-height: max(84px, calc(var(--u) * 9)); padding: calc(var(--u) * 1.2) calc(var(--u) * 1.4); }
+.hm-tiles .mx-tile small { font-size: max(12px, calc(var(--u) * .92)); color: rgba(255,255,255,.82); } .hm-tiles .mx-tile b, .hm-tiles .mx-tile.is-go b { font-size: max(18px, calc(var(--u) * 2)); } .hm-tiles .mx-tile > * { position: relative; } .hm-tiles .mx-tile .mx-ico { position: absolute; }
+.hm-tiles .mx-tile.is-go :is(small, span) { color: #fff; } .hm-tiles .mx-tile:not(.is-go) .mx-ico { opacity: 0; } .hm-tiles .mx-tile .hm-ph { display: none; }
+.hm-screen :is(.hm-btn):is(:focus-visible, .uk-focus) { outline: 3px solid #fff; outline-offset: -3px; }
+.hm-foot { grid-area: foot; padding-top: calc(var(--u) * .9) !important; font-size: max(12px, calc(var(--u) * .82)); color: rgba(255,255,255,.75); }
+
+/* telefono in orizzontale */
+@media (max-height: 520px) and (orientation: landscape) {
+    .hm-screen { padding-top: 8px; padding-bottom: 8px; } .hm-foot { display: none; } .hm-logo { padding: 4px 8px; }
+    .hm-panel.mx-panel { width: 56%; gap: 8px; padding-bottom: 10px; } .hm-panel .mx-title { display: block; white-space: normal; } .hm-panel .mx-title h2 { font-size: 27px; } .hm-panel .mx-title p { margin-top: 5px; font-size: 13px; line-height: 1.35; } .hm-panel .ap-use { margin-bottom: 3px; }
+    .hm-facts { min-height: 66px; } .hm-panel .mx-title p { min-height: 2.7em; max-width: none; } .hm-list { max-width: none; gap: 5px; } .hm-list li { padding: 4px 8px; font-size: 12px; }
+    .hm-nums { gap: 20px; } .hm-num b { font-size: 24px; } .hm-save { padding: 6px 12px; } .hm-tiles .mx-tile { min-height: 72px; padding: 6px 12px; } .hm-tiles .mx-tile b, .hm-tiles .mx-tile.is-go b { font-size: 16px; } .hm-tiles .mx-tile span { font-size: 12px; line-height: 1.2; }
+}
+/* telefono in verticale: quattro riquadri grandi, ognuno con la sua foto */
+@media (max-width: 760px) and (orientation: portrait) {
+    .hm-screen { grid-template: "head" auto "tiles" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); padding: 12px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+    .hm-panel.mx-panel, .hm-screen > .ap-live, .hm-screen > .ap-shade { display: none; } .hm-screen > .mx-bg { -webkit-mask-image: none; mask-image: none; }
+    .hm-btn { padding: 0 13px; } .hm-btn span { display: none; } .hm-btn svg { width: 22px; height: 22px; }
+    .hm-tiles.mx-tiles { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); margin-top: 12px; gap: 8px; }
+    .hm-tiles .mx-tile, .hm-tiles .mx-tile.is-go { grid-column: auto; grid-row: auto; min-height: 0; justify-content: flex-end; padding: 12px 14px; background: #10131c; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+    .hm-tiles .mx-tile .hm-ph { display: block; position: absolute; inset: 0; background-size: cover; } .hm-tiles .mx-tile .hm-ph::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(6,8,13,.92) 0%, rgba(6,8,13,.62) 38%, rgba(6,8,13,0) 78%); }
+    .hm-tiles .mx-tile b, .hm-tiles .mx-tile.is-go b { font-size: 23px; } .hm-tiles .mx-tile span { font-size: 14px; color: #fff; } .hm-tiles .mx-tile .mx-ico { display: none; }
+    .hm-foot { text-align: center; }
+}

@@ -1624,6 +1624,11 @@
         engine,
         open() { ensureRoot(); showScreen('select'); },
         isMatchActive: () => matchActive,
+        // ultima stagione salvata, per il menu principale
+        lastSave() {
+            const s = readSaves().sort((a, b) => b.savedAt - a.savedAt)[0];
+            return s ? { name: s.name, progress: progressLabel(s.data) } : null;
+        },
         // classifica, forma e serie della partita in corso (per la telecronaca)
         matchContext: () => (matchActive && state && pendingFixture ? matchContext(pendingFixture.home, pendingFixture.away) : null),
         onUserMatchFinished,

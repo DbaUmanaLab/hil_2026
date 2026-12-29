@@ -22,13 +22,9 @@ I18N.add('en', {
     'Alto': 'High',
     'Analisi dell\'hardware…': 'Analyzing hardware…',
     // menu principale
-    'Musica on/off': 'Music on/off',
     'Musica': 'Music',
     'Opzioni': 'Options',
-    'Opzioni (O)': 'Options (O)',
     'Partita': 'Match',
-    'Scegli squadre, divise e palazzetto': 'Pick teams, jerseys and arena',
-    'Partita Rapida': 'Quick Match',
     'Scendi in pista subito': 'Hit the rink now',
     'Torneo': 'Tournament',
     'Competizione': 'Competition',

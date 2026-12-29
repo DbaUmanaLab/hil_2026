@@ -227,7 +227,7 @@
     }
     function initialFocus(layer, list) {
         const pick = sel => list.find(el => el.matches(sel));
-        return pick('[data-focus]') || pick('.splash-tile.active') || pick('.is-primary, .is-go') || list[0];
+        return pick('[data-focus]') || pick('.is-primary, .is-go') || list[0];
     }
     let ringEl = null;
     // anello di selezione: position: relative (per lo z-index) solo a chi non è già posizionato, altrimenti un
@@ -305,7 +305,8 @@
         if (isEnter) {
             e.stopImmediatePropagation();          // il gioco non deve ricevere il tasto
             if (cur.matches('input[type="range"]')) { e.preventDefault(); return; }
-            if (!cur.matches('button, a[href], input, select')) { e.preventDefault(); cur.click(); }
+            // i tasti del controller sono simulati (Gamepad.js): il browser non preme da solo pulsanti e link
+            if (!cur.matches('button, a[href], input, select') || (!e.isTrusted && cur.matches('button, a[href]'))) { e.preventDefault(); cur.click(); }
             else if (k === ' ' && cur.matches('a[href]')) { e.preventDefault(); cur.click(); }
             return;
         }

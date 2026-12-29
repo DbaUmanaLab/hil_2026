@@ -1146,6 +1146,11 @@
     window.Manager = {
         open() { ensureRoot(); showScreen('start'); },
         isMatchActive: () => matchActive,
+        // ultima carriera salvata ancora in corso, per il menu principale
+        lastSave() {
+            const s = readSaves().filter(x => !x.data.over).sort((a, b) => b.savedAt - a.savedAt)[0];
+            return s ? { name: s.name, progress: _t('Stagione {0} • {1}', MC().seasonLabelOf(s.data.seasonYear), MC().dateLabel(s.data.date)) } : null;
+        },
         matchContext,
         onUserMatchFinished,
         onUserMatchAbandoned

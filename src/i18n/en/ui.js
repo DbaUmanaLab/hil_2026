@@ -163,5 +163,17 @@ I18N.add('en', {
     "Due difensori bassi ai lati dello slot e un attaccante al vertice che chiude le linee di passaggio. Il triangolo ruota compatto seguendo il disco.": "Two defenders low on either side of the slot and one forward at the top closing passing lanes. The triangle rotates as a unit with the puck.",
     "Triangolo aggressivo": "Aggressive triangle",
     "Triangolo aggr.": "Aggr. triangle",
-    "Lo stesso triangolo, ma il vertice va a pressare il regista avversario per forzare l'errore e spingere il disco negli angoli.": "The same triangle, but the top player pressures the opposing quarterback to force mistakes and push the puck to the corners."
+    "Lo stesso triangolo, ma il vertice va a pressare il regista avversario per forzare l'errore e spingere il disco negli angoli.": "The same triangle, but the top player pressures the opposing quarterback to force mistakes and push the puck to the corners.",
+    // scelta della modalità di gioco (MainMenu.js)
+    'Scegli squadre, maglie e palazzetto': 'Pick teams, jerseys and arena',
+    'Campionato e coppe': 'League and cups',
+    'Componi la partita che vuoi: le due squadre, le maglie, il palazzetto, di giorno o di sera.': 'Build the game you want: both teams, the jerseys, the arena, by day or by night.',
+    'Squadre, maglie e palazzetto li sceglie il gioco, ogni volta diversi. Tu pensi solo a giocare.': 'The game picks teams, jerseys and arena, different every time. All you have to do is play.',
+    'Una stagione intera con la tua squadra: giornate, classifica, play‑off e finali.': 'A full season with your team: game days, standings, playoffs and finals.',
+    'Il club è nelle tue mani: le decisioni sono tue, partita dopo partita.': 'The club is in your hands: every decision is yours, game after game.',
+    'squadre': 'teams',
+    'leghe': 'leagues',
+    'palazzetti': 'arenas',
+    'Ultimo salvataggio': 'Last save',
+    'Stagione {0} • {1}': 'Season {0} • {1}'
 });
