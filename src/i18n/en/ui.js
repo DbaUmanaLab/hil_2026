@@ -217,6 +217,8 @@ I18N.add('en', {
     'Puoi cambiarlo quando vuoi in Opzioni › Partita, anche a partita iniziata.': 'You can change it any time in Options › Match, even mid-match.',
     'La partita non conta: la ritrovi ancora da giocare.': 'This match won\'t count: you\'ll find it still to be played.',
     'In cambio': 'Changing',
+    'Ingaggio': 'Faceoff',
+    'Ultimi secondi di gioco': 'Last seconds of play',
     'Realizzazione': 'Shooting',
     'Y o RB': 'Y or RB',
     'In pista': 'On the rink',

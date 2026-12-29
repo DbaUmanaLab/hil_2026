@@ -292,70 +292,6 @@
         #goal-message { z-index: 14; }
         #goal-message .bx-l3 { bottom: clamp(70px, 14vh, 130px); }
 
-        /* replay */
-        #replay-ui.rx { font-family: 'Oswald', sans-serif; color: #fff; }
-        .rx-tag { display: flex; align-items: stretch; filter: drop-shadow(0 8px 20px rgba(0,0,0,.45)); animation: bxWipe .45s both; }
-        .rx-tag .rx-logo { width: 46px; background: #fff; display: grid; place-items: center; }
-        .rx-tag .rx-logo img { width: 80%; height: 80%; object-fit: contain; }
-        .rx-tag .rx-word { display: flex; align-items: center; gap: 10px; background: #d11f2a; padding: 0 18px; font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; font-size: 22px; letter-spacing: .06em; }
-        .rx-tag .rx-word b { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: asPulse 1s infinite; }
-        .rx-tag .rx-sub { display: flex; align-items: center; background: var(--bx-panel); padding: 0 16px; font-size: 13px; letter-spacing: .16em; color: #cbd5e1; text-transform: uppercase; }
-        /* Replay a misura di dito: bersagli di almeno 48 px, play/pausa da 60, cursore grande; su schermi
-           stretti le righe vanno a capo e velocità/camere scorrono in orizzontale */
-        .rx-bar { pointer-events: auto; margin: 0 auto; width: 100%; max-width: 1040px; background: rgba(10,14,26,.82); border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 12px 14px 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 16px 40px rgba(0,0,0,.45); animation: bxUp .4s both; display: flex; flex-direction: column; gap: 10px; }
-        .rx-track { display: flex; align-items: center; gap: 12px; }
-        .rx-time { font-variant-numeric: tabular-nums; font-size: 14px; letter-spacing: .06em; color: #cbd5e1; width: 52px; flex: none; }
-        #replay-slider { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 44px; background: transparent; outline: none; cursor: pointer; touch-action: none; }
-        #replay-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--bx-gold) var(--rx-p, 0%), rgba(255,255,255,.2) var(--rx-p, 0%)); }
-        #replay-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #fff; border: 4px solid var(--bx-gold); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
-        #replay-slider::-moz-range-track { height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); }
-        #replay-slider::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--bx-gold); }
-        #replay-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid var(--bx-gold); }
-        .rx-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-        .rx-transport, .rx-actions { display: flex; align-items: center; gap: 8px; }
-        .rx-btn { display: inline-grid; grid-auto-flow: column; gap: 8px; place-items: center; min-width: 48px; height: 48px; padding: 0 12px; border-radius: 999px; font-weight: 700; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #e2e8f0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); transition: background .15s, color .15s, transform .1s; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-        .rx-btn svg { width: 22px; height: 22px; }
-        .rx-btn:hover { background: rgba(255,255,255,.18); }
-        .rx-btn:active { transform: scale(.94); }
-        .rx-btn.is-main { width: 60px; height: 60px; min-width: 60px; padding: 0; background: #fff; color: var(--bx-ink); }
-        .rx-btn.is-main svg { width: 28px; height: 28px; }
-        .rx-seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-        .rx-seg::-webkit-scrollbar { display: none; }
-        .rx-seg button { flex: none; height: 44px; min-width: 56px; padding: 0 16px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #cbd5e1; transition: background .15s, color .15s; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-        .rx-seg button.is-active { background: var(--bx-gold); color: var(--bx-ink); }
-        .rx-cams { align-self: center; }
-        .rx-exit { height: 48px; padding: 0 20px; border-radius: 999px; font-weight: 800; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--bx-ink); background: var(--bx-gold); transition: transform .15s; white-space: nowrap; touch-action: manipulation; }
-        .rx-exit:hover { transform: scale(1.04); }
-        .rx-icon { pointer-events: auto; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 999px; color: #e2e8f0; background: rgba(10,14,26,.7); border: 1px solid rgba(255,255,255,.16); touch-action: manipulation; }
-        .rx-icon svg, .rx-show svg { width: 24px; height: 24px; }
-        .rx-show { display: none; position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); top: max(12px, env(safe-area-inset-top, 0px)); width: 48px; height: 48px; place-items: center; border-radius: 999px; color: #fff; background: rgba(10,14,26,.35); border: 1px solid rgba(255,255,255,.22); pointer-events: auto; opacity: .55; }
-        .rx.is-clean .rx-tag, .rx.is-clean .rx-bar, .rx.is-clean #replay-clean-btn { display: none; }
-        .rx.is-clean .rx-show { display: grid; }
-        @media (max-width: 640px) {
-            .rx-bar { padding: 10px; border-radius: 16px; gap: 8px; }
-            .rx-main { justify-content: center; }
-            .rx-transport { width: 100%; justify-content: center; }
-            .rx-speed { order: 2; }
-            .rx-actions { order: 3; }
-            .rx-cams { align-self: stretch; }
-            .rx-tag { transform: scale(.85); transform-origin: top left; }
-        }
-        /* telefoni in orizzontale (schermi bassi): una sola riga di comandi sotto il cursore, così il campo resta visibile */
-        @media (max-height: 520px) {
-            .rx-bar { padding: 6px 10px 8px; gap: 4px; border-radius: 14px; max-width: none; }
-            #replay-slider { height: 32px; }
-            .rx-main { flex-wrap: nowrap; gap: 6px; justify-content: space-between; }
-            .rx-transport { width: auto; gap: 4px; }
-            .rx-btn { height: 44px; min-width: 44px; padding: 0 10px; }
-            .rx-btn.is-main { width: 50px; height: 50px; min-width: 50px; }
-            .rx-seg button { height: 38px; min-width: 46px; padding: 0 11px; font-size: 12px; }
-            .rx-speed, .rx-actions { order: 0; flex: none; }
-            .rx-exit { height: 44px; padding: 0 14px; font-size: 13px; }
-            .rx-cams { align-self: stretch; justify-content: center; }
-            #replay-ui .rx-sub { display: none; }
-            .rx-tag { transform: scale(.75); transform-origin: top left; }
-        }
-
         /* menu di pausa e avvisi */
         #hud-menu { border-top: 3px solid var(--bx-gold) !important; border-radius: 4px 4px 14px 14px !important; }
         #hud-menu .hm-title { color: var(--bx-gold) !important; font-weight: 700; }
@@ -420,7 +356,6 @@
             .sx-name { font-size: 12px; overflow-wrap: anywhere; }
             .sx-nums { font-size: 40px; gap: 8px; }
             .sx-head { flex-direction: column; align-items: flex-start; gap: 2px; }
-            .rx-tag .rx-sub { display: none; }
             .sx-team { padding: 12px; gap: 8px; }
             .sx-nums { padding: 0 12px; }
             .fo-help { display: none; }
@@ -809,6 +744,7 @@
     <link rel="stylesheet" href="src/ui/lineupshow.css">
     <link rel="stylesheet" href="src/ui/compscreens.css">
     <link rel="stylesheet" href="src/ui/pausemenu.css">
+    <link rel="stylesheet" href="src/ui/replay.css">
     <link rel="preload" href="assets/backgrounds/inline_tiles.jpg" as="image">
 </head>
 <body>
@@ -1286,59 +1222,43 @@
         </div>
     </div>
 
-    <!-- CONSOLE REGIA REPLAY GOAL -->
-    <div id="replay-ui" class="hidden rx fixed inset-0 pointer-events-none flex flex-col justify-between p-3 sm:p-5 z-40">
-        <div class="flex items-start justify-between gap-3" style="padding-top:env(safe-area-inset-top,0px);">
-            <div class="rx-tag">
-                <div class="rx-logo"><img id="replay-logo" alt="" draggable="false"></div>
-                <div class="rx-word"><b></b>REPLAY</div>
-                <div id="replay-sub" class="rx-sub">Rete • Trascina per ruotare attorno all'azione</div>
-            </div>
-            <!-- immagine pulita per gli screenshot: nasconde tutti i comandi, un tocco li fa ricomparire -->
-            <button id="replay-clean-btn" type="button" class="rx-icon" aria-label="Nascondi i comandi">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.3-2.4 3.6M6.4 6.4C4.3 7.8 2.7 9.9 2 12c1 2.5 5 7 10 7 1.7 0 3.2-.5 4.6-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
-            </button>
-        </div>
-        <button id="replay-show-btn" type="button" class="rx-show" aria-label="Mostra i comandi">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
-        <div class="rx-bar" style="margin-bottom:env(safe-area-inset-bottom,0px);">
+    <!-- comandi del replay (stile: src/ui/replay.css) -->
+    <div id="replay-ui" class="hidden rx">
+        <div class="rx-shade"></div>
+        <header class="rx-top">
+            <img id="replay-logo" alt="" draggable="false">
+            <div><h2>Replay</h2><p id="replay-sub">Trascina per ruotare attorno all'azione</p></div>
+        </header>
+        <!-- immagine pulita per gli screenshot: nasconde tutti i comandi, un tocco li fa ricomparire -->
+        <button id="replay-clean-btn" type="button" class="rx-icon" aria-label="Nascondi i comandi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.2 2.3-2.4 3.6M6.4 6.4C4.3 7.8 2.7 9.9 2 12c1 2.5 5 7 10 7 1.7 0 3.2-.5 4.6-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+        <button id="replay-show-btn" type="button" class="rx-icon rx-show" aria-label="Mostra i comandi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <footer class="rx-bar">
             <div class="rx-track">
-                <span id="replay-time-label" class="rx-time text-right">0.0s</span>
+                <span id="replay-time-label" class="rx-time">0.0s</span>
                 <input id="replay-slider" type="range" min="0" max="100" value="0" aria-label="Posizione nel replay">
                 <span id="replay-total-label" class="rx-time">5.0s</span>
             </div>
-            <div class="rx-main">
-                <div class="rx-transport">
-                    <button id="replay-prev-btn" type="button" class="rx-btn" aria-label="Indietro di un secondo">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg>
-                    </button>
-                    <button id="replay-frame-prev-btn" type="button" class="rx-btn" aria-label="Fotogramma precedente">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg>
-                    </button>
-                    <button id="replay-playpause-btn" type="button" class="rx-btn is-main" aria-label="Pausa"></button>
-                    <button id="replay-frame-next-btn" type="button" class="rx-btn" aria-label="Fotogramma successivo">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg>
-                    </button>
-                    <button id="replay-next-btn" type="button" class="rx-btn" aria-label="Avanti di un secondo">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg>
-                    </button>
-                </div>
-                <div class="rx-seg rx-speed" role="group" aria-label="Velocità">
-                    <button type="button" data-speed="0.25" class="replay-speed-btn">0.25x</button>
-                    <button type="button" data-speed="0.5" class="replay-speed-btn is-active">0.5x</button>
-                    <button type="button" data-speed="1" class="replay-speed-btn">1x</button>
-                </div>
-                <div class="rx-actions">
-                    <button id="replay-exit-btn" type="button" class="rx-exit">Ingaggio ▶</button>
-                </div>
+            <div class="rx-transport">
+                <button id="replay-prev-btn" type="button" aria-label="Indietro di un secondo"><svg viewBox="0 0 24 24"><path d="M11 6v12L2.5 12zM21 6v12l-8.5-6z"/></svg></button>
+                <button id="replay-frame-prev-btn" type="button" aria-label="Fotogramma precedente"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+                <button id="replay-playpause-btn" type="button" class="is-main" aria-label="Pausa"></button>
+                <button id="replay-frame-next-btn" type="button" aria-label="Fotogramma successivo"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
+                <button id="replay-next-btn" type="button" aria-label="Avanti di un secondo"><svg viewBox="0 0 24 24"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg></button>
             </div>
-            <div class="rx-seg rx-cams" role="group" aria-label="Telecamera del replay">
+            <div class="rx-group rx-speed" role="group" aria-label="Velocità">
+                <small>Velocità</small>
+                <button type="button" data-speed="0.25" class="replay-speed-btn">0.25x</button>
+                <button type="button" data-speed="0.5" class="replay-speed-btn is-active">0.5x</button>
+                <button type="button" data-speed="1" class="replay-speed-btn">1x</button>
+            </div>
+            <div class="rx-group rx-cams" role="group" aria-label="Telecamera del replay">
+                <small>Telecamera</small>
                 <button type="button" data-rcam="tv" class="replay-cam-btn is-active">Regia TV</button>
                 <button type="button" data-rcam="goalcam" class="replay-cam-btn">Goal Cam</button>
                 <button type="button" data-rcam="refcam" class="replay-cam-btn">Referee Cam</button>
             </div>
-        </div>
+            <button id="replay-exit-btn" type="button" class="rx-exit"><b>Ingaggio</b><span>Torna in pista</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
+        </footer>
     </div>
 
     <!-- pausa: stacco fra le riprese (il menu è src/ui/PauseMenu.js) -->
@@ -13472,9 +13392,11 @@
             replayTotalLabel.textContent = (replayFrames.length / 60).toFixed(1) + 's';
             syncReplayPlayBtn();
             setReplayClean(false);
-            replayExitBtn.textContent = replayFromPause ? _t('Torna alla pausa') : _t('Ingaggio ▶');
-            const rxRestart = document.querySelector('#replay-ui .rx-tag');
-            restartAnim(rxRestart);
+            replayExitBtn.querySelector('b').textContent = _t(replayFromPause ? 'Torna alla pausa' : 'Ingaggio');
+            replayExitBtn.querySelector('span').textContent = _t(replayFromPause ? 'Partita ferma' : 'Torna in pista');
+            // dopo un gol stemma e marcatore li scrive renderGoalBanner; dalla pausa non c'è stata per forza una rete
+            document.getElementById('replay-logo').classList.toggle('hidden', !!replayFromPause);
+            if (replayFromPause) document.getElementById('replay-sub').textContent = `${_t('Ultimi secondi di gioco')} • ${_t("Trascina per ruotare attorno all'azione")}`;
 
             updateReplayButtonsUI();
             actionControlsBar.classList.add('hidden');

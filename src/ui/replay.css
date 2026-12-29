@@ -1,0 +1,63 @@
+/* --- src/ui/replay.css ---
+   Comandi del replay: la ripresa resta libera, in basso la linea del tempo e i pulsanti a riquadri come nella pausa. */
+#replay-ui.rx { --u: min(1vw, 1.78vh); --gx: max(16px, 4vw); --acc: #e8742a; --tile: rgba(12,14,22,.84); position: fixed; inset: 0; z-index: 40; pointer-events: none; color: #fff; font-family: var(--c-font, system-ui, 'Segoe UI', sans-serif); }
+#replay-ui.hidden, .rx-top img.hidden { display: none; }
+.rx :is(h2, p) { margin: 0; }
+.rx button { appearance: none; border: 0; margin: 0; color: #fff; cursor: pointer; pointer-events: auto; font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.rx svg { width: 24px; height: 24px; fill: currentColor; }
+.rx-shade { position: absolute; inset: 0; background: linear-gradient(rgba(6,8,14,.5), transparent 20%), linear-gradient(transparent 66%, rgba(6,8,14,.72)); }
+
+.rx-top { position: absolute; left: max(var(--gx), env(safe-area-inset-left, 0px)); right: calc(var(--gx) + 64px); top: calc(var(--u) * 2.2 + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: calc(var(--u) * 1); text-shadow: 0 1px 3px rgba(0,0,0,.6), 0 0 16px rgba(0,0,0,.5); animation: rxIn .3s both; }
+.rx-top img { width: max(44px, calc(var(--u) * 4.4)); height: max(44px, calc(var(--u) * 4.4)); object-fit: contain; flex: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
+.rx-top div { min-width: 0; }
+.rx-top h2 { font-size: max(19px, calc(var(--u) * 1.75)); font-weight: 800; line-height: 1.15; }
+.rx-top p { font-size: max(12.5px, calc(var(--u) * .95)); font-weight: 600; line-height: 1.3; }
+
+.rx .rx-icon { position: absolute; right: max(var(--gx), env(safe-area-inset-right, 0px)); top: calc(var(--u) * 2.2 + env(safe-area-inset-top, 0px)); width: 48px; height: 48px; display: grid; place-items: center; background: var(--tile); }
+.rx-icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
+.rx .rx-show { display: none; opacity: .6; }
+.rx.is-clean :is(.rx-shade, .rx-top, .rx-bar, #replay-clean-btn) { display: none; }
+.rx.is-clean .rx-show { display: grid; }
+
+.rx-bar { position: absolute; left: max(var(--gx), env(safe-area-inset-left, 0px)); right: max(var(--gx), env(safe-area-inset-right, 0px)); bottom: calc(var(--u) * 1.8 + env(safe-area-inset-bottom, 0px)); display: grid; gap: calc(var(--u) * .6); grid-template: "track track track track" auto "play speed cams exit" max(68px, calc(var(--u) * 5.4)) / minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.1fr); animation: rxIn .3s both; }
+@keyframes rxIn { from { opacity: 0; transform: translateY(10px); } }
+
+/* linea del tempo */
+.rx-track { grid-area: track; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: var(--tile); }
+.rx-time { flex: none; min-width: 3em; font-size: max(13px, calc(var(--u) * 1.05)); font-weight: 700; font-variant-numeric: tabular-nums; } .rx-time:last-child { text-align: right; color: rgba(255,255,255,.8); }
+#replay-slider { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; cursor: pointer; pointer-events: auto; touch-action: none; }
+#replay-slider::-webkit-slider-runnable-track { height: 8px; background: linear-gradient(90deg, var(--acc) var(--rx-p, 0%), rgba(255,255,255,.34) var(--rx-p, 0%)); }
+#replay-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 28px; margin-top: -10px; border: 0; border-radius: 0; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.55); }
+#replay-slider::-moz-range-track { height: 8px; background: rgba(255,255,255,.34); } #replay-slider::-moz-range-progress { height: 8px; background: var(--acc); }
+#replay-slider::-moz-range-thumb { width: 14px; height: 28px; border: 0; border-radius: 0; background: #fff; }
+
+/* pulsanti: blocchi di riquadri, bianco = scelto, arancione = si torna a giocare */
+.rx-transport { grid-area: play; display: grid; grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr; gap: 3px; }
+.rx-transport button { display: grid; place-items: center; min-width: 0; padding: 0; background: var(--tile); transition: background .15s; }
+.rx-transport .is-main svg { width: 34px; height: 34px; }
+.rx-speed { grid-area: speed; } .rx-cams { grid-area: cams; }
+.rx-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); background: var(--tile); }
+.rx-group small { grid-column: 1 / -1; padding: 6px 12px 3px; font-size: max(12px, calc(var(--u) * .8)); font-weight: 600; line-height: 1.2; color: rgba(255,255,255,.8); }
+.rx-group button { min-width: 0; padding: 0 6px; background: none; font-size: max(13px, calc(var(--u) * 1.05)); font-weight: 700; line-height: 1.1; transition: background .15s; }
+.rx .rx-exit { grid-area: exit; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: .15em; min-width: 0; padding: 0 calc(var(--u) * 1.2); text-align: left; background: #c9560f; }
+.rx-exit b { font-size: max(16px, calc(var(--u) * 1.6)); font-weight: 800; line-height: 1.1; } .rx-exit span { font-size: max(12px, calc(var(--u) * .92)); line-height: 1.2; }
+.rx-exit svg { position: absolute; right: 6px; bottom: -8px; width: 58px; height: 58px; opacity: .24; }
+.rx :is(.rx-transport button, .rx-group button, .rx-icon):hover { background: rgba(58,63,80,.92); } .rx .rx-exit:hover { background: #d9641a; }
+.rx :is(.rx-transport button, .rx-group button):active { background: #eceef2; color: #14161c; }
+.rx .rx-group button.is-active { background: #eceef2; color: #14161c; }
+.rx :is(button, input):focus-visible { outline: 3px solid #fff; outline-offset: -3px; } .rx .rx-group .is-active:focus-visible { outline-color: var(--acc); }
+
+/* telefono in orizzontale: una riga sola, senza titoletti */
+@media (max-height: 520px) {
+    .rx-top, .rx .rx-icon { top: calc(8px + env(safe-area-inset-top, 0px)); } .rx-top img { width: 36px; height: 36px; } .rx-top h2 { font-size: 15px; } .rx-top p { font-size: 12px; }
+    .rx-bar { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); gap: 0 5px; grid-template-rows: auto 48px; grid-template-columns: minmax(0, 1.5fr) minmax(0, .95fr) minmax(0, 1.45fr) minmax(0, .95fr); }
+    #replay-slider { height: 36px; } .rx-group { grid-template-rows: minmax(0, 1fr); } .rx-group small, .rx-exit span { display: none; } .rx-group button { font-size: 12px; padding: 0 3px; }
+    .rx .rx-exit { padding: 0 10px; } .rx-exit b { font-size: 14px; } .rx-exit svg { width: 44px; height: 44px; }
+}
+/* telefono in verticale */
+@media (max-width: 700px) and (min-height: 521px) {
+    .rx-top { left: 14px; right: 76px; top: calc(14px + env(safe-area-inset-top, 0px)); gap: 10px; } .rx .rx-icon { right: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); }
+    .rx-bar { left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); gap: 6px; grid-template: "track" auto "play" 60px "speed" 48px "cams" 48px "exit" 60px / minmax(0, 1fr); }
+    .rx-group { grid-template: minmax(0, 1fr) / 6.6em repeat(3, minmax(0, 1fr)); } .rx-group small { grid-column: auto; align-self: center; padding: 0 0 0 12px; } .rx .rx-exit { padding: 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .rx-top, .rx-bar { animation: none; } }
