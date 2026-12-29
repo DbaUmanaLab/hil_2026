@@ -1249,6 +1249,7 @@
     <script src="src/game/GoalieMovesData.js"></script>
     <script src="src/game/GoalieSkate.js"></script>
     <script src="src/game/PullGoalie.js"></script>
+    <script src="src/game/GoalFloor.js"></script>
     <script src="src/game/GoalieAnimator.js"></script>
     <script src="src/game/GoalieMask.js"></script>
     <script src="src/game/GoalieGloves.js"></script>
@@ -7124,10 +7125,14 @@
         }
 
         function spawnGoalCelebrationBurst(scoringTeam) {
-            const zGoal = scoringTeam === 'home' ? -goalOffsetZ : goalOffsetZ;
-            const burstPos = new THREE.Vector3(0, 1.5, zGoal);
-            const colors = scoringTeam === 'home' ? [0xffffff, 0xdc2626, 0x38bdf8, 0xfacc15] : [0xdc2626, 0x09090b, 0xfacc15, 0xffffff];
-            colors.forEach(c => spawnSparkParticles(burstPos, c, 18, 7.5, true));
+            if (window.HIL_GOAL_FLOOR) window.HIL_GOAL_FLOOR.play(scoringTeam);      // luce sulla pista, sotto ai giocatori (src/game/GoalFloor.js)
+        }
+
+        function updateGoalFloor(dt) {
+            const F = window.HIL_GOAL_FLOOR;
+            if (!F) return;
+            if (gameState === 'goal_celebration') { if (!gamePaused) F.update(dt); }
+            else if (gameState !== 'faceoff' || !F.warm()) F.stop();
         }
 
         function updateVfxParticles(dt) {
@@ -7180,6 +7185,7 @@
             });
         }
         function updateDynamicArenaLights(dt) {
+            updateGoalFloor(dt);
             const t = clock.getElapsed();
             if (arenaCeilingHide) arenaCeilingHide.group.visible = camera.position.y < arenaCeilingHide.y;
             for (let i = 0; i < arenaSwayItems.length; i++) {
