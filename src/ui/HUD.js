@@ -35,10 +35,6 @@ export function setPreMatchStep(stepNum, gs) {
     if (window.gameAPI) return window.gameAPI.setPreMatchStep(stepNum);
 }
 
-export function renderStep1Teams(gs) {
-    if (window.gameAPI) return window.gameAPI.renderStep1Teams();
-}
-
 export function selectArena(arenaId, gs) {
     if (window.gameAPI) return window.gameAPI.selectArena(arenaId);
 }

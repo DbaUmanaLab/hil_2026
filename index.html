@@ -406,151 +406,6 @@
             .splash-tile-lock { top: 8px; left: auto; right: 10px; }
         }
 
-        /* ── NHL SELECT TEAM STEP 1 ── */
-        .nhl-select-bg {
-            background: #1a2535;
-        }
-        .nhl-select-bg::before { content: none; }
-        .nhl-select-bg::after  { content: none; }
-        .nhl-crest-disc {
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            background: radial-gradient(circle at 38% 32%, #ffffff 0%, #d8dfe8 55%, #b0bcc8 100%);
-            box-shadow:
-                0 8px 32px rgba(0,0,0,0.38),
-                0 2px 6px rgba(0,0,0,0.22),
-                inset 0 2px 0 rgba(255,255,255,0.75),
-                inset 0 -4px 10px rgba(0,0,0,0.12);
-        }
-        .nhl-crest-disc-active {
-            box-shadow:
-                0 0 0 5px rgba(255,220,60,0.85),
-                0 8px 32px rgba(0,0,0,0.42),
-                inset 0 2px 0 rgba(255,255,255,0.75);
-        }
-        .nhl-team-label-box {
-            background: rgba(255,255,255,0.18);
-            border: 1.5px solid rgba(255,255,255,0.55);
-            backdrop-filter: blur(4px);
-        }
-        .nhl-rating-pill {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            border: 3px solid;
-            font-family: 'Arial Black', Impact, system-ui, sans-serif;
-            font-weight: 900;
-            line-height: 1;
-        }
-        .nhl-arrow-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: rgba(0,0,0,0.28);
-            border: 2px solid rgba(255,255,255,0.45);
-            color: #ffffff;
-            font-size: 22px;
-            font-weight: 900;
-            cursor: pointer;
-            transition: background .12s, transform .1s;
-            flex-shrink: 0;
-        }
-        .nhl-arrow-btn:hover  { background: rgba(0,0,0,0.5); }
-        .nhl-arrow-btn:active { transform: scale(0.9); }
-        .nhl-pick-label {
-            font-family: 'Arial Black', Impact, system-ui, sans-serif;
-            font-weight: 900;
-            font-size: 11px;
-            letter-spacing: .12em;
-            color: rgba(0,0,0,0.5);
-            text-transform: uppercase;
-        }
-        .nhl-team-name {
-            font-family: 'Arial Black', Impact, system-ui, sans-serif;
-            font-weight: 900;
-            font-size: clamp(15px, 2.4vw, 22px);
-            color: #111827;
-            text-align: center;
-            letter-spacing: .01em;
-        }
-        .nhl-vs-badge {
-            font-family: 'Arial Black', Impact, system-ui, sans-serif;
-            font-weight: 900;
-            font-size: clamp(22px, 4vw, 36px);
-            color: rgba(0,0,0,0.38);
-            letter-spacing: .05em;
-        }
-        /* scelta della squadra controllata (step 1) */
-        .s1-ctrl { display: inline-flex; align-items: center; gap: 10px; height: clamp(38px, 5vh, 48px); padding: 0 18px 0 6px; border-radius: 999px; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 700; font-size: clamp(12px, 1.2vw, 15px); letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.75); background: rgba(0,0,0,.45); border: 1.5px dashed rgba(255,255,255,.35); transition: background .2s, color .2s, border-color .2s, transform .2s, box-shadow .2s; cursor: pointer; }
-        .s1-ctrl:hover { color: #fff; border-color: rgba(255,255,255,.7); transform: translateY(-1px); }
-        .s1-ctrl .s1-ctrl-ico { width: clamp(28px, 3.8vh, 36px); height: clamp(28px, 3.8vh, 36px); border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); }
-        .s1-ctrl .s1-ctrl-ico svg { width: 60%; height: 60%; }
-        .s1-ctrl.is-user { color: #0b1020; background: linear-gradient(180deg, #ffd34d, #f6b511); border: 1.5px solid #fde68a; box-shadow: 0 0 0 4px rgba(246,181,17,.25), 0 8px 22px rgba(0,0,0,.45); animation: s1CtrlPulse 2.2s ease-in-out infinite; }
-        .s1-ctrl.is-user .s1-ctrl-ico { background: #0b1020; color: #f6b511; }
-        @keyframes s1CtrlPulse { 50% { box-shadow: 0 0 0 8px rgba(246,181,17,.08), 0 8px 22px rgba(0,0,0,.45); } }
-        @media (prefers-reduced-motion: reduce) { .s1-ctrl.is-user { animation: none; } }
-        .s1-ctrl .s1-s { display: none; }
-        @media (max-width: 640px) { .s1-ctrl { padding-right: 14px; letter-spacing: .1em; } .s1-ctrl .s1-l { display: none; } .s1-ctrl .s1-s { display: inline; } }
-        #prematch-step-1 .nhl-crest-disc { transition: box-shadow .3s, border-color .3s; }
-        /* step 1 a tutta grandezza, come la scelta maglie */
-        #prematch-step-1 .nhl-team-name { font-size: clamp(18px, min(2.6vw, 4.2vh), 32px); }
-        #prematch-step-1 .nhl-pick-label { font-size: clamp(11px, 1.1vw, 15px) !important; }
-        #prematch-step-1 .nhl-rating-pill { width: clamp(52px, min(5.6vw, 8vh), 76px); height: clamp(52px, min(5.6vw, 8vh), 76px); }
-        #prematch-step-1 .nhl-rating-pill span:first-child { font-size: clamp(17px, 1.9vw, 24px) !important; }
-        #prematch-step-1 .nhl-rating-pill span:last-child { font-size: clamp(9px, .9vw, 11px) !important; }
-        #prematch-step-1 .nhl-arrow-btn { width: clamp(44px, 4.4vw, 60px); height: clamp(44px, 4.4vw, 60px); font-size: clamp(20px, 2vw, 28px); }
-        #prematch-step-1 .nhl-vs-badge { font-size: clamp(26px, 5vw, 60px); }
-        #prematch-step-1 .nhl-team-label-box span { font-size: clamp(10px, 1vw, 13px); }
-        #prematch-step-1 .nhl-team-label-box .cycle-league-btn { font-size: clamp(14px, 1.3vw, 18px); }
-        @media (max-width: 639px) {
-            #prematch-step-1 .s1-body { flex-direction: column; gap: 6px; }
-            #prematch-step-1 .s1-body > div { width: 100%; }
-            #prematch-step-1 .s1-body > div:nth-child(2) { margin-top: 0 !important; align-self: center; }
-            #prematch-step-1 .nhl-vs-badge { font-size: 26px; }
-            #prematch-step-1 .nhl-crest-disc { width: clamp(120px, 34vw, 170px) !important; height: clamp(120px, 34vw, 170px) !important; }
-        }
-        /* schermi piccoli: una squadra per volta, a tutta grandezza (applyPrematchPick) */
-        .s1-pick-step, .s1-other-chip, .s1-back-btn { display: none; }
-        #prematch-step-1.is-single { min-height: 0 !important; }
-        #prematch-step-1.is-single .s1-body { min-height: max(250px, calc(100dvh - 118px)) !important; padding: 46px 12px 60px !important; flex-direction: row !important; }
-        #prematch-step-1.is-single .s1-vs, #prematch-step-1.is-single [data-s1-arena], #prematch-step-1.is-single #step1-home-league { display: none !important; }
-        #prematch-step-1.is-single[data-pick="home"] .s1-col[data-col="guest"],
-        #prematch-step-1.is-single[data-pick="guest"] .s1-col[data-col="home"] { display: none !important; }
-        #prematch-step-1.is-single .s1-col { width: 100%; animation: s1PickIn .28s ease both; }
-        #prematch-step-1.is-single .s1-col > :first-child { display: none; }
-        #prematch-step-1.is-single .nhl-crest-disc { width: min(64vw, 38vh, 300px) !important; height: min(64vw, 38vh, 300px) !important; }
-        #prematch-step-1.is-single .s1-pick-step { display: block; margin-top: 2px; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: #f6b511; }
-        #prematch-step-1.is-single[data-pick="guest"] .s1-other-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.22); font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #e2e8f0; max-width: 46vw; }
-        .s1-other-chip img { width: 22px; height: 22px; object-fit: contain; border-radius: 50%; background: #fff; padding: 2px; }
-        .s1-other-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        #prematch-step-1.is-single[data-pick="guest"] .s1-back-btn { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.15); color: #fff; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; }
-        @keyframes s1PickIn { from { opacity: 0; transform: translateX(var(--s1-in, 24px)); } to { opacity: 1; transform: none; } }
-        /* telefono in orizzontale: stemma a sinistra, nome, valori e controllo a destra */
-        @media (orientation: landscape) {
-            #prematch-step-1.is-single .s1-col { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: repeat(3, auto); column-gap: clamp(16px, 4vw, 48px); row-gap: 10px; align-content: center; justify-items: center; max-width: 820px; }
-            #prematch-step-1.is-single .s1-col > :nth-child(2) { grid-column: 1; grid-row: 1 / span 3; }
-            #prematch-step-1.is-single .s1-col > :nth-child(3) { grid-column: 2; grid-row: 1; align-self: end; }
-            #prematch-step-1.is-single .s1-col > :nth-child(4) { grid-column: 2; grid-row: 2; }
-            #prematch-step-1.is-single .s1-col > :nth-child(5) { grid-column: 2; grid-row: 3; align-self: start; }
-            #prematch-step-1.is-single .nhl-crest-disc { width: min(52vh, 34vw, 300px) !important; height: min(52vh, 34vw, 300px) !important; }
-        }
-        @media (prefers-reduced-motion: reduce) { #prematch-step-1.is-single .s1-col { animation: none; } }
-        @keyframes nhlCrestIn {
-            from { opacity: 0; transform: scale(0.78); }
-            to   { opacity: 1; transform: scale(1); }
-        }
-        .nhl-crest-anim { animation: nhlCrestIn .22s ease-out both; }
-
         /* --- PACCHETTO GRAFICO BROADCAST (sovrimpressioni in partita) --- */
         :root { --bx-gold: #f6b511; --bx-ink: #0b1020; --bx-panel: rgba(10,14,26,.9); }
         .bx { font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; color: #fff; }
@@ -1543,6 +1398,7 @@
     <link rel="stylesheet" href="src/ui/matchscreen.css">
     <link rel="stylesheet" href="src/ui/arenapick.css">
     <link rel="stylesheet" href="src/ui/kitpick.css">
+    <link rel="stylesheet" href="src/ui/teampick.css">
     <link rel="preload" href="assets/backgrounds/inline_tiles.jpg" as="image">
 </head>
 <body>
@@ -1872,184 +1728,9 @@
         </div>
     </div>
 
-    <!-- SCHERMATA PRE-PARTITA A 3 STEP (Step 1: Squadre & Leghe | Step 2: Maglie, src/ui/KitPick.js | Step 3: Palazzetto, src/ui/ArenaPick.js) -->
-    <div id="start-screen" class="hidden fixed inset-0 bg-slate-950 flex items-start sm:items-center justify-center pointer-events-auto z-50 p-2 sm:p-5 overflow-hidden transition-colors duration-300">
-        <div id="prematch-modal-box" data-fit="0" class="w-full max-w-5xl rounded-2xl overflow-hidden border-2 border-slate-600 shadow-[0_0_50px_rgba(0,0,0,0.85)] my-auto glass-obsidian">
-            
-            <!-- Intestazione Elegante con Tabs Rapidi -->
-            <div class="pm-head flex items-stretch border-b-2 border-black shrink-0">
-                <button type="button" id="back-to-splash-btn" data-keyback title="Torna alla schermata iniziale" class="w-16 sm:w-24 bg-gradient-to-b from-amber-500 to-amber-700 hover:from-amber-400 hover:to-amber-600 flex flex-col items-center justify-center p-2 border-r-2 border-black shrink-0 transition cursor-pointer">
-                    <span class="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-white flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.55)]"><img src="assets/logos/game%20badge.png" alt="HIL 2026 - Hockey in line" class="w-[88%] h-[88%] object-contain" draggable="false"></span>
-                    <span class="text-[9px] font-black uppercase tracking-tighter text-slate-950 mt-0.5">◀ TITOLO</span>
-                </button>
-                <div class="flex-1 flex flex-col">
-                    <div class="pm-head-top bg-gradient-to-r from-[#58742c] via-[#6d8c38] to-[#4c6624] px-4 sm:px-6 py-2 flex items-center justify-between border-b border-black/60">
-                        <h1 class="text-xl sm:text-3xl font-black tracking-widest text-[#e6f2c2] drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)] uppercase">
-                            HIL 2026
-                        </h1>
-                        <span id="prematch-step-badge" class="text-[10px] sm:text-xs font-black uppercase tracking-widest bg-black/45 text-amber-200 px-3 py-1 rounded border border-amber-300/40">
-                            Step 1 di 3
-                        </span>
-                    </div>
-                    <div class="pm-head-sub bg-gradient-to-r from-[#5ba8a0] to-[#3f857e] px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
-                        <span id="prematch-subtitle" class="text-sm sm:text-base font-extrabold text-slate-950 tracking-wide">
-                            Selezione Squadre e Leghe
-                        </span>
-                        <div class="flex items-center gap-1">
-                            <button type="button" data-goto-step="1" class="step-tab-btn text-[10px] sm:text-xs font-black uppercase px-2.5 py-0.5 rounded bg-slate-950 text-amber-300 border border-amber-300/60 transition">1. Squadre</button>
-                            <button type="button" data-goto-step="2" class="step-tab-btn text-[10px] sm:text-xs font-bold uppercase px-2.5 py-0.5 rounded bg-black/25 text-slate-950 hover:bg-black/40 transition">2. Maglie</button>
-                            <button type="button" data-goto-step="3" class="step-tab-btn text-[10px] sm:text-xs font-bold uppercase px-2.5 py-0.5 rounded bg-black/25 text-slate-950 hover:bg-black/40 transition">3. Palazzetto</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- STEP 1: TEAM SELECT — stile NHL -->
-            <div id="prematch-step-1" class="nhl-select-bg relative overflow-hidden" style="min-height:clamp(460px, 72vh, 700px);">
-
-                <!-- Sfondo: immagine blurrata a piena copertura -->
-                <img src="assets/backgrounds/teams_selection_screen.jpg"
-                     alt=""
-                     aria-hidden="true"
-                     class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
-                     style="z-index:0;filter:blur(8px);transform:scale(1.06);">
-                <!-- Overlay scuro per leggibilità -->
-                <div class="absolute inset-0 pointer-events-none" style="z-index:1;background:rgba(8,16,36,0.52);"></div>
-
-                <!-- Titolo in alto a sinistra stile EA -->
-                <div class="absolute top-3 left-4 z-20 pointer-events-none">
-                    <div class="nhl-pick-label" style="font-size:10px;color:rgba(255,255,255,0.55);">PLAY NOW</div>
-                    <div style="font-family:'Arial Black',Impact,system-ui,sans-serif;font-weight:900;font-size:clamp(16px,2.8vw,24px);color:#f1f5f9;letter-spacing:.03em;text-shadow:0 1px 6px rgba(0,0,0,0.8);">SELECT TEAM</div>
-                    <div id="s1-pick-step" class="s1-pick-step"></div>
-                </div>
-
-                <!-- Badge lega — in alto a destra -->
-                <div class="absolute top-3 right-4 z-20 flex flex-col items-end gap-1 pointer-events-none">
-                    <span id="s1-other-chip" class="s1-other-chip"></span>
-                    <span id="step1-home-league" class="text-[10px] font-black uppercase tracking-widest bg-black/45 text-amber-200 px-2.5 py-0.5 rounded-full border border-white/20">Serie A • FISR</span>
-                    <span id="step1-home-badge" class="hidden"></span>
-                    <span id="step1-guest-badge" class="hidden"></span>
-                </div>
-
-                <!-- Arena hint — in basso a sinistra -->
-                <div class="absolute bottom-14 left-0 right-0 z-20 flex justify-center pointer-events-none">
-                    <div id="step1-home-arena-hint" data-s1-arena class="text-[11px] font-bold text-amber-200 bg-black/40 border border-white/20 px-4 py-1 rounded-full backdrop-blur-sm">
-                        🏟️ Palazzetto: PalaHockey Cittadella
-                    </div>
-                </div>
-
-                <!-- Corpo principale: HOME — VS — GUEST -->
-                <div class="s1-body relative z-10 flex items-center justify-center gap-0 w-full h-full px-2 pt-20 pb-24 sm:pt-16 sm:pb-20" style="min-height:clamp(460px, 72vh, 700px);">
-
-                    <!-- ── COLONNA HOME ── -->
-                    <div class="s1-col flex-1 flex flex-col items-center justify-center gap-3 py-2" data-col="home">
-                        <div class="nhl-pick-label" style="color:rgba(255,255,255,0.65);">SQUADRA DI CASA</div>
-
-                        <!-- Disco con logo -->
-                        <div class="relative flex items-center justify-center gap-2 sm:gap-3">
-                            <button type="button" data-side="home" data-dir="-1" class="cycle-team-btn nhl-arrow-btn">&#9664;</button>
-                            <div class="nhl-crest-disc nhl-crest-anim" style="width:clamp(130px,min(26vw,27vh),320px);height:clamp(130px,min(26vw,27vh),320px);">
-                                <div id="step1-home-crest" class="flex items-center justify-center" style="width:75%;height:75%;"></div>
-                            </div>
-                            <button type="button" data-side="home" data-dir="1" class="cycle-team-btn nhl-arrow-btn">&#9654;</button>
-                        </div>
-
-                        <!-- Label lega + nome -->
-                        <div class="nhl-team-label-box rounded-lg px-4 py-2 w-full max-w-[380px]">
-                            <div class="flex items-center justify-between gap-1 mb-1">
-                                <button type="button" data-league-side="home" data-dir="-1" class="cycle-league-btn text-white/70 hover:text-white text-sm font-black leading-none px-1">◀</button>
-                                <span id="step1-home-league-inner" class="text-[10px] font-black text-white/80 tracking-widest uppercase text-center flex-1">SERIE A • FISR</span>
-                                <button type="button" data-league-side="home" data-dir="1" class="cycle-league-btn text-white/70 hover:text-white text-sm font-black leading-none px-1">▶</button>
-                            </div>
-                            <div class="nhl-team-name" id="step1-home-name" style="color:#f1f5f9;">CITTADELLA HP</div>
-                        </div>
-
-                        <!-- Rating pills OFF / DEF / GOA -->
-                        <div class="flex items-center gap-2 sm:gap-3">
-                            <div class="nhl-rating-pill" style="border-color:#4ade80;color:#86efac;background:rgba(0,0,0,0.45);">
-                                <span id="step1-home-off" style="font-size:17px;line-height:1;">82</span>
-                                <span style="font-size:9px;font-weight:900;letter-spacing:.08em;color:rgba(255,255,255,0.6);">OFF</span>
-                            </div>
-                            <div class="nhl-rating-pill" style="border-color:#4ade80;color:#86efac;background:rgba(0,0,0,0.45);">
-                                <span id="step1-home-def" style="font-size:17px;line-height:1;">79</span>
-                                <span style="font-size:9px;font-weight:900;letter-spacing:.08em;color:rgba(255,255,255,0.6);">DEF</span>
-                            </div>
-                            <div class="nhl-rating-pill" style="border-color:#4ade80;color:#86efac;background:rgba(0,0,0,0.45);">
-                                <span id="step1-home-goa" style="font-size:17px;line-height:1;">80</span>
-                                <span style="font-size:9px;font-weight:900;letter-spacing:.08em;color:rgba(255,255,255,0.6);">GOA</span>
-                            </div>
-                        </div>
-
-                        <button type="button" class="s1-ctrl" data-ctrl-side="home" aria-pressed="false"><span class="s1-ctrl-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.7 3.4a2.4 2.4 0 0 1-4.1 1.1L14.4 15.3H9.6l-2.2 2.2a2.4 2.4 0 0 1-4.1-1.1L2.6 13A5 5 0 0 1 7.5 7zm0 3v1.3H6.2v1.4h1.3V14h1.4v-1.3h1.3v-1.4H8.9V10zm8.6.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zm-1.9 1.9a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></svg></span><span class="s1-ctrl-label">CPU</span></button>
-                    </div>
-
-                    <!-- ── VS ── -->
-                    <div class="s1-vs flex flex-col items-center justify-center px-2 sm:px-4 shrink-0 self-stretch" style="margin-top:2rem;">
-                        <div class="nhl-vs-badge" style="color:rgba(255,255,255,0.45);">VS</div>
-                    </div>
-
-                    <!-- ── COLONNA GUEST ── -->
-                    <div class="s1-col flex-1 flex flex-col items-center justify-center gap-3 py-2" data-col="guest">
-                        <div class="nhl-pick-label" style="color:rgba(255,255,255,0.65);">SQUADRA OSPITE</div>
-
-                        <!-- Disco con logo — active (con bordo oro) -->
-                        <div class="relative flex items-center justify-center gap-2 sm:gap-3">
-                            <button type="button" data-side="guest" data-dir="-1" class="cycle-team-btn nhl-arrow-btn">&#9664;</button>
-                            <div class="nhl-crest-disc nhl-crest-anim" style="width:clamp(130px,min(26vw,27vh),320px);height:clamp(130px,min(26vw,27vh),320px);">
-                                <div id="step1-guest-crest" class="flex items-center justify-center" style="width:75%;height:75%;"></div>
-                            </div>
-                            <button type="button" data-side="guest" data-dir="1" class="cycle-team-btn nhl-arrow-btn">&#9654;</button>
-                        </div>
-
-                        <!-- Label lega + nome -->
-                        <div class="nhl-team-label-box rounded-lg px-4 py-2 w-full max-w-[380px]">
-                            <div class="flex items-center justify-between gap-1 mb-1">
-                                <button type="button" data-league-side="guest" data-dir="-1" class="cycle-league-btn text-white/70 hover:text-white text-sm font-black leading-none px-1">◀</button>
-                                <span id="step1-guest-league" class="text-[10px] font-black text-white/80 tracking-widest uppercase text-center flex-1">SERIE A • FISR</span>
-                                <button type="button" data-league-side="guest" data-dir="1" class="cycle-league-btn text-white/70 hover:text-white text-sm font-black leading-none px-1">▶</button>
-                            </div>
-                            <div class="nhl-team-name" id="step1-guest-name" style="color:#f1f5f9;">DIAVOLI VICENZA</div>
-                        </div>
-
-                        <!-- Rating pills -->
-                        <div class="flex items-center gap-2 sm:gap-3">
-                            <div class="nhl-rating-pill" style="border-color:#4ade80;color:#86efac;background:rgba(0,0,0,0.45);">
-                                <span id="step1-guest-off" style="font-size:17px;line-height:1;">78</span>
-                                <span style="font-size:9px;font-weight:900;letter-spacing:.08em;color:rgba(255,255,255,0.6);">OFF</span>
-                            </div>
-                            <div class="nhl-rating-pill" style="border-color:#4ade80;color:#86efac;background:rgba(0,0,0,0.45);">
-                                <span id="step1-guest-def" style="font-size:17px;line-height:1;">81</span>
-                                <span style="font-size:9px;font-weight:900;letter-spacing:.08em;color:rgba(255,255,255,0.6);">DEF</span>
-                            </div>
-                            <div class="nhl-rating-pill" style="border-color:#4ade80;color:#86efac;background:rgba(0,0,0,0.45);">
-                                <span id="step1-guest-goa" style="font-size:17px;line-height:1;">77</span>
-                                <span style="font-size:9px;font-weight:900;letter-spacing:.08em;color:rgba(255,255,255,0.6);">GOA</span>
-                            </div>
-                        </div>
-
-                        <button type="button" class="s1-ctrl" data-ctrl-side="guest" aria-pressed="false"><span class="s1-ctrl-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.7 3.4a2.4 2.4 0 0 1-4.1 1.1L14.4 15.3H9.6l-2.2 2.2a2.4 2.4 0 0 1-4.1-1.1L2.6 13A5 5 0 0 1 7.5 7zm0 3v1.3H6.2v1.4h1.3V14h1.4v-1.3h1.3v-1.4H8.9V10zm8.6.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zm-1.9 1.9a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></svg></span><span class="s1-ctrl-label">CPU</span></button>
-                    </div>
-                </div>
-
-                <!-- Barra inferiore -->
-                <div class="absolute bottom-0 left-0 right-0 z-20 flex items-center justify-between px-4 py-2 bg-black/30 backdrop-blur-sm border-t border-white/20">
-                    <div class="flex items-center gap-3 text-[11px] font-black uppercase tracking-wider text-white/80">
-                        <button type="button" id="s1-back-btn" data-keyback class="s1-back-btn">◀ Casa</button>
-                        <button type="button" id="swap-teams-btn" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg border border-white/30 transition text-[11px] font-black uppercase tracking-wider">
-                            ⇄ Inverti
-                        </button>
-                        <span class="hidden sm:inline text-white/60">◀ ▶ per cambiare squadra • 🎮 scegli quale controllare</span>
-                    </div>
-                    <button type="button" id="to-step2-btn" data-focus class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black uppercase tracking-wider px-5 py-2 rounded-lg border-2 border-amber-200 shadow-lg transition">
-                        Maglie ▶
-                    </button>
-                </div>
-            </div>
-
-            <!-- Passo 2, scelta delle maglie: src/ui/KitPick.js -->
-            <!-- Passo 3, scelta del palazzetto: src/ui/ArenaPick.js -->
-        </div>
-    </div>
+    <!-- Fondo scuro della scelta di squadre, maglie e palazzetto: le tre schermate (src/ui/TeamPick.js, KitPick.js,
+         ArenaPick.js) si aprono sopra. Visibile = si è nel pre-partita dell'amichevole -->
+    <div id="start-screen" class="hidden fixed inset-0 bg-slate-950 pointer-events-auto z-50 overflow-hidden"></div>
 
     <!-- SCHERMATA DI CARICAMENTO PRE-PARTITA — STILE NHL 06 "EDIT LINES" -->
     <div id="prematch-lineup-screen" class="hidden fixed inset-0 pointer-events-auto z-[55] overflow-hidden select-none">
@@ -2710,7 +2391,6 @@
         const CLUB_ROSTERS = TEAM_DATA.rosters;
 
         const CLUB_IDS = TEAM_DATA.ids;
-        const LEAGUE_MODES = ['TUTTE'].concat(TEAM_DATA.leagues.map(l => l.id));
 
         // Nomi, descrizioni, capienza, fondo, copertura e sirena si modificano in src/data/arenas.json (editor →
         // Palazzetti): i valori del file sostituiscono quelli scritti qui, che restano solo come riserva.
@@ -3392,11 +3072,11 @@
         // --- SUONI DEI MENU ---
         // frecce = tic acuto ('move'); pulsanti che portano a un'altra sezione = colpo pieno ('confirm');
         // indietro/chiudi = colpo che scende ('back'); gli altri pulsanti = clic medio ('select').
-        const UI_SND_ARROW = '[data-dir], [data-pg], .uk-pg-btn, .cycle-team-btn, .cycle-league-btn, .nhl-arrow-btn, '
-            + '.as-arrow, .cp-arrow, .cp-mini-arrow, [data-ap-step], [data-kp-step], #replay-prev-btn, #replay-next-btn';
+        const UI_SND_ARROW = '[data-dir], [data-pg], .uk-pg-btn, '
+            + '.as-arrow, .cp-arrow, .cp-mini-arrow, [data-ap-step], [data-kp-step], [data-tp-step], #replay-prev-btn, #replay-next-btn';
         const UI_SND_BACK = '[data-keyback], [data-pz-close], [data-act="back"], #replay-exit-btn, #stats-menu-btn';
-        const UI_SND_NAV = '#splash-options-btn, .splash-tile, [data-splash-action], .is-primary, .is-go, [data-goto-step], .step-tab-btn, .cp-tab, .mg-nav-btn, '
-            + '.pz-item, [data-pz], #pz-quit-confirm, #to-step2-btn, #start-next-period-btn, '
+        const UI_SND_NAV = '#splash-options-btn, .splash-tile, [data-splash-action], .is-primary, .is-go, .cp-tab, .mg-nav-btn, '
+            + '.pz-item, [data-pz], #pz-quit-confirm, #start-next-period-btn, '
             + '#stats-rematch-btn, #stats-comp-btn, [id^="skip-"], .bx-skip, [data-act="start"], [data-act="pick"], [data-act="pick-btn"]';
         function uiSoundKind(el) {
             if (el.matches(UI_SND_ARROW)) return 'move';
@@ -4962,7 +4642,6 @@
         let isDraggingOrbit = false;
         let lastPointerX = 0, lastPointerY = 0;
 
-        let currentPreMatchStep = 1;
         // Tabellone e Cronometro
         let scoreboardCtx = null, scoreboardTex = null;
         let gameTime = 1200;
@@ -5056,9 +4735,7 @@
 
         // Riferimenti DOM
         const titleSplashScreen = document.getElementById('title-splash-screen');
-        const backToSplashBtn = document.getElementById('back-to-splash-btn');
         const startScreen = document.getElementById('start-screen');
-        const prematchModalBox = document.getElementById('prematch-modal-box');
         const uiLayer = document.getElementById('ui-layer');
         const scoreHomeEl = document.getElementById('scoreHome');
         const scoreGuestEl = document.getElementById('scoreGuest');
@@ -5319,7 +4996,7 @@
         // texture caricate dopo sono arrivate. Le altre grafiche usano la mappa generica qui sotto.
         let arenaRealEnvRT = null;
         let arenaReflectionTimers = [];
-        // schermate che coprono tutta la scena 3D: intro del logo e scelta di squadre e maglie (passi 1 e 2)
+        // schermate che coprono tutta la scena 3D: intro del logo e pre-partita dell'amichevole
         function menuCoversScene() {
             // presentazione della partita (src/ui/MatchIntro.js): schermata opaca dopo la scelta del palazzetto.
             // Prima il palazzetto sotto continuava a essere animato e disegnato a ogni fotogramma (anche con la
@@ -17266,106 +16943,20 @@
             if (!(hi && window.HIL_DOF && window.HIL_DOF.render(renderer, scene, camera, fp, dt))) renderer.render(scene, camera);
         }
 
-        // --- GESTIONE UI PRE-PARTITA A 3 STEP ---
-        // Schermi piccoli: le squadre si scelgono una per volta (prima la casa, poi gli ospiti)
-        const prematchCompactMq = window.matchMedia('(max-width: 900px), (max-height: 560px)');
-        let prematchPick = 'home';
-        function isPrematchSingle() { return prematchCompactMq.matches; }
-        function applyPrematchPick(dir = 0) {
-            const single = isPrematchSingle();
-            const s1 = document.getElementById('prematch-step-1');
-            s1.classList.toggle('is-single', single);
-            s1.dataset.pick = prematchPick;
-            s1.style.setProperty('--s1-in', (dir < 0 ? -24 : 24) + 'px');
-            const home = prematchPick === 'home';
-            const t2 = document.getElementById('to-step2-btn');
-            if (t2) t2.textContent = single && home ? 'Ospiti ▶' : 'Maglie ▶';
-            const ps = document.getElementById('s1-pick-step');
-            if (ps) ps.textContent = home ? 'Squadra di casa • 1 di 2' : 'Squadra ospite • 2 di 2';
-            const chip = document.getElementById('s1-other-chip');
-            if (chip) {
-                const hc = CLUB_ROSTERS[matchConfig.homeClub];
-                chip.innerHTML = hc ? `<img src="${logoSrcOf(hc.id)}" alt=""><span>${rosterEsc(_t('Casa: {0}', hc.shortName || hc.name))}</span>` : '';
-            }
-            // il nome appena mostrato va riadattato alla larghezza della colonna
-            if (single && currentPreMatchStep === 1) {
-                const n = document.getElementById(`step1-${prematchPick}-name`);
-                if (n) requestAnimationFrame(() => fitTeamNameToBox(n));
-            }
-            if (window.UIKit) requestAnimationFrame(() => window.UIKit.fitAll());
-        }
-        function setPrematchPick(side) {
-            const dir = side === 'guest' ? 1 : -1;
-            prematchPick = side;
-            applyPrematchPick(dir);
-            const f = document.getElementById('to-step2-btn');
-            if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
-        }
-        prematchCompactMq.addEventListener('change', () => { applyPrematchPick(); if (currentPreMatchStep === 1) renderStep1Teams(); });
-
-        function setPreMatchStep(stepNum, pick = 'home') {
+        // --- PRE-PARTITA DELL'AMICHEVOLE: 1 squadre, 2 maglie, 3 palazzetto ---
+        // side: squadra mostrata per prima
+        function setPreMatchStep(stepNum, side = 'home') {
+            if (stepNum !== 1 && window.TeamPick) window.TeamPick.close();
             if (stepNum !== 2 && window.KitPick) window.KitPick.close();
             if (stepNum !== 3 && window.ArenaPick) window.ArenaPick.close();
-            currentPreMatchStep = stepNum;
-            prematchPick = pick;
-            // cambiare passo non deve mai mostrare la schermata: la apre solo chi la vuole (con remove('hidden')).
-            // Prima la riscrittura di className la rendeva visibile già all'avvio, sotto il menu principale, e
-            // compariva per un attimo nelle dissolvenze verso partita rapida, competizioni e manager.
-            const startWasHidden = startScreen.classList.contains('hidden');
-            const step1 = document.getElementById('prematch-step-1');
-            const badge = document.getElementById('prematch-step-badge');
-            const sub = document.getElementById('prematch-subtitle');
-
-            step1.classList.add('hidden');
-
-            document.querySelectorAll('.step-tab-btn').forEach(btn => {
-                const s = parseInt(btn.dataset.gotoStep, 10);
-                btn.className = (s === stepNum)
-                    ? 'step-tab-btn text-[10px] sm:text-xs font-black uppercase px-2.5 py-0.5 rounded bg-slate-950 text-amber-300 border border-amber-300/60 transition'
-                    : 'step-tab-btn text-[10px] sm:text-xs font-bold uppercase px-2.5 py-0.5 rounded bg-black/25 text-slate-950 hover:bg-black/40 transition';
-            });
-
-            if (stepNum === 1) {
-                startScreen.className = 'fixed inset-0 bg-slate-950 flex items-start sm:items-center justify-center pointer-events-auto z-50 p-2 sm:p-5 overflow-hidden transition-colors duration-300';
-                prematchModalBox.className = 'w-full max-w-6xl rounded-2xl overflow-hidden border-2 border-slate-600 shadow-[0_0_50px_rgba(0,0,0,0.85)] my-auto glass-obsidian';
-                step1.classList.remove('hidden');
-                badge.textContent = 'Step 1 di 3';
-                sub.textContent = 'Selezione Squadre e Leghe';
-                renderStep1Teams();
-            } else {
-                // maglie e palazzetto sono schermate a sé sopra il pre-partita (src/ui/KitPick.js, src/ui/ArenaPick.js);
-                // sotto resta solo il fondo scuro
-                startScreen.className = 'fixed inset-0 bg-slate-950 pointer-events-auto z-50 overflow-hidden';
-                prematchModalBox.className = 'hidden';
-                // cambiando squadra può restare la divisa di un altro club
-                ['home', 'guest'].forEach(s => { const l = Object.keys(CLUB_ROSTERS[matchConfig[s + 'Club']].kits); if (!l.includes(matchConfig[s + 'Kit'])) matchConfig[s + 'Kit'] = l[0]; });
-                if (stepNum === 2) openKitPick(pick); else openArenaPick();
-            }
-            if (startWasHidden) startScreen.classList.add('hidden');
-            applyPrematchPick();
-        }
-
-        function getFilteredClubsForSide(side) {
-            const filter = side === 'home' ? matchConfig.homeLeagueFilter : matchConfig.guestLeagueFilter;
-            if (!filter || filter === 'TUTTE') return CLUB_IDS;
-            const list = CLUB_IDS.filter(id => CLUB_ROSTERS[id].league === filter);
-            return list.length ? list : CLUB_IDS;
-        }
-
-        function formatLeagueBadgeLabel(filterVal, clubLeague) {
-            if (filterVal !== 'TUTTE') return TEAM_DATA.leagueOf(filterVal).badge;
-            return _t('Tutte ({0})', TEAM_DATA.leagueOf(clubLeague).name);
+            // la schermata si apre solo se il pre-partita è in vista: lo mostra prima chi lo vuole (startScreen, remove('hidden')).
+            // Questa funzione viene chiamata anche all'avvio e uscendo da una partita, sotto il menu principale
+            if (startScreen.classList.contains('hidden')) return;
+            if (stepNum === 1) openTeamPick(side); else if (stepNum === 2) openKitPick(side); else openArenaPick();
         }
 
         // Rating statici per club (OFF, DEF, GOA)
         const CLUB_RATINGS = TEAM_DATA.ratings;
-
-        function _animateCrest(el) {
-            if (!el) return;
-            el.classList.remove('nhl-crest-anim');
-            void el.offsetWidth; // reflow
-            el.classList.add('nhl-crest-anim');
-        }
 
         // Nomi lunghi (es. KRAKEN CAMAIORE): restano su una riga riducendo il carattere quanto basta
         function fitTeamNameToBox(el) {
@@ -17394,76 +16985,6 @@
             }
         }
 
-        function renderStep1Teams() {
-            const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
-            const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
-
-            // --- Loghi ---
-            const homeCrestEl = document.getElementById('step1-home-crest');
-            const guestCrestEl = document.getElementById('step1-guest-crest');
-            if (homeCrestEl) {
-                homeCrestEl.innerHTML = getClubLogoSVG(homeClub.id, 'w-full h-full object-contain drop-shadow');
-                _animateCrest(homeCrestEl.parentElement);
-            }
-            if (guestCrestEl) {
-                guestCrestEl.innerHTML = getClubLogoSVG(guestClub.id, 'w-full h-full object-contain drop-shadow');
-                _animateCrest(guestCrestEl.parentElement);
-            }
-
-            // --- Nomi ---
-            setTeamNameWithFlag(document.getElementById('step1-home-name'), homeClub.id, homeClub.name);
-            setTeamNameWithFlag(document.getElementById('step1-guest-name'), guestClub.id, guestClub.name);
-            fitTeamNameToBox(document.getElementById('step1-home-name'));
-            fitTeamNameToBox(document.getElementById('step1-guest-name'));
-
-            // --- Lega HOME (badge in alto a destra + inner nel box) ---
-            const homeLeagueLabel = formatLeagueBadgeLabel(matchConfig.homeLeagueFilter, homeClub.league);
-            const homeLeagueEl = document.getElementById('step1-home-league');
-            if (homeLeagueEl) homeLeagueEl.textContent = homeLeagueLabel;
-            const homeLeagueInner = document.getElementById('step1-home-league-inner');
-            if (homeLeagueInner) homeLeagueInner.textContent = homeLeagueLabel;
-
-            // --- Lega GUEST ---
-            const guestLeagueLabel = formatLeagueBadgeLabel(matchConfig.guestLeagueFilter, guestClub.league);
-            const guestLeagueEl = document.getElementById('step1-guest-league');
-            if (guestLeagueEl) guestLeagueEl.textContent = guestLeagueLabel;
-
-            // --- Arena hint ---
-            const homeArena = ARENA_CATALOG[matchConfig.arena];
-            const arenaHintEl = document.getElementById('step1-home-arena-hint');
-            if (arenaHintEl && homeArena) {
-                arenaHintEl.textContent = _t('🏟️ Palazzetto: {0}', homeArena.shortTitle);
-            }
-
-            // --- Rating pills ---
-            const hR = CLUB_RATINGS[homeClub.id]  || { off: 75, def: 75, goa: 75 };
-            const gR = CLUB_RATINGS[guestClub.id] || { off: 75, def: 75, goa: 75 };
-            const setRating = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-            setRating('step1-home-off', hR.off);
-            setRating('step1-home-def', hR.def);
-            setRating('step1-home-goa', hR.goa);
-            setRating('step1-guest-off', gR.off);
-            setRating('step1-guest-def', gR.def);
-            setRating('step1-guest-goa', gR.goa);
-            renderStep1Controller();
-        }
-
-        // Squadra controllata dall'utente: pulsante dorato e stemma evidenziato sul lato scelto
-        function renderStep1Controller() {
-            const user = getUserTeam();
-            document.querySelectorAll('.s1-ctrl').forEach(b => {
-                const mine = b.dataset.ctrlSide === user;
-                b.classList.toggle('is-user', mine);
-                b.setAttribute('aria-pressed', mine ? 'true' : 'false');
-                b.querySelector('.s1-ctrl-label').innerHTML = mine ? '<span class="s1-l">Controllata da te</span><span class="s1-s">Tu</span>' : '<span class="s1-l">CPU • gioca con questa</span><span class="s1-s">CPU</span>';
-            });
-            ['home', 'guest'].forEach(side => {
-                const crest = document.getElementById(`step1-${side}-crest`);
-                const disc = crest && crest.parentElement;
-                if (disc) disc.classList.toggle('nhl-crest-disc-active', side === user);
-            });
-        }
-
         // Squadre che giocano in casa in ciascun palazzetto (per i loghi nelle schede)
         function getArenaHomeClubs(arenaId) {
             return CLUB_IDS.filter(id => (HOME_CLUB_ARENAS[id] || id) === arenaId);
@@ -17475,8 +16996,36 @@
             matchConfig.arena = arenaId;
             preloadArenaModule(arenaId);
         }
+        // passo 1 dell'amichevole; "Indietro" torna al menu principale, "Avanti" passa alle maglie
+        function setMatchClub(side, clubId) {
+            matchConfig[side + 'Club'] = clubId;
+            matchConfig[side + 'Kit'] = Object.keys(CLUB_ROSTERS[clubId].kits)[0];
+            if (side === 'home') selectArena(HOME_CLUB_ARENAS[clubId] || clubId);
+        }
+        function swapMatchClubs() {
+            setUserTeam(getCpuTeam());   // il club scelto dall'utente cambia lato insieme a lui
+            ['LeagueFilter', 'Club', 'Kit'].forEach(k => { [matchConfig['home' + k], matchConfig['guest' + k]] = [matchConfig['guest' + k], matchConfig['home' + k]]; });
+            selectArena(HOME_CLUB_ARENAS[matchConfig.homeClub] || matchConfig.homeClub);
+        }
+        function openTeamPick(side) {
+            window.TeamPick.open({
+                side,
+                onTeam: setMatchClub,
+                onLeague: (s, league) => { matchConfig[s + 'LeagueFilter'] = league; },
+                onUser: setUserTeam,
+                onSwap: swapMatchClubs,
+                onBack: () => {
+                    startScreen.classList.add('hidden');
+                    titleSplashScreen.classList.remove('hidden');
+                    if (window.focusSplashTile) setTimeout(window.focusSplashTile, 0);
+                },
+                onNext: () => setPreMatchStep(2)
+            });
+        }
         // passo 2 dell'amichevole; side: squadra mostrata per prima. "Indietro" torna alle squadre, "Avanti" passa al palazzetto
         function openKitPick(side) {
+            // la divisa può essere rimasta quella di un altro club
+            ['home', 'guest'].forEach(s => { const l = Object.keys(CLUB_ROSTERS[matchConfig[s + 'Club']].kits); if (!l.includes(matchConfig[s + 'Kit'])) matchConfig[s + 'Kit'] = l[0]; });
             window.KitPick.open({
                 side,
                 onKit: (s, kit) => { matchConfig[s + 'Kit'] = kit; },
@@ -18314,8 +17863,8 @@
             uiLayer.classList.add('hidden');
             replayUi.classList.add('hidden');
             if (window.gameAudio && window.gameAudio.stopCrowd) window.gameAudio.stopCrowd();
-            setPreMatchStep(1);                  // riporta la selezione allo step 1 (e la camera del menu)
             startScreen.classList.add('hidden');
+            setPreMatchStep(1);                  // chiude le schermate del pre-partita
             overtimeGoldenGoal = false;
             // partita di competizione abbandonata: non conta, si torna alla schermata della competizione
             if (isCompetitionMatch()) { competitionHost().onUserMatchAbandoned(); return; }
@@ -19108,35 +18657,6 @@
                 });
             });
 
-            document.querySelectorAll('.cycle-league-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const side = btn.dataset.leagueSide;
-                    const dir = parseInt(btn.dataset.dir || '1', 10);
-                    const curFilter = side === 'home' ? matchConfig.homeLeagueFilter : matchConfig.guestLeagueFilter;
-                    const nextFilter = LEAGUE_MODES[(LEAGUE_MODES.indexOf(curFilter) + dir + LEAGUE_MODES.length) % LEAGUE_MODES.length];
-
-                    if (side === 'home') {
-                        matchConfig.homeLeagueFilter = nextFilter;
-                        const matching = getFilteredClubsForSide('home');
-                        if (!matching.includes(matchConfig.homeClub)) {
-                            const nextClubId = matching[0];
-                            matchConfig.homeClub = nextClubId;
-                            matchConfig.homeKit = Object.keys(CLUB_ROSTERS[nextClubId].kits)[0];
-                            selectArena(HOME_CLUB_ARENAS[nextClubId] || nextClubId);
-                        }
-                    } else {
-                        matchConfig.guestLeagueFilter = nextFilter;
-                        const matching = getFilteredClubsForSide('guest');
-                        if (!matching.includes(matchConfig.guestClub)) {
-                            const nextClubId = matching[0];
-                            matchConfig.guestClub = nextClubId;
-                            matchConfig.guestKit = Object.keys(CLUB_ROSTERS[nextClubId].kits)[0];
-                        }
-                    }
-                    renderStep1Teams();
-                });
-            });
-
             const lineupReadyBtn = document.getElementById('lineup-ready-btn');
             if (lineupReadyBtn) {
                 lineupReadyBtn.addEventListener('click', advanceRosterScreen);
@@ -19150,95 +18670,6 @@
                     }
                 });
             }
-
-            if (backToSplashBtn) {
-                backToSplashBtn.addEventListener('click', () => {
-                    startScreen.classList.add('hidden');
-                    titleSplashScreen.classList.remove('hidden');
-                });
-            }
-
-            document.querySelectorAll('.step-tab-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const st = parseInt(btn.dataset.gotoStep, 10);
-                    setPreMatchStep(st);
-                });
-            });
-
-            document.querySelectorAll('.cycle-team-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const side = btn.dataset.side;
-                    const dir = parseInt(btn.dataset.dir || '1', 10);
-                    const pool = getFilteredClubsForSide(side);
-                    const currentId = side === 'home' ? matchConfig.homeClub : matchConfig.guestClub;
-                    const curIdx = Math.max(0, pool.indexOf(currentId));
-                    const nextClubId = pool[(curIdx + dir + pool.length) % pool.length];
-                    if (side === 'home') {
-                        matchConfig.homeClub = nextClubId;
-                        matchConfig.homeKit = Object.keys(CLUB_ROSTERS[nextClubId].kits)[0];
-                        selectArena(HOME_CLUB_ARENAS[nextClubId] || nextClubId);
-                    } else {
-                        matchConfig.guestClub = nextClubId;
-                        matchConfig.guestKit = Object.keys(CLUB_ROSTERS[nextClubId].kits)[0];
-                    }
-                    renderStep1Teams();
-                });
-            });
-
-            document.querySelectorAll('.s1-ctrl').forEach(b => {
-                b.addEventListener('click', () => {
-                    setUserTeam(b.dataset.ctrlSide);
-                    renderStep1Controller();
-                    const crest = document.getElementById(`step1-${b.dataset.ctrlSide}-crest`);
-                    if (crest) _animateCrest(crest.parentElement);
-                });
-            });
-
-            const swapBtn = document.getElementById('swap-teams-btn');
-            if (swapBtn) {
-                swapBtn.addEventListener('click', () => {
-                    setUserTeam(getCpuTeam());   // il club scelto dall'utente cambia lato insieme a lui
-                    const tmpFilter = matchConfig.homeLeagueFilter;
-                    matchConfig.homeLeagueFilter = matchConfig.guestLeagueFilter;
-                    matchConfig.guestLeagueFilter = tmpFilter;
-                    const tmpClub = matchConfig.homeClub;
-                    matchConfig.homeClub = matchConfig.guestClub;
-                    matchConfig.guestClub = tmpClub;
-                    const tmpKit = matchConfig.homeKit;
-                    matchConfig.homeKit = matchConfig.guestKit;
-                    matchConfig.guestKit = tmpKit;
-                    selectArena(HOME_CLUB_ARENAS[matchConfig.homeClub] || matchConfig.homeClub);
-                    renderStep1Teams();
-                });
-            }
-
-            const toStep2Btn = document.getElementById('to-step2-btn');
-            if (toStep2Btn) toStep2Btn.addEventListener('click', () => {
-                if (isPrematchSingle() && prematchPick === 'home') { setPrematchPick('guest'); return; }
-                setPreMatchStep(2);
-            });
-            const s1BackBtn = document.getElementById('s1-back-btn');
-            if (s1BackBtn) s1BackBtn.addEventListener('click', () => setPrematchPick('home'));
-
-            // scorrimento col dito sullo stemma: squadra precedente o successiva
-            const swipeCycle = (area, btnSel) => {
-                if (!area) return;
-                let sx = null, sy = 0;
-                area.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
-                area.addEventListener('touchend', e => {
-                    if (sx === null) return;
-                    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-                    const target = document.elementFromPoint(sx, sy);
-                    sx = null;
-                    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || (target && target.closest('button'))) return;
-                    const colEl = target && target.closest('[data-col]');
-                    const side = isPrematchSingle() ? prematchPick : (colEl ? colEl.dataset.col : null);
-                    if (!side) return;
-                    const b = document.querySelector(btnSel(side, dx < 0 ? 1 : -1));
-                    if (b) b.click();
-                }, { passive: true });
-            };
-            swipeCycle(document.querySelector('#prematch-step-1 .s1-body'), (side, d) => `.cycle-team-btn[data-side="${side}"][data-dir="${d}"]`);
 
             const menuBackBtn = document.getElementById('menu-back-btn');
             if (menuBackBtn) {
@@ -19718,7 +19149,6 @@
             openMatchStatsModal,
             launchMatchFromCurrentConfig,
             setPreMatchStep,
-            renderStep1Teams,
             selectArena,
             recordReplayFrame,
             applyReplayFrame,
@@ -19807,6 +19237,7 @@
     <script src="src/ui/PlayerStage.js"></script>
     <script src="src/ui/MatchIntro.js"></script>
     <script src="src/ui/HairShells.js"></script>
+    <script src="src/ui/TeamPick.js"></script>
     <script src="src/ui/KitPick.js"></script>
     <script src="src/ui/ArenaPick.js"></script>
     <script src="src/input/Gamepad.js"></script>

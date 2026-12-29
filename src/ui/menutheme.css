@@ -85,64 +85,9 @@ html.ui-console #title-splash-screen .ts-foot > div:first-child { color: var(--c
 }
 
 /* =====================================================================================================
-   2. PRE-PARTITA: cornice, scelta squadre, maglie, palazzetto
+   2. PRE-PARTITA: solo il fondo; le schermate sono in teampick.css, kitpick.css e arenapick.css
    ===================================================================================================== */
-html.ui-console #start-screen:not(.bg-transparent) { background: var(--c-bg) !important; }
-html.ui-console #prematch-modal-box:not(.h-full) { border: 0 !important; border-radius: 4px !important; box-shadow: var(--c-card) !important; background: transparent !important; }
-/* intestazione: barra antracite del titolo, sotto la riga grigia coi passi (quello aperto in arancione) */
-html.ui-console .pm-head { border-bottom: 0 !important; background: #262626; }
-html.ui-console .pm-head-top { background: var(--c-bar) !important; border-bottom: 0 !important; }
-html.ui-console .pm-head-top h1 { color: #fff !important; filter: none !important; letter-spacing: .01em !important; text-transform: none !important; font-weight: 500 !important; }
-html.ui-console .pm-head-top h1 span { color: #fff !important; font-weight: 300; }
-html.ui-console #prematch-step-badge { background: transparent !important; border-color: rgba(255,255,255,.28) !important; color: #e6e6e6 !important; border-radius: 2px !important; font-weight: 500 !important; letter-spacing: .04em !important; text-transform: none !important; }
-html.ui-console .pm-head-sub { background: var(--c-panel) !important; border-bottom: 1px solid rgba(0,0,0,.3); }
-html.ui-console #prematch-subtitle { color: var(--c-ink) !important; font-weight: 500 !important; letter-spacing: .01em !important; }
-html.ui-console .step-tab-btn { background: transparent !important; color: var(--c-ink2) !important; border: 0 !important; border-radius: 2px !important; font-weight: 600 !important; letter-spacing: .03em !important; text-transform: none !important; }
-html.ui-console .step-tab-btn:hover { background: var(--c-item) !important; }
-html.ui-console .step-tab-btn.bg-slate-950 { background: var(--c-acc) !important; color: #fff !important; }
-html.ui-console #back-to-splash-btn { background: var(--c-dark) !important; border-color: #111 !important; }
-html.ui-console #back-to-splash-btn:hover { background: #4a4a4a !important; }
-html.ui-console #back-to-splash-btn span:last-child { color: #e6e6e6 !important; font-weight: 600 !important; letter-spacing: .02em !important; }
-
-/* pulsanti: arancione pieno per andare avanti (come AVANTI), antracite per gli altri */
-html.ui-console #to-step2-btn {
-    background: var(--c-acc) !important; color: #fff !important; border: 0 !important; border-radius: 2px !important;
-    box-shadow: none !important; font-weight: 700 !important; letter-spacing: .04em !important; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
-html.ui-console #to-step2-btn:hover { background: var(--c-acc-h) !important; transform: none !important; }
-html.ui-console #swap-teams-btn, html.ui-console #prematch-step-1.is-single[data-pick="guest"] .s1-back-btn {
-    background: var(--c-bar) !important; color: #fff !important; border: 0 !important; border-radius: 2px !important; font-weight: 600 !important; letter-spacing: .04em !important; }
-html.ui-console #swap-teams-btn:hover { background: var(--c-charcoal-h) !important; }
-
-/* step 1 */
-html.ui-console #prematch-step-1 { background: var(--c-bg); }
-html.ui-console #prematch-step-1 > img, html.ui-console #prematch-step-1 > img + div { display: none; }
-html.ui-console #prematch-step-1 .nhl-pick-label { color: var(--c-ink3) !important; text-shadow: none; font-weight: 600; letter-spacing: .1em; }
-html.ui-console #prematch-step-1 .absolute.top-3.left-4 > div:nth-child(2) { color: var(--c-ink) !important; text-shadow: none !important; font-weight: 600 !important; letter-spacing: 0 !important; }
-html.ui-console #prematch-step-1 .s1-col > .nhl-pick-label { background: var(--c-bar); color: #fff !important; padding: 5px 18px; border-radius: 2px; letter-spacing: .06em; font-weight: 500 !important; }
-html.ui-console #prematch-step-1 .nhl-crest-disc { background: #fff; box-shadow: var(--c-card); }
-html.ui-console #prematch-step-1 .nhl-crest-disc-active { box-shadow: 0 0 0 5px var(--c-acc), 0 0 0 6px rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.28); }
-html.ui-console .nhl-arrow-btn { background: var(--c-bar) !important; border: 0; color: #fff; border-radius: 2px !important; box-shadow: var(--c-soft); }
-html.ui-console .nhl-arrow-btn:hover { background: var(--c-acc) !important; color: #fff; }
-html.ui-console #prematch-step-1 .nhl-team-label-box { background: var(--c-panel); border: 0; border-radius: 4px !important; box-shadow: var(--c-card); backdrop-filter: none; }
-html.ui-console #prematch-step-1 .nhl-team-label-box span { color: var(--c-ink3) !important; font-weight: 500 !important; letter-spacing: .06em !important; }
-html.ui-console #prematch-step-1 .cycle-league-btn { color: var(--c-ink3) !important; }
-html.ui-console #prematch-step-1 .cycle-league-btn:hover { color: var(--c-acc) !important; }
-html.ui-console #prematch-step-1 .nhl-team-name { color: var(--c-ink) !important; font-weight: 700; }
-html.ui-console #prematch-step-1 .nhl-vs-badge { color: var(--c-ink3) !important; font-weight: 300; }
-html.ui-console #prematch-step-1 .nhl-rating-pill { background: var(--c-panel) !important; border: 0 !important; border-radius: 4px; box-shadow: var(--c-soft); color: var(--c-ink) !important; }
-html.ui-console #prematch-step-1 .nhl-rating-pill span:last-child { color: var(--c-ink3) !important; }
-html.ui-console .s1-ctrl { color: var(--c-ink2); background: var(--c-item); border: 2px solid var(--c-acc); border-radius: 2px; font-weight: 600; letter-spacing: .04em; }
-html.ui-console .s1-ctrl:hover { color: var(--c-ink); background: var(--c-item-h); }
-html.ui-console .s1-ctrl .s1-ctrl-ico { background: transparent; color: var(--c-acc); border-radius: 2px; }
-html.ui-console .s1-ctrl.is-user { color: #fff; background: var(--c-acc); border-color: var(--c-acc); box-shadow: none; animation: none; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
-html.ui-console .s1-ctrl.is-user .s1-ctrl-ico { background: rgba(255,255,255,.2); color: #fff; }
-html.ui-console #step1-home-league, html.ui-console [data-s1-arena] { background: var(--c-bar) !important; color: #e6e6e6 !important; border: 0 !important; border-radius: 2px !important; backdrop-filter: none !important; }
-html.ui-console .s1-other-chip { background: var(--c-panel) !important; color: var(--c-ink) !important; border: 1px solid rgba(0,0,0,.25) !important; }
-html.ui-console #prematch-step-1.is-single .s1-pick-step { color: var(--c-acc-ink); }
-html.ui-console #prematch-step-1 > .absolute.bottom-0 { background: var(--c-panel) !important; border-top: 1px solid rgba(0,0,0,.3) !important; backdrop-filter: none !important; }
-html.ui-console #prematch-step-1 > .absolute.bottom-0 .text-white\/60 { color: var(--c-ink3) !important; text-transform: none; letter-spacing: 0; font-weight: 400; }
-
-/* step 3 (scelta del palazzetto): ha già il suo riquadro scuro in index.html, nello stile del tema */
+html.ui-console #start-screen { background: #0b0d14 !important; }
 
 /* =====================================================================================================
    3. COMPETIZIONE e HOCKEY MANAGER (classi cp-* condivise, mg-* del manager)
