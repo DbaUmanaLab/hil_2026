@@ -1,7 +1,9 @@
 // Scelta delle maglie (passo 2 dell'amichevole), nello stile della presentazione della partita (src/ui/MatchIntro.js).
 // Il giocatore 3D (src/ui/PlayerStage.js) è lo stesso della presentazione, il centro della prima linea, senza casco e con la divisa scelta.
 //
-//   KitPick.open({ side, onKit(side, kitId), onBack, onNext });  KitPick.close();
+//   KitPick.open({ side, onKit(side, kitId), onBack, onNext, label, next });  KitPick.close();     label, next = modalità e passo dopo (di serie: amichevole)
+//   KitPick.forMatch({ label, onBack, onNext })     partita di competizione o di Hockey Manager: si parte dalla propria squadra, l'avversaria sceglie da sé
+//                                                   la divisa che contrasta di più, finché non la si cambia a mano
 // Usa matchConfig, CLUB_ROSTERS, ROSTER_THEMES, TEAM_DATA, getUserTeam, getClubLogoSVG, getJerseyImageSrc, loadTrimmedJersey.
 (function () {
     'use strict';
@@ -49,7 +51,7 @@
         const me = current; Promise.all([imageOf('home', kitOf('home')), imageOf('guest', kitOf('guest'))]).then(([h, g]) => {
             if (current === me) $('.kp-note').hidden = !(h.color && g.color && Math.hypot(...h.color.map((v, i) => v - g.color[i])) < 42);
         });
-        $('[data-kp-next] span').textContent = tr(current.seen.guest ? 'Palazzetto' : 'Maglia degli ospiti');
+        $('[data-kp-next] span').textContent = current.opts.next ? tr(current.opts.next) : tr(current.seen.guest ? 'Palazzetto' : 'Maglia degli ospiti');
     }
     function showPlayer() {
         const me = current, { stage, side, el } = me; if (!stage) return;
@@ -76,7 +78,7 @@
         const tab = side => { const c = clubOf(side); return `<button type="button" class="mx-tab" data-mx-side="${side}">${getClubLogoSVG(c.id, 'mx-crest')}<span><b translate="no">${esc(c.shortName || c.name)}</b><small>${esc(whoOf(side))}</small></span><img class="kp-mini" alt="" draggable="false"></button>`; };
         if (me.stage) { me.stage.dispose(); me.stage = null; }
         el.innerHTML = `<canvas class="mx-bg"></canvas><canvas class="mx-bg"></canvas><div class="mx-grain"></div>
-            <header class="mx-top"><p>${esc(tr('Amichevole'))}</p><h1>${esc(tr('Scegli le maglie'))}</h1></header>
+            <header class="mx-top"><p>${esc(opts.label || tr('Amichevole'))}</p><h1>${esc(tr('Scegli le maglie'))}</h1></header>
             <nav class="mx-tabs" aria-label="${esc(tr('Squadra mostrata'))}">${tab('home')}${tab('guest')}</nav>
             <section class="mx-panel kp-panel"></section>
             <div class="mx-stand"></div><canvas class="mx-3d"></canvas><div class="mx-star"></div>
@@ -95,7 +97,7 @@
         $('[data-kp-rear]').onclick = rear;
         $('[data-kp-back]').onclick = () => { close(); opts.onBack(); };
         // la prima volta si passa dagli ospiti, così si vedono tutte e due le maglie
-        $('[data-kp-next]').onclick = () => { if (!current.seen.guest) { showSide('guest'); return; } opts.onNext(); close(); };
+        $('[data-kp-next]').onclick = () => { if (!opts.next && !current.seen.guest) { showSide('guest'); return; } opts.onNext(); close(); };
         showSide(me.side, true); focus($('[data-focus]'));
         setTimeout(() => {
             if (current !== me || me.stage || !el.contains(st)) return;
@@ -118,6 +120,19 @@
         current = { el, opts, side, seen: {}, rear: false, makePlayer: window.HIL_STAGE_PLAYER || gamePlayer };
         render(); window.addEventListener('resize', onResize); requestAnimationFrame(() => el.classList.add('is-in'));
     }
+    // divisa di side più lontana, per colore, da quella dell'altra squadra
+    function contrast(side) {
+        const other = side === 'home' ? 'guest' : 'home', c = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255], ref = c(clubOf(other).kits[kitOf(other)].primary);
+        const far = k => Math.hypot(...c(clubOf(side).kits[k].primary).map((v, i) => v - ref[i]));
+        return kitsOf(side).reduce((a, b) => (far(b) > far(a) ? b : a));
+    }
+    // aperta: le divise in uso restano (si torna qui dalla presentazione della partita)
+    function forMatch({ label, onBack, onNext, keep }) {
+        const me = getUserTeam(), cpu = me === 'home' ? 'guest' : 'home'; let touched = !!keep;
+        if (!keep) { matchConfig.homeKit = kitsOf('home')[0]; matchConfig.guestKit = contrast('guest'); }
+        open({ side: me, label, next: 'Presentazione della partita', onBack, onNext,
+            onKit(s, k) { matchConfig[s + 'Kit'] = k; if (s === cpu) touched = true; else if (!touched) matchConfig[cpu + 'Kit'] = contrast(cpu); } });
+    }
     window.addEventListener('hil:lang', () => { if (current) render(); });
-    window.KitPick = { open, close, isOpen: () => !!current, get stage() { return current && current.stage; } };
+    window.KitPick = { open, forMatch, close, isOpen: () => !!current, get stage() { return current && current.stage; } };
 })();

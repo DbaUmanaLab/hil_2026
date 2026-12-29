@@ -762,33 +762,11 @@
         return o;
     }
 
-    // pagina del menu di pausa: la propria squadra modificabile, quella della CPU in sola lettura
-    function renderPause(container, keepCat) {
-        if (!container) return;
-        const userFn = G('getUserTeam');
-        const user = typeof userFn === 'function' ? userFn() : 'home';
-        const cpu = user === 'home' ? 'guest' : 'home';
-        if (!keepCat) uiCat = defaultCat(user);
-        const R = G('CLUB_ROSTERS') || {};
-        const sit = situation(user);
-        const sitTxt = sit === 'pp' ? tr('Sei in power play: vale lo schema di power play.') : sit === 'pk' ? tr('Sei in inferiorità numerica: vale lo schema di penalty killing.') : '';
-        const cpuLog = coach.log.length ? coach.log[coach.log.length - 1] : null;
-        container.innerHTML = `${sitTxt ? `<p class="tc-note is-sit">${esc(sitTxt)}</p>` : ''}
-            <div class="tc-body is-pause">${panelHtml(user, true)}</div>
-            <div class="tc-cpu"><h4>${esc(tr('Avversario (CPU)'))} • <span translate="no">${esc((R[state.clubs[cpu]] || {}).name || '')}</span></h4>
-                <div class="tc-chips">${summaryHtml(cpu)}</div>
-                ${cpuLog ? `<small>${esc(tr('Ultimo cambio della CPU: {0}', tr(byId[cpuLog.id].label)))}</small>` : ''}</div>`;
-        const refit = () => { if (window.UIKit && window.UIKit.refreshPagers) window.UIKit.refreshPagers(); };
-        bindPanel(container, user,
-            () => { renderPause(container, true); refit(); focusEl(container.querySelector('.tc-opt.is-on')); },
-            cat => { renderPause(container, true); refit(); focusEl(container.querySelector(`[data-tc-tab="${cat}"]`)); });
-    }
-
     const T = {
         CATS, TACTICS, byId, state, time: 0,
         defaultsFor, prepare, beginMatch, get, set, situation,
         annotate, carrierTarget, shootFactor, passBonus, onPass, staminaFactor, coachUpdate,
-        openPicker, renderPause, summaryHtml, svgDiagram, coachLog: () => coach.log.slice()
+        openPicker, summaryHtml, svgDiagram, coachLog: () => coach.log.slice()
     };
     window.HIL_TACTICS = T;
 })();

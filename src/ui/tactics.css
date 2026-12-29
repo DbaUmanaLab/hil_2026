@@ -3,7 +3,7 @@
    Una categoria alla volta (schede Attacco / Difesa / Power play / Penalty killing), schemi come lavagne
    tattiche, descrizione dello schema evidenziato in un riquadro unico sotto le lavagne. */
 
-.tc-overlay, .pz-tactics { --tc-gold: var(--bx-gold, #f6b511); --tc-line: rgba(255,255,255,.12); --tc-text: rgba(255,255,255,.78); }
+.tc-overlay { --tc-gold: var(--bx-gold, #f6b511); --tc-line: rgba(255,255,255,.12); --tc-text: rgba(255,255,255,.78); }
 
 /* ------------------------------------------------------------------ finestra */
 .cp-overlay.tc-overlay { z-index: 9560; opacity: 0; transition: opacity .18s ease; }
@@ -96,14 +96,6 @@
     border: 1px solid rgba(255,255,255,.12); color: #e2e8f0; white-space: nowrap; }
 .tc-chip small { font-size: 9px; letter-spacing: .16em; color: var(--bx-gold, #f6b511); font-weight: 700; }
 
-/* ------------------------------------------------------------------ menu di pausa */
-.pz-tactics .tc-body.is-pause { overflow: visible; gap: 10px; }
-.pz-tactics .tc-opts:not([style*="--n:2"]) { grid-template-columns: repeat(var(--n, 4), minmax(0, 200px)); }
-.pz-tactics .tc-cattab { padding: 7px 10px 8px; }
-.tc-cpu { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
-.tc-cpu h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.75); }
-.tc-cpu > small { display: block; margin-top: 6px; font-size: 11.5px; color: rgba(255,255,255,.6); }
-
 /* schermi bassi (telefoni in orizzontale): tutto in una schermata, lavagne più basse */
 @media (max-height: 560px) {
     .tc-panel { gap: 8px; padding: 12px 16px; }
@@ -130,7 +122,7 @@
     .tc-cats { grid-template-columns: 1fr 1fr; gap: 6px; }
     .tc-cattab { padding: 6px 10px 8px; }
     .tc-cattab small { display: none; }
-    .tc-opts, .pz-tactics .tc-opts:not([style*="--n:2"]) { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tc-opts { grid-template-columns: 1fr 1fr; gap: 8px; }
     .tc-note { font-size: 12px; }
     .tc-detail span { font-size: 12px; }
 }

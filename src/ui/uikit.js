@@ -190,8 +190,6 @@
         { sel: '#match-stats-modal' },
         { sel: '#pg-overlay' },
         { sel: '#pb-panel' },
-        { sel: '#pz-content', when: () => typeof gamePaused !== 'undefined' && gamePaused && typeof pausePage !== 'undefined' && !!pausePage, ownEsc: true },
-        { sel: '#pause-menu.is-settings', ownEsc: true },   // opzioni dal menu principale: Esc lo gestisce index.html (pagina → elenco → menu)
         { sel: '#mgr-root', ownEsc: true },
         // scelta della modalità (tessere + pulsanti della testata): sta sopra #start-screen, che all'avvio è
         // già aperta sotto di lei; con l'ordine inverso le frecce muovevano il fuoco su pulsanti nascosti
@@ -202,7 +200,7 @@
 
     function activeLayer() {
         if (window.disclaimerOpen || window.perfBenchOpen) return null;   // avviso iniziale / test prestazioni: nessuna navigazione sotto
-        if (typeof keyRebindAction !== 'undefined' && keyRebindAction) return null;
+        if (window.OptionsScreen && window.OptionsScreen.listening()) return null;      // si sta assegnando un tasto
         const ff = document.getElementById('funfact-loader');
         if (ff && !ff.classList.contains('ff-hidden')) return null;
         for (const L of LAYERS) {

@@ -378,20 +378,10 @@
             o.querySelector('[data-x="play"]').onclick = () => { close(); playMatch(ev, f); };
         });
     }
-    function kitDistance(a, b) {
-        const c = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
-        const x = c(a), y = c(b);
-        return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
-    }
     function playMatch(ev, f) {
         MC().syncWorld(career);
-        const H = CLUB_ROSTERS[f.home], A = CLUB_ROSTERS[f.away];
-        const homeKit = Object.keys(H.kits)[0];
-        const awayKit = Object.keys(A.kits).sort((k1, k2) => kitDistance(A.kits[k2].primary, H.kits[homeKit].primary) - kitDistance(A.kits[k1].primary, H.kits[homeKit].primary))[0];
         matchConfig.homeClub = f.home;
         matchConfig.guestClub = f.away;
-        matchConfig.homeKit = homeKit;
-        matchConfig.guestKit = awayKit;
         matchConfig.arena = ev.kind === 'euro' && career.euro ? career.euro.venue : (HOME_CLUB_ARENAS[f.home] || f.home);
         matchConfig.continental = ev.kind === 'euro';      // coppa europea: arbitri e divisa World Skate anche fra squadre della stessa nazione
         matchConfig.userTeam = f.home === career.user ? 'home' : 'guest';
@@ -405,15 +395,17 @@
             root.classList.add('cp-hidden');
             launchMatchFromCurrentConfig();
         };
-        // presentazione della partita come nelle amichevoli: livello della CPU proposto (l'ultimo usato) e modificabile
-        if (!window.MatchIntro) { start(); return; }
+        // maglie, poi presentazione della partita come nelle amichevoli: livello della CPU proposto (l'ultimo usato) e modificabile
         if (typeof preloadArenaModule === 'function') preloadArenaModule(matchConfig.arena);
-        window.MatchIntro.open({
+        const back = () => { const b = root.querySelector('[data-act="play"]'); if (b) b.focus({ preventScroll: true }); };
+        const kits = keep => window.KitPick.forMatch({ label, keep, onBack: back, onNext: intro });
+        const intro = () => window.MatchIntro.open({
             kind: 'competition',
             label,
-            onBack: () => { const b = root.querySelector('[data-act="play"]'); if (b) b.focus({ preventScroll: true }); },
+            onBack: () => kits(true),
             onPlay: id => { if (typeof setFreeMatchDifficulty === 'function') setFreeMatchDifficulty(id); start(); }
         });
+        kits(false);
     }
     function onUserMatchFinished(res) {
         matchActive = false;

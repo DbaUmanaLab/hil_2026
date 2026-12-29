@@ -14,7 +14,7 @@
 //             B = carica, Y / RB = linea successiva, LB / Select = telecamera, Start = pausa
 //   menu    : levetta/croce = sposta la selezione, A = conferma, B = indietro, Start = conferma
 //   replay  : ◀ ▶ = scorri, A = play/pausa, LB/RB = telecamera, B / Start = esci
-// Script classico: legge a runtime gameState, gamePaused, settingsOpen, keyBindings, PAUSABLE_STATES.
+// Script classico: legge a runtime gameState, gamePaused, keyBindings, PAUSABLE_STATES.
 (function () {
     'use strict';
 
@@ -35,7 +35,7 @@
 
     function context() {
         if (window.disclaimerOpen || window.perfBenchOpen) return 'none';
-        if (G('settingsOpen')) return 'menu';
+        if (window.OptionsScreen && window.OptionsScreen.isOpen()) return 'menu';
         const ts = document.getElementById('title-splash-screen');
         if (ts && !ts.classList.contains('hidden')) return 'menu';
         const gs = G('gameState');
@@ -92,7 +92,12 @@
         if (ctx === 'menu') {
             if (ARROW[btn]) return { key: ARROW[btn], code: ARROW[btn] };
             switch (btn) {
-                case 'a': case 'start': return { key: 'Enter', code: 'Enter' };
+                // in pausa Start riprende la partita (o chiude la pagina aperta), come il tasto della pausa
+                case 'start': {
+                    const c = G('gamePaused') && !(window.OptionsScreen && window.OptionsScreen.isOpen()) ? (G('keyBindings') || {}).pause : 'Enter';
+                    return { key: codeToKey(c), code: c };
+                }
+                case 'a': return { key: 'Enter', code: 'Enter' };
                 case 'b': return { key: 'Escape', code: 'Escape' };
             }
         }

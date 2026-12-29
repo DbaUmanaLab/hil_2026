@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="it" class="ui-console">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu di pausa e opzioni</title>
+/*STYLES*/
+<style>
+html, body { margin: 0; height: 100%; background: #14161c; overflow: hidden; font-family: system-ui, 'Segoe UI', sans-serif; }
+*, *::before, *::after { box-sizing: border-box; } button { font: inherit; } img { display: block; }
+#prova { position: fixed; inset: 0 0 auto; height: 38px; z-index: 9990; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #000; color: #b9bdc7; font-size: 13px; overflow-x: auto; white-space: nowrap; }
+#prova button { border: 0; background: #23262f; color: #fff; padding: 5px 12px; cursor: pointer; } #prova button.on { background: #eceef2; color: #14161c; }
+.cp-overlay.mx-screen { inset: 38px 0 0; } .shot #prova { display: none; } .shot .cp-overlay.mx-screen { inset: 0; }
+/* al posto della partita: un grigio neutro con la scritta */
+#partita { position: fixed; inset: 0; display: grid; place-items: center; padding-bottom: 22vh; background: #59616e; background-size: cover; color: rgba(255,255,255,.6); font-size: 15px; text-align: center; }
+#msg { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999; background: #eceef2; color: #14161c; padding: 10px 18px; display: none; }
+</style>
+</head>
+<body>
+<div id="partita"><span>Qui dietro resta la partita, ripresa come oggi</span></div>
+<div id="prova"></div><div id="msg" role="status"></div>
+/*SCRIPTS*/
+<script>
+{
+    if (/[?&#]shot/.test(location.href)) document.documentElement.classList.add('shot');
+    const msg = document.getElementById('msg'); let timer;
+    const say = t => { msg.textContent = t; msg.style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => { msg.style.display = ''; }, 2200); };
+    const H = CLUB_ROSTERS.cittadella, G = CLUB_ROSTERS.milano, raw = id => HIL_TEAMS_DATA.teams.find(t => t.id === id), LAB = { C: 'C', LW: 'AS', RW: 'AD', D: 'D' };
+
+    // ---- impostazioni di prova (nel gioco sono quelle salvate nel browser)
+    const S = { pace: 'sim', camera: 'follow', music: true, musicVol: 60, sfx: true, sfxVol: 80, crowdVol: 70, cmt: true, cmtVol: 85, cap: true, cmtLang: 'it', chat: 1, gfx: 'high', lang: 'it', privacy: false };
+    const DEF = [['up', 'Avanti', 'ArrowUp'], ['down', 'Indietro', 'ArrowDown'], ['left', 'Sinistra', 'ArrowLeft'], ['right', 'Destra', 'ArrowRight'], ['shoot', 'Tiro / Ingaggio', 'KeyS'], ['pass', 'Passaggio', 'KeyA'], ['check', 'Carica', 'KeyC'], ['camera', 'Cambia telecamera', 'KeyV'], ['line1', 'Linea 1', 'Digit1'], ['line2', 'Linea 2', 'Digit2'], ['line3', 'Linea 3', 'Digit3'], ['lineNext', 'Linea successiva', 'KeyL'], ['pause', 'Pausa', 'KeyP']];
+    let keys = Object.fromEntries(DEF.map(k => [k[0], k[2]])), voice = 0; const VOICES = ['Voce italiana 1', 'Voce italiana 2'];
+    const keyName = c => ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Spazio', Enter: 'Invio' }[c] || c.replace(/^(Key|Digit)/, ''));
+    const O = {
+        paces: [{ id: 'sim', label: 'Simulazione', desc: 'Velocità realistiche: si vedono i gesti e si ragiona. La partita dura di più.' }, { id: 'arcade', label: 'Arcade', desc: 'Più veloce e immediato.' }],
+        cameras: [{ id: 'follow', label: 'Broadcast', desc: "Alta, alle spalle dell'azione: la classica ripresa TV." }, { id: 'arena', label: 'Laterale', desc: 'Dalla tribuna, segue il disco lungo tutta la pista.' }, { id: 'close', label: 'Ravvicinata', desc: 'Bassa, alle spalle del tuo giocatore: massima immersione.' }, { id: 'top', label: "Dall'alto", desc: "Vista tattica dall'alto: tutta la manovra sott'occhio." }],
+        cameraPic: cameraDiagramSVG, langs: [{ id: 'it', name: 'Italiano', flag: 'IT' }, { id: 'en', name: 'English', flag: 'GB' }],
+        get: k => S[k], set(k, v) { S[k] = v; if (k === 'lang') say("Nel gioco i testi cambiano subito; l'anteprima resta in italiano"); if (k === 'gfx') say('Nel gioco: la grafica scelta viene applicata'); },
+        quality: () => [{ id: 'auto', label: 'Auto', bars: 0, desc: 'Calibrata sulle prestazioni del dispositivo al primo avvio. Si abbassa da sola se il gioco rallenta.' }, { id: 'low', label: 'Basso', bars: 1, desc: 'Massima fluidità: niente ombre, meno luci e pubblico ridotto.' }, { id: 'medium', label: 'Medio', bars: 2, desc: 'Equilibrio tra dettaglio e prestazioni.' }, { id: 'high', label: 'Alto', bars: 3, desc: 'Ombre morbide, riflessi e tutti i dettagli del palazzetto.' }, { id: 'ultra', label: 'Ultra', bars: 4, desc: 'Luce stile raytracing: riflessi del palazzetto vero, ombre di contatto, bagliore delle luci e colori fedeli. Richiede una scheda video potente.' }],
+        gfxNote(v, inMatch) { const fine = x => ['high', 'ultra'].includes(x) || x === 'auto'; return fine(v) === fine(S.gfx) ? 'Il cambio ricostruisce il palazzetto e può richiedere qualche istante.' : inMatch ? 'Il cambio ricostruisce il palazzetto; i colori si applicano al prossimo avvio del gioco.' : 'Il gioco si riavvia per applicare questo livello.'; },
+        keysHint: () => 'Scegli un comando e premi il tasto nuovo. Esc mette sempre in pausa.', keyLabel: a => keyName(keys[a]), keys: () => DEF.map(([id, label]) => ({ id, label, key: keyName(keys[id]) })), setKey(id, c) { const o = Object.keys(keys).find(k => keys[k] === c && k !== id); if (o) keys[o] = keys[id]; keys[id] = c; },
+        padHelp: t => (t === 'pad' ? [['Levetta o croce', 'Muoverti'], ['A', 'Tiro (tieni premuto per caricarlo)'], ['X', 'Passaggio'], ['B', 'Carica'], ['Y o RB', 'Cambio linea'], ['LB', 'Telecamera'], ['Start', 'Pausa'], ['A / B nei menu', 'Conferma / Indietro']] : [['Frecce', 'Muoverti'], ['OK breve', 'Passaggio'], ['OK tenuto', 'Tiro'], ['Indietro', 'Pausa']]),
+        voiceName: () => VOICES[voice], canChangeVoice: () => true, preview() {}, action(a) { if (a === 'voice') voice = 1 - voice; if (a === 'test') say('Nel gioco: si sente una frase di prova'); if (a === 'reset') { keys = Object.fromEntries(DEF.map(k => [k[0], k[2]])); say('Comandi predefiniti ripristinati'); } }
+    };
+
+    // ---- partita di prova: squadre e giocatori veri, punteggio e azioni inventati
+    let M;
+    const mine = raw('cittadella').players, out = mine.filter(p => p.pos !== 'G'), gk = mine.filter(p => p.pos === 'G'), them = raw('milano').players.filter(p => p.pos !== 'G');
+    const pick = pos => out.filter(p => p.pos === pos), full = p => ({ num: p.num, name: p.name });
+    const LINES = [0, 1, 2].map(i => { const c = pick('C'), l = pick('LW'), r = pick('RW'), d = pick('D'), used = [[c, 'C'], [l, 'AS'], [r, 'AD'], [d, 'D']]; return used.map(([a, role]) => Object.assign({ role }, full(a[i % a.length]))); });
+    const START = {
+        base: { when: '2° tempo · 12:34', score: [3, 2], sit: 'off', comp: false }, pp: { when: '2° tempo · 07:10 · Power play 1:22', score: [3, 2], sit: 'pp', comp: false }, comp: { when: '2° tempo · 02:48', score: [1, 1], sit: 'off', comp: true }
+    };
+    const P = {
+        canReplay: () => true, line: () => M.line, tactics: () => M.tac, oppTactics: () => ({ off: 'cycle', def: 'box_passive', pp: 'pp13', pk: 'triangle' }), situation: () => M.sit,
+        place: () => (M.comp ? 'Serie A · 7ª giornata' : 'Partita veloce') + ' · Pala Hockey Cittadella', quitTo: () => (M.comp ? 'Competizione' : 'Menu principale'), quitText: () => (M.comp ? 'La partita non viene conclusa e non conta: la ritrovi da giocare nella competizione.' : 'Torni al menu principale: la partita in corso va persa.'),
+        quit() { say('Nel gioco: ' + (M.comp ? 'si torna alla competizione' : 'si torna al menu principale')); pausa(M.kind); }, resume() { PauseMenu.close(); say('Nel gioco: si riprende a giocare'); setTimeout(() => { if (!PauseMenu.isOpen() && !OptionsScreen.isOpen()) pausa(M.kind); }, 1600); }, replay() { say('Nel gioco: parte il replay degli ultimi 15 secondi'); },
+        options(back) { OptionsScreen.open({ O, back: 'Partita in pausa', colors: [H.primary || '#c8102e', H.secondary || '#14235a'], onClose: back, inMatch: true }); },
+        game: () => ({ user: 'home', home: { id: 'cittadella', name: H.name, abbr: raw('cittadella').abbr, score: M.score[0], color: raw('cittadella').colors.primary }, guest: { id: 'milano', name: G.name, abbr: raw('milano').abbr, score: M.score[1], color: raw('milano').colors.primary }, when: M.when, me: [raw('cittadella').colors.primary, raw('cittadella').colors.secondary],
+            scorers: M.score[0] === 3 ? [{ team: 'home', name: LINES[0][0].name, when: "1T 04:12" }, { team: 'guest', name: them[0].name, when: '1T 09:55' }, { team: 'home', name: LINES[0][2].name, when: '1T 17:31' }, { team: 'guest', name: them[2].name, when: '2T 03:20' }, { team: 'home', name: LINES[1][1].name, when: '2T 06:48' }] : [{ team: 'home', name: LINES[0][1].name, when: '1T 11:02' }, { team: 'guest', name: them[1].name, when: '2T 01:37' }] }),
+        lines: () => LINES.map((players, i) => ({ on: i === M.line, wait: i === M.next, state: i === M.next ? 'In attesa' : i === M.line ? 'In pista' : 'In panchina', energy: [46, 88, 21][i], players })), linesNote: () => (M.next != null ? 'Entra appena avete il disco nella vostra metà, o alla prossima interruzione. Scegli di nuovo per annullare.' : 'Il cambio è volante: la linea entra appena avete il disco nella vostra metà.'), tacticsNote: () => (M.sit === 'pp' ? 'Sei in power play: vale lo schema di power play.' : 'Valgono subito, anche per i compagni mossi dalla CPU.'), setLine(i) { M.next = i === M.line || i === M.next ? null : i; },
+        goalies: () => ({ wait: M.gk, on: full(gk[0]), off: full(gk[1]) }), swapGoalie() { M.gk = !M.gk; }, setTactic(c, id) { M.tac[c] = id; },
+        stats: () => (M.score[0] === 3 ? [['Gol', 3, 2], ['Tiri in porta', 21, 17], ['Parate', 15, 18], ['Ingaggi vinti', 12, 9], ['Realizzazione %', 14, 12], ['Minuti di penalità', 2, 4]] : [['Gol', 1, 1], ['Tiri in porta', 14, 19], ['Parate', 18, 13], ['Ingaggi vinti', 8, 11], ['Realizzazione %', 7, 5], ['Minuti di penalità', 0, 2]]), statsNote: () => M.when
+    };
+    const bar = document.getElementById('prova');
+    const mark = k => bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    function pausa(kind) { OptionsScreen.close(); mark(kind); M = Object.assign({ kind, line: 0, next: null, gk: false, tac: { off: 'diamond', def: 'box_passive', pp: 'umbrella', pk: 'triangle' } }, START[kind]); PauseMenu.open(P); PauseMenu.shot('Regia', 'Bordo pista'); }
+    function opzioni() { PauseMenu.close(); mark('opt'); OptionsScreen.open({ O, back: 'Menu principale', colors: ['#1f4fa3', '#c8102e'], onClose() { say('Nel gioco: si torna al menu principale'); setTimeout(() => { if (!PauseMenu.isOpen() && !OptionsScreen.isOpen()) opzioni(); }, 900); }, inMatch: false }); }
+    [['base', 'Pausa'], ['pp', 'Pausa in power play'], ['comp', 'Pausa in competizione'], ['opt', 'Opzioni dal menu principale']].forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = l; b.onclick = () => (k === 'opt' ? opzioni() : pausa(k)); bar.append(b); });
+    window.GO = k => (k === 'opt' ? opzioni() : pausa(k)); window.OPZ = O; GO('base');
+}
+</script>
+</body></html>

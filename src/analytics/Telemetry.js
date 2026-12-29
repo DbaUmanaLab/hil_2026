@@ -225,7 +225,7 @@
         <div class="tc-box">
             <h2>${L('Aiutaci a migliorare HIL 2026')}</h2>
             <p>${L('Vuoi inviare statistiche di gioco anonime (modalità, squadre, risultati, tempo di gioco) e i rapporti sugli errori? Ci aiutano a capire cosa piace e a correggere i problemi.')}</p>
-            <small>${L('Nessun dato personale. Puoi cambiare idea quando vuoi in Opzioni › Privacy.')}</small>
+            <small>${L('Nessun dato personale. Puoi cambiare idea quando vuoi in Opzioni › Lingua e privacy.')}</small>
             <div class="tc-act"><button type="button" data-tc="no" data-keyback>${L('No, grazie')}</button><button type="button" class="is-yes" data-tc="yes">${L('Sì, partecipo')}</button></div>
         </div>`;
         document.body.appendChild(o);

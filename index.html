@@ -363,236 +363,9 @@
         #hud-menu .line-btn.is-active { background: var(--bx-gold); color: var(--bx-ink); border-color: var(--bx-gold); }
         #hud-toast { border-radius: 4px !important; border: 0 !important; border-left: 5px solid var(--bx-gold) !important; background: var(--bx-panel) !important; letter-spacing: .18em !important; padding: 8px 18px !important; }
 
-        /* ═══ MENU DI PAUSA: regia cinematografica dietro, pannello broadcast davanti ═══ */
-        #pause-menu { position: fixed; inset: 0; z-index: 46; font-family: 'Oswald', 'Arial Narrow', sans-serif; color: #e8edf5; pointer-events: auto; --home: #c8102e; --guest: #d11f2a; --pz-gold: var(--bx-gold); }
-        #pause-menu.hidden { display: none; }
-        .pz-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 62% 48%, transparent 40%, rgba(3,6,14,.7) 100%), linear-gradient(90deg, rgba(4,8,18,.9) 0%, rgba(4,8,18,.55) 30%, transparent 55%); }
-        .pz-bars::before, .pz-bars::after { content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: #000; z-index: 1; animation: pzBars .6s cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }
-        .pz-bars::before { top: 0; } .pz-bars::after { bottom: 0; }
-        @keyframes pzBars { from { height: 0; } to { height: 7vh; } }
-        #pz-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s ease; z-index: 1; }
+        /* stacco a nero fra una ripresa e l'altra della pausa (il menu è src/ui/PauseMenu.js) */
+        #pz-fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s ease; z-index: 46; }
         #pz-fade.is-on { opacity: 1; }
-        .pz-shot { position: absolute; right: clamp(16px, 3vw, 40px); bottom: calc(7vh + 16px); z-index: 2; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 10px; background: rgba(6,10,20,.62); border-left: 3px solid var(--pz-gold); font-size: 13px; letter-spacing: .2em; text-transform: uppercase; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: bxWipeR .5s both; }
-        .pz-shot i { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: pzRec 1.4s infinite; }
-        .pz-shot small { color: #94a3b8; letter-spacing: .14em; }
-        @keyframes pzRec { 50% { opacity: .25; } }
-        .pz-layout { position: absolute; inset: 7vh 0; z-index: 2; display: flex; align-items: center; gap: clamp(14px, 2.4vw, 32px); padding: 0 clamp(14px, 3vw, 44px); pointer-events: none; }
-        .pz-panel, .pz-content { pointer-events: auto; }
-        .pz-panel { width: min(340px, 100%); flex: 0 0 auto; max-height: 100%; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(12,18,34,.94), rgba(7,11,22,.94)); border: 1px solid rgba(255,255,255,.1); border-top: 4px solid var(--pz-gold); border-radius: 4px 4px 16px 16px; box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06); overflow: hidden; animation: pzIn .55s cubic-bezier(.2,.9,.2,1) both; }
-        @keyframes pzIn { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
-        .pz-head { position: relative; padding: 14px 16px 12px; background: linear-gradient(100deg, color-mix(in srgb, var(--home) 55%, #0b1226) 0%, #0b1226 48%, color-mix(in srgb, var(--guest) 55%, #0b1226) 100%); overflow: hidden; }
-        .pz-head::after { content: ''; position: absolute; top: 0; bottom: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent); animation: bxShine 2.4s .4s ease-out both; pointer-events: none; }
-        .pz-kicker { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: var(--pz-gold); }
-        .pz-kicker b { width: 8px; height: 8px; background: var(--pz-gold); transform: rotate(45deg); }
-        .pz-title { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; font-style: italic; font-size: clamp(34px, 6vh, 52px); line-height: .95; letter-spacing: .02em; text-transform: uppercase; margin: 4px 0 10px; text-shadow: 0 4px 0 rgba(0,0,0,.35); }
-        .pz-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
-        .pz-team { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; letter-spacing: .08em; min-width: 0; }
-        .pz-team.guest { justify-content: flex-end; }
-        .pz-team .pz-you { display: none; font-size: 9px; letter-spacing: .14em; padding: 1px 5px; border-radius: 3px; background: var(--pz-gold); color: var(--bx-ink); }
-        .pz-team.is-user .pz-you { display: inline-block; }
-        .pz-logo { width: 38px; height: 38px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: 0 0 auto; box-shadow: 0 3px 8px rgba(0,0,0,.4); }
-        .pz-logo img { width: 80% !important; height: 80% !important; object-fit: contain; }
-        .pz-num { text-align: center; }
-        .pz-num span { display: block; background: #f1f3f6; color: var(--bx-ink); font-weight: 700; font-style: italic; font-size: 26px; padding: 0 12px; border-radius: 3px; white-space: nowrap; }
-        .pz-num small { display: block; margin-top: 3px; font-size: 11px; letter-spacing: .16em; color: #cbd5e1; white-space: nowrap; }
-        .pz-nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; overflow: hidden; min-height: 0; }
-        .pz-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border-radius: 8px; text-align: left; font-size: 16px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #dbe3ee; background: transparent; border: 0; transition: background .18s, color .18s, transform .18s; animation: bxUp .4s both; }
-        .pz-item:nth-child(1) { animation-delay: .08s; } .pz-item:nth-child(2) { animation-delay: .12s; } .pz-item:nth-child(3) { animation-delay: .16s; } .pz-item:nth-child(4) { animation-delay: .2s; }
-        .pz-item:nth-child(5) { animation-delay: .24s; } .pz-item:nth-child(6) { animation-delay: .28s; } .pz-item:nth-child(7) { animation-delay: .32s; } .pz-item:nth-child(8) { animation-delay: .36s; }
-        .pz-item::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--pz-gold); transform: scaleY(0); transition: transform .2s; }
-        .pz-item:hover, .pz-item:focus-visible, .pz-item.is-focus { background: rgba(255,255,255,.07); color: #fff; outline: none; transform: translateX(3px); }
-        .pz-item.is-open { background: rgba(246,181,17,.12); color: #fff; }
-        .pz-item.is-open::before, .pz-item.is-focus::before, .pz-item:hover::before { transform: scaleY(1); }
-        .pz-ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 auto; background: rgba(255,255,255,.07); color: var(--pz-gold); }
-        .pz-ico svg { width: 17px; height: 17px; }
-        .pz-item .pz-val { margin-left: auto; font-size: 12px; letter-spacing: .1em; color: #7dd3fc; white-space: nowrap; }
-        .pz-item kbd { margin-left: auto; font-family: inherit; font-size: 11px; letter-spacing: .08em; padding: 2px 7px; border-radius: 4px; border: 1px solid rgba(255,255,255,.22); color: #cbd5e1; }
-        .pz-item.is-primary { background: var(--pz-gold); color: var(--bx-ink); margin-bottom: 6px; }
-        .pz-item.is-primary .pz-ico { background: rgba(0,0,0,.14); color: var(--bx-ink); }
-        .pz-item.is-primary kbd { border-color: rgba(0,0,0,.3); color: var(--bx-ink); }
-        .pz-item.is-primary:hover, .pz-item.is-primary.is-focus { background: #ffd34d; color: var(--bx-ink); }
-        .pz-item.is-danger { margin-top: 6px; color: #fca5a5; }
-        .pz-item.is-danger .pz-ico { color: #f87171; }
-        .pz-content { position: relative; display: flex; flex-direction: column; width: min(560px, 100%); max-height: 100%; overflow: hidden; background: linear-gradient(180deg, rgba(12,18,34,.93), rgba(7,11,22,.93)); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,.55); padding: 18px 20px 20px; animation: pzContent .4s cubic-bezier(.2,.9,.2,1) both; scrollbar-width: thin; }
-        .pz-content.hidden { display: none; }
-        @keyframes pzContent { from { opacity: 0; transform: translateX(-18px) scale(.98); } to { opacity: 1; transform: none; } }
-        .pz-page.hidden { display: none; }
-        /* pagine senza scroll: le liste lunghe vanno a pagine con le frecce (src/ui/uikit.js) */
-        .pz-page:not(.hidden) { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
-        #pz-lines, #pz-keys, #pz-gfx, #pz-cams, #pz-stats { min-height: 0; flex: 0 1 auto; }
-        .pz-page h3 { padding-right: 40px; }
-        .pz-page h3 { display: flex; align-items: center; gap: 10px; font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 22px; text-transform: uppercase; letter-spacing: .03em; }
-        .pz-page h3::before { content: ''; width: 6px; height: 22px; background: var(--pz-gold); transform: skewX(-14deg); }
-        .pz-sub { margin: 4px 0 14px; font-size: 13px; letter-spacing: .06em; color: #94a3b8; }
-        .pz-back { display: none; margin-bottom: 10px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--pz-gold); }
-        .pz-close { position: absolute; top: 14px; right: 14px; z-index: 3; width: 32px; height: 32px; border-radius: 50%; color: #94a3b8; background: rgba(255,255,255,.06); font-size: 16px; }
-        .pz-close:hover { color: #fff; background: rgba(255,255,255,.14); }
-        /* linee */
-        .pz-lines { display: grid; gap: 10px; }
-        .pz-line { position: relative; display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; width: 100%; padding: 12px; text-align: left; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); transition: border-color .2s, background .2s, transform .2s; }
-        .pz-line:hover { background: rgba(255,255,255,.08); transform: translateY(-1px); }
-        .pz-line.is-active { border-color: var(--pz-gold); background: linear-gradient(90deg, rgba(246,181,17,.16), rgba(246,181,17,.03)); }
-        .pz-line-n { display: grid; place-items: center; align-content: center; height: 64px; border-radius: 10px; background: rgba(0,0,0,.35); font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 30px; font-style: italic; color: #fff; line-height: 1; }
-        .pz-line-n small { font-family: 'Oswald', sans-serif; font-style: normal; font-weight: 600; font-size: 10px; letter-spacing: .2em; color: #94a3b8; }
-        .pz-line.is-active .pz-line-n { background: var(--pz-gold); color: var(--bx-ink); }
-        .pz-line.is-active .pz-line-n small { color: var(--bx-ink); }
-        .pz-line-players { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; font-size: 13px; letter-spacing: .04em; color: #dbe3ee; padding-right: 70px; }
-        .pz-line-players b { display: inline-block; min-width: 26px; color: var(--pz-gold); font-weight: 600; font-size: 11px; letter-spacing: .1em; }
-        .pz-stam { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; letter-spacing: .14em; color: #94a3b8; text-transform: uppercase; }
-        .pz-stam > div { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
-        .pz-stam > div > i { display: block; height: 100%; border-radius: 3px; transition: width .4s; }
-        .pz-tag { position: absolute; top: 10px; right: 12px; font-size: 10px; letter-spacing: .2em; padding: 2px 8px; border-radius: 3px; background: rgba(255,255,255,.1); color: #cbd5e1; }
-        .pz-line.is-active .pz-tag { background: #16a34a; color: #fff; }
-        .pz-goalie .pz-line-players b { min-width: 74px; }
-        .pz-goalie.is-pending, .pz-line.is-pending { border-color: #fbbf24; }
-        .pz-goalie.is-pending .pz-tag, .pz-line.is-pending .pz-tag { background: #fbbf24; color: #1c1917; }
-        .pz-line-note { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; color: #fcd34d; }
-        /* comandi */
-        .pz-keys { display: grid; gap: 4px; }
-        @media (min-width: 1000px) and (min-height: 600px) { #pz-content:has(.pz-page[data-page="controls"]:not(.hidden)) { width: min(720px, 100%); } .pz-keys { grid-template-columns: 1fr 1fr; gap: 4px 8px; } }
-        .pz-key { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 8px; background: rgba(255,255,255,.035); font-size: 14px; letter-spacing: .06em; }
-        .pz-key > span { color: #dbe3ee; text-transform: uppercase; }
-        .pz-key button { min-width: 92px; height: 32px; padding: 0 12px; border-radius: 6px; font-weight: 700; font-size: 14px; letter-spacing: .06em; color: #fff; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.22); border-bottom-width: 3px; transition: border-color .15s, background .15s; }
-        .pz-key button:hover { border-color: var(--pz-gold); }
-        .pz-key button.is-listening { color: var(--bx-ink); background: var(--pz-gold); border-color: var(--pz-gold); animation: pzBlink .8s infinite; }
-        .pz-key.is-flash { animation: pzFlash .7s; }
-        @keyframes pzBlink { 50% { opacity: .6; } }
-        @keyframes pzFlash { 0% { background: rgba(246,181,17,.35); } 100% { background: rgba(255,255,255,.035); } }
-        .pz-row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
-        .pz-note { font-size: 12px; letter-spacing: .05em; color: #94a3b8; }
-        .pz-btn { height: 40px; padding: 0 18px; border-radius: 999px; font-weight: 700; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: #e2e8f0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); transition: background .15s, transform .15s; }
-        .pz-btn:hover { background: rgba(255,255,255,.16); }
-        .pz-btn.is-primary { background: var(--pz-gold); color: var(--bx-ink); border-color: var(--pz-gold); }
-        .pz-btn.is-primary:hover { background: #ffd34d; transform: scale(1.03); }
-        .pz-btn.is-danger { background: #b91c1c; border-color: #ef4444; color: #fff; }
-        .pz-btn.is-danger:hover { background: #dc2626; transform: scale(1.03); }
-        /* audio */
-        .pz-audio { display: grid; gap: 12px; }
-        .pz-aud { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
-        .pz-aud > span { font-size: 15px; letter-spacing: .1em; text-transform: uppercase; }
-        .pz-aud > span small { display: block; font-size: 11px; letter-spacing: .06em; color: #94a3b8; text-transform: none; }
-        .pz-aud .pz-range { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
-        .pz-aud .pz-range output { min-width: 42px; text-align: right; font-size: 14px; color: #7dd3fc; }
-        .pz-aud input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--pz-gold) var(--p, 50%), rgba(255,255,255,.14) var(--p, 50%)); outline: none; }
-        .pz-aud input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--pz-gold); box-shadow: 0 2px 6px rgba(0,0,0,.4); cursor: pointer; }
-        .pz-aud input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--pz-gold); cursor: pointer; }
-        .pz-aud input[type=range]:disabled { opacity: .35; }
-        .pz-switch { position: relative; width: 50px; height: 28px; border-radius: 999px; background: rgba(255,255,255,.16); transition: background .2s; }
-        .pz-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.35); transition: transform .2s; }
-        .pz-switch.is-on { background: #16a34a; }
-        .pz-switch.is-on::after { transform: translateX(22px); }
-        .pz-h3-gap { margin-top: 22px; }
-        /* pagina audio a due schede (Musica ed effetti / Telecronaca): non supera mai l'altezza dello schermo */
-        #pz-audio-tabs.pz-tabs { justify-content: flex-start; margin: 8px 0 10px; }
-        .pz-tabs button { height: 34px; padding: 0 14px; font-size: 13px; }
-        .pz-audio-sec.hidden { display: none; }
-        .pz-audio-sec .pz-audio { gap: 8px; }
-        .pz-audio-sec .pz-aud { padding: 9px 12px; gap: 6px 12px; }
-        @media (max-height: 700px) {
-            .pz-audio-sec .pz-aud > span small { display: none; }
-            .pz-audio-sec .pz-sub { display: none; }
-            .pz-audio-sec .pz-aud { padding: 7px 10px; }
-            .pz-audio-sec .pz-audio { gap: 6px; }
-        }
-        @media (max-height: 460px) {
-            /* telefono in orizzontale: con una pagina aperta l'elenco delle sezioni lascia tutta la larghezza */
-            #pause-menu.has-page .pz-panel { visibility: hidden; }
-            #pause-menu.has-page .pz-content { position: absolute; inset: 6px 12px; width: auto; max-height: none; }
-            .pz-back { display: inline-block; }
-            .pz-close { display: none; }
-            #pz-audio-tabs.pz-tabs { margin: 4px 0 6px; }
-            #pause-menu.has-page .pz-back { position: absolute; top: 6px; right: 10px; margin: 0; z-index: 1; display: flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; background: rgba(255,255,255,.1); touch-action: manipulation; }
-            /* righe su una sola linea: nome | cursore | interruttore o pulsanti */
-            .pz-audio-sec .pz-aud { grid-template-columns: minmax(96px, auto) minmax(0, 1fr) auto; }
-            .pz-audio-sec .pz-aud > :nth-child(2) { grid-column: 3; grid-row: 1; }
-            .pz-audio-sec .pz-aud .pz-range { grid-column: 2; grid-row: 1; }
-            .pz-tabs button, .pz-seg button { height: 28px; padding: 0 10px; font-size: 11px; }
-            .pz-audio-sec .pz-aud { padding: 5px 10px; }
-            .pz-audio-sec .pz-aud > span { font-size: 13px; }
-            .pz-switch { width: 44px; height: 24px; }
-            .pz-switch::after { width: 18px; height: 18px; }
-            .pz-switch.is-on::after { transform: translateX(20px); }
-        }
-        .pz-seg { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-        .pz-seg button { height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #e2e8f0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); transition: background .15s; }
-        .pz-seg button:hover, .pz-seg button:focus-visible { background: rgba(255,255,255,.18); }
-        .pz-seg button.is-active { background: var(--pz-gold); border-color: var(--pz-gold); color: var(--bx-ink, #0b1020); }
-        .pz-seg button:disabled { opacity: .35; }
-        /* scelte a schede (grafica, telecamera) */
-        .pz-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-        .pz-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px; text-align: left; border-radius: 12px; background: rgba(255,255,255,.04); border: 1.5px solid rgba(255,255,255,.1); transition: border-color .2s, background .2s, transform .2s; }
-        .pz-card:hover { background: rgba(255,255,255,.08); transform: translateY(-2px); }
-        .pz-card.is-active { border-color: var(--pz-gold); background: rgba(246,181,17,.1); }
-        .pz-lang-row { display: flex; align-items: center; gap: 10px; }
-        .pz-lang-row b { font-size: 18px; }
-        .pz-lang-flag { width: 34px; height: 24px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
-        .pz-card.is-active::after { content: '✓'; position: absolute; top: 8px; right: 10px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--bx-ink); background: var(--pz-gold); }
-        .pz-card b { font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
-        .pz-card small { font-size: 12px; letter-spacing: .03em; color: #94a3b8; line-height: 1.35; }
-        .pz-card .pz-meter { display: flex; gap: 3px; }
-        .pz-card .pz-meter i { width: 18px; height: 5px; border-radius: 2px; background: rgba(255,255,255,.15); }
-        .pz-card .pz-meter i.on { background: var(--pz-gold); }
-        .pz-card svg.pz-cam { width: 100%; height: 64px; border-radius: 8px; background: rgba(0,0,0,.3); }
-        /* statistiche live */
-        .pz-stats { display: grid; gap: 12px; }
-        .pz-stat-top { display: grid; grid-template-columns: 52px 1fr 52px; align-items: baseline; font-weight: 700; font-size: 20px; }
-        .pz-stat-top span:nth-child(2) { text-align: center; font-weight: 500; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: #94a3b8; }
-        .pz-stat-top span:last-child { text-align: right; }
-        .pz-stat-bars { display: flex; height: 7px; gap: 3px; margin-top: 4px; }
-        .pz-stat-bars > i { height: 100%; border-radius: 2px; transition: width .7s cubic-bezier(.2,.8,.2,1); }
-        .pz-stat-bars > i:first-child { background: var(--home); }
-        .pz-stat-bars > i:last-child { background: var(--guest-bar, var(--guest)); }
-        .pz-stat-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.3); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-        .pz-stat-head > span:last-child { text-align: right; }
-        .pz-stat-head b { font-size: 28px; font-style: italic; }
-        .pz-scorers { margin-top: 6px; border-top: 1px solid rgba(255,255,255,.1); padding-top: 10px; display: grid; gap: 6px; }
-        .pz-scorers h4 { font-size: 12px; letter-spacing: .24em; color: var(--pz-gold); text-transform: uppercase; }
-        .pz-scorer { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 4px; background: rgba(255,255,255,.05); border-left: 4px solid var(--c, #fff); font-size: 14px; }
-        .pz-scorer .t { font-size: 11px; letter-spacing: .08em; color: #cbd5e1; background: rgba(0,0,0,.35); padding: 2px 7px; border-radius: 3px; white-space: nowrap; }
-        .pz-scorer .n { font-weight: 600; text-transform: uppercase; }
-        .pz-scorer .c { margin-left: auto; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #94a3b8; text-align: right; }
-        .pz-empty { color: #94a3b8; font-size: 14px; font-style: italic; }
-        /* uscita */
-        .pz-quit { text-align: center; padding: 10px 0 4px; }
-        .pz-quit p { margin: 8px auto 18px; max-width: 360px; font-size: 14px; letter-spacing: .04em; color: #cbd5e1; }
-        .pz-quit .pz-row-actions { justify-content: center; }
-        @media (max-width: 760px) {
-            .pz-layout { inset: 5vh 0; align-items: stretch; padding: 10px 12px; }
-            .pz-bars::before, .pz-bars::after { height: 5vh; animation: none; }
-            .pz-panel { width: 100%; }
-            .pz-content { position: absolute; inset: 10px 12px; width: auto; }
-            #pause-menu.has-page .pz-panel { visibility: hidden; }
-            /* "Indietro" a tutta larghezza e alto almeno 44 px: col dito si prende facilmente */
-            .pz-back { display: flex; align-items: center; gap: 8px; flex: none; min-height: 44px; margin: 0 0 10px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 15px; font-weight: 700; letter-spacing: .1em; text-align: left; touch-action: manipulation; }
-            .pz-back:active { background: rgba(255,255,255,.18); }
-            .pz-close { display: none; }
-            .pz-shot { display: none; }
-            .pz-line-players { grid-template-columns: 1fr; padding-right: 0; }
-            .pz-tag { position: static; justify-self: start; grid-column: 2; }
-            .pz-vignette { background: rgba(4,8,18,.55); }
-        }
-        @media (max-height: 560px) {
-            .pz-layout { inset: 3vh 0; }
-            .pz-bars::before, .pz-bars::after { height: 3vh; }
-            .pz-title { font-size: 26px; margin-bottom: 4px; }
-            .pz-head { padding: 8px 12px; }
-            .pz-kicker { display: none; }
-            .pz-logo { width: 28px; height: 28px; }
-            .pz-num span { font-size: 20px; }
-            .pz-item { padding: 4px 10px; font-size: 13px; }
-            .pz-ico { width: 22px; height: 22px; }
-            .pz-ico svg { width: 14px; height: 14px; }
-            .pz-item.is-primary { margin-bottom: 2px; }
-            .pz-item.is-danger { margin-top: 2px; }
-            .pz-content { padding: 12px 16px 12px; }
-            .pz-page h3 { font-size: 18px; }
-            .pz-sub { margin: 2px 0 8px; font-size: 12px; }
-        }
-        @media (max-height: 420px) {
-            .pz-score { display: none; }
-            .pz-item { padding: 3px 10px; }
-        }
-        @media (prefers-reduced-motion: reduce) { #pause-menu * { animation: none !important; transition: none !important; } }
 
         /* statistiche di fine periodo / partita */
         #match-stats-modal.sx { --home: #c8102e; --guest: #d11f2a; font-family: 'Oswald', sans-serif; color: #fff; background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(30,58,138,.55), rgba(3,7,20,.94) 70%); backdrop-filter: blur(8px); }
@@ -1025,18 +798,6 @@
         #credits-screen .cr-lic { font-size: 12px; letter-spacing: .08em; color: #f6b511; white-space: nowrap; align-self: center; text-transform: uppercase; }
         #credits-screen .cr-who { grid-column: 1 / -1; font-size: 13px; color: #94a3b8; }
         .splash-opt-btn kbd { font: inherit; font-size: 10px; color: #94a3b8; border: 1px solid rgba(148,163,184,.45); border-radius: 4px; padding: 0 5px; }
-        #pause-menu.is-settings { z-index: 75; background-color: #050913; background-image: linear-gradient(90deg, rgba(5,9,19,.94) 0%, rgba(5,9,19,.78) 34%, rgba(5,9,19,.38) 62%, rgba(5,9,19,.55) 100%), linear-gradient(180deg, rgba(5,9,19,.35) 0%, transparent 30%, transparent 70%, rgba(5,9,19,.7) 100%), url('assets/backgrounds/options_screen.jpg'); background-size: cover; background-position: center 30%; animation: pzSettingsBg 18s ease-in-out infinite alternate; }
-        @keyframes pzSettingsBg { from { background-position: center 30%; } to { background-position: 60% 45%; } }
-        @media (prefers-reduced-motion: reduce) { #pause-menu.is-settings { animation: none; } }
-        #pause-menu.is-settings .pz-vignette, #pause-menu.is-settings .pz-bars, #pause-menu.is-settings #pz-fade,
-        #pause-menu.is-settings .pz-shot, #pause-menu.is-settings .pz-score, #pause-menu.is-settings .is-match-only { display: none !important; }
-        #pause-menu:not(.is-settings) .is-settings-only { display: none !important; }
-        #pz-nav .pz-item.is-disabled { opacity: .4; pointer-events: none; }
-        /* pausa in partita: le impostazioni stanno in un secondo elenco (voce Impostazioni), così il menu non esce
-           dallo schermo; dalle Opzioni del menu principale (is-settings) si vedono subito */
-        #pause-menu:not(.is-settings):not(.show-settings) .is-setting { display: none !important; }
-        #pause-menu.show-settings .is-match-only { display: none !important; }
-        #pause-menu:not(.show-settings) .is-settings-back, #pause-menu.is-settings .is-settings-back { display: none !important; }
     </style>
     <!-- tema "console" dei menu (html.ui-console), come la schermata iniziale: dopo gli stili della pagina, così li ritocca -->
     <link rel="stylesheet" href="src/ui/menutheme.css">
@@ -1047,6 +808,7 @@
     <link rel="stylesheet" href="src/ui/mainmenu.css">
     <link rel="stylesheet" href="src/ui/lineupshow.css">
     <link rel="stylesheet" href="src/ui/compscreens.css">
+    <link rel="stylesheet" href="src/ui/pausemenu.css">
     <link rel="preload" href="assets/backgrounds/inline_tiles.jpg" as="image">
 </head>
 <body>
@@ -1579,238 +1341,8 @@
         </div>
     </div>
 
-    <!-- ═══ MENU DI PAUSA: il gioco si ferma, la regia continua con riprese cinematografiche ═══ -->
-    <div id="pause-menu" class="hidden" role="dialog" aria-modal="true" aria-label="Menu di pausa">
-        <div class="pz-vignette"></div>
-        <div class="pz-bars"></div>
-        <div id="pz-fade"></div>
-        <div class="pz-shot"><i></i><span id="pz-shot-name">Regia</span><small id="pz-shot-sub"></small></div>
-        <div class="pz-layout">
-            <aside class="pz-panel">
-                <header class="pz-head">
-                    <div class="pz-kicker"><b></b><span id="pz-kicker-txt">Partita in pausa</span></div>
-                    <div id="pz-title" class="pz-title">Pausa</div>
-                    <div class="pz-score">
-                        <div id="pz-team-home" class="pz-team home"><span id="pz-home-logo" class="pz-logo"></span><span id="pz-home-abbr">CIT</span><span class="pz-you">TU</span></div>
-                        <div class="pz-num"><span id="pz-score">0 - 0</span><small id="pz-clock">1° P • 20:00</small></div>
-                        <div id="pz-team-guest" class="pz-team guest"><span class="pz-you">TU</span><span id="pz-guest-abbr">VIC</span><span id="pz-guest-logo" class="pz-logo"></span></div>
-                    </div>
-                </header>
-                <nav id="pz-nav" class="pz-nav">
-                    <button type="button" class="pz-item is-match-only is-primary" data-pz="resume">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg></span>
-                        <span>Riprendi</span><kbd id="pz-resume-key">Esc</kbd>
-                    </button>
-                    <button type="button" class="pz-item is-match-only" data-pz="replay">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-                        <span id="pz-replay-label">Replay</span>
-                    </button>
-                    <button type="button" class="pz-item is-match-only" data-pz="lines">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>
-                        <span>Cambio linea</span><span id="pz-val-lines" class="pz-val">L1</span>
-                    </button>
-                    <button type="button" class="pz-item is-match-only" data-pz="tactics">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.6"/><path d="M14 7l3 3M17 7l-3 3M8 13v4M8 17h0M13 16c2 0 4-1.5 4-4"/></svg></span>
-                        <span>Schemi di gioco</span><span id="pz-val-tactics" class="pz-val"></span>
-                    </button>
-                    <button type="button" class="pz-item is-match-only" data-pz="stats">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4"/></svg></span>
-                        <span>Statistiche</span>
-                    </button>
-                    <button type="button" class="pz-item is-match-only is-settings-open" data-pz="settings">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
-                        <span>Impostazioni</span>
-                    </button>
-                    <button type="button" class="pz-item is-settings-back" data-pz="settings-back" data-keyback>
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>
-                        <span>Indietro</span><kbd>Esc</kbd>
-                    </button>
-                    <button type="button" class="pz-item is-setting" data-pz="controls">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M7 14h10"/></svg></span>
-                        <span>Comandi</span>
-                    </button>
-                    <button type="button" class="pz-item is-setting" data-pz="audio">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span>
-                        <span>Audio e telecronaca</span>
-                    </button>
-                    <button type="button" class="pz-item is-setting" data-pz="lang">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9s1.2-6.4 3.8-9z"/></svg></span>
-                        <span>Lingua</span><span id="pz-val-lang" class="pz-val" translate="no">Italiano</span>
-                    </button>
-                    <button type="button" class="pz-item is-setting" data-pz="graphics">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
-                        <span>Grafica</span><span id="pz-val-gfx" class="pz-val">Auto</span>
-                    </button>
-                    <button type="button" class="pz-item is-setting" data-pz="camera">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 11l6-3.5v9l-6-3.5"/></svg></span>
-                        <span>Telecamera</span><span id="pz-val-cam" class="pz-val">Broadcast</span>
-                    </button>
-                    <button type="button" class="pz-item is-setting" data-pz="pace">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.4"/></svg></span>
-                        <span>Ritmo di gioco</span><span id="pz-val-pace" class="pz-val">Simulazione</span>
-                    </button>
-                    <button type="button" class="pz-item is-setting" data-pz="privacy">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg></span>
-                        <span>Privacy</span><span id="pz-val-privacy" class="pz-val">No</span>
-                    </button>
-                    <button type="button" class="pz-item is-settings-only" data-pz="exit-settings" data-keyback>
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span>
-                        <span>Torna al menu</span><kbd>Esc</kbd>
-                    </button>
-                    <button type="button" class="pz-item is-match-only is-danger" data-pz="quit">
-                        <span class="pz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span>
-                        <span>Menu principale</span>
-                    </button>
-                </nav>
-            </aside>
-
-            <section id="pz-content" class="pz-content hidden">
-                <button type="button" class="pz-close" data-pz-close aria-label="Chiudi">✕</button>
-                <button type="button" class="pz-back" data-pz-close data-keyback>◀ Indietro</button>
-
-                <div class="pz-page hidden" data-page="lines">
-                    <h3>Cambio linea</h3>
-                    <p class="pz-sub">Scegli la linea da mandare in pista: il cambio avviene al volo alla ripresa del gioco.</p>
-                    <div id="pz-lines" class="pz-lines" data-pager="y"></div>
-                </div>
-
-                <div class="pz-page hidden" data-page="controls">
-                    <h3>Comandi</h3>
-                    <p class="pz-sub">Clicca un tasto e premi quello nuovo. Le impostazioni restano salvate in questo browser.</p>
-                    <div id="pz-keys" class="pz-keys" data-pager="y"></div>
-                    <p class="pz-sub pz-pad-help"><b>Controller:</b> levetta o croce per muoverti, A tiro (tieni premuto per caricarlo), X passaggio, B carica, Y o RB cambio linea, LB telecamera, Start pausa. Nei menu A conferma e B torna indietro.<br><b>Telecomando TV:</b> frecce per muoverti, OK breve passaggio, OK tenuto tiro, Indietro pausa.</p>
-                    <div class="pz-row-actions">
-                        <span id="pz-keys-note" class="pz-note">Esc mette sempre in pausa.</span>
-                        <button type="button" id="pz-keys-reset" class="pz-btn">Ripristina predefiniti</button>
-                    </div>
-                </div>
-
-                <div class="pz-page hidden" data-page="audio">
-                    <h3>Audio</h3>
-                    <div id="pz-audio-tabs" class="pz-seg pz-tabs" role="tablist" aria-label="Sezioni audio">
-                        <button type="button" role="tab" data-audio-tab="mix">Musica ed effetti</button>
-                        <button type="button" role="tab" data-audio-tab="cmt">Telecronaca</button>
-                    </div>
-                    <div class="pz-audio-sec" data-audio-sec="mix">
-                    <p class="pz-sub">Le preferenze audio restano salvate in questo browser.</p>
-                    <div class="pz-audio">
-                        <div class="pz-aud">
-                            <span>Musica<small>Colonna sonora di menu, pause e riprese</small></span>
-                            <button type="button" id="pz-music-sw" class="pz-switch" aria-label="Musica"></button>
-                            <div class="pz-range"><input id="pz-music-vol" type="range" min="0" max="100" step="1"><output id="pz-music-out">80%</output></div>
-                        </div>
-                        <div class="pz-aud">
-                            <span>Effetti sonori<small>Tiri, fischi, passaggi, sirena</small></span>
-                            <button type="button" id="pz-sfx-sw" class="pz-switch" aria-label="Effetti sonori"></button>
-                            <div class="pz-range"><input id="pz-sfx-vol" type="range" min="0" max="100" step="1"><output id="pz-sfx-out">100%</output></div>
-                        </div>
-                        <div class="pz-aud">
-                            <span>Pubblico<small>Brusio sugli spalti ed esultanza ai gol</small></span>
-                            <span></span>
-                            <div class="pz-range"><input id="pz-crowd-vol" type="range" min="0" max="100" step="1"><output id="pz-crowd-out">100%</output></div>
-                        </div>
-                    </div>
-                    </div>
-                    <div class="pz-audio-sec" data-audio-sec="cmt">
-                    <p class="pz-sub">Presentazione della partita, azioni, tiri e gol in diretta, con curiosità su squadre e palazzetti nei momenti più tranquilli.</p>
-                    <div class="pz-audio">
-                        <div class="pz-aud">
-                            <span>Telecronaca<small>Voce del telecronista durante la partita</small></span>
-                            <button type="button" id="pz-cmt-sw" class="pz-switch" aria-label="Telecronaca"></button>
-                            <div class="pz-range"><input id="pz-cmt-vol" type="range" min="0" max="100" step="1"><output id="pz-cmt-out">90%</output></div>
-                        </div>
-                        <div class="pz-aud">
-                            <span>Lingua<small>Lingua del telecronista</small></span>
-                            <div id="pz-cmt-lang" class="pz-seg" role="group" aria-label="Lingua della telecronaca">
-                                <button type="button" data-cmt-lang="it">Italiano</button>
-                                <button type="button" data-cmt-lang="en">English</button>
-                            </div>
-                        </div>
-                        <div class="pz-aud">
-                            <span>Loquacità<small>Quanto parla nelle fasi di gioco più tranquille</small></span>
-                            <div id="pz-cmt-chat" class="pz-seg" role="group" aria-label="Loquacità">
-                                <button type="button" data-cmt-chat="0">Essenziale</button>
-                                <button type="button" data-cmt-chat="1">Normale</button>
-                                <button type="button" data-cmt-chat="2">Chiacchierona</button>
-                            </div>
-                        </div>
-                        <div class="pz-aud">
-                            <span>Sottotitoli<small>Le frasi del telecronista in sovrimpressione</small></span>
-                            <button type="button" id="pz-cmt-cap-sw" class="pz-switch" aria-label="Sottotitoli della telecronaca"></button>
-                        </div>
-                        <div class="pz-aud">
-                            <span>Voce<small id="pz-cmt-voice-name">Automatica</small></span>
-                            <div class="pz-seg">
-                                <button type="button" id="pz-cmt-voice">Cambia voce</button>
-                                <button type="button" id="pz-cmt-test">&#9654; Prova</button>
-                            </div>
-                        </div>
-                    </div>
-                    </div>
-                </div>
-
-                <div class="pz-page hidden" data-page="privacy">
-                    <h3>Privacy</h3>
-                    <p class="pz-sub">Statistiche di gioco anonime (modalità, squadre, risultati, tempo di gioco) e rapporti sugli errori, inviati a Firebase (Google) per migliorare il gioco. Nessun dato personale.</p>
-                    <div class="pz-audio">
-                        <div class="pz-aud">
-                            <span>Statistiche anonime<small>Partite giocate, squadre, competizioni, impostazioni ed errori</small></span>
-                            <button type="button" id="pz-privacy-sw" class="pz-switch" aria-label="Statistiche anonime"></button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pz-page hidden" data-page="lang">
-                    <h3>Lingua</h3>
-                    <p class="pz-sub">Lingua dei menu e dei testi del gioco. Cambiandola cambia anche quella della telecronaca, che si può poi scegliere a parte in Audio e telecronaca.</p>
-                    <div id="pz-langs" class="pz-cards"></div>
-                </div>
-
-                <div class="pz-page hidden" data-page="graphics">
-                    <h3>Livello grafica</h3>
-                    <p id="pz-gfx-sub" class="pz-sub">Il cambio ricostruisce il palazzetto e può richiedere qualche istante.</p>
-                    <div id="pz-gfx" class="pz-cards" data-pager="y"></div>
-                </div>
-
-                <div class="pz-page hidden" data-page="camera">
-                    <h3>Telecamera</h3>
-                    <p class="pz-sub">Inquadratura di gioco. In partita puoi anche cambiarla al volo con il tasto <b id="pz-cam-key">V</b>.</p>
-                    <div id="pz-cams" class="pz-cards" data-pager="y"></div>
-                </div>
-
-                <div class="pz-page hidden" data-page="pace">
-                    <h3>Ritmo di gioco</h3>
-                    <p class="pz-sub">Quanto corre la partita. Vale da subito, anche a partita iniziata.</p>
-                    <div id="pz-paces" class="pz-cards"></div>
-                </div>
-
-                <div class="pz-page hidden" data-page="tactics">
-                    <h3>Schemi di gioco</h3>
-                    <p class="pz-sub">Scegli come gioca la tua squadra: valgono subito, anche per i compagni mossi dalla CPU.</p>
-                    <!-- si impaginano le righe (schede delle categorie, schemi, descrizione), non il blocco intero:
-                         su schermi bassi gli schemi in fondo resterebbero tagliati fuori -->
-                    <div id="pz-tactics" class="pz-tactics" data-pager="y" data-pager-items=".tc-note, .tc-cats, .tc-opt, .tc-detail, .tc-cpu"></div>
-                </div>
-
-                <div class="pz-page hidden" data-page="stats">
-                    <h3>Statistiche di gioco</h3>
-                    <p id="pz-stats-sub" class="pz-sub">1° periodo</p>
-                    <div id="pz-stats" class="pz-stats" data-pager="y"></div>
-                </div>
-
-                <div class="pz-page hidden" data-page="quit">
-                    <div class="pz-quit">
-                        <h3 style="justify-content:center;">Tornare al menu principale?</h3>
-                        <p>La partita in corso verrà abbandonata e il risultato non sarà salvato.</p>
-                        <div class="pz-row-actions">
-                            <button type="button" class="pz-btn" data-pz-close>Annulla</button>
-                            <button type="button" id="pz-quit-confirm" class="pz-btn is-danger">Esci dalla partita</button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </div>
-    </div>
+    <!-- pausa: stacco fra le riprese (il menu è src/ui/PauseMenu.js) -->
+    <div id="pz-fade"></div>
 
     <!-- Canvas Principale 3D -->
     <canvas id="gameCanvas"></canvas>
@@ -2579,9 +2111,9 @@
         // indietro/chiudi = colpo che scende ('back'); gli altri pulsanti = clic medio ('select').
         const UI_SND_ARROW = '[data-dir], [data-pg], .uk-pg-btn, '
             + '.as-arrow, .cp-arrow, .cp-mini-arrow, [data-ap-step], [data-kp-step], [data-tp-step], #replay-prev-btn, #replay-next-btn';
-        const UI_SND_BACK = '[data-keyback], [data-pz-close], [data-act="back"], #replay-exit-btn, #stats-menu-btn';
+        const UI_SND_BACK = '[data-keyback], [data-pm-close], [data-act="back"], #replay-exit-btn, #stats-menu-btn';
         const UI_SND_NAV = '#splash-options-btn, [data-splash-action], .is-primary, .is-go, .cp-tab, .mg-nav-btn, '
-            + '.pz-item, [data-pz], #pz-quit-confirm, #start-next-period-btn, '
+            + '#start-next-period-btn, '
             + '#stats-rematch-btn, #stats-comp-btn, [id^="skip-"], .bx-skip, [data-act="start"], [data-act="pick"], [data-act="pick-btn"]';
         function uiSoundKind(el) {
             if (el.matches(UI_SND_ARROW)) return 'move';
@@ -2612,7 +2144,7 @@
         // frecce da tastiera nei menu: registrato prima di src/ui/uikit.js, che ferma la propagazione dei tasti
         window.addEventListener('keydown', e => {
             if (!/^Arrow/.test(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
-            if (typeof keyRebindAction !== 'undefined' && keyRebindAction) return;
+            if (window.OptionsScreen && window.OptionsScreen.listening()) return;
             if (e.target && e.target.matches && e.target.matches('input[type="text"], input[type="number"], textarea')) return;
             if (!window.disclaimerOpen && !window.perfBenchOpen && inMenuForUiSound()) playUiSoundFor('move');
         }, true);
@@ -3726,8 +3258,6 @@
             if (hudLabel) {
                 hudLabel.textContent = gfxQuality.mode === 'auto' ? _t('Auto ({0})', _t(preset.label)) : _t(preset.label);
             }
-            const pzLabel = document.getElementById('pz-val-gfx');
-            if (pzLabel) pzLabel.textContent = gfxQuality.mode === 'auto' ? _t('Auto · {0}', _t(preset.label)) : _t(preset.label);
         }
 
         function applyGraphicsQuality(targetLevel, rebuildSceneAssets = false) {
@@ -4506,7 +4036,15 @@
             // Prima il palazzetto sotto continuava a essere animato e disegnato a ogni fotogramma (anche con la
             // grafica Ultra) e la presentazione e la finestra degli schemi andavano a scatti.
             if (window.MatchIntro && window.MatchIntro.isOpen()) return true;
-            return !!window.logoIntroOpen || (gameState === 'menu' && !startScreen.classList.contains('hidden'));
+            if (window.logoIntroOpen) return true;
+            if (window.OptionsScreen && window.OptionsScreen.isOpen()) return true;       // anche aperta dalla pausa
+            if (gameState !== 'menu') return false;
+            // amichevole, scelta delle maglie, competizione e Hockey Manager: tutte schermate opache. Ogni nuova schermata a tutto
+            // schermo dei menu va aggiunta qui, altrimenti sotto si costruisce e si disegna il palazzetto e il menu si pianta
+            // anche il caricamento con la curiosità, che nasconde il menu principale prima che la modalità sia aperta
+            const loader = document.getElementById('funfact-loader');
+            if (loader && !loader.classList.contains('ff-hidden')) return true;
+            return !startScreen.classList.contains('hidden') || [window.KitPick, window.CompScreens].some(s => s && s.isOpen()) || !!document.querySelector('#mgr-root:not(.cp-hidden)');
         }
         // La ripresa a 360° blocca il thread principale per un attimo (6 viste del palazzetto più il filtraggio):
         // se la scena non si vede (intro del logo, menu) si rimanda al primo fotogramma disegnato, così
@@ -10419,7 +9957,7 @@
         function refreshLineUi() {
             updateLineHUD();
             if (typeof _refreshHudGuestLinePlayers === 'function') _refreshHudGuestLinePlayers();
-            if (typeof refreshPauseLines === 'function') refreshPauseLines();
+            if (window.PauseMenu) window.PauseMenu.refresh();
         }
 
         // cambio immediato (gioco fermo). force: anche se la linea attiva è già quella (cambio volante a metà)
@@ -13885,8 +13423,7 @@
                 state: gameState, live: makeReplaySnapshot(),
                 camPos: camera.position.clone(), camQuat: camera.quaternion.clone()
             };
-            closePausePage();
-            document.getElementById('pause-menu').classList.add('hidden');
+            window.PauseMenu.close();
             gamePaused = false;
             pauseCine = null;
             // camera del replay verso la porta più vicina al disco
@@ -16989,16 +16526,13 @@
 
         // =====================================================================
         // MENU DI PAUSA — il gioco si ferma, la regia continua con riprese
-        // cinematografiche; da qui: linee, comandi, audio, grafica, telecamera,
-        // statistiche e ritorno al menu principale.
+        // cinematografiche. Il menu è src/ui/PauseMenu.js, le opzioni (anche dal menu principale)
+        // src/ui/OptionsScreen.js: qui i ponti con la partita (PAUSE_GAME) e le impostazioni (OPTIONS).
         // =====================================================================
         let gamePaused = false;
         const PAUSABLE_STATES = new Set(['playing', 'foul', 'faceoff', 'cutaway', 'goal_celebration', 'goalie_freeze', 'penalty_call']);
-        let pausePage = null;
         let pauseCine = null;
-        let pauseFocusIdx = 0;
         let pauseLineSnapshot = null;
-        let keyRebindAction = null;
         let okPressedAt = 0;                 // OK del telecomando premuto (ms): breve = passaggio, tenuto = tiro
         const OK_PASS_MS = 240;
 
@@ -17076,9 +16610,6 @@
             if (!CAMERA_MODES.some(c => c.id === id)) id = 'follow';
             cameraMode = id;
             try { localStorage.setItem('hil_camera', id); } catch (e) {}
-            const v = document.getElementById('pz-val-cam');
-            if (v) v.textContent = cameraModeLabel(id);
-            if (pausePage === 'camera') renderPauseCameras();
         }
         function cycleCameraMode() {
             const i = CAMERA_MODES.findIndex(c => c.id === cameraMode);
@@ -17095,12 +16626,6 @@
             if (!PACE_K[id]) return;
             paceMode = id;
             try { localStorage.setItem('hil_pace', id); } catch (e) {}
-            document.getElementById('pz-val-pace').textContent = paceLabel();
-            if (pausePage === 'pace') renderPausePace();
-        }
-        function renderPausePace() {
-            document.getElementById('pz-paces').innerHTML = PACE_MODES.map(m => `
-                <button type="button" class="pz-card${paceMode === m.id ? ' is-active' : ''}" data-pace="${m.id}"><b>${m.label}</b><small>${m.desc}</small></button>`).join('');
         }
         // Prima partita: la modalità si sceglie una volta sola, dopo l'avviso iniziale (e l'eventuale test delle
         // prestazioni) e prima della richiesta sulla privacy, che aspetta paceAskPending (src/analytics/Telemetry.js)
@@ -17117,7 +16642,7 @@
                 <h2 id="pa-title">${_t('Come vuoi giocare?')}</h2>
                 <p>${_t('Scegli il ritmo della partita.')}</p>
                 <div class="pa-cards">${PACE_MODES.map(m => `<button type="button" data-pace="${m.id}"${m.id === paceMode ? ' data-focus data-keyback' : ''}><b>${_t(m.label)}</b><small>${_t(m.desc)}</small></button>`).join('')}</div>
-                <small class="pa-note">${_t('Puoi cambiarlo quando vuoi in Opzioni › Ritmo di gioco, anche a partita iniziata.')}</small>
+                <small class="pa-note">${_t('Puoi cambiarlo quando vuoi in Opzioni › Partita, anche a partita iniziata.')}</small>
             </div>`;
             document.body.appendChild(o);
             let done = false;
@@ -17188,7 +16713,7 @@
                 + 'Su Android e Android TV aggiorna <b>Android System WebView</b> (o Chrome) dal Play Store e riapri il gioco.</div>';
             document.body.appendChild(d);
         }
-        function openPauseMenu(page = null) {
+        function openPauseMenu() {
             if (!canPauseGame()) return;
             gamePaused = true;
             keys.up = keys.down = keys.left = keys.right = keys.s = false;
@@ -17199,32 +16724,14 @@
             pauseLineSnapshot = [activeHomeLine, activeGuestLine];
 
             uiLayer.classList.add('hidden');
-            const el = document.getElementById('pause-menu');
-            el.classList.remove('is-settings');
-            el.classList.remove('show-settings');
-            el.classList.remove('hidden');
-            restartAnim(el);
-            renderPauseHeader();
-            document.getElementById('pz-val-lines').textContent = 'L' + (getActiveLine(getUserTeam()) + 1);
-            refreshPauseTacticsValue();
-            document.getElementById('pz-val-cam').textContent = cameraModeLabel(cameraMode);
-            document.getElementById('pz-val-pace').textContent = paceLabel();
-            // replay dalla pausa: disponibile quando c'è almeno mezzo secondo di gioco registrato
-            const rp = document.querySelector('#pz-nav [data-pz="replay"]');
-            if (rp) rp.classList.toggle('is-disabled', !canStartPauseReplay());
-            updateGraphicsQualityUI();
-            document.getElementById('pz-resume-key').textContent = 'Esc';
-            closePausePage();
-            setPauseFocus(0);
+            window.PauseMenu.open(PAUSE_GAME);
             startPauseCinematic();
             if (window.gameAudio) window.gameAudio.setCrowdIntensity(0.25, 0.8);
-            if (page) openPausePage(page);
         }
         function resumeGame() {
             if (!gamePaused) return;
-            keyRebindAction = null;
-            closePausePage();
-            document.getElementById('pause-menu').classList.add('hidden');
+            window.OptionsScreen.close();
+            window.PauseMenu.close();
             uiLayer.classList.remove('hidden');
             gamePaused = false;
             pauseCine = null;
@@ -17242,11 +16749,11 @@
         function quitToMainMenu() {
             try { telemetryMatchAbandon(); } catch (e) { console.warn('[telemetry]', e); }
             if (window.HIL_WARMUP) window.HIL_WARMUP.stop();
-            keyRebindAction = null;
             gamePaused = false;
             pauseCine = null;
-            closePausePage();
-            document.getElementById('pause-menu').classList.add('hidden');
+            document.getElementById('pz-fade').classList.remove('is-on');
+            window.OptionsScreen.close();
+            window.PauseMenu.close();
             gameState = 'menu';
             pendingScorerShot = null;
             cutaway = null;
@@ -17265,88 +16772,15 @@
             titleSplashScreen.classList.remove('hidden');
         }
 
-        // --- PAGINE ---
-        function openPausePage(page) {
-            if (page === 'resume') { resumeGame(); return; }
-            if (page === 'replay') { startPauseReplay(); return; }      // rivedere gli ultimi 15 s
-            if (page === 'settings' || page === 'settings-back') { showPauseSettings(page === 'settings'); return; }
-            if (page === 'exit-settings') { closeSettingsScreen(); return; }
-            pausePage = page;
-            keyRebindAction = null;
-            const content = document.getElementById('pz-content');
-            content.classList.remove('hidden');
-            restartAnim(content);
-            content.scrollTop = 0;
-            document.getElementById('pause-menu').classList.add('has-page');
-            content.querySelectorAll('.pz-page').forEach(p => p.classList.toggle('hidden', p.dataset.page !== page));
-            document.querySelectorAll('#pz-nav .pz-item').forEach(b => b.classList.toggle('is-open', b.dataset.pz === page));
-            if (page === 'lines') renderPauseLines();
-            else if (page === 'controls') renderPauseKeys();
-            else if (page === 'audio') renderPauseAudio();
-            else if (page === 'graphics') renderPauseGraphics();
-            else if (page === 'lang') renderPauseLang();
-            else if (page === 'privacy') renderPausePrivacy();
-            else if (page === 'camera') renderPauseCameras();
-            else if (page === 'pace') renderPausePace();
-            else if (page === 'stats') renderPauseStats();
-            else if (page === 'tactics') { if (window.HIL_TACTICS) window.HIL_TACTICS.renderPause(document.getElementById('pz-tactics')); }
-            const first = content.querySelector(`.pz-page[data-page="${page}"] button`);
-            if (first && page !== 'quit') try { first.focus({ preventScroll: true }); } catch (e) {}
-        }
-        // pausa in partita: elenco principale o elenco delle impostazioni
-        function showPauseSettings(on) {
-            closePausePage();
-            const el = document.getElementById('pause-menu');
-            el.classList.toggle('show-settings', !!on);
-            restartAnim(document.getElementById('pz-nav'));
-            const items = visiblePauseItems();
-            // tornando indietro il fuoco resta su Impostazioni
-            const target = on ? 0 : Math.max(0, items.findIndex(b => b.dataset.pz === 'settings'));
-            setPauseFocus(target);
-            if (items[target]) try { items[target].focus({ preventScroll: true }); } catch (e) {}
-        }
-        function closePausePage() {
-            pausePage = null;
-            keyRebindAction = null;
-            const content = document.getElementById('pz-content');
-            if (content) content.classList.add('hidden');
-            const pm = document.getElementById('pause-menu');
-            if (pm) pm.classList.remove('has-page');
-            document.querySelectorAll('#pz-nav .pz-item').forEach(b => b.classList.remove('is-open'));
-        }
-        // --- OPZIONI DAL MENU PRINCIPALE: stesso pannello della pausa, solo le pagine valide fuori partita ---
-        let settingsOpen = false;
+        // --- OPZIONI DAL MENU PRINCIPALE ---
         function openSettingsScreen() {
-            if (settingsOpen || gamePaused) return;
-            settingsOpen = true;
-            keyRebindAction = null;
-            const el = document.getElementById('pause-menu');
-            el.classList.add('is-settings');
-            el.classList.remove('hidden');
-            restartAnim(el);
-            document.getElementById('pz-kicker-txt').textContent = 'Impostazioni';
-            document.getElementById('pz-title').textContent = 'Opzioni';
-            document.getElementById('pz-val-cam').textContent = cameraModeLabel(cameraMode);
-            document.getElementById('pz-val-pace').textContent = paceLabel();
-            updateGraphicsQualityUI();
-            closePausePage();
-            const first = el.querySelector('#pz-nav .pz-item:not(.is-match-only)');
-            if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
-        }
-        function closeSettingsScreen() {
-            if (!settingsOpen) return;
-            keyRebindAction = null;
-            closePausePage();
-            const el = document.getElementById('pause-menu');
-            el.classList.add('hidden');
-            el.classList.remove('is-settings');
-            document.getElementById('pz-kicker-txt').textContent = 'Partita in pausa';
-            document.getElementById('pz-title').textContent = 'Pausa';
-            settingsOpen = false;
-            if (window.MainMenu) window.MainMenu.refresh();      // livello e ritmo scritti sulla partita rapida
-            if (window.refreshAudioToggles) window.refreshAudioToggles();
-            const b = document.getElementById('splash-options-btn');
-            if (b && !titleSplashScreen.classList.contains('hidden')) try { b.focus({ preventScroll: true }); } catch (e) {}
+            if (window.OptionsScreen.isOpen() || gamePaused) return;
+            window.OptionsScreen.open({ O: OPTIONS, back: 'Menu principale', colors: ['#1f4fa3', '#c8102e'], inMatch: false, onClose: () => {
+                if (window.MainMenu) window.MainMenu.refresh();      // livello e ritmo scritti sulla partita rapida
+                if (window.refreshAudioToggles) window.refreshAudioToggles();
+                const b = document.getElementById('splash-options-btn');
+                if (b && !titleSplashScreen.classList.contains('hidden')) try { b.focus({ preventScroll: true }); } catch (e) {}
+            } });
         }
         window.openSettingsScreen = openSettingsScreen;
 
@@ -17416,238 +16850,95 @@
         }
         window.openCreditsScreen = openCreditsScreen;
 
-        // voci del menu di pausa visibili nello stato attuale (partita, impostazioni, opzioni)
-        function visiblePauseItems() {
-            return Array.from(document.querySelectorAll('#pz-nav .pz-item')).filter(b => b.offsetParent !== null);
-        }
-        function setPauseFocus(idx) {
-            const items = visiblePauseItems();
-            if (!items.length) return;
-            pauseFocusIdx = (idx + items.length) % items.length;
-            items.forEach((b, i) => b.classList.toggle('is-focus', i === pauseFocusIdx));
-        }
-
-        function renderPauseHeader() {
-            const col = getMatchTeamColors();
-            const el = document.getElementById('pause-menu');
-            el.style.setProperty('--home', col.home);
-            el.style.setProperty('--guest', col.guest);
-            el.style.setProperty('--guest-bar', col.guestBar);
-            document.getElementById('pz-home-logo').innerHTML = getClubLogoSVG(matchConfig.homeClub, 'w-8 h-8');
-            document.getElementById('pz-guest-logo').innerHTML = getClubLogoSVG(matchConfig.guestClub, 'w-8 h-8');
-            document.getElementById('pz-home-abbr').textContent = CLUB_ABBR[matchConfig.homeClub] || 'CASA';
-            document.getElementById('pz-guest-abbr').textContent = CLUB_ABBR[matchConfig.guestClub] || 'OSP';
-            document.getElementById('pz-team-home').classList.toggle('is-user', getUserTeam() === 'home');
-            document.getElementById('pz-team-guest').classList.toggle('is-user', getUserTeam() === 'guest');
-            document.getElementById('pz-score').textContent = `${scoreHome} - ${scoreGuest}`;
-            document.getElementById('pz-clock').textContent = `${_t('{0}° P', currentPeriod)} • ${hudTimerEl ? hudTimerEl.textContent : ''}`;
-        }
-
+        // --- PONTE DEL MENU DI PAUSA (src/ui/PauseMenu.js): punteggio, linee, schemi, statistiche e azioni ---
         const PZ_ROLE_SHORT = { C: 'C', LW: 'AS', RW: 'AD', D: 'D' };
-        function renderPauseLines() {
-            const team = getUserTeam();
-            const club = CLUB_ROSTERS[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
-            const act = getActiveLine(team);
-            const stam = getLineStamina(team);
+        const goalTime = g => `${g.period > TOTAL_PERIODS ? 'OT' : _t('{0}° P', g.period)} ${g.timeStr}`;
+        const PAUSE_GAME = {
+            canReplay: canStartPauseReplay, replay: startPauseReplay, resume: resumeGame, quit: quitToMainMenu,
+            place() {
+                const mode = { manager: 'Hockey Manager', competition: 'Competizione', quick: 'Partita rapida' }[telemetryMode()] || 'Amichevole', a = ARENA_CATALOG[matchConfig.arena];
+                return `${_t(mode)} • ${a ? a.shortTitle || a.name : ''}`;
+            },
+            quitTo: () => _t({ manager: 'Hockey Manager', competition: 'Competizione' }[telemetryMode()] || 'Menu principale'),
+            quitText: () => _t(isCompetitionMatch() ? 'La partita non conta: la ritrovi ancora da giocare.' : 'La partita in corso verrà abbandonata e il risultato non sarà salvato.'),
+            options(back) {
+                const th = ROSTER_THEMES[getUserTeam() === 'home' ? matchConfig.homeClub : matchConfig.guestClub] || { primary: '#1e293b', secondary: '#0b1020' };
+                window.OptionsScreen.open({ O: OPTIONS, back: 'Partita in pausa', colors: [th.primary, th.secondary], inMatch: true, onClose() { if (window.refreshAudioToggles) window.refreshAudioToggles(); back(); } });
+            },
+            game() {
+                const col = getMatchTeamColors(), user = getUserTeam(), th = ROSTER_THEMES[user === 'home' ? matchConfig.homeClub : matchConfig.guestClub] || { primary: '#1e293b', secondary: '#0b1020' };
+                const side = (id, score, color) => ({ id, name: CLUB_ROSTERS[id].name, abbr: CLUB_ABBR[id] || CLUB_ROSTERS[id].name.slice(0, 3), score, color });
+                const h = allowedSkaters('home'), g = allowedSkaters('guest'), pk = h > g ? 'guest' : 'home';
+                const pp = h === g ? '' : ` • Power play ${CLUB_ABBR[h > g ? matchConfig.homeClub : matchConfig.guestClub] || ''} ${fmtPenTime(Math.min(...runningPenalties(pk).map(x => x.remaining)))}`;
+                return { user, home: side(matchConfig.homeClub, scoreHome, col.home), guest: side(matchConfig.guestClub, scoreGuest, col.guestBar), me: [th.primary, th.secondary],
+                    when: `${currentPeriod > TOTAL_PERIODS ? 'OT' : _t('{0}° P', currentPeriod)} • ${hudTimerEl ? hudTimerEl.textContent : ''}${pp}`, scorers: matchStats.scorers.map(s => ({ team: s.team, name: s.name, when: goalTime(s) })) };
+            },
+            line: () => getActiveLine(getUserTeam()),
             // cambio chiesto in gioco: non è immediato (cambio volante), la scheda lo dice e spiega quando avviene
-            const fc = flyingChange[team];
-            const waitLine = fc && fc.phase === 'wait' ? fc.newLine : -1;
-            const goingLine = fc && fc.phase !== 'wait' ? fc.newLine : -1;
-            document.getElementById('pz-lines').innerHTML = club.lines.slice(0, 3).map((line, i) => {
-                const st = Math.round(stam[i]);
-                const c = st > 55 ? '#34d399' : (st > 25 ? '#fbbf24' : '#ef4444');
-                const players = line.map(p => `<span><b>${PZ_ROLE_SHORT[p.role] || p.role}</b>#${rosterEsc(p.num)} ${rosterEsc(p.name)}</span>`).join('');
-                const pending = i === waitLine || i === goingLine;
-                const tag = i === waitLine ? _t('IN ATTESA') : i === goingLine ? _t('IN CAMBIO') : (i === act ? 'IN PISTA' : 'IN PANCHINA');
-                const note = i === waitLine ? `<div class="pz-line-note">${_t('Entra appena avete il disco nella vostra metà, o alla prossima interruzione. Scegli di nuovo per annullare.')}</div>`
-                    : i === goingLine ? `<div class="pz-line-note">${_t('Cambio volante in corso.')}</div>` : '';
-                return `<button type="button" class="pz-line${i === act && !pending ? ' is-active' : ''}${pending ? ' is-pending' : ''}" data-line="${i}">
-                    <div class="pz-line-n"><small>LINEA</small>${i + 1}</div>
-                    <div class="pz-line-players">${players}</div>
-                    <div class="pz-stam">Energia<div><i style="width:${st}%;background:${c}"></i></div>${st}%</div>
-                    ${note}
-                    <span class="pz-tag">${tag}</span>
-                </button>`;
-            }).join('') + pauseGoalieCard(team);
-        }
-        // portiere di riserva: stessa scheda delle linee, la scelta scambia i due portieri
-        function pauseGoalieCard(team) {
-            const backup = benchGoalies[team];
-            const starter = skaters.find(s => s.team === team && s.isGoalie);
-            if (!backup || !starter) return '';
-            const pending = pendingGoalieSwap[team];
-            const row = (g, label) => `<span><b>${label}</b>#${rosterEsc(g.jerseyNum)} ${rosterEsc(g.playerName || '')}</span>`;
-            return `<button type="button" class="pz-line pz-goalie${pending ? ' is-pending' : ''}" data-goalie="swap">
-                    <div class="pz-line-n"><small>${_t('PORTIERE')}</small>P</div>
-                    <div class="pz-line-players">${row(starter, _t('IN PORTA'))}${row(backup, _t('PANCHINA'))}</div>
-                    <div class="pz-stam">${pending ? _t('Entra alla prossima interruzione: scegli di nuovo per annullare') : _t('Scegli per mandare in porta #{0} {1}', rosterEsc(backup.jerseyNum), rosterEsc(backup.playerName || ''))}</div>
-                    <span class="pz-tag">${pending ? _t('IN ATTESA') : _t('CAMBIO')}</span>
-                </button>`;
-        }
-        // valore accanto a "Schemi di gioco": lo schema d'attacco in uso
-        function refreshPauseTacticsValue() {
-            const v = document.getElementById('pz-val-tactics');
-            const T = window.HIL_TACTICS;
-            if (v && T) v.textContent = _t(T.byId[T.get(getUserTeam()).off].short);
-        }
-        window.addEventListener('hil:tactics', () => { if (gamePaused) refreshPauseTacticsValue(); });
-        function refreshPauseLines() {
-            const v = document.getElementById('pz-val-lines');
-            if (v) v.textContent = 'L' + (getActiveLine(getUserTeam()) + 1);
-            if (gamePaused && pausePage === 'lines') renderPauseLines();
-        }
-
-        function renderPauseKeys() {
-            document.getElementById('pz-keys').innerHTML = KEY_ACTIONS.map(a => `
-                <div class="pz-key" data-action="${a.id}"><span>${keyActionLabel(a)}</span>
-                    <button type="button" data-rebind="${a.id}" class="${keyRebindAction === a.id ? 'is-listening' : ''}">${keyRebindAction === a.id ? 'Premi un tasto…' : keyCodeLabel(keyBindings[a.id])}</button>
-                </div>`).join('');
-            const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-            document.getElementById('pz-keys-note').textContent = keyRebindAction
-                ? 'Premi il nuovo tasto (Esc per annullare).'
-                : (touch ? 'Su touch screen usa i comandi a schermo. Esc mette sempre in pausa.' : 'Esc mette sempre in pausa.');
-        }
-        function applyKeyRebind(code) {
-            const action = keyRebindAction;
-            keyRebindAction = null;
-            if (!action) return;
-            if (code !== 'Escape') {
-                // tasto già usato da un'altra azione: le due azioni si scambiano i tasti
-                const other = KEY_ACTIONS.find(a => a.id !== action && keyBindings[a.id] === code);
-                if (other) keyBindings[other.id] = keyBindings[action];
-                keyBindings[action] = code;
-                saveKeyBindings();
-                renderPauseKeys();
-                [action, other && other.id].filter(Boolean).forEach(id => {
-                    const row = document.querySelector(`.pz-key[data-action="${id}"]`);
-                    if (row) { row.classList.remove('is-flash'); void row.offsetWidth; row.classList.add('is-flash'); }
-                });
-                const camKey = document.getElementById('pz-cam-key');
-                if (camKey) camKey.textContent = keyCodeLabel(keyBindings.camera);
-            } else {
-                renderPauseKeys();
-            }
-        }
-
-        function setRangeFill(input) { input.style.setProperty('--p', input.value + '%'); }
-        let pauseAudioTab = 'mix';
-        function showPauseAudioTab(tab) {
-            pauseAudioTab = tab === 'cmt' ? 'cmt' : 'mix';
-            document.querySelectorAll('[data-audio-tab]').forEach(b => {
-                const on = b.dataset.audioTab === pauseAudioTab;
-                b.classList.toggle('is-active', on);
-                b.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-            document.querySelectorAll('[data-audio-sec]').forEach(sec => sec.classList.toggle('hidden', sec.dataset.audioSec !== pauseAudioTab));
-        }
-        function renderPauseAudio() {
-            showPauseAudioTab(pauseAudioTab);
-            const ga = window.gameAudio;
-            const musicOn = ga ? ga.musicEnabled : true, sfxOn = ga ? ga.sfxEnabled : true;
-            document.getElementById('pz-music-sw').classList.toggle('is-on', musicOn);
-            document.getElementById('pz-sfx-sw').classList.toggle('is-on', sfxOn);
-            const vals = {
-                music: Math.round((ga ? ga.musicVolume : 0.8) * 100),
-                sfx: Math.round((ga && typeof ga.sfxVolume === 'number' ? ga.sfxVolume : 1) * 100),
-                crowd: Math.round((ga && typeof ga.crowdLevel === 'number' ? ga.crowdLevel : 1) * 100)
-            };
-            Object.entries(vals).forEach(([k, v]) => {
-                const inp = document.getElementById(`pz-${k}-vol`);
-                inp.value = v;
-                setRangeFill(inp);
-                document.getElementById(`pz-${k}-out`).textContent = v + '%';
-            });
-            document.getElementById('pz-music-vol').disabled = !musicOn;
-            document.getElementById('pz-sfx-vol').disabled = !sfxOn;
-            document.getElementById('pz-crowd-vol').disabled = !sfxOn;
-            renderCommentarySettings();
-        }
-        function renderCommentarySettings() {
-            const C = window.Commentary;
-            if (!C) return;
-            const cs = C.settings;
-            document.getElementById('pz-cmt-sw').classList.toggle('is-on', cs.enabled);
-            document.getElementById('pz-cmt-cap-sw').classList.toggle('is-on', cs.captions);
-            const vol = document.getElementById('pz-cmt-vol');
-            vol.value = Math.round(cs.volume * 100);
-            setRangeFill(vol);
-            vol.disabled = !cs.enabled;
-            document.getElementById('pz-cmt-out').textContent = vol.value + '%';
-            document.querySelectorAll('[data-cmt-lang]').forEach(b => b.classList.toggle('is-active', b.dataset.cmtLang === cs.lang));
-            document.querySelectorAll('[data-cmt-chat]').forEach(b => b.classList.toggle('is-active', +b.dataset.cmtChat === cs.chatter));
-            const voiceName = C.currentVoice();
-            document.getElementById('pz-cmt-voice-name').textContent = C.voiceAvailable()
-                ? (voiceName || 'Automatica')
-                : (cs.lang === 'it' ? 'Nessuna voce italiana sul dispositivo: solo sottotitoli' : 'Nessuna voce inglese sul dispositivo: solo sottotitoli');
-            document.getElementById('pz-cmt-voice').disabled = C.voices().length < 2;
-        }
+            lines() {
+                const team = getUserTeam(), club = CLUB_ROSTERS[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub], act = getActiveLine(team), stam = getLineStamina(team), fc = flyingChange[team];
+                return club.lines.slice(0, 3).map((line, i) => ({ on: i === act, wait: !!fc && fc.newLine === i, state: fc && fc.newLine === i ? (fc.phase === 'wait' ? 'In attesa' : 'In cambio') : i === act ? 'In pista' : 'In panchina',
+                    energy: Math.round(stam[i]), players: line.map(p => ({ role: _t(PZ_ROLE_SHORT[p.role] || p.role), num: p.num, name: p.name })) }));
+            },
+            linesNote() {
+                const fc = flyingChange[getUserTeam()];
+                if (fc && fc.phase === 'wait') return _t('Entra appena avete il disco nella vostra metà, o alla prossima interruzione. Scegli di nuovo per annullare.');
+                return _t(fc ? 'Cambio volante in corso.' : gameState === 'playing' ? 'Il cambio è volante: la linea entra appena avete il disco nella vostra metà.' : 'A gioco fermo il cambio è immediato.');
+            },
+            setLine(idx) {
+                const team = getUserTeam(), fc = flyingChange[team];
+                if (fc && fc.phase === 'wait' && fc.newLine === idx) { flyingChange[team] = null; updateLineHUD(); return; }   // annulla
+                // un'altra linea mentre una è in attesa: vale l'ultima scelta
+                if (fc && fc.phase === 'wait') flyingChange[team] = null;
+                requestLineChange(team, idx);
+            },
+            goalies() {
+                const team = getUserTeam(), off = benchGoalies[team], on = skaters.find(s => s.team === team && s.isGoalie), who = g => ({ num: g.jerseyNum, name: g.playerName || '' });
+                return off && on ? { wait: !!pendingGoalieSwap[team], on: who(on), off: who(off) } : null;
+            },
+            swapGoalie: () => requestGoalieSwap(getUserTeam()),
+            tactics: () => window.HIL_TACTICS.get(getUserTeam()), oppTactics: () => window.HIL_TACTICS.get(getCpuTeam()), setTactic: (cat, id) => window.HIL_TACTICS.set(getUserTeam(), cat, id, 'user'),
+            situation() { const s = window.HIL_TACTICS.situation(getUserTeam()); return s === 'pp' || s === 'pk' ? s : 'off'; },
+            tacticsNote() { const s = this.situation(); return _t(s === 'pp' ? 'Sei in power play: vale lo schema di power play.' : s === 'pk' ? 'Sei in inferiorità numerica: vale lo schema di penalty killing.' : 'Valgono subito, anche per i compagni mossi dalla CPU.'); },
+            stats() {
+                const hShots = Math.max(scoreHome, matchStats.homeShots), gShots = Math.max(scoreGuest, matchStats.guestShots), pct = (g, s) => (s ? Math.round(g / s * 100) : 0);
+                const pimOf = team => (matchStats.penalties || []).filter(x => x.team === team).reduce((a, x) => a + x.mins, 0);
+                return [['Gol', scoreHome, scoreGuest], ['Tiri in porta', hShots, gShots], ['Parate', matchStats.homeSaves, matchStats.guestSaves], ['Ingaggi vinti', matchStats.homeFaceoffs || 0, matchStats.guestFaceoffs || 0],
+                    ['Realizzazione %', pct(scoreHome, hShots), pct(scoreGuest, gShots)], ['Minuti di penalità', pimOf('home'), pimOf('guest')]];
+            },
+            statsNote: () => _t('{0} periodo di {1} • {2} da giocare', I18N.ord(currentPeriod), TOTAL_PERIODS, hudTimerEl ? hudTimerEl.textContent : '')
+        };
 
         // --- LINGUA (src/i18n/i18n.js) ---
         const UI_LANGS = [
-            { id: 'it', name: 'Italiano', flag: 'IT', note: 'Menu, partite e telecronaca in italiano' },
-            { id: 'en', name: 'English', flag: 'GB', note: 'Menus, matches and commentary in English' }
+            { id: 'it', name: 'Italiano', flag: 'IT' },
+            { id: 'en', name: 'English', flag: 'GB' }
         ];
-        function updateLangLabel() {
-            const v = document.getElementById('pz-val-lang');
-            if (v) v.textContent = (UI_LANGS.find(l => l.id === I18N.lang) || UI_LANGS[0]).name;
-        }
-        function renderPauseLang() {
-            const flag = c => (window.HIL_FLAGS ? window.HIL_FLAGS.html(c, 'pz-lang-flag') : '');
-            document.getElementById('pz-langs').innerHTML = UI_LANGS.map(l => `
-                <button type="button" class="pz-card pz-lang${I18N.lang === l.id ? ' is-active' : ''}" data-ui-lang="${l.id}" translate="no">
-                    <span class="pz-lang-row">${flag(l.flag)}<b>${l.name}</b></span>
-                    <small>${l.note}</small>
-                </button>`).join('');
-        }
-        // Opzioni › Privacy: consenso alle statistiche anonime (src/analytics/Telemetry.js)
-        function renderPausePrivacy() {
-            const on = !!(window.HILTelemetry && window.HILTelemetry.consent.state() === 'on');
-            const sw = document.getElementById('pz-privacy-sw');
-            if (sw) { sw.classList.toggle('is-on', on); sw.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-            const v = document.getElementById('pz-val-privacy');
-            if (v) v.textContent = _t(on ? 'Sì' : 'No');
-        }
-        document.addEventListener('hil:telemetry-consent', () => renderPausePrivacy());
-        setTimeout(renderPausePrivacy, 0);
         function setUiLanguage(l) {
             if (l === I18N.lang) return;
             I18N.setLang(l);
             if (window.HILTelemetry) { window.HILTelemetry.event('setting_change', { setting: 'language', value: l }); window.HILTelemetry.setUserProperty('app_language', l); }
             // la telecronaca segue la lingua dei menu (resta modificabile a parte, in Audio e telecronaca)
             if (window.Commentary && window.Commentary.setLang) window.Commentary.setLang(l);
-            updateLangLabel();
-            if (pausePage === 'lang') renderPauseLang();
         }
-        // testi composti con _t() visibili mentre si cambia lingua (badge grafica, testata della pausa, HUD)
+        // testi composti con _t() visibili mentre si cambia lingua (badge grafica, HUD)
         window.addEventListener('hil:lang', () => {
             try {
                 updateGraphicsQualityUI();
-                if (gamePaused) { renderPauseHeader(); updateLineHUD(); updatePenaltyHud(); }
+                if (gamePaused) { updateLineHUD(); updatePenaltyHud(); }
             } catch (e) { console.warn('[i18n]', e); }
         });
-        let gfxRestartPending = false;      // cambio da/verso Ultra fatto in partita: colore al prossimo avvio
-        function renderPauseGraphics() {
-            const detected = gfxQuality.detected || gfxQuality.current;
-            const detLabel = _t((QUALITY_PRESETS[detected] || {}).label || detected);
-            const opts = [
-                { id: 'auto', label: 'Auto', bars: 0, desc: _t('Calibrata sulle prestazioni del dispositivo al primo avvio ({0}: {1}). Si abbassa da sola se il gioco rallenta.', gfxQuality.deviceLabel, detLabel) },
-                { id: 'low', label: (QUALITY_PRESETS.low || {}).label || 'Bassa', bars: 1, desc: 'Massima fluidità: niente ombre, meno luci e pubblico ridotto.' },
-                { id: 'medium', label: (QUALITY_PRESETS.medium || {}).label || 'Media', bars: 2, desc: 'Equilibrio tra dettaglio e prestazioni.' },
-                { id: 'high', label: (QUALITY_PRESETS.high || {}).label || 'Alta', bars: 3, desc: 'Ombre morbide, riflessi e tutti i dettagli del palazzetto.' },
-                window.HIL_ULTRA_OK && { id: 'ultra', label: 'Ultra', bars: 3, desc: 'Luce stile raytracing: riflessi del palazzetto vero, ombre di contatto, bagliore delle luci e colori fedeli. Richiede una scheda video potente; il cambio riavvia il gioco.',
-                    // telefoni e tablet: si può scegliere, ma conviene saperlo
-                    note: window.HIL_IS_PC ? '' : 'Su telefoni e tablet scalda il dispositivo e consuma più batteria.' }
-            ];
-            document.getElementById('pz-gfx').innerHTML = opts.filter(Boolean).map(o => `
-                <button type="button" class="pz-card${gfxQuality.mode === o.id ? ' is-active' : ''}" data-gfx="${o.id}">
-                    <b>${o.label}</b>
-                    <span class="pz-meter">${[1, 2, 3].map(n => `<i class="${o.bars === 0 ? (n <= ({ low: 1, medium: 2, high: 3 }[detected] || 2) ? 'on' : '') : (n <= o.bars ? 'on' : '')}"></i>`).join('')}</span>
-                    <small>${_t(o.desc)}${o.note ? ' ' + _t(o.note) : ''}</small>
-                </button>`).join('');
-            const sub = document.getElementById('pz-gfx-sub');
-            if (sub) sub.textContent = gfxRestartPending
-                ? _t('In uso: {0}. I colori della grafica scelta si applicano al prossimo avvio del gioco.', _t((getActiveQualityPreset() || {}).label || ''))
-                : _t('In uso: {0}. Il cambio ricostruisce il palazzetto e può richiedere qualche istante.', _t((getActiveQualityPreset() || {}).label || ''));
+        // livelli offerti nelle opzioni; Auto accende tante tacche quante il livello scelto dal gioco
+        function graphicsLevels() {
+            const det = gfxQuality.detected || gfxQuality.current, bars = { low: 1, medium: 2, high: 3, ultra: 4 }, name = id => (QUALITY_PRESETS[id] || {}).label || id;
+            return [
+                { id: 'auto', label: 'Auto', bars: bars[det] || 2, desc: _t('Calibrata sulle prestazioni del dispositivo al primo avvio ({0}: {1}). Si abbassa da sola se il gioco rallenta.', gfxQuality.deviceLabel, _t(name(det))) },
+                { id: 'low', label: name('low'), bars: 1, desc: _t('Massima fluidità: niente ombre, meno luci e pubblico ridotto.') },
+                { id: 'medium', label: name('medium'), bars: 2, desc: _t('Equilibrio tra dettaglio e prestazioni.') },
+                { id: 'high', label: name('high'), bars: 3, desc: _t('Ombre morbide, riflessi e tutti i dettagli del palazzetto.') },
+                // telefoni e tablet: Ultra si può scegliere, ma conviene saperlo
+                window.HIL_ULTRA_OK && { id: 'ultra', label: 'Ultra', bars: 4, desc: _t('Luce stile raytracing: riflessi del palazzetto vero, ombre di contatto, bagliore delle luci e colori fedeli. Richiede una scheda video potente.') + (window.HIL_IS_PC ? '' : ' ' + _t('Su telefoni e tablet scalda il dispositivo e consuma più batteria.')) }
+            ].filter(Boolean);
         }
         function setGraphicsMode(mode) {
             if (mode === 'ultra' && !window.HIL_ULTRA_OK) mode = 'high';
@@ -17658,12 +16949,9 @@
             // dal menu principale il gioco si riavvia subito; in partita si applica il resto e il colore al prossimo avvio
             if (window.HIL_LINEAR_FOR(mode) !== !!window.HIL_LINEAR) {
                 if (gameState === 'menu') {
-                    const sub = document.getElementById('pz-gfx-sub');
-                    if (sub) sub.textContent = _t('Riavvio del gioco per applicare la grafica…');
                     setTimeout(() => { try { location.reload(); } catch (e) {} }, 700);
                     return;
                 }
-                gfxRestartPending = true;
             }
             const target = mode === 'auto' ? (gfxQuality.detected || detectDeviceHardwareProfile()) : mode;
             gfxQuality.lowFpsStreak = 0;
@@ -17680,53 +16968,65 @@
                 close: `<polygon points="112,32 86,20 86,44" fill="rgba(246,181,17,.25)"/><circle cx="100" cy="32" r="3.4" fill="#fff"/><rect x="110" y="28" width="8" height="8" rx="2" fill="${gold}"/>`,
                 top: `<circle cx="80" cy="32" r="22" fill="rgba(246,181,17,.16)" stroke="${gold}" stroke-dasharray="3 3"/><circle cx="80" cy="32" r="5" fill="${gold}"/>`
             };
-            return `<svg class="pz-cam" viewBox="0 0 160 64" aria-hidden="true">${rink}${shapes[id] || ''}</svg>`;
+            return `<svg viewBox="0 0 160 64" aria-hidden="true">${rink}${shapes[id] || ''}</svg>`;
         }
-        function renderPauseCameras() {
-            document.getElementById('pz-cams').innerHTML = CAMERA_MODES.map(c => `
-                <button type="button" class="pz-card${cameraMode === c.id ? ' is-active' : ''}" data-cam="${c.id}">
-                    ${cameraDiagramSVG(c.id)}
-                    <b>${c.label}</b>
-                    <small>${c.desc}</small>
-                </button>`).join('');
-            const camKey = document.getElementById('pz-cam-key');
-            if (camKey) camKey.textContent = keyCodeLabel(keyBindings.camera);
-        }
-
-        function renderPauseStats() {
-            const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
-            const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
-            const col = getMatchTeamColors();
-            const hShots = Math.max(scoreHome, matchStats.homeShots), gShots = Math.max(scoreGuest, matchStats.guestShots);
-            const pct = (g, s) => s ? Math.round(g / s * 100) : 0;
-            const pimOf = team => (matchStats.penalties || []).filter(x => x.team === team).reduce((a, x) => a + x.mins, 0);
-            const rows = [
-                ['Gol', scoreHome, scoreGuest],
-                ['Tiri in porta', hShots, gShots],
-                ['Parate', matchStats.homeSaves, matchStats.guestSaves],
-                ['Ingaggi vinti', matchStats.homeFaceoffs || 0, matchStats.guestFaceoffs || 0],
-                ['Realizzazione %', pct(scoreHome, hShots), pct(scoreGuest, gShots)],
-                ['Minuti di penalità', pimOf('home'), pimOf('guest')]
-            ];
-            const row = ([label, h, g]) => {
-                const tot = h + g, hp = tot ? Math.round(h / tot * 100) : 50;
-                return `<div><div class="pz-stat-top"><span>${h}</span><span>${label}</span><span>${g}</span></div>
-                    <div class="pz-stat-bars"><i style="width:${hp}%"></i><i style="width:${100 - hp}%"></i></div></div>`;
-            };
-            const scorers = matchStats.scorers.length
-                ? matchStats.scorers.map(sc => `<div class="pz-scorer" style="--c:${sc.team === 'home' ? col.home : col.guestBar}">
-                        <span class="t">${sc.period > TOTAL_PERIODS ? 'OT' : _t('{0}° P', sc.period)} • ${sc.timeStr}${sc.sit ? ' • ' + sc.sit : ''}</span><span class="n">#${rosterEsc(sc.num)} ${rosterEsc(sc.name)}</span><span class="c">${rosterEsc(sc.clubName)}</span></div>`).join('')
-                : '<div class="pz-empty">Nessuna rete segnata finora.</div>';
-            document.getElementById('pz-stats').innerHTML = `
-                <div class="pz-stat-head">
-                    <span>${rosterEsc(homeClub.shortName || homeClub.name)}</span>
-                    <b>${scoreHome} - ${scoreGuest}</b>
-                    <span>${rosterEsc(guestClub.shortName || guestClub.name)}</span>
-                </div>
-                ${rows.map(row).join('')}
-                <div class="pz-scorers"><h4>Marcatori</h4>${scorers}</div>`;
-            document.getElementById('pz-stats-sub').textContent = _t('{0} periodo di {1} • {2} da giocare', I18N.ord(currentPeriod), TOTAL_PERIODS, hudTimerEl ? hudTimerEl.textContent : '');
-        }
+        // --- PONTE DELLE OPZIONI (src/ui/OptionsScreen.js): lettura e modifica delle impostazioni ---
+        const setSetting = (setting, value, old) => { if (window.HILTelemetry && value !== old) window.HILTelemetry.event('setting_change', { setting, value }); };
+        const OPTIONS = {
+            paces: PACE_MODES, cameras: CAMERA_MODES, cameraPic: cameraDiagramSVG, langs: UI_LANGS, quality: graphicsLevels,
+            get(k) {
+                const a = window.gameAudio || {}, c = (window.Commentary || {}).settings || {}, pct = (v, d) => Math.round((typeof v === 'number' ? v : d) * 100);
+                switch (k) {
+                    case 'pace': return paceMode; case 'camera': return cameraMode; case 'gfx': return gfxQuality.mode; case 'lang': return I18N.lang;
+                    case 'music': return a.musicEnabled !== false; case 'sfx': return a.sfxEnabled !== false;
+                    case 'musicVol': return pct(a.musicVolume, .8); case 'sfxVol': return pct(a.sfxVolume, 1); case 'crowdVol': return pct(a.crowdLevel, 1);
+                    case 'cmt': return !!c.enabled; case 'cmtVol': return pct(c.volume, 1); case 'cap': return !!c.captions; case 'cmtLang': return c.lang; case 'chat': return c.chatter;
+                    case 'privacy': return !!(window.HILTelemetry && window.HILTelemetry.consent.state() === 'on');
+                }
+            },
+            set(k, v) {
+                const a = window.gameAudio, c = window.Commentary;
+                switch (k) {
+                    case 'pace': setSetting('pace', v, paceMode); setPaceMode(v); break;
+                    case 'camera': setSetting('camera', v, cameraMode); setCameraMode(v); break;
+                    case 'lang': setUiLanguage(v); break;
+                    // lascia disegnare la scelta prima della ricostruzione del palazzetto
+                    case 'gfx': setTimeout(() => { setGraphicsMode(v); window.OptionsScreen.refresh(); }, 40); break;
+                    case 'music': if (a) a.setMusicEnabled(v); break; case 'sfx': if (a) a.setSfxEnabled(v); break;
+                    case 'musicVol': if (a) a.setMusicVolume(v / 100); break; case 'sfxVol': if (a) a.setSfxVolume(v / 100); break; case 'crowdVol': if (a) a.setCrowdVolume(v / 100); break;
+                    case 'cmt': if (c) c.setEnabled(v); break; case 'cmtVol': if (c) c.setVolume(v / 100); break; case 'cap': if (c) c.setCaptions(v); break; case 'cmtLang': if (c) c.setLang(v); break; case 'chat': if (c) c.setChatter(+v); break;
+                    case 'privacy': if (window.HILTelemetry) window.HILTelemetry.consent.set(v); break;
+                }
+            },
+            // passare da Basso o Medio ad Alto o Ultra (e viceversa) cambia la gestione del colore, decisa all'avvio
+            gfxNote: (v, inMatch) => _t(window.HIL_LINEAR_FOR(v) === !!window.HIL_LINEAR ? 'Il cambio ricostruisce il palazzetto e può richiedere qualche istante.'
+                : inMatch ? 'Il cambio ricostruisce il palazzetto; i colori si applicano al prossimo avvio del gioco.' : 'Il gioco si riavvia per applicare questo livello.'),
+            preview(k) { if (k === 'sfxVol' && window.gameAudio) window.gameAudio.playPuckHit(0.6); if (k === 'cmtVol' && window.Commentary) window.Commentary.preview(); },
+            keyLabel: a => _t(keyCodeLabel(keyBindings[a])),
+            keys: () => KEY_ACTIONS.map(a => ({ id: a.id, label: keyActionLabel(a), key: _t(keyCodeLabel(keyBindings[a.id])) })),
+            keysHint: () => _t(window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'Su touch screen usa i comandi a schermo. Esc mette sempre in pausa.' : 'Scegli un comando e premi il tasto nuovo. Esc mette sempre in pausa.'),
+            setKey(action, code) {
+                // tasto già usato da un'altra azione: le due azioni si scambiano i tasti
+                const other = KEY_ACTIONS.find(a => a.id !== action && keyBindings[a.id] === code);
+                if (other) keyBindings[other.id] = keyBindings[action];
+                keyBindings[action] = code; saveKeyBindings();
+            },
+            padHelp: t => (t === 'pad' ? [['Levetta o croce', 'Muoverti'], ['A', 'Tiro (tieni premuto per caricarlo)'], ['X', 'Passaggio'], ['B', 'Fai una carica'], ['Y o RB', 'Cambio linea'], ['LB', 'Telecamera'], ['Start', 'Pausa'], ['A / B nei menu', 'Conferma / Indietro']]
+                : [['Frecce', 'Muoverti'], ['OK breve', 'Passaggio'], ['OK tenuto', 'Tiro'], ['Tasto Indietro', 'Pausa']]),
+            voiceName() {
+                const c = window.Commentary; if (!c) return '';
+                return c.voiceAvailable() ? c.currentVoice() || _t('Automatica') : _t(c.settings.lang === 'it' ? 'Nessuna voce italiana sul dispositivo: solo sottotitoli' : 'Nessuna voce inglese sul dispositivo: solo sottotitoli');
+            },
+            canChangeVoice: () => !!window.Commentary && window.Commentary.voices().length > 1,
+            action(what) {
+                if (what === 'reset') { keyBindings = defaultKeyBindings(); saveKeyBindings(); return; }
+                if (!window.Commentary) return;
+                if (what === 'voice') window.Commentary.cycleVoice();
+                window.Commentary.preview();
+            }
+        };
+        // le voci del browser arrivano in ritardo: aggiorna le opzioni se sono aperte
+        if (window.speechSynthesis) try { window.speechSynthesis.addEventListener('voiceschanged', () => { if (window.OptionsScreen) window.OptionsScreen.refresh(); }); } catch (e) {}
 
         // --- REGIA DELLA PAUSA: riprese cinematografiche in sequenza con dissolvenza ---
         const PAUSE_SHOT_TYPES = ['orbit', 'boards', 'goal', 'tactical', 'player', 'crowd', 'scoreboard', 'bench', 'timekeepers'];
@@ -17792,11 +17092,7 @@
             c.shot = shot;
             c.t = 0;
             c.fading = false;
-            if (shot.skater) document.getElementById('pz-shot-name').innerHTML = skaterTitleHTML(shot.skater);
-            else document.getElementById('pz-shot-name').textContent = shot.name;
-            document.getElementById('pz-shot-sub').textContent = shot.sub ? '• ' + _t(shot.sub) : '';
-            const lbl = document.querySelector('#pause-menu .pz-shot');
-            if (lbl) restartAnim(lbl);
+            window.PauseMenu.shot(shot.skater ? shot.name : _t(shot.name), shot.sub ? _t(shot.sub) : '');
             const fade = document.getElementById('pz-fade');
             if (first) {
                 fade.classList.add('is-on');
@@ -17822,141 +17118,14 @@
             if (c.t >= sh.dur) nextPauseShot();
         }
 
-        // --- TASTIERA NEL MENU DI PAUSA ---
+        // --- TASTIERA NEL MENU DI PAUSA: frecce, Invio ed Esc li gestisce src/ui/uikit.js; qui il tasto della pausa ---
         function handlePauseMenuKey(e, code) {
-            if (e.key === 'Escape' || code === keyBindings.pause) {
-                e.preventDefault();
-                if (pausePage) {
-                    closePausePage();
-                    const items = visiblePauseItems();
-                    if (items[pauseFocusIdx]) try { items[pauseFocusIdx].focus({ preventScroll: true }); } catch (err) {}
-                } else if (document.getElementById('pause-menu').classList.contains('show-settings')) {
-                    showPauseSettings(false);
-                } else {
-                    resumeGame();
-                }
-                return;
-            }
-            if (pausePage) return;   // nelle pagine valgono Tab / Invio / frecce native
-            const up = e.key === 'ArrowUp' || code === keyBindings.up;
-            const down = e.key === 'ArrowDown' || code === keyBindings.down;
-            if (up || down) {
-                e.preventDefault();
-                setPauseFocus(pauseFocusIdx + (down ? 1 : -1));
-                const items = visiblePauseItems();
-                if (items[pauseFocusIdx]) try { items[pauseFocusIdx].focus({ preventScroll: true }); } catch (err) {}
-                return;
-            }
-            if (e.key === 'Enter' || code === 'Space') {
-                e.preventDefault();
-                const items = visiblePauseItems();
-                const b = items[pauseFocusIdx];
-                if (b) b.click();
-            }
+            if (code !== keyBindings.pause || window.OptionsScreen.isOpen()) return;
+            e.preventDefault();
+            if (!window.PauseMenu.back()) resumeGame();
         }
 
         function setupPauseMenu() {
-            const pm = document.getElementById('pause-menu');
-            document.querySelectorAll('#pz-nav .pz-item').forEach((b, i) => {
-                b.addEventListener('click', () => { setPauseFocus(Math.max(0, visiblePauseItems().indexOf(b))); openPausePage(b.dataset.pz); });
-                b.addEventListener('mouseenter', () => setPauseFocus(i));
-            });
-            pm.querySelectorAll('[data-pz-close]').forEach(b => b.addEventListener('click', closePausePage));
-            document.getElementById('pz-lines').addEventListener('click', e => {
-                if (e.target.closest('[data-goalie]')) { requestGoalieSwap(getUserTeam()); renderPauseLines(); return; }
-                const b = e.target.closest('[data-line]');
-                if (!b) return;
-                const team = getUserTeam(), idx = parseInt(b.dataset.line, 10), fc = flyingChange[team];
-                if (fc && fc.phase === 'wait' && fc.newLine === idx) { flyingChange[team] = null; updateLineHUD(); }   // annulla
-                else {
-                    // un'altra linea mentre una è in attesa: vale l'ultima scelta
-                    if (fc && fc.phase === 'wait') flyingChange[team] = null;
-                    requestLineChange(team, idx);
-                }
-                renderPauseLines();
-            });
-            document.getElementById('pz-keys').addEventListener('click', e => {
-                const b = e.target.closest('[data-rebind]');
-                if (!b) return;
-                keyRebindAction = keyRebindAction === b.dataset.rebind ? null : b.dataset.rebind;
-                renderPauseKeys();
-            });
-            document.getElementById('pz-keys-reset').addEventListener('click', () => {
-                keyBindings = defaultKeyBindings();
-                keyRebindAction = null;
-                saveKeyBindings();
-                renderPauseKeys();
-            });
-            const ga = () => window.gameAudio;
-            const afterAudio = () => { renderPauseAudio(); if (window.refreshAudioToggles) window.refreshAudioToggles(); };
-            document.getElementById('pz-music-sw').addEventListener('click', () => { if (ga()) ga().setMusicEnabled(!ga().musicEnabled); afterAudio(); });
-            document.getElementById('pz-sfx-sw').addEventListener('click', () => { if (ga()) ga().setSfxEnabled(!ga().sfxEnabled); afterAudio(); });
-            [['music', 'setMusicVolume'], ['sfx', 'setSfxVolume'], ['crowd', 'setCrowdVolume']].forEach(([k, fn]) => {
-                const inp = document.getElementById(`pz-${k}-vol`);
-                inp.addEventListener('input', () => {
-                    setRangeFill(inp);
-                    document.getElementById(`pz-${k}-out`).textContent = inp.value + '%';
-                    if (ga() && ga()[fn]) ga()[fn](inp.value / 100);
-                });
-                // anteprima del volume degli effetti al rilascio del cursore
-                inp.addEventListener('change', () => { if (k === 'sfx' && ga()) ga().playPuckHit(0.6); });
-            });
-            document.getElementById('pz-audio-tabs').addEventListener('click', e => {
-                const b = e.target.closest('[data-audio-tab]');
-                if (b) showPauseAudioTab(b.dataset.audioTab);
-            });
-            // telecronaca
-            const cmt = () => window.Commentary;
-            document.getElementById('pz-cmt-sw').addEventListener('click', () => { if (cmt()) cmt().setEnabled(!cmt().settings.enabled); renderCommentarySettings(); });
-            document.getElementById('pz-privacy-sw').addEventListener('click', () => {
-                if (!window.HILTelemetry) return;
-                window.HILTelemetry.consent.set(window.HILTelemetry.consent.state() !== 'on');
-                renderPausePrivacy();
-            });
-            document.getElementById('pz-cmt-cap-sw').addEventListener('click', () => { if (cmt()) cmt().setCaptions(!cmt().settings.captions); renderCommentarySettings(); });
-            const cmtVol = document.getElementById('pz-cmt-vol');
-            cmtVol.addEventListener('input', () => {
-                setRangeFill(cmtVol);
-                document.getElementById('pz-cmt-out').textContent = cmtVol.value + '%';
-                if (cmt()) cmt().setVolume(cmtVol.value / 100);
-            });
-            cmtVol.addEventListener('change', () => { if (cmt()) cmt().preview(); });
-            document.getElementById('pz-cmt-lang').addEventListener('click', e => {
-                const b = e.target.closest('[data-cmt-lang]');
-                if (b && cmt()) { cmt().setLang(b.dataset.cmtLang); renderCommentarySettings(); }
-            });
-            document.getElementById('pz-cmt-chat').addEventListener('click', e => {
-                const b = e.target.closest('[data-cmt-chat]');
-                if (b && cmt()) { cmt().setChatter(+b.dataset.cmtChat); renderCommentarySettings(); }
-            });
-            document.getElementById('pz-cmt-voice').addEventListener('click', () => { if (cmt()) { cmt().cycleVoice(); cmt().preview(); } renderCommentarySettings(); });
-            document.getElementById('pz-cmt-test').addEventListener('click', () => { if (cmt()) cmt().preview(); });
-            // le voci del browser arrivano in ritardo: aggiorna la pagina se è aperta
-            if (window.speechSynthesis) try { window.speechSynthesis.addEventListener('voiceschanged', () => { if (pausePage === 'audio') renderCommentarySettings(); }); } catch (e) {}
-            document.getElementById('pz-gfx').addEventListener('click', e => {
-                const b = e.target.closest('[data-gfx]');
-                if (!b || b.dataset.gfx === gfxQuality.mode) return;
-                document.querySelectorAll('#pz-gfx .pz-card').forEach(c => c.classList.toggle('is-active', c === b));
-                // lascia disegnare la scelta prima della ricostruzione del palazzetto
-                setTimeout(() => { setGraphicsMode(b.dataset.gfx); if (pausePage === 'graphics') renderPauseGraphics(); }, 40);
-            });
-            document.getElementById('pz-langs').addEventListener('click', e => {
-                const b = e.target.closest('[data-ui-lang]');
-                if (b) setUiLanguage(b.dataset.uiLang);
-            });
-            updateLangLabel();
-            document.getElementById('pz-cams').addEventListener('click', e => {
-                const b = e.target.closest('[data-cam]');
-                if (b) { if (window.HILTelemetry && b.dataset.cam !== cameraMode) window.HILTelemetry.event('setting_change', { setting: 'camera', value: b.dataset.cam }); setCameraMode(b.dataset.cam); }
-            });
-            document.getElementById('pz-paces').addEventListener('click', e => {
-                const b = e.target.closest('[data-pace]');
-                if (!b) return;
-                if (window.HILTelemetry && b.dataset.pace !== paceMode) window.HILTelemetry.event('setting_change', { setting: 'pace', value: b.dataset.pace });
-                setPaceMode(b.dataset.pace);
-            });
-            document.getElementById('pz-quit-confirm').addEventListener('click', quitToMainMenu);
-
             const hudMenuBtn = document.getElementById('hud-menu-btn');
             if (hudMenuBtn) hudMenuBtn.addEventListener('click', () => openPauseMenu());
             // finestra o scheda in secondo piano: la partita si ferma da sola
@@ -17986,7 +17155,7 @@
             // quando la schermata compare (fine dell'avviso, ritorno dal menu) la modalità evidenziata prende il fuoco:
             // la prima freccia sposta subito la selezione e Invio la avvia
             window.focusSplashTile = () => {
-                if (titleSplashScreen.classList.contains('hidden') || window.disclaimerOpen || window.perfBenchOpen || settingsOpen) return;
+                if (titleSplashScreen.classList.contains('hidden') || window.disclaimerOpen || window.perfBenchOpen || window.OptionsScreen.isOpen()) return;
                 if (titleSplashScreen.contains(document.activeElement)) return;
                 const t = titleSplashScreen.querySelector('[data-splash-action].is-go');
                 if (t) try { t.focus({ preventScroll: true }); } catch (err) {}
@@ -18078,12 +17247,8 @@
             window.addEventListener('keydown', (e) => {
                 // disclaimer iniziale e test prestazioni: nessun tasto passa al menu sottostante
                 if (window.disclaimerOpen || window.perfBenchOpen) { e.preventDefault(); return; }
-                // opzioni dal menu principale (frecce, Invio ed Esc li gestisce src/ui/uikit.js)
-                if (settingsOpen) {
-                    if (keyRebindAction) { e.preventDefault(); applyKeyRebind(eventKeyCode(e)); return; }
-                    if (e.key === 'Escape') { e.preventDefault(); playUiSoundFor('back'); if (pausePage) closePausePage(); else closeSettingsScreen(); }
-                    return;
-                }
+                // opzioni aperte dal menu principale: tasti tutti a src/ui/uikit.js e a OptionsScreen.js
+                if (window.OptionsScreen.isOpen() && !gamePaused) return;
                 // crediti aperti: Esc e frecce li gestisce src/ui/uikit.js (Esc preme "Indietro"), niente scorciatoie sotto
                 if (window.creditsOpen) return;
                 // scelta del livello di difficoltà aperta: tasti tutti a src/ui/uikit.js, niente scorciatoie sotto
@@ -18141,7 +17306,6 @@
 
                 const code = eventKeyCode(e);
                 // assegnazione di un nuovo tasto dal menu di pausa
-                if (keyRebindAction) { e.preventDefault(); applyKeyRebind(code); return; }
                 if (gamePaused) { handlePauseMenuKey(e, code); return; }
                 if (e.key === 'Escape' || code === keyBindings.pause || e.key === 'MediaPlayPause' || e.key === 'MediaPause') {
                     if (canPauseGame()) { e.preventDefault(); openPauseMenu(); }
@@ -18611,6 +17775,8 @@
     <script src="src/ui/MainMenu.js"></script>
     <script src="src/ui/LineupShow.js"></script>
     <script src="src/ui/CompScreens.js"></script>
+    <script src="src/ui/PauseMenu.js"></script>
+    <script src="src/ui/OptionsScreen.js"></script>
     <script src="src/input/Gamepad.js"></script>
     <script src="src/data/funFacts.js"></script>
     <script src="src/audio/commentaryPhrases.js"></script>
