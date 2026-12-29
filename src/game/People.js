@@ -41,6 +41,8 @@
         if (v === 'both' || v === 'entrambi' || v === 'full') return 'full';
         if (v === 'beard' || v === 'barba') return 'beard';
         if (v === 'mustache' || v === 'moustache' || v === 'baffi') return 'mustache';
+        if (v === 'long' || v === 'lunga') return 'long';
+        if (v === 'goatee' || v === 'pizzetto') return 'goatee';
         return 'none';
     }
 

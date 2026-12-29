@@ -20,7 +20,7 @@
         const w = clamp(Math.sqrt(bmi / 24), 0.88, 1.15);
         return { h, w, wl: 1 + (w - 1) * 0.7 };
     }
-    const FACIAL_OK = { none: 1, stubble: 1, beard: 1, mustache: 1, full: 1 };
+    const FACIAL_OK = { none: 1, stubble: 1, beard: 1, mustache: 1, full: 1, long: 1, goatee: 1 };
 
     const mat = (color, rough = 0.6, extra) => new THREE.MeshStandardMaterial(Object.assign({ color: hex(color), roughness: rough, metalness: 0 }, extra || {}));
     const css = v => '#' + hex(v).toString(16).padStart(6, '0');

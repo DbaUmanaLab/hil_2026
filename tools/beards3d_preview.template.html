@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HIL 2026 · Barbe e baffi 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#10131c;color:#fff;font:15px/1.4 system-ui,"Segoe UI",sans-serif}
+body{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh}
+#stage{position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+h1{position:absolute;left:20px;top:14px;margin:0;font-size:20px;font-weight:800;pointer-events:none}
+.tag{position:absolute;bottom:12px;transform:translateX(-50%);padding:5px 12px;background:rgba(9,11,18,.86);font-weight:700;white-space:nowrap;pointer-events:none}
+nav{display:grid;gap:6px;padding:10px 20px 14px;background:#0c0e16}
+.row{display:flex;gap:4px;align-items:stretch;flex-wrap:wrap}.row>span{flex:0 0 74px;align-self:center;font-weight:700;color:#d5d9e2}
+button{appearance:none;border:0;min-height:46px;padding:0 15px;color:#fff;background:#262a36;font:700 15px/1.15 inherit;font-family:inherit;cursor:pointer}
+button:hover{background:#3a3f50}button[aria-pressed=true]{background:#eceef2;color:#14161c}button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#cut button{flex:1;min-height:54px;font-size:16px}#cut button[aria-pressed=true]{background:#c9560f;color:#fff}
+.sw{width:46px;padding:0}.sw[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}select{min-height:46px;border:0;background:#262a36;color:#fff;font:700 15px system-ui;padding:0 12px}
+@media(max-width:760px){.row>span{flex-basis:100%}button{min-height:42px;padding:0 10px;font-size:14px}#cut button{flex:1 1 30%;min-height:44px;font-size:14px}nav{padding:8px 12px;max-height:52dvh;overflow:auto}}
+</style></head><body>
+<div id="stage"><canvas id="c"></canvas><h1>Barbe e baffi 3D</h1></div>
+<nav><div class="row" id="opt"></div><div class="row" id="look"></div><div class="row" id="cut"></div></nav>
+/*SCRIPTS*/
+<script>
+(function(){'use strict';
+const CUTS=[['beard','Barba'],['mustache','Baffi'],['full','Barba e baffi'],['long','Barba lunga'],['goatee','Pizzetto']],OLD={beard:'beard',mustache:'mustache',full:'full',long:'full',goatee:'full'};
+const VIEWS=[['tre','Tre quarti',.6,.03],['front','Davanti',0,.02],['side','Lato',1.5,.02],['low','Dal basso',.35,-.45],['far','Come in partita',.5,.35]],HELM=[['none','Senza casco'],['visor','Visiera'],['cage','Griglia']],COLS=['#15100d','#2a1d14','#4a3020','#7a5532','#8e3b1c','#c9a464','#8b8782'];
+const q=new URLSearchParams(location.hash.slice(1)),S={mode:q.get('m')||'ab',cut:q.get('c')||'full',view:q.get('v')||'tre',helmet:q.get('h')||'none',col:q.get('k')||COLS[1],face:q.get('f')||'m_cau_y1'};
+const cv=document.getElementById('c'),stage=document.getElementById('stage'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x2a3446);
+{const room=new THREE.Scene(),b=new THREE.BoxGeometry(),w=new THREE.Mesh(b,new THREE.MeshBasicMaterial({color:0x3a4250,side:THREE.BackSide}));w.scale.set(20,9,20);room.add(w);for(const[x,y,z,a,d]of[[-4,4,-4,5,1],[4,4,-4,5,1],[-4,4,4,5,1],[4,4,4,5,1]]){const l=new THREE.Mesh(b,new THREE.MeshBasicMaterial({color:new THREE.Color(9,9,8.6)}));l.position.set(x,y,z);l.scale.set(a,.1,d);room.add(l)}scene.environment=new THREE.PMREMGenerator(R).fromScene(room,.03).texture;scene.environmentIntensity=.55}
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x6a6f7b,.8));const sun=new THREE.DirectionalLight(0xfff6ea,2.3);sun.position.set(-3,5,-5);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.004;Object.assign(sun.shadow.camera,{left:-1.7,right:1.7,top:1.4,bottom:-1.4,near:1,far:14});sun.target.position.set(0,1.6,0);scene.add(sun,sun.target);const rim=new THREE.DirectionalLight(0xcfe0ff,1.3);rim.position.set(4,3,5);scene.add(rim);
+const camera=new THREE.PerspectiveCamera(20,1,.05,60);let actors=[],yaw=0,pitch=0,zoom=1;
+function hair(P,face,col){const H=HIL_HEADS,v=H.findVariant(face),D=HIL_PLAYER3D.data.head,m=new THREE.Mesh(H.hairGeometry(v,D.scale),new THREE.MeshStandardMaterial({color:col}));m.material.customProgramCacheKey=()=>'hilHair';m.rotation.y=Math.PI/2;m.position.set(D.pos[0],D.pos[1]-(.98+HIL_PLAYER3D.rest.head),D.pos[2]);m.scale.setScalar(1.02);P.head.add(m);HIL_HAIR.dress({body3D:{skeleton:{update(){}}},headGroup:P.head})}
+function add(x,cut,three,label,face){const kit=three?'cittadella_1':'cittadella_1',a=HIL_PLAYER3D.create({kit,number:'8',name:'',helmet:S.helmet==='cage'?'cage':'visor',colors:{helmet:'#c8102e',glove:'#c8102e',pants:'#c8102e'},looseHelmet:true,head:{face,facial:three?cut:OLD[cut],painted:!three,hair:S.col}});
+ a.root.position.x=x;a.pivots.armL.rotation.set(.08,0,-.17);a.pivots.armR.rotation.set(.08,0,.17);if(S.helmet==='none'){a.helmetObj.visible=false;hair(a.pivots,face,S.col)}
+ scene.add(a.root);a.root.updateMatrixWorld(true);a.skeleton.update();
+ const t=document.createElement('div');t.className='tag';t.textContent=label;stage.append(t);actors.push({a,x,t})}
+function build(){actors.forEach(o=>{scene.remove(o.a.root);o.t.remove();o.a.dispose()});actors=[];const n=Object.fromEntries(CUTS)[S.cut];
+ if(S.mode==='ab'){const d=S.view==='far'?.55:.19;add(d,S.cut,false,S.cut==='long'||S.cut==='goatee'?'Oggi, barba e baffi':'Oggi, dipinta',S.face);add(-d,S.cut,true,n+' 3D',S.face)}
+ else if(S.mode==='cuts')CUTS.forEach(([c,l],i)=>add((2-i)*.36,c,true,l,S.face));
+ else PREVIEW.faces.forEach((f,i)=>add((2.5-i)*.34,S.cut,true,'Volto '+(i+1),f));
+ draw()}
+function draw(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);camera.aspect=w/h;const V=VIEWS.find(v=>v[0]===S.view),span=S.mode==='ab'?.74:S.mode==='cuts'?1.82:2.3,far=S.view==='far';
+ const CY=far?1.15:S.mode==='ab'?1.80:1.74;let dist=Math.max(.36,span/camera.aspect)/2/Math.tan(10*Math.PI/180)/zoom;if(far)dist=7/zoom;const p=V[3]+pitch;camera.position.set(0,CY+Math.sin(p)*dist,-Math.cos(p)*dist);camera.lookAt(0,CY,0);camera.updateProjectionMatrix();
+ for(const o of actors){o.a.root.rotation.y=-(V[2]+yaw)}R.render(scene,camera);
+ for(const o of actors){const v=new THREE.Vector3(o.x,1.6,0).project(camera);o.t.style.left=(v.x+1)/2*w+'px';o.t.hidden=far&&S.mode!=='ab'}
+ q.set('m',S.mode);q.set('c',S.cut);q.set('v',S.view);q.set('h',S.helmet);q.set('k',S.col);q.set('f',S.face);history.replaceState(0,'','#'+q)}
+const el=(p,l,on,f,c)=>{const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',on);if(c){b.className='sw';b.style.background=c;b.setAttribute('aria-label','Colore '+c)}b.onclick=f;p.append(b)},lab=(p,l)=>{const s=document.createElement('span');s.textContent=l;p.append(s)};
+function ui(){const o=document.getElementById('opt'),l=document.getElementById('look'),c=document.getElementById('cut');o.textContent=l.textContent=c.textContent='';const set=(k,v)=>()=>{S[k]=v;if(k==='view')yaw=pitch=0;ui();build()};
+ lab(o,'Mostra');[['ab','Prima e dopo'],['cuts','Tutti i tagli'],['faces','Tutti i volti']].forEach(m=>el(o,m[1],S.mode===m[0],set('mode',m[0])));lab(o,'Vista');VIEWS.forEach(v=>el(o,v[1],S.view===v[0],set('view',v[0])));
+ lab(l,'Casco');HELM.forEach(h=>el(l,h[1],S.helmet===h[0],set('helmet',h[0])));lab(l,'Colore');COLS.forEach(k=>el(l,'',S.col===k,set('col',k),k));lab(l,'Volto');PREVIEW.faces.forEach((f,i)=>el(l,i+1,S.face===f,set('face',f)));
+ lab(c,'Taglio');CUTS.forEach(k=>el(c,k[1],S.cut===k[0],set('cut',k[0])))}
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.008;pitch=Math.max(-.9,Math.min(.9,pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];draw()};cv.onpointerup=cv.onpointercancel=()=>drag=null;cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.6,Math.min(3.5,zoom*Math.exp(-e.deltaY*.001)));draw()},{passive:false});
+addEventListener('resize',draw);window.PV={S,ui,build,draw,T:HIL_BEARDS.triangles};ui();build();THREE.DefaultLoadingManager.onLoad=()=>{draw();document.title='pronto · Barbe e baffi 3D'};
+})();
+</script></body></html>

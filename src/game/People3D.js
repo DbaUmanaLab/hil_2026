@@ -161,8 +161,9 @@
         }
         const headLook = () => {
             if (!headBones) return;
+            if (meshes.beard) meshes.beard.visible = false;
             for (const q of P3.headPieces({ lod: lod === 'hi' ? 'hi' : 'lo', head: o.head || {}, colors: { helmet: o.colors.helmet } })) {
-                if (!meshes[q.name]) add(q.name, q.geometry, q.material, headBones); else { meshes[q.name].geometry = q.geometry; meshes[q.name].material = q.material; }
+                if (!meshes[q.name]) add(q.name, q.geometry, q.material, headBones); else { meshes[q.name].geometry = q.geometry; meshes[q.name].material = q.material; meshes[q.name].visible = true; }
             }
             meshes.glass.renderOrder = 3;
             const cage = o.helmet === 'cage';

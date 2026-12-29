@@ -13,7 +13,7 @@
 
     const POS_LABEL = { G: 'Portiere', C: 'Centro', LW: 'Ala sinistra', RW: 'Ala destra', D: 'Difensore' };
     const POS_SHORT = { G: 'POR', C: 'C', LW: 'AS', RW: 'AD', D: 'DIF' };
-    const FACIAL = [['none', 'Nessuna'], ['stubble', 'Di qualche giorno'], ['beard', 'Barba'], ['mustache', 'Baffi'], ['full', 'Barba e baffi']];
+    const FACIAL = [['none', 'Nessuna'], ['stubble', 'Di qualche giorno'], ['beard', 'Barba'], ['mustache', 'Baffi'], ['full', 'Barba e baffi'], ['long', 'Barba lunga'], ['goatee', 'Pizzetto']];
     const HAIR = [['#15100d', 'Nero'], ['#2a1d14', 'Castano scuro'], ['#4a3020', 'Castano'], ['#7a5532', 'Castano chiaro'],
         ['#c9a464', 'Biondo'], ['#8e3b1c', 'Rosso'], ['#8d8d8d', 'Grigio'], ['#d8d6d0', 'Bianco']];
     const AGE_LABEL = { young: 'giovane', middle: 'adulto', old: 'maturo' };

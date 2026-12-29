@@ -117,11 +117,13 @@
         stubble: [0, 0, 0, 0.5],
         beard: [0.92, 0, 0, 0.3],
         mustache: [0, 0.95, 0, 0.18],
-        full: [0.92, 0.95, 0, 0.3]
+        full: [0.92, 0.95, 0, 0.3],
+        long: [0.92, 0.95, 0, 0.3],         // barba lunga e pizzetto: tagli 3D dei giocatori (src/game/Beards3D.js)
+        goatee: [0.92, 0.95, 0, 0.3]
     };
 
     const matCache = {};
-    // opts: { brows: 'f'|'m', facial: 'none'|'stubble'|'beard'|'mustache'|'full', hair: 0xRRGGBB }
+    // opts: { brows: 'f'|'m', facial: 'none'|'stubble'|'beard'|'mustache'|'full'|'long'|'goatee', hair: 0xRRGGBB }
     function material(variant, opts = {}) {
         const v = DATA.variants[variant] ? variant : 0;
         const brows = opts.brows || (DATA.variants[v].sex === 'f' ? 'f' : 'm');

@@ -367,11 +367,35 @@
         return m;
     });
 
+    // barba e baffi folti: modello 3D (src/game/Beards3D.js); head.painted: solo dipinti, come senza quel file
+    const beardOf = head => (window.HIL_BEARDS && !head.painted && window.HIL_BEARDS.has(head.facial) ? head.facial : null);
+    function beardPiece(head, lod) {
+        const B = window.HIL_BEARDS, s = beardOf(head);
+        return s ? { geometry: B.geometry(s, headGeometry(head.face), headGeometry(B.ref), DATA.head, DATA.joints.indexOf('head'), lod), material: B.materials(head.hair) } : null;
+    }
+    // la barba dipinta si ferma alla mascella: più in basso la maschera si stirerebbe in righe lungo il collo
+    const jawed = new Map();
+    function jawLine(m, facial) {
+        if (!facial || facial === 'none' || facial === 'mustache') return m;
+        if (jawed.has(m)) return jawed.get(m);
+        const c = m.clone(), own = m.onBeforeCompile, s = DATA.head.scale.toFixed(5), o = DATA.head.pos.map(v => '(' + v.toFixed(5) + ')');
+        c.onBeforeCompile = sh => {
+            own(sh);
+            sh.vertexShader = 'varying vec2 vJaw;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvJaw = vec2(${o[2]} - position.z, position.y - ${o[1]}) / ${s};`);
+            sh.fragmentShader = 'varying vec2 vJaw;\n' + sh.fragmentShader.replace('diffuseColor.rgb = mix(diffuseColor.rgb, hilBrow, brow);', `$&
+    float jaw = -0.92 - 0.40 * smoothstep(-0.15, 0.75, vJaw.x);
+    diffuseColor.rgb = mix(texture2D(map, vMapUv).rgb, diffuseColor.rgb, smoothstep(jaw - 0.10, jaw + 0.08, vJaw.y));`);
+        };
+        c.customProgramCacheKey = () => 'hil-head-jaw' + s + o[1] + o[2];
+        jawed.set(m, c);
+        return c;
+    }
     // head: { face: id della variante, facial, hair, skin: percorso o THREE.Texture di una pelle dipinta (UV di
     // models/player_head_uv.png) al posto di quella della variante }
     function headMaterial(head) {
         const H = window.HIL_HEADS, id = HEADS.variants[headIndex(head.face)].id;
-        const base = H.material(H.findVariant(id), { facial: head.facial, hair: head.hair == null ? undefined : new THREE.Color(head.hair).getHex() });
+        const facial = beardOf(head) ? window.HIL_BEARDS.paint(head.facial) : head.facial;
+        const base = jawLine(H.material(H.findVariant(id), { facial, hair: head.hair == null ? undefined : new THREE.Color(head.hair).getHex() }), facial);
         if (!head.skin) return base;
         const m = base.clone();                             // clone() non copia gli agganci dello shader
         m.onBeforeCompile = base.onBeforeCompile;
@@ -438,6 +462,13 @@
         if (H.includes('cage')) piece('cage', hardMaterial());
         if (H.includes('visor')) { piece('visor', hardMaterial()); piece('glass', glassMaterial()).renderOrder = 3; }
         const head = skinned('head', headMaterial(o.head), headGeometry(o.head.face));
+        const dressBeard = () => {
+            const q = beardPiece(o.head, lod);
+            if (!q) { if (meshes.beard) meshes.beard.visible = false; return; }
+            if (!meshes.beard) skinned('beard', q.material, q.geometry);
+            meshes.beard.geometry = q.geometry; meshes.beard.material = q.material; meshes.beard.visible = true;
+        };
+        dressBeard();
 
         const dressGear = () => { meshes.gear.material = gear(o); if (meshes.shell) meshes.shell.material = meshes.gear.material; };
         const api = {
@@ -460,8 +491,9 @@
                 l = l === 'lo' ? 'lo' : 'hi';
                 if (l === lod) return;
                 lod = l;
-                for (const n in meshes) if (n !== 'head') meshes[n].geometry = geometry(n === 'gear' && loose ? 'bare' : n, lod);
+                for (const n in meshes) if (n !== 'head' && n !== 'beard') meshes[n].geometry = geometry(n === 'gear' && loose ? 'bare' : n, lod);
                 meshes.body.material = bodyMaterial(o.kit, o.number, o.name, lod);
+                dressBeard();
             },
             // w: larghezza del busto rispetto alla media (People.applySkaterLook)
             setWidth(w) {
@@ -474,6 +506,7 @@
                 meshes.body.material = bodyMaterial(o.kit, o.number, o.name, lod);
                 head.geometry = headGeometry(o.head.face);
                 head.material = headMaterial(o.head);
+                dressBeard();
                 dressGear();
             },
             setLook(look) {                                 // tutte le opzioni di create insieme
@@ -512,6 +545,8 @@
     function headPieces(o) {
         const lod = o.lod === 'lo' ? 'lo' : 'hi', all = [['head', headGeometry(o.head.face), headMaterial(o.head)], ['shell', geometry('shell', lod), gearMaterial(o.colors || {})],
             ['cage', geometry('cage', lod), hardMaterial()], ['visor', geometry('visor', lod), hardMaterial()], ['glass', geometry('glass', lod), glassMaterial()]];
+        const b = beardPiece(o.head, lod);
+        if (b) all.push(['beard', b.geometry, b.material]);
         return all.map(([name, geometry, material]) => ({ name, geometry, material }));
     }
 
