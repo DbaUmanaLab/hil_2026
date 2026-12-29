@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIL 2026 · Maniche e pantaloni</title>
+<style>
+:root { --bg:#0e1219; --bar:#151b26; --line:#2b3546; --text:#f1f4f9; --dim:#a3afc2; --on:#e8742a; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:15px/1.35 "Segoe UI", system-ui, sans-serif; overflow:hidden; }
+body { display:flex; flex-direction:column; }
+#stage { position:relative; flex:1; min-height:0; }
+canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+#err { position:absolute; inset:16px 16px auto; color:#ffb4b4; }
+.tag { position:absolute; bottom:12px; transform:translateX(-50%); font-weight:600; background:#0e1219cc; padding:5px 12px; border-radius:6px; pointer-events:none; white-space:nowrap; }
+#who { position:absolute; left:22px; top:16px; display:flex; align-items:center; gap:14px; pointer-events:none; }
+#who img { width:64px; height:64px; object-fit:contain; } #who b { font-size:24px; display:block; line-height:1.15; } #who span { color:var(--dim); }
+#photo { position:absolute; right:18px; top:14px; width:min(17vw,190px); border-radius:8px; background:#ffffff14; padding:8px; } #photo img { width:100%; display:block; } #photo span { display:block; text-align:center; color:var(--dim); font-size:13px; }
+footer { grid-template-columns:minmax(0,1fr); background:var(--bar); border-top:1px solid var(--line); padding:12px 18px 14px; display:grid; gap:10px; }
+.row { display:flex; gap:10px; align-items:stretch; flex-wrap:wrap; }
+button { font:inherit; font-weight:600; color:var(--text); background:#222b3a; border:1px solid var(--line); border-radius:8px; min-height:48px; padding:0 16px; cursor:pointer; }
+button:hover { border-color:#5b6a84; } button[aria-pressed=true] { background:var(--on); border-color:var(--on); color:#17100a; }
+button:focus-visible, input:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+.seg { display:flex; gap:6px; } #styles { flex:1 1 640px; display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:6px; } #styles button { padding:0 6px; font-size:14px; min-height:52px; }
+#cols { display:flex; gap:14px; flex-wrap:wrap; align-items:center; min-height:48px; } #cols label { display:flex; gap:8px; align-items:center; color:var(--dim); }
+select { font:inherit; font-weight:600; color:var(--text); background:#222b3a; border:1px solid var(--line); border-radius:8px; min-height:48px; padding:0 12px; max-width:290px; }
+input[type=color] { width:52px; height:40px; padding:2px; background:#222b3a; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+.big { min-width:140px; font-size:16px; } .grow { flex:1; } .seg button { padding:0 13px; }
+@media (max-width:900px) { #styles { grid-template-columns:repeat(3,1fr); } #photo { width:96px; } .big { min-width:0; flex:1; } #who b { font-size:18px; } footer { max-height:52vh; overflow:hidden auto; padding:10px 12px; } #styles { flex:1 1 100%; } #styles button { min-height:44px; font-size:13px; } .seg { flex:1 1 100%; } .seg button { flex:1; padding:0 4px; font-size:13px; } #who { left:12px; top:10px; } #who img { width:44px; height:44px; } #photo { display:none; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="err" role="alert"></div>
+<div id="who"><img alt=""><div><b></b><span></span></div></div><div id="photo"><img alt="Foto della maglia"><span>Foto della maglia</span></div>
+<div class="tag" id="t0">Com'era</div><div class="tag" id="t1">Nuova</div></div>
+<footer>
+<div class="row"><div id="styles" role="group" aria-label="Stile dei pantaloni"></div><div id="cols"></div></div>
+<div class="row"><button class="big" id="prev">◀ Precedente</button><select id="pick" aria-label="Maglia"></select><button class="big" id="next">Successiva ▶</button><div class="seg" id="view"></div><div class="seg" id="pose"></div><div class="seg" id="model"></div><div class="grow"></div><button id="spin">Ruota</button><button id="cmp">Confronto</button></div>
+</footer>
+/*SCRIPTS*/
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), D = window.PREVIEW, V3 = THREE.Vector3, IMG = window.PREVIEW_IMG;
+const Q = new URLSearchParams(location.hash.slice(1));
+const S = { team: 0, pose: 'stand', view: 'tre', model: 1, cmp: true, spin: false };
+const ENGINE = () => (S.model === 2 ? HIL_PLAYER3D2 : HIL_PLAYER3D);
+const VIEWS = { front: ['Davanti', 0, .05], tre: ['Tre quarti', .7, .08], side: ['Lato', 1.57, .05], back: ['Dietro', Math.PI, .07], arm: ['Manica', 1.15, .12], legs: ['Pantaloni', .5, .04] };
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: /[?&#]shot/.test(location.href) }); }
+catch (e) { $('err').textContent = 'WebGL non è disponibile in questo browser: attiva l\'accelerazione grafica e ricarica la pagina.'; return; }
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x262d39);
+scene.fog = new THREE.Fog(0x262d39, 30, 60);
+{   // riflessi: una stanza scura con pannelli luminosi, come i fari di un palazzetto
+    const room = new THREE.Scene(), box = new THREE.BoxGeometry();
+    const wall = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0x3a4250, side: THREE.BackSide })); wall.scale.set(20, 9, 20); room.add(wall);
+    for (const [x, y, z, w, d] of [[-4, 4, -4, 5, 1], [4, 4, -4, 5, 1], [-4, 4, 4, 5, 1], [4, 4, 4, 5, 1], [0, 4, 0, 1, 7]]) {
+        const l = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9, 8.6) })); l.position.set(x, y, z); l.scale.set(w, .1, d); room.add(l);
+    }
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(room, .03).texture; scene.environmentIntensity = .55;
+}
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x5a5f6b, .7));
+const sun = new THREE.DirectionalLight(0xfff6ea, 2.3); sun.position.set(-3, 6, -4.5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .012;
+Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 3, bottom: -3, near: 1, far: 16 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xcfe0ff, 1.4); rim.position.set(4, 4, 5); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x44688f, roughness: .85 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+// ---------------------------------------------------------------- stecca: tacco della lama (0,-1.262,0), lama a 35,5° dall'asta
+const HEEL = new V3(0, -1.262, 0), LIE = 35.5 * Math.PI / 180, GRIP_R = .012;
+function makeStick() {
+    const g = new THREE.Group(), G = r => HIL_HELMETS.geometry('stick', r, 'hi');
+    const add = (r, c, ro) => { const m = new THREE.Mesh(G(r), new THREE.MeshStandardMaterial({ color: c, roughness: ro })); m.castShadow = true; g.add(m); return m; };
+    add('shaft', 0x16181d, .35).scale.set(2.2, 1, 1.25); add('knob', 0xf2f2f2, .9).scale.set(2.2, 1, 1.25); add('blade', 0xefefef, .9);
+    return g;
+}
+// heel: punto a terra; dir: verso della punta (orizzontale); up: di quanto la lama è alzata; tilt: rotazione attorno a dir
+function placeStick(g, heel, dir, up, pitch) {
+    const d = new V3(dir[0], 0, dir[1]).normalize(), a = LIE - (pitch || 0), y = new V3(0, Math.cos(a), 0).addScaledVector(d, -Math.sin(a));
+    const z = new V3(0, -Math.sin(a), 0).addScaledVector(d, -Math.cos(a)), x = new V3().crossVectors(y, z);
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    g.position.set(heel[0], up || 0, heel[1]).sub(HEEL.clone().applyQuaternion(g.quaternion));
+    if (!up) {                                              // appoggiata: il punto più basso della lama a terra
+        const p = HIL_HELMETS.geometry('stick', 'blade', 'hi').attributes.position, v = new V3(); let low = 9;
+        for (let i = 0; i < p.count; i++) low = Math.min(low, v.fromBufferAttribute(p, i).applyQuaternion(g.quaternion).y + g.position.y);
+        g.position.y -= low - .002;
+    }
+}
+// ---------------------------------------------------------------- braccio a due segmenti: mano in target (sistema di root)
+const UP = .29;
+// la mano ruota attorno all'avambraccio finché l'asta passa nel pugno (HIL_PLAYER3D.grip, asta lungo Z, pollice verso la lama)
+function grab(P, s, g, y, pref) {
+    const G = ENGINE().grip[s], T = onStick(g, y), axis = new V3(0, 1, 0).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
+    const el = P['elbow' + s], q = new THREE.Quaternion(), roll = new THREE.Quaternion(), off = new V3(), Y = new V3(0, 1, 0);
+    const shoulder = P.body.localToWorld(P['arm' + s].position.clone()), n = T.clone().sub(shoulder).normalize(), want = new V3(...pref).normalize();
+    const e1 = want.clone().addScaledVector(n, -want.dot(n)).normalize(), e2 = new V3().crossVectors(n, e1);
+    const solve = (pole, times) => {
+        let turn = 0; off.set(0, 0, 0);
+        for (let i = 0; i < times; i++) {
+            reach(P, s, T.clone().sub(off), pole.toArray(), -G[1]);
+            const a = axis.clone().applyQuaternion(el.getWorldQuaternion(q).invert());
+            turn = Math.atan2(a.x, a.z);
+            el.quaternion.multiply(roll.setFromAxisAngle(Y, Math.max(-2, Math.min(2, turn))));
+            off.set(G[0], 0, G[2]).applyQuaternion(el.getWorldQuaternion(q));
+        }
+        return { mano: s, giro: +turn.toFixed(2), scarto: +el.localToWorld(new V3(...G)).distanceTo(T).toFixed(4) };
+    };
+    // il gomito va dove il polso si torce meno, restando vicino alla direzione preferita
+    let best = null;
+    for (let k = -8; k <= 8; k++) {
+        const a = k * .14, pole = e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2, Math.sin(a)), r = solve(pole, 5);
+        const cost = Math.max(0, Math.abs(r.giro) - 1) + a * a * .35 + r.scarto * 20;
+        if (!best || cost < best.cost) best = { cost, pole };
+    }
+    return solve(best.pole, 12);
+}
+function reach(P, s, target, pole, FORE) {
+    const arm = P['arm' + s], elbow = P['elbow' + s];
+    P.body.updateWorldMatrix(true, false);
+    const t = P.body.worldToLocal(target.clone()).sub(arm.position), q = P.body.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const pl = new V3(...pole).applyQuaternion(q), d = Math.min(t.length(), (UP + FORE) * .995), n = t.clone().normalize();
+    const ca = (UP * UP + d * d - FORE * FORE) / (2 * UP * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+    pl.addScaledVector(n, -pl.dot(n)).normalize();
+    const u = n.clone().multiplyScalar(ca).addScaledVector(pl, sa), f = n.clone().multiplyScalar(d).addScaledVector(u, -UP);
+    const cosE = f.clone().normalize().dot(u); f.addScaledVector(u, -f.dot(u)).normalize();
+    const y = u.clone().negate(), z = f.clone().negate(), x = new V3().crossVectors(y, z);
+    arm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    elbow.rotation.set(Math.acos(Math.min(1, Math.max(-1, cosE))), 0, 0);
+}
+const onStick = (g, y) => g.localToWorld(new V3(0, y, 0));
+
+// ---------------------------------------------------------------- pose
+function legs(P, l, r) {                                    // [coscia, apertura, ginocchio] come skatingLegs del gioco
+    const depth = ([a, z, k]) => (.35 * Math.cos(a) + .2825 * Math.cos(a - k)) * Math.cos(z) + .2135 * Math.cos(z * .45);
+    const drop = .35 + .2825 + .2135 - Math.max(depth(l), depth(r));
+    for (const [s, [a, z, k]] of [['L', l], ['R', r]]) {
+        P['leg' + s].rotation.set(a, 0, z); P['knee' + s].rotation.set(-k, 0, 0); P['skate' + s].rotation.set(k - a, 0, -z * .55);
+        P['leg' + s].position.y = .85 - drop;
+    }
+    P.hip.position.y = .88 - drop;
+}
+const POSE = {
+    stand(P) {
+        legs(P, [.05, -.07, .1], [.05, .07, .1]);
+        P.body.rotation.set(-.03, 0, 0); P.head.rotation.set(.02, 0, 0);
+        P.armL.rotation.set(.08, 0, -.17); P.elbowL.rotation.set(.28, 0, 0); P.armR.rotation.set(.08, 0, .17); P.elbowR.rotation.set(.28, 0, 0);
+    },
+    ready(P, g) {
+        legs(P, [.55, -.17, .98], [.5, .17, .95]);
+        P.body.rotation.set(-.46, .14, 0); P.head.rotation.set(.34, -.1, 0);
+        placeStick(g, [.5, -.88], [.75, -.66]); hold(P, g, .08, -.28);
+    },
+    skate(P, g) {
+        legs(P, [.72, .02, 1.2], [-.22, .56, .42]);
+        P.body.rotation.set(-.58, .2, .04); P.head.rotation.set(.46, -.16, -.03);
+        placeStick(g, [.5, -1.05], [.7, -.71]); hold(P, g, .08, -.28);
+    },
+    shot(P, g) {
+        legs(P, [.62, -.12, .95], [-.05, .3, .62]);
+        P.body.rotation.set(-.4, .55, -.04); P.head.rotation.set(.28, -.45, .05);
+        placeStick(g, [.12, -1.5], [.2, -.98], .4, -.42); hold(P, g, .08, -.32);
+    }
+};
+function hold(P, g, top, low) {
+    P.hip.parent.updateMatrixWorld(true); g.updateMatrixWorld(true);
+    const l = grab(P, 'L', g, top, [-.8, -.35, .5]); 
+    let r; for (let y = low; y < -.1; y += .03) if ((r = grab(P, 'R', g, y, [.75, -.6, .45])).scarto < .004) break;   // la mano bassa scorre finché arriva
+    (hold.log = hold.log || []).push(l, r);
+}
+
+
+// ---------------------------------------------------------------- due giocatori: com'e oggi e nuova
+let actors = [];
+const T = () => D.teams[S.team], SLEEVES = window.HIL_SLEEVES3D;
+function dress(a, old) {
+    const t = T(), c = Object.assign({}, t.colors);
+    if (!old) { c.pants = t.look.base; c.pantsStyle = t.look.style; c.pantsColors = t.look.colors; }
+    window.HIL_SLEEVES3D = old ? null : SLEEVES;             // la manica di oggi, per il confronto
+    a.p.setKit(t.kit, c); a.p.setPlayer(t.player.num, t.player.name, { face: t.player.face, facial: 'none', hair: t.player.hair });
+    window.HIL_SLEEVES3D = SLEEVES;
+}
+function apply() {
+    const n = S.cmp ? 2 : 1, G = S.model;
+    if (actors.length !== n || actors.some(a => a.model !== G)) {
+        actors.forEach(a => { scene.remove(a.turn); a.p.dispose(true); }); actors = [];
+        for (let i = 0; i < n; i++) { const p = ENGINE().create({ kit: T().kit, colors: T().colors, head: { face: T().player.face }, helmet: 'visor' }), g = makeStick(), turn = new THREE.Group(); p.root.add(g); turn.add(p.root); scene.add(turn); actors.push({ p, g, turn, model: G }); }
+    }
+    actors.forEach((a, i) => {
+        a.turn.position.set(0, 0, 0); a.p.root.position.z = 0; a.turn.rotation.y = 0; a.turn.updateMatrixWorld(true);
+        for (const k in a.p.pivots) a.p.pivots[k].rotation.set(0, 0, 0);
+        dress(a, S.cmp && i === 0); a.g.visible = S.pose !== 'stand'; POSE[S.pose](a.p.pivots, a.g);
+        a.p.root.position.z = S.pose === 'stand' ? 0 : .28;          // chinato in avanti: il giro resta sul suo centro
+        a.turn.position.x = S.cmp ? (i ? -1 : 1) * (S.pose === 'stand' ? .5 : .72) : 0;
+    });
+    ui();
+}
+const camera = new THREE.PerspectiveCamera(9, 1, .5, 90), cam = { yaw: .7, pitch: .08, dist: 5, target: new V3(0, 1, 0) };
+function setView(v) {
+    S.view = v; const [, yaw, pitch] = VIEWS[v], as = $('stage').clientWidth / $('stage').clientHeight, wide = S.cmp ? (S.pose === 'stand' ? 2 : 2.9) : 1.6, one = S.pose !== 'stand';
+    cam.yaw = yaw; cam.pitch = pitch; const tan = 2 * Math.tan(4.5 * Math.PI / 180);
+    const h = v === 'arm' ? .95 : v === 'legs' ? 1.12 : 2.3; cam.target.set(0, v === 'arm' ? (one ? 1.02 : 1.3) : v === 'legs' ? .56 : .95, 0);
+    cam.dist = Math.max(h, (v === 'arm' ? wide * .8 : v === 'legs' ? wide * .8 : wide) / as) / tan; ui();
+}
+const cv = $('c'), ptr = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); });
+cv.addEventListener('pointermove', e => {
+    const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / l); pinch = l; return; }
+    cam.yaw += dx * .008; cam.pitch = Math.min(1.3, Math.max(-.3, cam.pitch + dy * .005)); S.view = ''; ui();
+});
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { ptr.delete(e.pointerId); pinch = 0; });
+const zoom = k => { cam.dist = Math.min(40, Math.max(3, cam.dist * k)); };
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
+
+// ---------------------------------------------------------------- comandi
+const segs = [];
+function seg(id, items, get, set) { for (const [v, l] of items) { const b = document.createElement('button'); b.textContent = l; b.dataset.v = v; b.onclick = () => set(v); $(id).append(b); } segs.push([id, get]); }
+seg('view', Object.entries(VIEWS).map(([k, v]) => [k, v[0]]), () => S.view, setView);
+seg('pose', [['stand', 'In piedi'], ['skate', 'In pattinata']], () => S.pose, v => { S.pose = v; apply(); setView(S.view || 'tre'); });
+seg('model', [[1, 'Maniche lunghe'], [2, 'Arrotolate']], () => S.model, v => { S.model = +v; apply(); });
+seg('styles', Object.entries(HIL_PANTS_STYLES).map(([k, v]) => [k, v.label]), () => T().look.style, v => { const L = T().look; L.style = v; apply(); });
+const go = d => { S.team = (S.team + d + D.teams.length) % D.teams.length; apply(); };
+D.teams.forEach((t, i) => $('pick').add(new Option(t.name + ' · ' + t.label, i))); $('pick').onchange = e => { S.team = +e.target.value; apply(); };
+$('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
+$('cmp').onclick = () => { S.cmp = !S.cmp; apply(); setView(S.view || 'tre'); }; $('spin').onclick = () => { S.spin = !S.spin; ui(); };
+addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+let shown = '';
+function ui() {
+    for (const [id, get] of segs) for (const b of $(id).children) b.setAttribute('aria-pressed', String(get()) === b.dataset.v);
+    $('cmp').setAttribute('aria-pressed', S.cmp); $('spin').setAttribute('aria-pressed', S.spin);
+    $('pick').value = S.team; const t = T(); $('who').querySelector('img').src = IMG[t.logo]; $('who').querySelector('b').textContent = t.name; $('who').querySelector('span').textContent = 'Maglia ' + (S.team + 1) + ' di ' + D.teams.length; $('photo').querySelector('img').src = IMG[t.photo];
+    const key = S.team + '|' + t.look.style; if (key === shown) return; shown = key; $('cols').textContent = '';
+    ['Base', ...HIL_PANTS_STYLES[t.look.style].colors].forEach((l, i) => {
+        const w = document.createElement('label'), c = document.createElement('input'); c.type = 'color'; c.value = i ? t.look.colors[i - 1] : t.look.base; w.append(c, l);
+        c.oninput = () => { if (i) t.look.colors[i - 1] = c.value; else t.look.base = c.value; apply(); }; $('cols').append(w);
+    });
+}
+let last = performance.now();
+function frame() {
+    const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; if (S.spin) cam.yaw += dt * .6;
+    const w = $('stage').clientWidth, h = $('stage').clientHeight, sz = renderer.getSize(new THREE.Vector2()); if (sz.x !== w || sz.y !== h) renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    // ruotano i giocatori, non la telecamera: affiancati restano sempre affiancati
+    camera.position.set(0, Math.sin(cam.pitch), -Math.cos(cam.pitch)).multiplyScalar(cam.dist).add(cam.target); camera.position.y = Math.max(.05, camera.position.y); camera.lookAt(cam.target);
+    actors.forEach((a, i) => { a.turn.rotation.y = cam.yaw; const s = new V3(a.turn.position.x, .9, 0).project(camera); const L = $('t' + (S.cmp ? i : 1)); L.style.left = (s.x + 1) / 2 * w + 'px'; });
+    $('t0').hidden = !S.cmp; renderer.render(scene, camera);
+}
+for (const k of ['pose', 'view', 'model', 'team']) if (Q.has(k)) S[k] = k === 'team' || k === 'model' ? +Q.get(k) : Q.get(k);
+if (Q.has('solo')) S.cmp = false;
+if (Q.has('stile')) T().look.style = Q.get('stile');
+apply(); setView(S.view); renderer.setAnimationLoop(frame);
+window.PREVIEW_API = { S, cam, apply, setView, actors, teams: D.teams, scene, renderer, camera };
+})();
+</script>
+</body>
+</html>

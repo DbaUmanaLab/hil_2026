@@ -645,20 +645,53 @@
             if (box) box.innerHTML = coachesHtml(t);
         }, 250);
     }
+    // pantaloni: stile (src/game/PantsStyles.js) e colori, per ogni divisa. Il primo colore è kit.pants, gli altri kit.pantsColors
+    const PANTS = window.HIL_PANTS_STYLES || { tinta: { label: 'Tinta unita', colors: [] } };
+    const pantsMemo = {}, kitShots = {}, kitBusy = {};
+    const pantsStyleOf = kit => (PANTS[kit.pantsStyle] ? kit.pantsStyle : 'tinta');
+    const far = (a, b) => [1, 3, 5].reduce((s, i) => s + Math.abs(parseInt(a.substr(i, 2), 16) - parseInt(b.substr(i, 2), 16)), 0);
+    // i colori mancanti vengono da maglia e squadra, purché si distinguano da quelli già usati
+    function pantsColorsOf(t, k) {
+        const kit = t.kits[k], c = t.colors || {}, out = Object.assign([], pantsMemo[t.id + '|' + k], kit.pantsColors), used = [kit.pants || '#18181a'];
+        const pool = [kit.primary, c.primary, c.secondary, '#f2f2f2', '#18181a', '#9ca3af', '#c8102e'].filter(x => /^#[0-9a-f]{6}$/i.test(x || ''));
+        for (let i = 0; i < 3; i++) { if (!out[i]) out[i] = pool.find(x => used.every(u => far(u, x) > 120)) || '#f2f2f2'; used.push(out[i]); }
+        return out;
+    }
+    function kitLooks(t, k) {
+        const kit = t.kits[k], base = { pants: kit.pants, glove: kit.glove, helmet: kit.helmet, sock: kit.socks || kit.primary }, more = pantsColorsOf(t, k);
+        const look = (id, style) => ({ id, colors: Object.assign({ pantsStyle: style, pantsColors: more }, base) });
+        return [look('all', pantsStyleOf(kit))].concat(Object.keys(PANTS).map(s => look(s, s)));
+    }
+    function pantsHtml(t, k) {
+        const kit = t.kits[k], on = pantsStyleOf(kit), more = pantsColorsOf(t, k), shots = kitShots[t.id + '|' + k] || {};
+        const dye = (i, v, n) => `<label class="dye"><input type="color" data-dye="${i}" value="${esc(v || '#18181a')}"><span>${esc(n)}</span></label>`;
+        return `<div class="pants-tiles">${Object.keys(PANTS).map(s => `<button type="button" class="pants ${s === on ? 'is-on' : ''}" data-pants="${s}" aria-pressed="${s === on}">${shots[s] ? `<img src="${shots[s]}" alt="">` : '<i></i>'}<span>${esc(PANTS[s].label)}</span></button>`).join('')}</div>
+            <div class="dyes">${dye(-1, kit.pants, 'Colore principale')}${PANTS[on].colors.map((n, i) => dye(i, more[i], n)).join('')}</div>`;
+    }
+    // foto della divisa e degli stili: una alla volta per divisa, l'ultima richiesta vince
+    async function shootKit(k) {
+        const t = team(), id = t.id + '|' + k, kit = t.kits[k], API = window.PlayerPreview;
+        if (!kit || !API || !API.kitThumbnails) return;
+        const looks = kitLooks(t, k), key = JSON.stringify(looks);
+        if ((kitShots[id] || {}).key === key) return;
+        if (kitBusy[id]) { kitBusy[id] = 2; return; }
+        kitBusy[id] = 1;
+        try {
+            kitShots[id] = Object.assign({ key }, await API.kitThumbnails(t, k, looks));
+            const card = state.teamId === t.id && document.querySelector(`[data-kit="${CSS.escape(k)}"]`), s = kitShots[id];
+            if (card) {
+                if (s.all) card.querySelector('.kit-shot').src = s.all;
+                card.querySelectorAll('[data-pants]').forEach(b => { if (s[b.dataset.pants]) b.firstElementChild.outerHTML = `<img src="${s[b.dataset.pants]}" alt="">`; });
+            }
+        } catch (e) { console.warn('[divise]', e); }          // senza WebGL restano i nomi
+        const again = kitBusy[id] === 2; delete kitBusy[id];
+        if (again && state.teamId === t.id) shootKit(k);
+    }
+    const shootKits = () => Object.keys(team().kits || {}).forEach(shootKit);
     function renderTeamForm() {
         const t = team();
         const txt = (path, label, extra) => `<div class="field"><label>${label}</label><input class="input" data-tpath="${path}" value="${esc(getPath(t, path) || '')}" ${extra || ''}></div>`;
         const col = (path, label) => `<label class="color-field"><input type="color" data-tpath="${path}" value="${esc(getPath(t, path) || '#000000')}"> ${label}</label>`;
-        // guanti: in partita sono i modelli veri (src/game/PlayerKit.js) in pochi colori; il colore della divisa
-        // diventa il più vicino fra questi, quindi qui si sceglie direttamente fra quelli
-        const GLOVES = [['#17171a', 'Nero'], ['#c8102e', 'Rosso'], ['#16224d', 'Blu scuro'], ['#1f4fa6', 'Blu'], ['#efefef', 'Bianco']];
-        const gloveSel = (path) => {
-            const PK = window.HIL_PLAYER_KIT;
-            const cur = getPath(t, path) || '#17171a';
-            const near = PK && PK.glovePalette ? '#' + PK.glovePalette(cur).main.toString(16).padStart(6, '0') : cur.toLowerCase();
-            return `<label class="color-field"><span class="glove-dot" style="display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid #475569;background:${esc(near)}"></span>
-                <select class="input" data-tpath="${path}" style="width:auto;padding:3px 6px">${GLOVES.map(([h, n]) => `<option value="${h}" ${h === near ? 'selected' : ''}>${n}</option>`).join('')}</select> Guanti</label>`;
-        };
         const kits = Object.keys(t.kits || {});
         $('#tab-team').innerHTML = `
             <div class="card"><h3>🛡️ Nomi</h3>
@@ -692,17 +725,19 @@
             <div class="card" style="margin-top:14px"><h3>👕 Divise <small>— colori di casco, pantaloni, guanti e calzettoni in partita</small></h3>
                 <div class="kits">${kits.map((k, i) => {
                     const autoSocks = !t.kits[k].socks;
-                    return `<div class="kit-card">
-                    ${t.jerseys && t.jerseys[i] ? `<img src="/${encodeURI(t.jerseys[i])}" alt="" title="La maglia è quella dell'immagine">` : '<div></div>'}
-                    <div class="field" style="gap:7px">
+                    const shot = (kitShots[t.id + '|' + k] || {}).all || (t.jerseys && t.jerseys[i] ? '/' + encodeURI(t.jerseys[i]) : '');
+                    return `<div class="kit-card" data-kit="${esc(k)}">
+                    ${shot ? `<img class="kit-shot" src="${shot}" alt="" title="La maglia è quella dell'immagine">` : '<div></div>'}
+                    <div class="field" style="gap:12px">
                         <input class="input" data-tpath="kits.${k}.label" value="${esc(t.kits[k].label)}">
-                        ${col(`kits.${k}.helmet`, 'Casco')}${col(`kits.${k}.pants`, 'Pantaloni')}
-                        ${gloveSel(`kits.${k}.glove`)}
+                        <div class="kit-row">${col(`kits.${k}.helmet`, 'Casco')}
+                        ${col(`kits.${k}.glove`, 'Guanti')}
                         <label class="color-field"><input type="color" data-socks="${esc(k)}" value="${esc(t.kits[k].socks || t.kits[k].primary || '#ffffff')}" ${autoSocks ? 'disabled' : ''}> Calzettoni</label>
-                        <label class="check" style="font-size:12px"><input type="checkbox" data-socks-auto="${esc(k)}" ${autoSocks ? 'checked' : ''}> automatici (dai colori della maglia)</label>
+                        <label class="check" style="font-size:12px"><input type="checkbox" data-socks-auto="${esc(k)}" ${autoSocks ? 'checked' : ''}> automatici (dai colori della maglia)</label></div>
+                        <div class="field"><span class="lbl">Pantaloni</span><div data-pants-box>${pantsHtml(t, k)}</div></div>
                     </div></div>`;
                 }).join('')}</div>
-                <p class="ro" style="margin-top:10px">La <b>maglia</b> non si colora qui: è l'immagine in <b>assets/jerseys/</b>, come il logo in <b>assets/logos/</b>. Per cambiarle serve sostituire le immagini.</p>
+                <p class="ro" style="margin-top:10px">La <b>maglia</b> non si colora qui: è l'immagine in <b>assets/jerseys/</b>, come il logo in <b>assets/logos/</b>. Per cambiarle serve sostituire le immagini. I <b>portieri</b> usano solo il colore principale dei pantaloni.</p>
             </div>`;
         const root = $('#tab-team');
         root.querySelectorAll('[data-tpath]').forEach(el => {
@@ -712,14 +747,31 @@
                 setPath(t, el.dataset.tpath, v);
                 if (el.dataset.tpath === 'name') renderTeamList();
                 if (/Jacket$/.test(el.dataset.tpath)) shootCoaches();
-                if (/\.glove$/.test(el.dataset.tpath)) { const dot = el.parentNode.querySelector('.glove-dot'); if (dot) dot.style.background = v; }
                 commit();
+                if (/^kits\./.test(el.dataset.tpath)) shootKit(el.closest('[data-kit]').dataset.kit);
+            });
+        });
+        // pantaloni
+        root.querySelectorAll('[data-pants-box]').forEach(box => {
+            const k = box.closest('[data-kit]').dataset.kit, kit = t.kits[k];
+            box.addEventListener('click', e => {
+                const b = e.target.closest('[data-pants]');
+                if (!b) return;
+                const n = PANTS[b.dataset.pants].colors.length, all = pantsMemo[t.id + '|' + k] = pantsColorsOf(t, k);
+                if (n) { kit.pantsStyle = b.dataset.pants; kit.pantsColors = all.slice(0, n); } else { delete kit.pantsStyle; delete kit.pantsColors; }
+                box.innerHTML = pantsHtml(t, k);
+                commit(); shootKit(k);
+            });
+            box.addEventListener('input', e => {
+                const i = +e.target.dataset.dye;
+                if (i < 0) kit.pants = e.target.value; else kit.pantsColors[i] = e.target.value;
+                commit(); shootKit(k);
             });
         });
         // calzettoni: colore scelto oppure automatici (il gioco li ricava dall'immagine della maglia)
         root.querySelectorAll('[data-socks]').forEach(el => el.addEventListener('input', () => {
             t.kits[el.dataset.socks].socks = el.value;
-            commit();
+            commit(); shootKit(el.dataset.socks);
         }));
         root.querySelectorAll('[data-socks-auto]').forEach(el => el.addEventListener('change', () => {
             const kit = t.kits[el.dataset.socksAuto];
@@ -735,7 +787,7 @@
             $('#coaches').innerHTML = coachesHtml(t);
             commit();
         });
-        if (state.tab === 'team') shootCoaches();
+        if (state.tab === 'team') { shootCoaches(); shootKits(); }
         const add = $('#btn-coach-add'), del = $('#btn-coach-del');
         if (add) add.addEventListener('click', () => { t.coach = { first: '', last: '', role: 'Head Coach', note: '' }; commit(); renderTeamForm(); });
         if (del) del.addEventListener('click', () => { t.coach = null; commit(); renderTeamForm(); });
@@ -761,7 +813,7 @@
     }
     function setTab(tab) {
         state.tab = tab;
-        if (tab === 'team') shootCoaches();
+        if (tab === 'team') { shootCoaches(); shootKits(); }
         document.querySelectorAll('.tab').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
         ['players', 'lineup', 'team'].forEach(k => { $('#tab-' + k).hidden = k !== tab; });
         if (preview) preview.visible = tab === 'players';

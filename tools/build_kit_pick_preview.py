@@ -27,8 +27,9 @@ img = {f: uri(f) for f in ['assets/player3d/gear.jpg', 'assets/player3d/gear_mas
 for t in T['teams']:
     for j in t['jerseys']:
         img[j] = uri(j)
-        for part in ('body', 'sleeve'):
+        for part in ('body', 'sleeve', 'arm'):
             f = 'assets/player3d/kits/%s_%s.jpg' % (j.split('/')[-1][:-4], part); img[f] = uri(f)
+for s in data('src/game/PantsStyles.js', 'HIL_PANTS_STYLES'): img['assets/player3d/pants/%s.png' % s] = uri('assets/player3d/pants/%s.png' % s)
 logos = {t['id']: uri('assets/logos/' + t['logo']) for t in T['teams']}
 game = text('index.html').replace('\r\n', '\n'); a = game.index('        const jerseyTrimCache = {};'); trim = game[a:game.index('        function getJerseyMiniSVG(', a)]
 js = ['window.HIL_TEAMS_DATA=' + J(T) + ';window._t=(s,...a)=>String(s).replace(/\\{(\\d)\\}/g,(m,i)=>a[i]);', text('src/vendor/three.min.js'),
@@ -37,7 +38,7 @@ js = ['window.HIL_TEAMS_DATA=' + J(T) + ';window._t=(s,...a)=>String(s).replace(
     const load = THREE.TextureLoader.prototype.load;
     THREE.TextureLoader.prototype.load = function (u, ...a) { const t = load.call(this, window.PREVIEW_IMG[u] || u, ...a); if (/\\.jpg$/.test(u)) t.colorSpace = THREE.SRGBColorSpace; return t; };
 })();''', text('src/data/player-stats.js'), text('src/data/teams-loader.js'),
-      text('src/game/Heads.js'), text('src/game/Helmets.js'), text('src/game/People.js'), text('src/game/Player3DModel.js'), text('src/game/Kits3D.js'), text('src/game/Player3D.js')]
+      text('src/game/Heads.js'), text('src/game/Helmets.js'), text('src/game/People.js'), text('src/game/Player3DModel.js'), text('src/game/Kits3D.js'), text('src/game/Sleeves3D.js'), text('src/game/PantsStyles.js'), text('src/game/Player3D.js')]
 if two: js += [text('src/game/Player3D2Model.js'), text('src/game/Player3D2.js')]
 js += [text('src/game/Bodies3D.js'), text('src/game/PoseContact.js'), text('src/game/MotionClips.js'), text('src/game/LineupMovesData.js'),
        text('tools/match3d_preview.stub.js'),

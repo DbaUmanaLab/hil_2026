@@ -101,6 +101,8 @@
         g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
         g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
+        if (group === 'sleeve') g.setAttribute('hilArm', around(pos, uv));
+        if (tinted && parts.some(P => P.mat === 'pants')) g.setAttribute('hilLeg', legSpace(pos, extra));
         if (tinted) g.setAttribute('hilTint', new THREE.BufferAttribute(extra, 1));
         if (art) g.setAttribute('hilArt', new THREE.BufferAttribute(art, 2));
         if (group === 'cage' || group === 'visor') {
@@ -109,6 +111,46 @@
         }
         g.userData.hilLod = true;                           // ha già i suoi livelli: src/graphics/PeopleLod.js non lo tocca
         return (geoCache[key] = g);
+    }
+
+    // Coordinate della stoffa ricavate dalla posa a riposo (braccia a T, gambe dritte), per le grafiche a giro intero.
+    // Manica: direzione attorno al braccio, x = 1 sul lato esterno, y verso il bordo destro dell'immagine: le scritte si
+    // leggono dritte su tutti e due i bracci.
+    const mids = (pos, use, key, val, from, step, n) => {   // centro fra minimo e massimo per fette, con i vuoti riempiti
+        const lo = new Array(n).fill(9), hi = new Array(n).fill(-9);
+        for (let i = 0; i < pos.length; i += 3) if (use(i / 3)) {
+            const k = Math.round((key(i) - from) / step), v = val(i);
+            for (let j = Math.max(0, k - 1); j <= Math.min(n - 1, k + 1); j++) { lo[j] = Math.min(lo[j], v); hi[j] = Math.max(hi[j], v); }
+        }
+        const mid = lo.map((l, j) => (hi[j] < l ? null : (l + hi[j]) / 2));
+        return x => {
+            const f = Math.max(0, Math.min(n - 1.001, (x - from) / step)), a = Math.floor(f), p = mid[a], q = mid[a + 1];
+            return p == null ? q || 0 : q == null ? p : p + (q - p) * (f - a);
+        };
+    };
+    function around(pos, uv) {
+        const n = uv.length / 2, out = new Float32Array(n * 2), arm = i => Math.abs(pos[i]);
+        const zc = mids(pos, () => true, arm, i => pos[i + 2], 0.26, 0.035, 16), yc = mids(pos, () => true, arm, i => pos[i + 1], 0.26, 0.035, 16);
+        for (let v = 0; v < n; v++) {
+            const i = v * 3, x = pos[i + 1] - yc(arm(i)), y = (zc(arm(i)) - pos[i + 2]) * (pos[i] < 0 ? -1 : 1), l = Math.hypot(x, y) || 1;
+            out[v * 2] = x / l; out[v * 2 + 1] = y / l;
+        }
+        return new THREE.BufferAttribute(out, 2);
+    }
+    // Pantaloni: direzione attorno alla gamba (x = 1 sul fianco) e altezza t come in tools/generate_pants_textures.py
+    function legSpace(pos, tint) {
+        const out = new Float32Array(pos.length), use = i => tint[i] === 0, ys = [];
+        for (let i = 0; i < tint.length; i++) if (use(i)) ys.push(pos[i * 3 + 1]);
+        ys.sort((a, b) => a - b);
+        const hem = ys[Math.floor(ys.length * 0.04)], Y = [hem - 0.02, 0.56, 0.79, 1.13], T = [1, 0.60, 0.39, 0];
+        const step = 0.05, zc = mids(pos, use, i => pos[i + 1], i => pos[i + 2], 0.3, step, 18), xc = mids(pos, use, i => Math.min(pos[i + 1], 0.74), i => Math.abs(pos[i]), 0.3, step, 10);
+        for (let v = 0; v < tint.length; v++) {
+            if (!use(v)) continue;
+            const i = v * 3, y = pos[i + 1], x = Math.abs(pos[i]) - xc(Math.min(y, 0.74)), z = pos[i + 2] - zc(y), l = Math.hypot(x, z) || 1;
+            const k = y < Y[1] ? 0 : y < Y[2] ? 1 : 2;
+            out[i] = x / l; out[i + 1] = z / l; out[i + 2] = T[k] + (T[k + 1] - T[k]) * (y - Y[k]) / (Y[k + 1] - Y[k]);
+        }
+        return new THREE.BufferAttribute(out, 3);
     }
 
     function headIndex(face) {
@@ -162,7 +204,10 @@
         const c = ['pants', 'glove', 'helmet'].map(k => new THREE.Color(colors[k] || '#1a1a1d'));
         c.push(new THREE.Color(colors.sock || colors.pants || '#1a1a1d'));
         c.push(new THREE.Color((DATA.tones && (DATA.tones[HEADS.variants[headIndex(face)].id] || Object.values(DATA.tones)[0])) || '#c79a80'));
-        return cached('gear|' + c.map(x => x.getHexString()).join('|'), () => {
+        // stile dei pantaloni (src/game/PantsStyles.js): colors.pantsStyle e colors.pantsColors, i colori oltre al primo
+        const style = SPEC.pants !== false && window.HIL_PANTS_STYLES && window.HIL_PANTS_STYLES[colors.pantsStyle] ? colors.pantsStyle : '';
+        const more = style ? [0, 1, 2].map(i => new THREE.Color((colors.pantsColors || [])[i] || '#f2f2f2')) : [];
+        return cached('gear|' + style + '|' + c.concat(more).map(x => x.getHexString()).join('|'), () => {
             const m = new THREE.MeshStandardMaterial({ map: tex(DIR + 'gear.jpg', true), roughness: 0.62 });
             m.onBeforeCompile = sh => {
                 sh.uniforms.hilGearMask = { value: tex(DIR + 'gear_mask.png') };
@@ -180,7 +225,20 @@
                         // il guscio del casco è plastica lucida, la stoffa no
                         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (vHilTint > 1.5 && vHilTint < 2.5) roughnessFactor = 0.42;');
             };
-            m.customProgramCacheKey = () => 'hilPlayer3DGear';
+            const plain = m.onBeforeCompile;
+            if (style) m.onBeforeCompile = sh => {
+                plain(sh);
+                sh.uniforms.hilPants = { value: tex('assets/player3d/pants/' + style + '.png') }; sh.uniforms.hilPantsCol = { value: more };
+                sh.vertexShader = 'attribute vec3 hilLeg;\nvarying vec3 vHilLeg;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHilLeg = hilLeg;');
+                sh.fragmentShader = 'uniform sampler2D hilPants;\nuniform vec3 hilPantsCol[3];\nvarying vec3 vHilLeg;\n' + sh.fragmentShader.replace('vec3 team = vHilTint < 0.5 ? hilTeam[0]', `vec3 dye = hilTeam[0];
+    if (vHilTint < 0.5) {
+        vec2 q = vec2(clamp(atan(abs(vHilLeg.y), vHilLeg.x) / 3.14159265, 0.002, 0.998) * 0.5, 1.0 - clamp(vHilLeg.z, 0.002, 0.998));
+        vec3 z = texture2D(hilPants, q).rgb; float seam = texture2D(hilPants, q + vec2(0.5, 0.0)).r * 2.0 - 0.004;
+        dye = (dye * max(0.0, 1.0 - z.r - z.g - z.b) + hilPantsCol[0] * z.r + hilPantsCol[1] * z.g + hilPantsCol[2] * z.b) * seam;
+    }
+    vec3 team = vHilTint < 0.5 ? dye`);
+            };
+            m.customProgramCacheKey = () => 'hilPlayer3DGear' + (style ? 'Style' : '');
             return m;
         });
     }
@@ -246,7 +304,43 @@
         m.customProgramCacheKey = () => 'hilPlayer3DFit' + part;
         return m;
     }
-    const sleeveMaterial = kit => cached('sleeve|' + kit, () =>
+    // manica a giro intero (src/game/Sleeves3D.js), con il numero del giocatore sul lato esterno
+    function armNumber(num, A) {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        const x = cv.getContext('2d'); x.font = '900 150px "Arial Black", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+        const b = x.measureText(num), h = b.actualBoundingBoxAscent + b.actualBoundingBoxDescent, k = 200 / h, w = Math.min(k, 226 / b.width);
+        x.translate(128, 128); x.scale(w, k); const y = (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2;
+        if (A.ring) { x.lineWidth = 24; x.strokeStyle = A.ring; x.strokeText(num, 0, y); }
+        x.lineWidth = A.ring ? 15 : 17; x.strokeStyle = A.edge; x.strokeText(num, 0, y); x.fillStyle = A.num; x.fillText(num, 0, y);
+        const t = new THREE.CanvasTexture(cv); t.anisotropy = 8;
+        if (THREE.ColorManagement.enabled) t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+    }
+    function armMaterial(kit, num) {
+        const A = window.HIL_SLEEVES3D[kit]; num = num == null || !A.t ? '' : String(num);
+        return cached('arm|' + kit + '|' + num, () => {
+            const m = new THREE.MeshStandardMaterial({ map: tex('assets/player3d/kits/' + kit + '_arm.jpg', true), roughness: 0.78, side: THREE.DoubleSide });
+            const box = num ? new THREE.Vector4(1 - (0.0327 + 0.943 * A.t), A.h * 0.943 * 1.28, A.h * 1.28 * 300 / 360, 1) : new THREE.Vector4(0, 1, 1, 0), ink = num ? armNumber(num, A) : m.map;
+            m.onBeforeCompile = sh => {
+                sh.uniforms.hilFit = fitOf('', 'sleeve'); sh.uniforms.hilArmNum = { value: ink }; sh.uniforms.hilArmBox = { value: box };
+                sh.vertexShader = 'attribute vec2 hilArm;\nvarying vec2 vHilArm;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHilArm = hilArm;');
+                sh.fragmentShader = 'uniform vec3 hilFit;\nuniform sampler2D hilArmNum;\nuniform vec4 hilArmBox;\nvarying vec2 vHilArm;\n' + sh.fragmentShader.replace('#include <map_fragment>', `{
+    float r2 = max(dot(vHilArm, vHilArm), 0.0001);
+    vec2 q = vec2(0.5 + atan(vHilArm.y, vHilArm.x) / 6.2831853, clamp(vMapUv.y * hilFit.y + hilFit.z, 0.0005, 0.9995));
+    vec2 gx = dFdx(vHilArm), gy = dFdy(vHilArm);
+    vec2 dx = vec2((vHilArm.x * gx.y - vHilArm.y * gx.x) / r2 / 6.2831853, dFdx(vMapUv.y) * hilFit.y), dy = vec2((vHilArm.x * gy.y - vHilArm.y * gy.x) / r2 / 6.2831853, dFdy(vMapUv.y) * hilFit.y);
+    diffuseColor *= textureGrad(map, q, dx, dy);
+    vec2 n = (q - vec2(0.5, hilArmBox.x)) / hilArmBox.zy + 0.5;
+    vec4 c = textureGrad(hilArmNum, n, dx / hilArmBox.zy, dy / hilArmBox.zy);
+    if (hilArmBox.w > 0.5 && all(greaterThan(n, vec2(0.0))) && all(lessThan(n, vec2(1.0)))) diffuseColor.rgb = mix(diffuseColor.rgb, c.rgb, c.a);
+}`);
+            };
+            m.customProgramCacheKey = () => 'hilPlayer3DArm';
+            if (num) m.userData.overlay = ink;
+            return m;
+        });
+    }
+    const sleeveMaterial = (kit, num) => window.HIL_SLEEVES3D && window.HIL_SLEEVES3D[kit] ? armMaterial(kit, num) : cached('sleeve|' + kit, () =>
         fitted(new THREE.MeshStandardMaterial({ map: kitTex(kit, 'sleeve'), roughness: 0.78, side: THREE.DoubleSide }), kit, 'sleeve'));
     const hardMaterial = () => cached('hard', () =>
         new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15 }));
@@ -329,7 +423,7 @@
             return (meshes[name] = m);
         };
         skinned('body', bodyMaterial(o.kit, o.number, o.name, lod));
-        skinned('sleeve', sleeveMaterial(o.kit));
+        skinned('sleeve', sleeveMaterial(o.kit, o.number));
         skinned('gear', gear(o), geometry(loose ? 'bare' : 'gear', lod));
         const H = SPEC.helmets || [];
         const helmetObj = loose ? new THREE.Group() : null, toHead = inverses[JOINTS.indexOf('head')];
@@ -359,7 +453,7 @@
             setKit(kit, colors) {
                 o.kit = kit; if (colors) o.colors = colors;
                 meshes.body.material = bodyMaterial(o.kit, o.number, o.name, lod);
-                meshes.sleeve.material = sleeveMaterial(o.kit);
+                meshes.sleeve.material = sleeveMaterial(o.kit, o.number);
                 dressGear();
             },
             setLod(l) {
@@ -376,6 +470,7 @@
             },
             setPlayer(number, name, h) {
                 o.number = number; o.name = name; o.head = h || o.head;
+                meshes.sleeve.material = sleeveMaterial(o.kit, o.number);
                 meshes.body.material = bodyMaterial(o.kit, o.number, o.name, lod);
                 head.geometry = headGeometry(o.head.face);
                 head.material = headMaterial(o.head);
@@ -384,12 +479,11 @@
             setLook(look) {                                 // tutte le opzioni di create insieme
                 Object.assign(o, look);
                 api.setPlayer(o.number, o.name, o.head);
-                meshes.sleeve.material = sleeveMaterial(o.kit);
+                meshes.sleeve.material = sleeveMaterial(o.kit, o.number);
             },
             // geometrie e materiali sono condivisi: restano in cache; own: libera anche la grafica di nome e numero (editor)
             dispose(own) {
-                const m = meshes.body.material;
-                if (own && m.userData.overlay) { for (const k in matCache) if (matCache[k] === m) delete matCache[k]; m.userData.overlay.dispose(); m.dispose(); }
+                if (own) for (const m of [meshes.body.material, meshes.sleeve.material]) if (m.userData.overlay) { for (const k in matCache) if (matCache[k] === m) delete matCache[k]; m.userData.overlay.dispose(); m.dispose(); }
                 added.forEach(x => x.parent && x.parent.remove(x));
                 skeleton.dispose();
             }
@@ -429,7 +523,7 @@
         dir: 'assets/player3d/', prefix: 'player3d_', helmets: HELMETS, defaultHelmet: DEFAULT_HELMET,
         rest: { head: 0.72, shoulder: 0.265, elbow: 0.29, knee: 0.35, skate: 0.2825 }
     }), {
-        define,
+        define, textures: () => Object.values(texCache),    // immagini già chieste: l'editor aspetta che ci siano tutte
         grip: window.HIL_PLAYER3D_DATA.grip,                // presa della stecca nel sistema dei gomiti (asta lungo Z)
         helmets: HELMETS, defaultHelmet: DEFAULT_HELMET,
         // campo facoltativo "model" del giocatore: 2 = maniche arrotolate (src/game/Player3D2.js), altrimenti 1

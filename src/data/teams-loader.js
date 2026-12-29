@@ -51,6 +51,8 @@
             kits[k] = { id: k, label: v.label, primary: hex(v.primary), pants: hex(v.pants), helmet: hex(v.helmet), glove: hex(v.glove) };
             // calzettoni: colore facoltativo; senza, il gioco li ricava dall'immagine della maglia
             if (v.socks) kits[k].socks = hex(v.socks);
+            // pantaloni: stile (src/game/PantsStyles.js) e colori oltre al primo, che è pants
+            if (v.pantsStyle) { kits[k].pantsStyle = v.pantsStyle; kits[k].pantsColors = v.pantsColors || []; }
         });
         T.ids.push(t.id);
         // nazione della squadra: campo "country" della squadra o, in mancanza, quello della lega

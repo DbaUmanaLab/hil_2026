@@ -534,9 +534,15 @@
         "white": {
           "label": "Schema Bianco",
           "primary": "#ffffff",
-          "pants": "#dc2626",
+          "pants": "#b81a26",
           "helmet": "#dc2626",
-          "glove": "#dc2626"
+          "glove": "#dc2626",
+          "pantsStyle": "tricolore",
+          "pantsColors": [
+            "#1b1c42",
+            "#f2f2f2",
+            "#1b1c42"
+          ]
         },
         "red": {
           "label": "Schema Rosso",
@@ -1012,9 +1018,13 @@
         "red": {
           "label": "Schema Rosso",
           "primary": "#dc2626",
-          "pants": "#09090b",
+          "pants": "#161618",
           "helmet": "#09090b",
-          "glove": "#09090b"
+          "glove": "#09090b",
+          "pantsStyle": "ginocchio",
+          "pantsColors": [
+            "#c8121a"
+          ]
         },
         "black": {
           "label": "Schema Nero",
@@ -1541,9 +1551,15 @@
         "white": {
           "label": "Schema Bianco",
           "primary": "#ffffff",
-          "pants": "#0f2557",
+          "pants": "#a81a28",
           "helmet": "#1d4ed8",
-          "glove": "#dc2626"
+          "glove": "#dc2626",
+          "pantsStyle": "blocchi",
+          "pantsColors": [
+            "#1d2a5e",
+            "#f2f2f2",
+            "#121a3c"
+          ]
         },
         "navy": {
           "label": "Schema Blu Navy",
@@ -2066,9 +2082,14 @@
         "black": {
           "label": "Schema Nero",
           "primary": "#09090b",
-          "pants": "#09090b",
+          "pants": "#e8681c",
           "helmet": "#09090b",
-          "glove": "#09090b"
+          "glove": "#09090b",
+          "pantsStyle": "racing",
+          "pantsColors": [
+            "#161415",
+            "#f2f2f2"
+          ]
         },
         "white": {
           "label": "Schema Bianco",
@@ -3065,9 +3086,13 @@
         "navy": {
           "label": "Divisa Blu",
           "primary": "#14206a",
-          "pants": "#14206a",
+          "pants": "#1c2054",
           "helmet": "#f8fafc",
-          "glove": "#14206a"
+          "glove": "#14206a",
+          "pantsStyle": "bicolore",
+          "pantsColors": [
+            "#e8d018"
+          ]
         },
         "white": {
           "label": "Divisa Bianca",
@@ -10033,9 +10058,14 @@
         "maroon": {
           "label": "Divisa Bordeaux-Oro",
           "primary": "#7a1f2b",
-          "pants": "#141414",
+          "pants": "#e2991c",
           "helmet": "#141414",
-          "glove": "#f2a516"
+          "glove": "#f2a516",
+          "pantsStyle": "pannelli",
+          "pantsColors": [
+            "#5c1a24",
+            "#f2f2f2"
+          ]
         }
       }
     },
@@ -12537,9 +12567,14 @@
         "grey": {
           "label": "Divisa Grigio-Blu",
           "primary": "#b9bec6",
-          "pants": "#18181c",
+          "pants": "#223e9c",
           "helmet": "#1f45a8",
-          "glove": "#111114"
+          "glove": "#111114",
+          "pantsStyle": "racing",
+          "pantsColors": [
+            "#1a2048",
+            "#e26620"
+          ]
         }
       }
     },
@@ -15434,9 +15469,13 @@
         "yellow": {
           "label": "Divisa Gialla",
           "primary": "#ecc01c",
-          "pants": "#161616",
+          "pants": "#181716",
           "helmet": "#161616",
-          "glove": "#161616"
+          "glove": "#161616",
+          "pantsStyle": "toppa",
+          "pantsColors": [
+            "#deb41a"
+          ]
         },
         "black": {
           "label": "Divisa Nera",
@@ -18863,9 +18902,13 @@
         "black": {
           "label": "Divisa Nera",
           "primary": "#161616",
-          "pants": "#161616",
+          "pants": "#18181a",
           "helmet": "#161616",
-          "glove": "#c8102e"
+          "glove": "#c8102e",
+          "pantsStyle": "banda",
+          "pantsColors": [
+            "#c0181c"
+          ]
         },
         "white": {
           "label": "Divisa Bianca",
@@ -19246,9 +19289,15 @@
         "white": {
           "label": "Divisa Bianca",
           "primary": "#f6f6f4",
-          "pants": "#1c286e",
+          "pants": "#202668",
           "helmet": "#141416",
-          "glove": "#1c286e"
+          "glove": "#1c286e",
+          "pantsStyle": "tricolore",
+          "pantsColors": [
+            "#e85218",
+            "#f2f2f2",
+            "#e85218"
+          ]
         }
       }
     },
