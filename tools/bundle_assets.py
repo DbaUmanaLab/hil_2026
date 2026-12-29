@@ -52,7 +52,7 @@ ORPHANS = {
     'audio/track_5.mp3',                       # identica a track_3, non usata (AudioManager.js)
     'backgrounds/roster_screen_1.webp', 'backgrounds/roster_screen_3.jpg',
     'backgrounds/start_screen.jpg', 'backgrounds/start_screen_logo.png',
-    'tiles/tile_2.jpg', 'tiles/tile_3.jpg', 'tiles/tile_5.jpg',    # il menu principale usa tile_1, 4, 6 e roster_screen_2
+    'tiles/tile_2.jpg', 'tiles/tile_3.jpg',    # il menu principale usa tile_1, 4, 6 e roster_screen_2, la competizione tile_4 e 5
 }
 # (logos/game badge.png e game extended.png servono: index.html li scrive con %20 al posto dello spazio)
 

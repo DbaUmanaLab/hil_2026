@@ -450,20 +450,13 @@
         const stage = t.g != null ? tr('Giornata {0} di {1}', t.g + 1, 3) : tr(STAGE_LABEL[s.format][t.k]);
         return { title: tr('Risultati • {0}', stage), tab: stage, body: gamesHtml(s, turnGames(s, t)) };
     }
-    function upcoming(s) {
-        if (s.phase === 'done') return null;
-        const games = turnGames(s).filter(f => !f.result && f.home !== s.user && f.away !== s.user);
-        if (!games.length) return null;
-        const t = curTurn(s);
-        return { title: t.g != null ? tr('Giornata {0} di {1}', t.g + 1, 3) : tr(STAGE_LABEL[s.format][t.k]), body: gamesHtml(s, games) };
-    }
-
     window.WSE = {
         NAME, SHORT, LOGO, FEDS, GAME_LABEL, PLACES, WEEKDAY,
         eligibleTeams, fedTeams, ratingRanking, drawVenue, buildEntries, reasonLabel, reasonKey, create,
         groupTable, groupOfTeam, placeOf, finalPlace, stageTitle, userFixture, turnFixtures, completeTurn, simulateAll, dayOffset,
         kickoff, turnLabel, stageName, progressLabel, gameLabel, venueTitle, venueCity, matchContext, formOf,
-        groupsHtml, koHtml, entriesHtml, lastResults, upcoming,
+        groupsHtml, koHtml, entriesHtml, lastResults,
+        _ko: { KO, KO_ORDER, STAGE_LABEL, TURNS, turnGames },     // tabellone, per src/ui/CompScreens.js
         // la gara della squadra nel tabellone (per i messaggi della carriera)
         koGameOf: (s, id, k) => (s.ko.stages[k] || []).find(g => g.home === id || g.away === id) || null,
         stagesCount: s => KO[s.format].length

@@ -141,7 +141,6 @@
     // Coppa Italia a cinque fasi (src/competition/cup.js); i salvataggi vecchi hanno il tabellone a 8 squadre
     const isCup2 = () => isCup() && state.cup && state.cup.v === 2;
     const C = () => window.CUP;
-    let cupTab = 0;                                       // fase mostrata nell'hub della coppa
     const isWse = () => state && state.comp === 'wse';
     const W = () => window.WSE;
     const compOf = id => COMPS.find(c => c.id === id) || COMPS[0];
@@ -150,11 +149,8 @@
     let matchActive = false;    // l'utente sta giocando una partita della competizione
     let pendingFixture = null;  // { kind: 'regular'|'playoff', ref }
     let selectedTeam = null;
-    let hubTab = 'table';
-    let root = null;
 
     // ------------------------------------------------------------------ utilità
-    const $ = (sel, el) => (el || root).querySelector(sel);
     const club = id => CLUB_ROSTERS[id];
     const clubName = id => (club(id) ? club(id).name : id);
     const logo = id => (typeof logoSrcOf === 'function' ? logoSrcOf(id) : `assets/logos/${id}.png`);
@@ -441,7 +437,7 @@
             state.playoffs.turnNo++;
             advancePlayoffRoundIfDone();
         }
-        saveCurrent(true);
+        saveCurrent();
     }
 
     // ------------------------------------------------------------------ salvataggi
@@ -458,14 +454,13 @@
         if (s.phase === 'playoff') return _t('Play-off • {0}', _t(poRounds(s)[s.playoffs.round].label));
         return _t('Stagione conclusa • Campione: {0}', clubName(s.champion));
     }
-    function saveCurrent(silent) {
+    function saveCurrent() {
         if (!state || embedded) return;
         const list = readSaves();
         const i = list.findIndex(x => x.id === state.id);
         const entry = { id: state.id, name: state.name, savedAt: Date.now(), data: state };
         if (i >= 0) list[i] = entry; else list.unshift(entry);
-        const ok = writeSaves(list);
-        if (!silent) toast(ok ? 'Partita salvata' : 'Salvataggio non riuscito');
+        if (!writeSaves(list)) toast('Salvataggio non riuscito');
     }
     function autoName(user, compId) {
         const base = `${clubName(user)} • ${compOf(compId).short} ${seasonLabel()}`;
@@ -473,229 +468,39 @@
         return same ? `${base} #${same + 1}` : base;
     }
 
-    // ------------------------------------------------------------------ interfaccia
-    function ensureRoot() {
-        if (root) return;
-        if (!document.querySelector('link[data-comp-css]')) {
-            const l = document.createElement('link');
-            l.rel = 'stylesheet'; l.href = 'src/competition/competition.css'; l.dataset.compCss = '1';
-            document.head.appendChild(l);
-        }
-        root = document.createElement('div');
-        root.id = 'comp-root';
-        root.className = 'cp-hidden';
-        root.innerHTML = `<div class="cp-screen cp-hidden" data-screen="select"></div>
-            <div class="cp-screen cp-hidden" data-screen="teams"></div>
-            <div class="cp-screen cp-hidden" data-screen="hub"></div>`;
-        document.body.appendChild(root);
-        root.addEventListener('keydown', e => {
-            if (e.key !== 'Escape') return;
-            const cur = root.querySelector('.cp-screen:not(.cp-hidden)');
-            if (!cur) return;
-            if (cur.dataset.screen === 'teams') showScreen('select');
-            else exitToMenu();
-        });
-    }
-    function showScreen(name) {
-        ensureRoot();
-        root.classList.remove('cp-hidden');
-        root.querySelectorAll('.cp-screen').forEach(s => s.classList.toggle('cp-hidden', s.dataset.screen !== name));
-        if (name === 'select') renderSelect();
-        if (name === 'teams') renderTeams();
-        if (name === 'hub') { renderHub(); setupHubSwitcher(); }
-        const first = root.querySelector(`[data-screen="${name}"] [data-focus]`);
-        if (first) first.focus({ preventScroll: true });
-    }
-    // Schermi piccoli: un riquadro dell'hub alla volta, con il selettore ◀ nome ▶ (niente colonna da scorrere)
-    let hubPanelIdx = 1;    // 0 = classifica/tabellone, 1 = prossima partita (si parte da qui)
-    const compactMq = window.matchMedia('(max-width: 900px), (max-height: 560px)');
-    function setupHubSwitcher() {
-        const hub = root && root.querySelector('[data-screen="hub"] .cp-hub');
-        if (!hub) return;
-        const panels = Array.from(hub.querySelectorAll(':scope > .cp-panel, :scope > .cp-col > .cp-panel'));
-        let bar = hub.parentElement.querySelector('.cp-switch');
-        if (!compactMq.matches) {
-            hub.classList.remove('is-compact');
-            panels.forEach(p => p.classList.remove('is-current'));
-            if (bar) bar.remove();
-            return;
-        }
-        hub.classList.add('is-compact');
-        hubPanelIdx = Math.max(0, Math.min(panels.length - 1, hubPanelIdx));
-        if (!bar) {
-            bar = document.createElement('div');
-            bar.className = 'cp-switch';
-            bar.innerHTML = '<button type="button" class="cp-arrow is-small" data-sw="-1" aria-label="Riquadro precedente">&#9664;</button><div class="cp-switch-label"></div><button type="button" class="cp-arrow is-small" data-sw="1" aria-label="Riquadro successivo">&#9654;</button>';
-            hub.insertAdjacentElement('beforebegin', bar);
-            bar.addEventListener('click', e => {
-                const b = e.target.closest('[data-sw]');
-                if (!b) return;
-                hubPanelIdx = (hubPanelIdx + (+b.dataset.sw) + panels.length) % panels.length;
-                setupHubSwitcher();
-            });
-        }
-        panels.forEach((p, i) => p.classList.toggle('is-current', i === hubPanelIdx));
-        bar.querySelector('.cp-switch-label').innerHTML = `<b>${esc(panels[hubPanelIdx].dataset.label || '')}</b><span>${panels.map((p, i) => `<i class="${i === hubPanelIdx ? 'on' : ''}"></i>`).join('')}</span>`;
-    }
-    compactMq.addEventListener('change', () => { if (root && !root.classList.contains('cp-hidden')) setupHubSwitcher(); });
-    // cambio lingua: ridisegna la schermata aperta (i testi composti con _t() non li ritraduce l'osservatore)
-    window.addEventListener('hil:lang', () => {
-        if (!root || root.classList.contains('cp-hidden')) return;
-        const cur = root.querySelector('.cp-screen:not(.cp-hidden)');
-        const name = cur && cur.dataset.screen;
-        if (name === 'select') renderSelect();
-        else if (name === 'teams') renderTeams();
-        else if (name === 'hub' && state) { renderHub(); setupHubSwitcher(); }
-    });
-    function hideRoot() { if (root) root.classList.add('cp-hidden'); }
-    function toast(msg) {
-        const t = document.createElement('div');
-        t.className = 'cp-toast'; t.textContent = msg;
-        document.body.appendChild(t);
-        setTimeout(() => t.remove(), 2200);
-    }
+    // ------------------------------------------------------------------ interfaccia: src/ui/CompScreens.js
+    // quello che le schermate leggono e comandano del motore
+    const X = {
+        get state() { return state; }, COMPS, compOf, compTeams, ratingOf, arenaOf, arenaTitle, L, poPlan, poRounds, playoffTeams, playoutCfg, playoutOf, playoutLoser,
+        standings, seriesWins, seriesWinner, seedOf, seriesOfTeam, currentPoSeries, userFixture, turnFixtures, fixtureKickoff, formOf, matchContext, winnerOf, progressLabel,
+        seasonLabel, isWse, isCup, isCup2, cupRoundLabel, CUP_ROUNDS, readSaves,
+        get compIdx() { return compIdx; }, set compIdx(i) { compIdx = i; }, get selectedTeam() { return selectedTeam; }, set selectedTeam(id) { selectedTeam = id; },
+        exit: exitToMenu, start: createSeason, play: playUserMatch, premiazione: showChampion, save: saveCurrent,
+        // risultato della CPU per la partita di chi gioca (se c'è) e chiusura del turno
+        simulate() { const f = userFixture(); if (f && !f.result) { if (isCup2()) C().simulate(f); else f.result = simulateMatch(f.home, f.away, isWse()); } finishTurn(); },
+        load(id) {
+            const s = readSaves().find(x => x.id === id);
+            if (!s) return;
+            state = s.data;
+            window.CompScreens.reset();
+            tele('competition_resume', Object.assign(teleComp(), { phase: state.phase, progress: progressLabel(state) }));
+            showScreen('hub');
+        },
+        remove(id) { writeSaves(readSaves().filter(x => x.id !== id)); if (state && state.id === id) state = null; }     // altrimenti uscendo si salverebbe di nuovo
+    };
+    const showScreen = name => window.CompScreens.show(name, X);
+    const toast = msg => window.CompScreens.toast(msg);
     function exitToMenu() {
-        if (state) saveCurrent(true);
-        hideRoot();
+        if (state) saveCurrent();
+        state = null;
+        window.CompScreens.close();
         // ripristina la squadra controllata preferita delle amichevoli
         try { matchConfig.userTeam = localStorage.getItem('hil_user_team') === 'guest' ? 'guest' : 'home'; } catch (e) {}
         titleSplashScreen.classList.remove('hidden');
     }
-
-    // --- 1. scelta della competizione + partite salvate
-    function renderSelect() {
-        const el = root.querySelector('[data-screen="select"]');
-        const saves = readSaves();
-        const c = COMPS[compIdx];
-        el.innerHTML = `
-            <div class="cp-head">
-                <div class="cp-head-titles"><span class="cp-kicker">Modalità torneo</span><span class="cp-title">Scegli la competizione</span></div>
-                <div class="cp-head-right"><button class="cp-btn" data-act="back">◀ Menu</button></div>
-            </div>
-            <div class="cp-carousel">
-                <div class="cp-car-row">
-                    <button type="button" class="cp-arrow" data-dir="-1" aria-label="Competizione precedente">&#9664;</button>
-                    <div class="cp-car-disc${c.active ? '' : ' is-locked'}" data-act="pick" role="button" tabindex="0" data-focus data-keynav-own="x" aria-label="${esc(c.name)}">
-                        <img src="${c.logo}" alt="${esc(c.name)}">
-                        ${c.active ? '' : '<span class="cp-lock">Prossimamente</span>'}
-                    </div>
-                    <button type="button" class="cp-arrow" data-dir="1" aria-label="Competizione successiva">&#9654;</button>
-                </div>
-                <div class="cp-car-label">
-                    <button type="button" class="cp-mini-arrow" data-dir="-1" aria-hidden="true" tabindex="-1">&#9664;</button>
-                    <div><small>${_t('Competizione {0} di {1}', compIdx + 1, COMPS.length)}</small><b>${esc(c.name)}</b></div>
-                    <button type="button" class="cp-mini-arrow" data-dir="1" aria-hidden="true" tabindex="-1">&#9654;</button>
-                </div>
-                <p class="cp-car-desc">${esc(c.desc)}</p>
-                <div class="cp-car-facts">${c.facts().map(([v, l]) => `<div class="cp-fact"><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>
-                <div class="cp-car-dots">${COMPS.map((x, i) => `<i class="${i === compIdx ? 'on' : ''}"></i>`).join('')}</div>
-                <button class="cp-btn is-primary" data-act="pick-btn"${c.active ? '' : ' disabled'}>Scegli la squadra ▶</button>
-            </div>
-            <div class="cp-panel cp-saves">
-                <div class="cp-panel-title"><span>Stagioni salvate</span><b>${saves.length}</b></div>
-                <div class="cp-saves-list" data-pager="y">${saves.length ? saves.map(s => `
-                    <div class="cp-save-row">
-                        <img src="${logo(s.data.user)}" alt="">
-                        <div style="min-width:0"><div class="n">${esc(s.name)}</div>
-                            <div class="s">${esc(progressLabel(s.data))} • ${new Date(s.savedAt).toLocaleString(I18N.locale,{ dateStyle: 'short', timeStyle: 'short' })}</div></div>
-                        <div class="a"><button class="cp-btn is-small is-primary" data-load="${s.id}">Riprendi</button><button class="cp-btn is-small is-danger" data-del="${s.id}">Elimina</button></div>
-                    </div>`).join('') : '<div class="cp-empty">Nessuna stagione salvata</div>'}</div>
-            </div>`;
-        el.querySelector('[data-act="back"]').onclick = exitToMenu;
-        const pick = () => { if (!COMPS[compIdx].active) return; const t = compTeams(COMPS[compIdx]); if (!t.includes(selectedTeam)) selectedTeam = t[0]; showScreen('teams'); };
-        const move = d => {
-            compIdx = (compIdx + d + COMPS.length) % COMPS.length;
-            renderSelect();
-            const disc = el.querySelector('[data-act="pick"]');
-            disc.classList.add(d > 0 ? 'from-right' : 'from-left');
-            disc.focus({ preventScroll: true });
-        };
-        el.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => move(+b.dataset.dir));
-        const disc = el.querySelector('[data-act="pick"]');
-        disc.onclick = pick;
-        el.querySelector('[data-act="pick-btn"]').onclick = pick;
-        disc.onkeydown = e => {
-            if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
-            if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
-        };
-        el.querySelectorAll('[data-load]').forEach(b => b.onclick = () => {
-            const s = readSaves().find(x => x.id === b.dataset.load);
-            if (!s) return;
-            state = s.data;
-            hubTab = state.comp === 'wse' ? (state.phase === 'groups' ? 'groups' : 'ko') : state.comp === 'coppa_italia' ? 'bracket' : (state.phase === 'regular' ? 'table' : 'bracket');
-            if (isCup2()) cupTab = C().currentPhase(state.cup);
-            tele('competition_resume', Object.assign(teleComp(), { phase: state.phase, progress: progressLabel(state) }));
-            showScreen('hub');
-        });
-        el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-            if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Conferma'; return; }
-            writeSaves(readSaves().filter(x => x.id !== b.dataset.del));
-            renderSelect();
-        });
-    }
-
-    // --- 2. scelta della squadra
-    function stars(id) {
-        const r = ratingOf(id), avg = (r.off + r.def + r.goa) / 3;
-        const n = Math.max(1, Math.min(5, Math.round((avg - 60) / 5)));
-        return '★'.repeat(n) + `<i>${'★'.repeat(5 - n)}</i>`;
-    }
     // squadre selezionabili: quelle del girone, oppure di Serie A e Serie B per la coppa
     function compTeams(comp) { return comp.id === 'wse' ? W().eligibleTeams() : comp.league ? leagueTeams(comp.league) : comp.id === 'coppa_italia' && window.CUP ? C().eligibleTeams() : serieATeams(); }
-    function renderTeams() {
-        const el = root.querySelector('[data-screen="teams"]');
-        const teams = compTeams(COMPS[compIdx]);
-        if (!teams.includes(selectedTeam)) selectedTeam = teams[0];
-        const r = ratingOf(selectedTeam);
-        const comp = COMPS[compIdx];
-        const cpuNote = comp.id === 'coppa_italia'
-            ? _t('Serie A e Serie B • cinque fasi da ottobre a marzo')
-            : comp.id === 'wse' ? _t('Con le qualificate di Italia, Francia, Spagna e Repubblica Ceca • sede estratta a caso')
-            : _t('Le altre {0} squadre sono guidate dalla CPU', teams.length - 1);
-        el.innerHTML = `
-            <div class="cp-head">
-                <img class="cp-head-logo" src="${comp.logo}" alt="">
-                <div class="cp-head-titles"><span class="cp-kicker">${esc(comp.short)} ${seasonLabel()}</span><span class="cp-title">Scegli la tua squadra</span></div>
-                <div class="cp-head-right"><span class="cp-pill">${cpuNote}</span></div>
-            </div>
-            <div class="cp-team-layout">
-                <div class="cp-panel" style="display:flex;flex-direction:column;min-height:0">
-                    <div class="cp-panel-title"><span>Squadre partecipanti</span><b>${teams.length}</b></div>
-                    <div class="cp-team-grid" data-pager="y">${teams.map(id => `
-                        <button type="button" class="cp-team-tile${id === selectedTeam ? ' is-active' : ''}" data-team="${id}" ${id === selectedTeam ? 'data-focus' : ''}>
-                            <img src="${logo(id)}" alt=""><span>${esc(club(id).shortName || club(id).name)}</span>
-                        </button>`).join('')}</div>
-                </div>
-                <div class="cp-panel cp-team-side">
-                    <img class="crest" src="${logo(selectedTeam)}" alt="">
-                    <div class="name">${esc(clubName(selectedTeam))}</div>
-                    <div class="arena">${esc(arenaTitle(selectedTeam))}</div>
-                    <div class="cp-ratings"><div><small>OFF</small><b>${r.off}</b></div><div><small>DEF</small><b>${r.def}</b></div><div><small>GOA</small><b>${r.goa}</b></div></div>
-                    <div class="cp-stars">${stars(selectedTeam)}</div>
-                </div>
-            </div>
-            <div class="cp-foot">
-                <button class="cp-btn" data-act="back">◀ Competizioni</button>
-                <span class="cp-hint">Frecce per scegliere • Invio per iniziare</span>
-                <span class="cp-spacer"></span>
-                <button class="cp-btn is-primary" data-act="start">${comp.id === 'coppa_italia' ? 'Sorteggio della prima fase ▶' : comp.id === 'wse' ? 'Sorteggio dei gironi ▶' : 'Inizia la stagione ▶'}</button>
-            </div>`;
-        el.querySelector('[data-act="back"]').onclick = () => showScreen('select');
-        el.querySelector('[data-act="start"]').onclick = () => startSeason(selectedTeam);
-        el.querySelectorAll('[data-team]').forEach(b => {
-            b.onclick = () => { selectedTeam = b.dataset.team; renderTeams(); const f = el.querySelector('[data-focus]'); if (f) f.focus(); };
-            b.ondblclick = () => startSeason(b.dataset.team);
-            b.onkeydown = e => {
-                const i = teams.indexOf(b.dataset.team), cols = window.innerWidth <= 900 ? 2 : 3;
-                const mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
-                if (mv) { e.preventDefault(); selectedTeam = teams[(i + mv + teams.length) % teams.length]; renderTeams(); el.querySelector('[data-focus]').focus(); }
-                if (e.key === 'Enter') { e.preventDefault(); startSeason(selectedTeam); }
-            };
-        });
-    }
     // il livello della CPU si sceglie prima di ogni partita (presentazione della partita), non qui
-    function startSeason(user) { createSeason(user); }
     function createSeason(user) {
         const comp = COMPS[compIdx];
         if (comp.id === 'coppa_italia') { startCup(user); return; }
@@ -716,8 +521,7 @@
             champion: null,
             lastTurn: null
         };
-        hubTab = 'table';
-        saveCurrent(true);
+        saveCurrent();
         tele('competition_start', Object.assign(teleComp(), { teams: teams.length }));
         showScreen('hub');
         toast(_t('Nuova stagione • salvata come "{0}"', state.name));
@@ -739,9 +543,7 @@
             runnerUp: null,
             lastTurn: null
         };
-        hubTab = 'bracket';
-        cupTab = C().currentPhase(cup);
-        saveCurrent(true);
+        saveCurrent();
         tele('competition_start', Object.assign(teleComp(), { teams: cup.teams.length, entry_phase: C().entryPhase(cup, user) + 1 }));
         showScreen('hub');
         toast(_t('Sorteggio fatto • salvata come "{0}"', state.name));
@@ -761,14 +563,13 @@
             id: 'c' + Date.now().toString(36),
             name: autoName(user, 'wse')
         });
-        hubTab = 'groups';
-        saveCurrent(true);
+        saveCurrent();
         tele('competition_start', Object.assign(teleComp(), { teams: state.teams.length, venue: state.venue }));
         showScreen('hub');
         toast(_t('Sorteggio fatto • {0} squadre • si gioca a {1}', state.teams.length, W().venueTitle(state)));
     }
 
-    // --- 3. hub della stagione
+    // ------------------------------------------------------------------ classifica, tabelloni e risultati in HTML (Hockey Manager)
     function scoreCell(f) {
         if (!f.result) return '<span class="sc tbd">—</span>';
         const r = f.result;
@@ -835,45 +636,6 @@
             <div class="cp-series${pl.hi === state.user || pl.lo === state.user ? ' is-user' : ''}">${row(pl.hi, w[0])}${row(pl.lo, w[1])}</div>
             <div class="cp-res-rest">${note}</div></div></div>`;
     }
-    function nextMatchHtml() {
-        if (state.phase === 'done') {
-            return `<div class="cp-rest"><b>Stagione conclusa</b>${esc(_t(L(state).champ))}: ${esc(clubName(state.champion))}</div>
-                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="champion">Premiazione ▶</button></div>`;
-        }
-        const f = userFixture();
-        let meta;
-        const userSeries = state.phase === 'playoff' ? seriesOfTeam(state.user) : null;
-        if (state.phase === 'regular') meta = _t('Giornata {0} di {1}', state.roundIdx + 1, state.rounds.length);
-        else meta = _t(userSeries && userSeries.playout ? playoutCfg().label : poRounds()[state.playoffs.round].label);
-        if (!f) {
-            let why = 'Turno di riposo';
-            if (state.phase === 'playoff') {
-                const s = currentPoSeries().find(x => x.hi === state.user || x.lo === state.user);
-                const pl = playoutOf();
-                if (s && seriesWinner(s) === state.user) why = 'Serie vinta • in attesa';
-                else if (state.playoffs.round === 0 && (state.playoffs.byes || []).includes(state.user)) why = _t('Già in {0} • in attesa', _t((poRounds()[1] || {}).label || 'semifinale').toLowerCase());
-                else if (pl && (pl.hi === state.user || pl.lo === state.user)) why = playoutLoser() === state.user ? _t('Retrocessi in {0}', playoutCfg().down) : 'Salvezza conquistata';
-                else why = state.playoffs.seeds.includes(state.user) ? 'Eliminati dai play-off' : 'Fuori dai play-off';
-            }
-            return `<div class="cp-next-meta"><span>${meta}</span><span>${esc(clubName(state.user))}</span></div>
-                <div class="cp-rest"><b>${why}</b>Le partite di questo turno sono giocate dalla CPU</div>
-                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="sim-turn" data-focus>Simula il turno ▶</button></div>`;
-        }
-        let extra = '';
-        if (state.phase === 'playoff') {
-            const s = userSeries;
-            const w = seriesWins(s);
-            extra = _t('Gara {0} • serie {1}-{2}', f.n, w[s.hi === state.user ? 0 : 1], w[s.hi === state.user ? 1 : 0]);
-        }
-        const side = (id, lbl) => `<div class="side${id === state.user ? ' is-user' : ''}"><img src="${logo(id)}" alt=""><span>${esc(club(id).shortName || clubName(id))}</span><small>${lbl}</small></div>`;
-        return `<div class="cp-next-meta"><span>${meta}</span><span>${extra}</span></div>
-            <div class="cp-versus">${side(f.home, 'CASA')}<span class="cp-vs">VS</span>${side(f.away, 'OSPITE')}</div>
-            <div class="cp-next-arena">${esc(arenaTitle(f.home))} • ${esc(kickoffText(fixtureKickoff(f)))}</div>
-            <div class="cp-next-actions">
-                <button class="cp-btn is-primary" data-act="play" data-focus>Gioca ▶</button>
-                <button class="cp-btn" data-act="sim">Simula partita</button>
-            </div>`;
-    }
     function lastResultsHtml() {
         const lt = state.lastTurn;
         if (!lt) return { title: _t('Risultati'), body: '<div class="cp-empty">Nessuna partita giocata</div>' };
@@ -896,66 +658,7 @@
             }).join('')
         };
     }
-    // partite della giornata in corso (escluse quelle della squadra dell'utente)
-    function upcomingBody() {
-        if (state.phase !== 'regular') return null;
-        const r = state.rounds[state.roundIdx];
-        if (!r) return null;
-        const others = r.fixtures.filter(f => f.home !== state.user && f.away !== state.user);
-        return { title: _t('Giornata {0}', state.roundIdx + 1), body: others.map(resultRow).join('') + (r.bye ? `<div class="cp-res-rest">${_t('Riposa: {0}', esc(clubName(r.bye)))}</div>` : '') };
-    }
-    let resTab = 'last';   // riquadro risultati: 'last' = ultimo turno giocato, 'next' = giornata in corso
-    function renderHub() {
-        if (isWse()) { renderWseHub(); return; }
-        if (isCup2()) { renderCup2Hub(); return; }
-        if (isCup()) { renderCupHub(); return; }
-        const el = root.querySelector('[data-screen="hub"]');
-        const phaseTxt = state.phase === 'regular' ? 'Regular season' : (state.phase === 'playoff' ? L(state).po : 'Stagione conclusa');
-        const lr = lastResultsHtml();
-        const up = upcomingBody();
-        if (!up) resTab = 'last';
-        el.innerHTML = `
-            <div class="cp-head">
-                <img class="cp-head-logo" src="${L(state).logo}" alt="">
-                <div class="cp-head-titles"><span class="cp-kicker">${phaseTxt}</span><span class="cp-title">${L(state).name} ${esc(state.season)}</span></div>
-                <div class="cp-head-right">
-                    <span class="cp-pill"><img src="${logo(state.user)}" alt="">${esc(clubName(state.user))}</span>
-                    <span class="cp-pill">${esc(progressLabel(state).split(' • ').slice(-1)[0])}</span>
-                </div>
-            </div>
-            <div class="cp-hub">
-                <div class="cp-panel" data-label="${hubTab === 'table' ? 'Classifica' : 'Play-off'}" style="display:flex;flex-direction:column;min-height:0">
-                    <div class="cp-panel-title">
-                        <div class="cp-tabs"><button class="cp-tab${hubTab === 'table' ? ' is-active' : ''}" data-tab="table">Classifica</button><button class="cp-tab${hubTab === 'bracket' ? ' is-active' : ''}" data-tab="bracket">Play-off</button></div>
-                        <span>${hubTab === 'table' ? 'Regular season' : 'Tabellone'}</span>
-                    </div>
-                    ${hubTab === 'table' ? tableHtml() : bracketHtml()}
-                </div>
-                <div class="cp-col">
-                    <div class="cp-panel" data-label="Prossima partita"><div class="cp-panel-title"><span>Prossima partita</span></div><div class="cp-next">${nextMatchHtml()}</div></div>
-                    <div class="cp-panel" data-label="Risultati" style="display:flex;flex-direction:column;min-height:0;flex:1">
-                        <div class="cp-panel-title">${up ? `<div class="cp-tabs"><button class="cp-tab${resTab === 'last' ? ' is-active' : ''}" data-res="last">${esc(lr.tab || lr.title)}</button><button class="cp-tab${resTab === 'next' ? ' is-active' : ''}" data-res="next">${esc(up.title)}</button></div><span>${resTab === 'next' ? 'Da giocare' : 'Risultati'}</span>` : `<span>${lr.title}</span>`}</div>
-                        <div class="cp-results" data-pager="y">${up && resTab === 'next' ? up.body : lr.body}</div>
-                    </div>
-                </div>
-            </div>
-            <div class="cp-foot">
-                <button class="cp-btn" data-act="exit">◀ Esci</button>
-                <span class="cp-hint">${_t('Salvataggio automatico dopo ogni turno • "{0}"', esc(state.name))}</span>
-                <span class="cp-spacer"></span>
-                <button class="cp-btn" data-act="save">Salva</button>
-            </div>`;
-        el.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { resTab = b.dataset.res; renderHub(); setupHubSwitcher(); const t = el.querySelector(`[data-res="${resTab}"]`); if (t) t.focus({ preventScroll: true }); });
-        el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { hubTab = b.dataset.tab; renderHub(); setupHubSwitcher(); const t = el.querySelector(`[data-tab="${hubTab}"]`); if (t) t.focus({ preventScroll: true }); });
-        el.querySelector('[data-act="exit"]').onclick = exitToMenu;
-        el.querySelector('[data-act="save"]').onclick = () => saveCurrent(false);
-        const on = (act, fn) => { const b = el.querySelector(`[data-act="${act}"]`); if (b) b.onclick = fn; };
-        on('play', playUserMatch);
-        on('sim', () => { const f = userFixture(); if (f && !f.result) f.result = simulateMatch(f.home, f.away); finishTurn(); });
-        on('sim-turn', finishTurn);
-        on('champion', showChampion);
-    }
-    // --- 3b. hub della Coppa Italia: tabellone a gare secche
+    // Coppa Italia a 8 squadre: tabellone a gare secche
     function cupBracketHtml() {
         const cup = state.cup;
         const slotsPerRound = [4, 2, 1];
@@ -980,216 +683,6 @@
             return html + '</div></div>';
         }).join('')}</div>`;
     }
-    function cupNextHtml() {
-        if (state.phase === 'done') {
-            return `<div class="cp-rest"><b>Coppa assegnata</b>${_t('Vince {0}', esc(clubName(state.champion)))}</div>
-                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="champion">Premiazione ▶</button></div>`;
-        }
-        const meta = cupRoundLabel(state.cup.round);
-        const f = userFixture();
-        if (!f) {
-            return `<div class="cp-next-meta"><span>${meta}</span><span>${esc(clubName(state.user))}</span></div>
-                <div class="cp-rest"><b>Eliminati dalla coppa</b>Le partite di questo turno sono giocate dalla CPU</div>
-                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="sim-turn" data-focus>Simula il turno ▶</button></div>`;
-        }
-        const side = (id, lbl) => `<div class="side${id === state.user ? ' is-user' : ''}"><img src="${logo(id)}" alt=""><span>${esc(club(id).shortName || clubName(id))}</span><small>${lbl}</small></div>`;
-        return `<div class="cp-next-meta"><span>${meta}</span><span>Gara secca</span></div>
-            <div class="cp-versus">${side(f.home, 'CASA')}<span class="cp-vs">VS</span>${side(f.away, 'OSPITE')}</div>
-            <div class="cp-next-arena">${esc(arenaTitle(f.home))} • ${esc(kickoffText(fixtureKickoff(f)))}</div>
-            <div class="cp-next-actions">
-                <button class="cp-btn is-primary" data-act="play" data-focus>Gioca ▶</button>
-                <button class="cp-btn" data-act="sim">Simula partita</button>
-            </div>`;
-    }
-    // --- 3c. hub della Coppa Italia a cinque fasi: una linguetta per fase
-    function cup2NextHtml() {
-        const cup = state.cup;
-        if (state.phase === 'done') {
-            return `<div class="cp-rest"><b>Coppa assegnata</b>${_t('Vince {0}', esc(clubName(state.champion)))}</div>
-                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="champion">Premiazione ▶</button></div>`;
-        }
-        const meta = C().stageTitle(cup);
-        const f = userFixture();
-        if (!f) {
-            const why = C().idleReason(cup, state.user);
-            return `<div class="cp-next-meta"><span>${esc(meta)}</span><span>${esc(clubName(state.user))}</span></div>
-                <div class="cp-rest"><b>${esc(_t(...why))}</b>Le partite di questo turno sono giocate dalla CPU</div>
-                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="sim-turn" data-focus>Simula il turno ▶</button></div>`;
-        }
-        const side = (id, lbl) => `<div class="side${id === state.user ? ' is-user' : ''}"><img src="${logo(id)}" alt=""><span>${esc(club(id).shortName || clubName(id))}</span><small>${lbl}</small></div>`;
-        const venue = f.venue || f.home;
-        return `<div class="cp-next-meta"><span>${esc(C().gameLabel(cup, f))}</span><span>${f.venue ? esc(_t('Sede unica')) : 'Gara secca'}</span></div>
-            <div class="cp-versus">${side(f.home, 'CASA')}<span class="cp-vs">VS</span>${side(f.away, 'OSPITE')}</div>
-            <div class="cp-next-arena">${esc(arenaTitle(venue))} • ${esc(kickoffText(fixtureKickoff(f)))}</div>
-            <div class="cp-next-actions">
-                <button class="cp-btn is-primary" data-act="play" data-focus>Gioca ▶</button>
-                <button class="cp-btn" data-act="sim">Simula partita</button>
-            </div>`;
-    }
-    function renderCup2Hub() {
-        const el = root.querySelector('[data-screen="hub"]');
-        const cup = state.cup;
-        const lr = C().lastResults(cup);
-        const up = C().upcoming(cup, state.user);
-        if (!up) resTab = 'last';
-        const ph = C().PHASES;
-        const phaseTxt = state.phase === 'done' ? 'Coppa conclusa' : C().stageTitle(cup);
-        el.innerHTML = `
-            <div class="cp-head">
-                <img class="cp-head-logo" src="${compOf('coppa_italia').logo}" alt="">
-                <div class="cp-head-titles"><span class="cp-kicker">${esc(phaseTxt)}</span><span class="cp-title">Coppa Italia ${esc(state.season)}</span></div>
-                <div class="cp-head-right">
-                    <span class="cp-pill"><img src="${logo(state.user)}" alt="">${esc(clubName(state.user))}</span>
-                    <span class="cp-pill">${esc(_t(ph[C().currentPhase(cup)].label))} • ${esc(C().phaseDates(cup, C().currentPhase(cup)))}</span>
-                </div>
-            </div>
-            <div class="cp-hub">
-                <div class="cp-panel" data-label="${esc(_t(ph[cupTab].label))}" style="display:flex;flex-direction:column;min-height:0">
-                    <div class="cp-panel-title">
-                        <div class="cp-tabs">${ph.map((x, i) => `<button class="cp-tab${cupTab === i ? ' is-active' : ''}" data-cup="${i}">${esc(_t(x.label))}</button>`).join('')}</div>
-                        <span>${esc(_t('{0} squadre', cup.teams.length))}</span>
-                    </div>
-                    ${C().phaseHtml(cup, cupTab, state.user)}
-                </div>
-                <div class="cp-col">
-                    <div class="cp-panel" data-label="Prossima partita"><div class="cp-panel-title"><span>Prossima partita</span></div><div class="cp-next">${cup2NextHtml()}</div></div>
-                    <div class="cp-panel" data-label="Risultati" style="display:flex;flex-direction:column;min-height:0;flex:1">
-                        <div class="cp-panel-title">${up ? `<div class="cp-tabs"><button class="cp-tab${resTab === 'last' ? ' is-active' : ''}" data-res="last">${esc(lr.tab || lr.title)}</button><button class="cp-tab${resTab === 'next' ? ' is-active' : ''}" data-res="next">${esc(up.title)}</button></div><span>${resTab === 'next' ? 'Da giocare' : 'Risultati'}</span>` : `<span>${esc(lr.title)}</span>`}</div>
-                        <div class="cp-results" data-pager="y">${up && resTab === 'next' ? up.body : lr.body}</div>
-                    </div>
-                </div>
-            </div>
-            <div class="cp-foot">
-                <button class="cp-btn" data-act="exit">◀ Esci</button>
-                <span class="cp-hint">${_t('Salvataggio automatico dopo ogni turno • "{0}"', esc(state.name))}</span>
-                <span class="cp-spacer"></span>
-                <button class="cp-btn" data-act="save">Salva</button>
-            </div>`;
-        el.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { resTab = b.dataset.res; renderHub(); setupHubSwitcher(); const t = el.querySelector(`[data-res="${resTab}"]`); if (t) t.focus({ preventScroll: true }); });
-        el.querySelectorAll('[data-cup]').forEach(b => b.onclick = () => { cupTab = +b.dataset.cup; renderHub(); setupHubSwitcher(); const t = el.querySelector(`[data-cup="${cupTab}"]`); if (t) t.focus({ preventScroll: true }); });
-        el.querySelector('[data-act="exit"]').onclick = exitToMenu;
-        el.querySelector('[data-act="save"]').onclick = () => saveCurrent(false);
-        const on = (act, fn) => { const b = el.querySelector(`[data-act="${act}"]`); if (b) b.onclick = fn; };
-        on('play', playUserMatch);
-        on('sim', () => { const f = userFixture(); if (f && !f.result) C().simulate(f); finishTurn(); });
-        on('sim-turn', finishTurn);
-        on('champion', showChampion);
-    }
-    function renderCupHub() {
-        const el = root.querySelector('[data-screen="hub"]');
-        const lt = state.lastTurn;
-        const res = lt ? state.cup.rounds[lt.round].map(resultRow).join('') : '<div class="cp-empty">Nessuna partita giocata</div>';
-        const alive = state.phase === 'done' ? (state.champion === state.user) : !!userFixture();
-        el.innerHTML = `
-            <div class="cp-head">
-                <img class="cp-head-logo" src="${compOf('coppa_italia').logo}" alt="">
-                <div class="cp-head-titles"><span class="cp-kicker">${state.phase === 'done' ? 'Coppa conclusa' : 'Eliminazione diretta • gare secche'}</span><span class="cp-title">Coppa Italia ${esc(state.season)}</span></div>
-                <div class="cp-head-right">
-                    <span class="cp-pill"><img src="${logo(state.user)}" alt="">${esc(clubName(state.user))}</span>
-                    <span class="cp-pill">${state.phase === 'done' ? _t('Finale giocata') : esc(_t(cupRoundLabel(state.cup.round)))}${alive || state.phase === 'done' ? '' : ' • ' + _t('eliminati')}</span>
-                </div>
-            </div>
-            <div class="cp-hub">
-                <div class="cp-panel" data-label="Tabellone" style="display:flex;flex-direction:column;min-height:0">
-                    <div class="cp-panel-title"><span>Tabellone</span><b>${_t('{0} squadre', state.cup.teams.length)}</b></div>
-                    ${cupBracketHtml()}
-                </div>
-                <div class="cp-col">
-                    <div class="cp-panel" data-label="Prossima partita"><div class="cp-panel-title"><span>Prossima partita</span></div><div class="cp-next">${cupNextHtml()}</div></div>
-                    <div class="cp-panel" data-label="Risultati" style="display:flex;flex-direction:column;min-height:0;flex:1">
-                        <div class="cp-panel-title"><span>${lt ? _t('Risultati • {0}', _t(cupRoundLabel(lt.round))) : 'Risultati'}</span></div>
-                        <div class="cp-results" data-pager="y">${res}</div>
-                    </div>
-                </div>
-            </div>
-            <div class="cp-foot">
-                <button class="cp-btn" data-act="exit">◀ Esci</button>
-                <span class="cp-hint">${_t('Salvataggio automatico dopo ogni turno • "{0}"', esc(state.name))}</span>
-                <span class="cp-spacer"></span>
-                <button class="cp-btn" data-act="save">Salva</button>
-            </div>`;
-        el.querySelector('[data-act="exit"]').onclick = exitToMenu;
-        el.querySelector('[data-act="save"]').onclick = () => saveCurrent(false);
-        const on = (act, fn) => { const b = el.querySelector(`[data-act="${act}"]`); if (b) b.onclick = fn; };
-        on('play', playUserMatch);
-        on('sim', () => { const f = userFixture(); if (f && !f.result) f.result = simulateMatch(f.home, f.away); finishTurn(); });
-        on('sim-turn', finishTurn);
-        on('champion', showChampion);
-    }
-
-    // --- 3c. hub della WSE European League: gironi, fase finale, partecipanti
-    function wseNextHtml() {
-        if (state.phase === 'done') {
-            return `<div class="cp-rest"><b>Torneo concluso</b>${esc(_t("Campione d'Europa: {0}", clubName(state.champion)))}</div>
-                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="champion">Premiazione ▶</button></div>`;
-        }
-        const f = userFixture();
-        if (!f) {
-            const place = W().finalPlace(state, state.user);
-            return `<div class="cp-next-meta"><span>${esc(W().stageTitle(state))}</span><span>${esc(clubName(state.user))}</span></div>
-                <div class="cp-rest"><b>${place ? esc(_t('Torneo concluso • {0} posto', I18N.ord(place))) : 'Turno di riposo'}</b>Le partite di questo turno sono giocate dalla CPU</div>
-                <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="sim-turn" data-focus>Simula il turno ▶</button></div>`;
-        }
-        const side = (id, lbl) => `<div class="side${id === state.user ? ' is-user' : ''}"><img src="${logo(id)}" alt=""><span>${esc(club(id).shortName || clubName(id))}</span><small>${lbl}</small></div>`;
-        return `<div class="cp-next-meta"><span>${esc(W().gameLabel(state, f))}</span><span>Gara secca</span></div>
-            <div class="cp-versus">${side(f.home, 'CASA')}<span class="cp-vs">VS</span>${side(f.away, 'OSPITE')}</div>
-            <div class="cp-next-arena">${esc(W().venueTitle(state))} • ${esc(kickoffText(fixtureKickoff(f)))}</div>
-            <div class="cp-next-actions">
-                <button class="cp-btn is-primary" data-act="play" data-focus>Gioca ▶</button>
-                <button class="cp-btn" data-act="sim">Simula partita</button>
-            </div>`;
-    }
-    function renderWseHub() {
-        const el = root.querySelector('[data-screen="hub"]');
-        if (!['groups', 'ko', 'entries'].includes(hubTab)) hubTab = state.phase === 'groups' ? 'groups' : 'ko';
-        const lr = W().lastResults(state);
-        const up = W().upcoming(state);
-        if (!up) resTab = 'last';
-        const phaseTxt = state.phase === 'groups' ? 'Fase a gironi • giovedì e venerdì' : (state.phase === 'ko' ? 'Fase finale • sabato e domenica' : 'Torneo concluso');
-        const body = hubTab === 'ko' ? W().koHtml(state) : hubTab === 'entries' ? W().entriesHtml(state) : W().groupsHtml(state);
-        const tabLabel = { groups: 'Gironi', ko: 'Fase finale', entries: 'Partecipanti' }[hubTab];
-        el.innerHTML = `
-            <div class="cp-head">
-                <img class="cp-head-logo" src="${W().LOGO}" alt="">
-                <div class="cp-head-titles"><span class="cp-kicker">${phaseTxt}</span><span class="cp-title">${W().NAME} ${esc(state.season)}</span></div>
-                <div class="cp-head-right">
-                    <span class="cp-pill"><img src="${logo(state.user)}" alt="">${esc(clubName(state.user))}</span>
-                    <span class="cp-pill" title="${esc(W().venueCity(state))}">📍 ${esc(W().venueTitle(state))}</span>
-                </div>
-            </div>
-            <div class="cp-hub">
-                <div class="cp-panel" data-label="${tabLabel}" style="display:flex;flex-direction:column;min-height:0">
-                    <div class="cp-panel-title">
-                        <div class="cp-tabs"><button class="cp-tab${hubTab === 'groups' ? ' is-active' : ''}" data-tab="groups">Gironi</button><button class="cp-tab${hubTab === 'ko' ? ' is-active' : ''}" data-tab="ko">Fase finale</button><button class="cp-tab${hubTab === 'entries' ? ' is-active' : ''}" data-tab="entries">Partecipanti</button></div>
-                        <span>${esc(_t('{0} squadre', state.teams.length))}</span>
-                    </div>
-                    ${body}
-                </div>
-                <div class="cp-col">
-                    <div class="cp-panel" data-label="Prossima partita"><div class="cp-panel-title"><span>Prossima partita</span></div><div class="cp-next">${wseNextHtml()}</div></div>
-                    <div class="cp-panel" data-label="Risultati" style="display:flex;flex-direction:column;min-height:0;flex:1">
-                        <div class="cp-panel-title">${up ? `<div class="cp-tabs"><button class="cp-tab${resTab === 'last' ? ' is-active' : ''}" data-res="last">${esc(lr.tab || lr.title)}</button><button class="cp-tab${resTab === 'next' ? ' is-active' : ''}" data-res="next">${esc(up.title)}</button></div><span>${resTab === 'next' ? 'Da giocare' : 'Risultati'}</span>` : `<span>${esc(lr.title)}</span>`}</div>
-                        <div class="cp-results" data-pager="y">${up && resTab === 'next' ? up.body : lr.body}</div>
-                    </div>
-                </div>
-            </div>
-            <div class="cp-foot">
-                <button class="cp-btn" data-act="exit">◀ Esci</button>
-                <span class="cp-hint">${_t('Salvataggio automatico dopo ogni turno • "{0}"', esc(state.name))}</span>
-                <span class="cp-spacer"></span>
-                <button class="cp-btn" data-act="save">Salva</button>
-            </div>`;
-        el.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { resTab = b.dataset.res; renderHub(); setupHubSwitcher(); const t = el.querySelector(`[data-res="${resTab}"]`); if (t) t.focus({ preventScroll: true }); });
-        el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { hubTab = b.dataset.tab; renderHub(); setupHubSwitcher(); const t = el.querySelector(`[data-tab="${hubTab}"]`); if (t) t.focus({ preventScroll: true }); });
-        el.querySelector('[data-act="exit"]').onclick = exitToMenu;
-        el.querySelector('[data-act="save"]').onclick = () => saveCurrent(false);
-        const on = (act, fn) => { const b = el.querySelector(`[data-act="${act}"]`); if (b) b.onclick = fn; };
-        on('play', playUserMatch);
-        on('sim', () => { const f = userFixture(); if (f && !f.result) f.result = simulateMatch(f.home, f.away, true); finishTurn(); });
-        on('sim-turn', finishTurn);
-        on('champion', showChampion);
-    }
-
     function finishTurn() {
         const wasGroups = isWse() && state.phase === 'groups';
         const wseAlive = isWse() && !!userFixture();
@@ -1198,7 +691,6 @@
         const wasRegular = state.phase === 'regular';
         completeTurn();
         if (wasRegular && state.phase === 'playoff') {
-            hubTab = 'bracket';
             const pos = standings().findIndex(r => r.id === state.user) + 1;
             const pl = playoutOf();
             const verdict = (state.playoffs.byes || []).includes(state.user) ? _t('direttamente in semifinale')
@@ -1207,7 +699,6 @@
             toast(_t('Regular season conclusa • {0} {1} • {2}', clubName(state.user), I18N.ord(pos), verdict));
         }
         if (wasGroups && state.phase === 'ko') {
-            hubTab = 'ko';
             const gi = W().groupOfTeam(state, state.user);
             const pos = W().groupTable(state, gi).findIndex(r => r.id === state.user) + 1;
             const seed = state.ko.seeds.indexOf(state.user);
@@ -1221,7 +712,6 @@
         }
         if (cup2Before) {
             const cup = state.cup;
-            if (cup.phase !== cup2Before.phase || state.phase === 'done') cupTab = C().currentPhase(cup);
             const ex = C().exitPhase(cup, state.user);
             if (ex >= 0 && cup2Before.exit < 0 && state.phase !== 'done') toast(_t('{0} eliminata dalla coppa', clubName(state.user)));
             else if (ex < 0 && cup.phase !== cup2Before.phase && state.phase !== 'done' && C().entryPhase(cup, state.user) <= cup2Before.phase) toast(_t('Passaggio del turno • {0} in {1}', clubName(state.user), _t(C().PHASES[cup.phase].label).toLowerCase()));
@@ -1233,59 +723,17 @@
         showScreen('hub');
         if (state.phase === 'done') showChampion();
     }
-    function showWseChampion() {
-        const o = document.createElement('div');
-        o.className = 'cp-overlay';
-        const isUser = state.champion === state.user;
-        const place = W().placeOf(state, state.user);
-        const msg = isUser ? "Campioni d'Europa! Quattro giorni da leggenda."
-            : place === 2 ? _t('{0} chiude al 2° posto: finale persa, ma che cammino!', esc(clubName(state.user)))
-            : _t('{0} chiude la European League al {1} posto.', esc(clubName(state.user)), I18N.ord(place));
-        o.innerHTML = `<div class="cp-panel cp-dialog">
-            <span class="cp-kicker">${esc(W().NAME)} ${esc(state.season)} • ${esc(_t('Finale'))} • ${esc(W().venueTitle(state))}</span>
-            <img class="cp-champ-crest" src="${logo(state.champion)}" alt="">
-            <h2>${esc(clubName(state.champion))}<br>${esc(_t("Campione d'Europa"))}</h2>
-            <p>${_t('2° posto: {0} • 3° posto: {1}', esc(clubName(state.runnerUp)), esc(clubName(state.ranking[2])))}</p>
-            <p>${msg}</p>
-            <div class="cp-next-actions"><button class="cp-btn" data-x="hub">Tabellone</button><button class="cp-btn is-primary" data-x="menu">Torna al menu ▶</button></div>
-        </div>`;
-        document.body.appendChild(o);
-        o.querySelector('[data-x="hub"]').onclick = () => { o.remove(); hubTab = 'ko'; showScreen('hub'); };
-        o.querySelector('[data-x="menu"]').onclick = () => { o.remove(); exitToMenu(); };
-        if (window.gameAudio && window.gameAudio.playStinger) window.gameAudio.playStinger('victory');
-    }
     // fine della competizione: una volta sola per stagione (la premiazione si può riaprire dall'hub)
     function teleCompEnd() {
         if (state.teleEnded) return;
         state.teleEnded = true;
         const extra = isWse() ? { place: W().placeOf(state, state.user) } : isCup2() ? { exit_phase: C().exitPhase(state.cup, state.user) + 1 } : {};
         tele('competition_end', Object.assign(teleComp(), { champion: state.champion, runner_up: state.runnerUp || '', user_won: state.champion === state.user }, extra));
-        saveCurrent(true);
+        saveCurrent();
     }
     function showChampion() {
         teleCompEnd();
-        if (isWse()) { showWseChampion(); return; }
-        const o = document.createElement('div');
-        o.className = 'cp-overlay';
-        const isUser = state.champion === state.user;
-        const cup = isCup();
-        const msg = cup
-            ? (isUser ? (isCup2() ? 'La Coppa Italia è vostra! Da ottobre a marzo, fino alla Final Four.' : 'La Coppa Italia è vostra! Gara secca dopo gara secca, fino in fondo.')
-                : (state.runnerUp === state.user ? _t('{0} chiude al 2° posto: finale persa, ma che cammino!', esc(clubName(state.user))) : _t("{0} esce dalla coppa. Ci si riprova l'anno prossimo!", esc(clubName(state.user)))))
-            : (isUser ? (({ RFEP: 'Campioni di Spagna! Una stagione da ricordare.', 'LIGUE ELITE': 'Campioni di Francia! Una stagione da ricordare.' })[leagueOf(state)] || 'Scudetto! Una stagione da ricordare.')
-                : (playoutLoser() === state.user ? _t('{0} perde il play-out e retrocede. Si riparte dalla {1}!', esc(clubName(state.user)), esc(playoutCfg().down)) : _t("{0} chiude la stagione. Ci si riprova l'anno prossimo!", esc(clubName(state.user)))));
-        o.innerHTML = `<div class="cp-panel cp-dialog">
-            <span class="cp-kicker">${cup ? (isCup2() ? _t('Coppa Italia {0} • Final Four', esc(state.season)) : _t('Coppa Italia {0} • Finale 1°-2° posto', esc(state.season))) : `${L(state).name} ${esc(state.season)} • ${esc(_t(L(state).final))}`}</span>
-            <img class="cp-champ-crest" src="${logo(state.champion)}" alt="">
-            <h2>${esc(clubName(state.champion))}<br>${cup ? 'Vince la Coppa Italia' : esc(L(state).title)}</h2>
-            ${cup ? `<p>${_t('2° posto: {0}', esc(clubName(state.runnerUp)))}</p>` : ''}
-            ${!cup && playoutLoser() ? `<p>${_t('{0}: {1} retrocede in {2}', esc(_t(playoutCfg().label)), esc(clubName(playoutLoser())), esc(playoutCfg().down))}</p>` : ''}
-            <p>${msg}</p>
-            <div class="cp-next-actions"><button class="cp-btn" data-x="hub">${cup ? 'Tabellone' : 'Classifica'}</button><button class="cp-btn is-primary" data-x="menu">Torna al menu ▶</button></div>
-        </div>`;
-        document.body.appendChild(o);
-        o.querySelector('[data-x="hub"]').onclick = () => o.remove();
-        o.querySelector('[data-x="menu"]').onclick = () => { o.remove(); exitToMenu(); };
+        showScreen('champion');
         if (window.gameAudio && window.gameAudio.playStinger) window.gameAudio.playStinger('victory');
     }
 
@@ -1318,7 +766,7 @@
             pendingFixture = f;
             matchActive = true;
             // niente fun fact qui: compaiono solo entrando nelle modalità dalla schermata di avvio
-            hideRoot();
+            window.CompScreens.close();
             launchMatchFromCurrentConfig();
         };
         // presentazione della partita come nelle amichevoli: livello della CPU proposto (l'ultimo usato) e modificabile
@@ -1327,7 +775,7 @@
         window.MatchIntro.open({
             kind: 'competition',
             label: `${label} • ${ko.label}`,
-            onBack: () => { const b = root.querySelector('[data-act="play"]'); if (b) b.focus({ preventScroll: true }); },
+            onBack: () => { const b = document.querySelector('.cx-hub [data-cx="play"]'); if (b) b.focus({ preventScroll: true }); },
             onPlay: id => { if (typeof setFreeMatchDifficulty === 'function') setFreeMatchDifficulty(id); start(); }
         });
     }
@@ -1401,38 +849,7 @@
     function runShootout(done) {
         const home = matchConfig.homeClub, guest = matchConfig.guestClub;
         const so = simulateShootoutScore(home, guest, true);
-        const o = document.createElement('div');
-        o.className = 'cp-overlay';
-        const row = (id, side) => `<div class="cp-so-row"><img src="${logo(id)}" alt=""><span>${esc(club(id).shortName || clubName(id))}</span>
-            <div class="wrap"><div class="cp-so-kicks" data-side="${side}"></div></div><b data-score="${side}">0</b></div>`;
-        o.innerHTML = `<div class="cp-panel cp-dialog">
-            <span class="cp-kicker">Parità dopo il supplementare</span>
-            <h2>Tiri di rigore</h2>
-            <div class="cp-so">${row(home, 'home')}${row(guest, 'guest')}</div>
-            <p data-so-msg>Si calcia…</p>
-            <div class="cp-next-actions"><button class="cp-btn is-primary" data-x="ok" disabled>Continua ▶</button></div>
-        </div>`;
-        document.body.appendChild(o);
-        const score = { home: 0, guest: 0 };
-        let i = 0;
-        const step = () => {
-            if (i >= so.kicks.length) {
-                o.querySelector('[data-so-msg]').textContent = _t('Vince ai rigori {0} ({1}-{2})', clubName(so.winner === 'home' ? home : guest), so.home, so.guest);
-                const btn = o.querySelector('[data-x="ok"]');
-                btn.disabled = false; btn.focus();
-                btn.onclick = () => { o.remove(); done({ home: so.home, guest: so.guest, winner: so.winner }); };
-                return;
-            }
-            const k = so.kicks[i++];
-            const dot = document.createElement('i');
-            dot.className = k.goal ? 'g' : 'm';
-            dot.textContent = k.goal ? '✓' : '✕';
-            o.querySelector(`.cp-so-kicks[data-side="${k.side}"]`).appendChild(dot);
-            if (k.goal) { score[k.side]++; o.querySelector(`[data-score="${k.side}"]`).textContent = score[k.side]; }
-            if (window.gameAudio) { if (k.goal && window.gameAudio.playGoalHorn) window.gameAudio.playGoalHorn(); }
-            setTimeout(step, 750);
-        };
-        setTimeout(step, 700);
+        window.CompScreens.shootout({ home, guest, so, onDone: done });
     }
 
     // ------------------------------------------------------------------ motore riusabile (Hockey Manager)
@@ -1514,7 +931,6 @@
         const day = !isCup() && state.phase === 'playoff' && L(state).lowSeedFirst && f.n ? (f.n === 3 ? 0 : 6) : null;
         return kickoff([state.comp, state.season, f.home, f.away, f.n || '', isCup() ? state.cup.round : state.roundIdx].join('|'), fixtureMonth(), day);
     }
-    const kickoffText = ko => `${ko.icon} ${ko.label}`;
 
     // ------------------------------------------------------------------ contesto per la telecronaca
     // risultati di una squadra in ordine di gioco ('W'/'L'), ultime n
@@ -1622,7 +1038,7 @@
 
     window.Competition = {
         engine,
-        open() { ensureRoot(); showScreen('select'); },
+        open() { showScreen('select'); },
         isMatchActive: () => matchActive,
         // ultima stagione salvata, per il menu principale
         lastSave() {
@@ -1635,7 +1051,9 @@
         onUserMatchAbandoned,
         previewChampion,
         runShootout,
-        // esposti per i test
+        // esposti per i test e per preview/competition.html
+        _ui: X,
+        _simulateShootout: simulateShootoutScore,
         _simulateMatch: simulateMatch,
         _buildSchedule: buildSchedule
     };

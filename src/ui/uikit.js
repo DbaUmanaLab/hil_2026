@@ -192,7 +192,6 @@
         { sel: '#pb-panel' },
         { sel: '#pz-content', when: () => typeof gamePaused !== 'undefined' && gamePaused && typeof pausePage !== 'undefined' && !!pausePage, ownEsc: true },
         { sel: '#pause-menu.is-settings', ownEsc: true },   // opzioni dal menu principale: Esc lo gestisce index.html (pagina → elenco → menu)
-        { sel: '#comp-root', ownEsc: true },
         { sel: '#mgr-root', ownEsc: true },
         // scelta della modalità (tessere + pulsanti della testata): sta sopra #start-screen, che all'avvio è
         // già aperta sotto di lei; con l'ordine inverso le frecce muovevano il fuoco su pulsanti nascosti

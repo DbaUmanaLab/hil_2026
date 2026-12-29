@@ -464,20 +464,11 @@
         const stage = stageTitle(cup, t);
         return { title: tr('Risultati • {0}', stage), tab: stage, body: gamesHtml(cup, t.fixtures) };
     }
-    function upcoming(cup, user) {
-        if (cup.done) return null;
-        user = user || cup.user;
-        const t = curTurn(cup);
-        const games = t ? t.fixtures.filter(f => !f.result && f.home !== user && f.away !== user) : [];
-        if (!games.length) return null;
-        return { title: stageTitle(cup, t), body: gamesHtml(cup, games) };
-    }
-
     window.CUP = {
         NAME, LOGO, PHASES,
         eligibleTeams, ratingRankA, create,
         userFixture, turnFixtures, completeTurn, simulate, neutralOf, turnDate, kickoff,
         stageName, stageTitle, turnLabel, progressLabel, gameLabel, isFinal, entryPhase, exitPhase, idleReason,
-        groupTable, formOf, matchContext, phaseHtml, currentPhase, lastResults, upcoming, phaseDates
+        groupTable, formOf, matchContext, phaseHtml, currentPhase, lastResults, phaseDates, p1Ranking
     };
 })();

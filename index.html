@@ -1046,6 +1046,7 @@
     <link rel="stylesheet" href="src/ui/teampick.css">
     <link rel="stylesheet" href="src/ui/mainmenu.css">
     <link rel="stylesheet" href="src/ui/lineupshow.css">
+    <link rel="stylesheet" href="src/ui/compscreens.css">
     <link rel="preload" href="assets/backgrounds/inline_tiles.jpg" as="image">
 </head>
 <body>
@@ -11573,8 +11574,7 @@
                 || gameState === 'period_break' || gameState === 'postgame' || gameState === 'match_over');
             // playlist: menu (track 1-3), schermate della competizione (track 4), partita (ingame_track 1-4, a caso)
             if (ga.setBgContext) {
-                const compRoot = document.getElementById('comp-root');
-                const inComp = compRoot && !compRoot.classList.contains('cp-hidden');
+                const inComp = window.CompScreens && window.CompScreens.isOpen();
                 ga.setBgContext(gameState === 'menu' ? (inComp ? 'competition' : 'menu') : 'match');
             }
             if (ga.setBgMusic) ga.setBgMusic(cinematic);
@@ -18610,6 +18610,7 @@
     <script src="src/ui/ArenaPick.js"></script>
     <script src="src/ui/MainMenu.js"></script>
     <script src="src/ui/LineupShow.js"></script>
+    <script src="src/ui/CompScreens.js"></script>
     <script src="src/input/Gamepad.js"></script>
     <script src="src/data/funFacts.js"></script>
     <script src="src/audio/commentaryPhrases.js"></script>
