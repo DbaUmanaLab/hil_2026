@@ -206,7 +206,7 @@ const replay = k => { const c = FO[k], a = Math.max(0, c.via - .7); return ['Rep
 const EXIT = Object.fromEntries(['verso_panca', 'entra_panca', 'seduto_panca'].map(k => { const c = FO[k], sit = k === 'seduto_panca'; return ['e_' + k, [c.name, { clip: c, rate: 1, d: c.loop != null ? sit ? 5 : 2 : secs(c), once: c.loop == null ? 1 : 0, v: c.v, src: encodeURIComponent(c.src), bench: k === 'verso_panca' ? 0 : 1, turned: k === 'entra_panca' ? 1 : 0, next: k === 'entra_panca' ? 'e_seduto_panca' : null }]]; }));
 // la festa di fine partita e la seconda stretta di mano (tools/generate_win_moves.py, src/game/WinParty.js): scene con tutta la squadra.
 // scene(t): [chi, posa] per ognuno, il primo è il giocatore principale; look: giro, altezza, distanza e centro della telecamera
-const WM = Object.assign({}, window.HIL_WIN_MOVES, window.HIL_MATCH_MOVES, window.HIL_GOAL_MOVES, { seduto: window.HIL_FOUL_MOVES.seduto_panca }), WP = window.HIL_WIN_PARTY, win = (k, o) => { const c = WM[k]; return [c.name, Object.assign({ clip: c, rate: 1, d: c.loop != null ? 3 : secs(c), once: c.loop == null ? 1 : 0, v: c.v, src: encodeURIComponent(c.src) }, o)]; };
+const WM = Object.assign({}, window.HIL_WIN_MOVES, window.HIL_MATCH_MOVES, window.HIL_GOAL_MOVES, { seduto: window.HIL_FOUL_MOVES.seduto_panca }, window.HIL_GOALIE_MOVES), WP = window.HIL_WIN_PARTY, win = (k, o) => { const c = WM[k]; return [c.name, Object.assign({ clip: c, rate: 1, d: c.loop != null ? 3 : secs(c), once: c.loop == null ? 1 : 0, v: c.v, src: encodeURIComponent(c.src) }, o)]; };
 const PARTY = WP.party({ goalie: 6, from: [[0, 8.5], [1.0, 11], [-4.5, -9], [4.2, -9.6], [-1.6, -8.4], [1.7, -10], [.4, -13], [-5.6, -11.5], [5.8, -12], [-7, -8], [7.2, -9]].map(([x, z]) => ({ x, z })) });
 const PARTY_WHO = [null, 'mate0', 'mate1', 'mate2', 'mate3', 'mate4', 'goalie1', 'mate5', 'mate6', 'mate7', 'mate8'];
 const lost = (i, t) => ({ x: -7.5 + i * 1.7 + .85 * t, z: 4.1 + (i % 2) * .8, yaw: -Math.PI / 2, clip: 'sconfitto', t: t + i * .9 });
@@ -260,6 +260,26 @@ const cast = (f, who, first) => t => { const L = f(t).map(([id, p]) => [who[id],
 const src = v => encodeURIComponent(v + '.mp4'), W0 = { portiere: 'goalie1', a: 'me', b: 'mate0', c: 'mate1', d: 'mate2' };
 const mic = t => { const p = GS.michigan(t), gk = t < GS.T_HIT + .15 ? ['gkpalo', t + 1] : ['gkbattuto', t - GS.T_HIT - .15]; return [[null, p], ['goalieR', { x: .95, z: .42, yaw: Math.PI - .1, clip: gk[0], t: gk[1], speed: 0 }],
     ['rival', { x: 1.5, z: 2.5, yaw: .35, clip: t < GS.T_HIT + .3 ? 'copre' : 'incredulo', t: t < GS.T_HIT + .3 ? t : t - GS.T_HIT - .3, speed: 0 }], ['rival2', { x: -1.7, z: 2.9, yaw: -.5, clip: t < GS.T_HIT + .5 ? 'copre' : 'traverso', t: t < GS.T_HIT + .5 ? t + 1.3 : t - GS.T_HIT - .5, speed: 0 }]]; };
+// il portiere di lato (src/game/GoalieSkate.js), con la logica vera: vuole(t) la posizione voluta, come la calcola il gioco. Tutto calcolato una volta
+WM.oggi = Object.assign(Object.create(window.HIL_VIDEO_MOVES.goalie), { loop: null });
+const laterale = (d, vuole, near) => {
+    let R = null; const H = 1 / 120;
+    const calc = () => { R = []; const st = {}; let x = vuole(0), ox = x, v = 0, idle = 0;
+        for (let i = 0; i <= d / H + 4; i++) { const t = i * H, e = vuole(t) - x, cap = Math.max(-1, Math.min(1, (vuole(t) - ox) * 5 / 2.4)) * 2.4; ox += cap * H;       // ox: come oggi, scivola
+            v = near ? Math.max(-3, Math.min(3, e * 5)) : 0; const o = window.HIL_GOALIE_SKATE.update(st, { err: e, v, near }, H); x += o.dx == null ? v * H : o.dx; idle += H; R.push([x, o.clip, o.t, ox, idle]); } };
+    return t => { R || calc(); const k = Math.min(R.length - 2, Math.max(0, t / H)), i = Math.floor(k), f = k - i, [x, clip, ct, ox, idle] = R[i], n = R[i + 1]; return { x: x + (n[0] - x) * f, clip, t: ct, ox: ox + (n[3] - ox) * f, idle }; };
+};
+const FRONTE = Math.PI, tratti = L => t => { let x = L[0][1]; for (const [a, b] of L) if (t >= a) x = b; return x; };        // lo sguardo verso il campo (+z): la sua destra è -x
+const PG = (p, near) => ({ x: -p.x, z: .55, yaw: FRONTE, clip: p.clip || (near ? 'oggi' : 'attesa'), t: p.clip ? p.t : near ? 170 / 30 - 2 / 30 : p.idle, speed: 0 });
+const OGGI = (p, z, near) => ({ x: -p.ox, z, yaw: FRONTE, clip: 'oggi', t: (near ? 168 : 270) / 30, speed: 0 });
+const VID = laterale(6.4, tratti([[0, 0], [.12, -1.5], [1.72, 0], [3.4, -1.5], [4.9, 0]])), COPPIA = VID, STRETTO = laterale(5, tratti([[0, 0], [.5, .9], [1.6, -.6], [2.6, 1.0], [3.8, 0]]), 1);
+const DISCO = t => [3.6 * Math.sin(t * .62) + 1.1 * Math.sin(t * 1.7), .013, 12.5], SEGUE = laterale(10, t => -Math.max(-1.45, Math.min(1.45, DISCO(t)[0] * .42)));
+const LAT = {
+    t_video: ['Di lato, come nel video', { scene: t => [[null, PG(VID(t))]], d: 6.4, once: 1, rate: 1, v: 0, fermo: 1, goal: 1, clip0: 0, vid: t => t, src: src('goalie side skating'), look: [Math.PI, .1, 5, 0, .9, 0], shots: [[0, t => ({ pos: [1.35, 1.25, 7.2], look: [1.35, .95, .4], fov: 33 })]] }],
+    t_confronto: ['Oggi e nuovo, uno accanto all\'altro', { scene: t => { const p = COPPIA(t), a = PG(p); a.x -= 1.75; const b = OGGI(p, .55); b.x += .75; return [[null, a], ['goalieR', b]]; }, d: 6.4, once: 1, rate: 1, v: 0, fermo: 1, look: [Math.PI, .1, 6, 0, .9, 0], shots: [[0, t => ({ pos: [.3, 1.6, 7.6], look: [.3, .85, .4], fov: 38 })]] }],
+    t_segue: ['Segue il disco lontano, come in partita', { scene: t => [[null, PG(SEGUE(t))]], d: 10, once: 1, rate: 1, v: 0, fermo: 1, goal: 1, look: [Math.PI, .1, 6, 0, .9, 0], puck3: DISCO, shots: [[0, t => ({ pos: [2.9, 2.1, 5.6], look: [0, .6, .3], fov: 38 })], [5, t => ({ pos: [-.4, 2.6, -3.4], look: [0, .55, 2.2], fov: 48 })]] }],
+    t_vicino: ['Azione vicina: passi bassi', { scene: t => [[null, PG(STRETTO(t), 1)]], d: 5, once: 1, rate: 1, v: 0, fermo: 1, goal: 1, look: [Math.PI, .1, 5, 0, .9, 0], shots: [[0, t => ({ pos: [1.6, 1.3, 5.0], look: [0, .65, .4], fov: 34 })]] }] };
+const LAT1 = Object.fromEntries(['attesa', 'passoS', 'passoD', 'cortoS', 'cortoD', 'lentoS', 'lentoD'].map(k => ['t1_' + k, win(k, k.startsWith('lento') ? { src: undefined } : {})]));
 const sway = (t, a) => a * Math.sin(t * 1.3);
 const DOPO = {
     y_subito: ['Dopo il gol subìto: tutta la scena', { scene: cast(GS.subito, W0, 'me'), d: 9, once: 1, rate: 1, v: 0, fermo: 1, goal: 1, clip0: 180.4, src: src('gols'), look: [.6, .2, 7, 0, .9, 0], puck3: () => [.6, .02, -.75],
@@ -314,7 +334,7 @@ const MOVES = {
         'Nuove, dai video': Object.fromEntries(Object.keys(PM).filter(k => !PM[k].ref).map(k => ['p_' + k, play(k)])),
         'Altro': { brace: ['Appoggio alla porta', { brace: 1, v: 0, d: 1, once: 1 }], mate: ['Festa dei compagni', { cel: 'mate', v: 0, d: 2 }], bench: ['In panchina', { bench: 1, v: 0, d: 2 }], benchc: ['Panchina che esulta', { bench: 2, v: 0, d: 2 }] },
         'Esultanze (dal video)': Object.fromEntries(Object.entries(VM.cel).map(([id, c]) => ['c_' + id, [c.name, { clip: c, d: 3.2, v: GLIDE[id], away: id === 'nome', src: 'celebrations.mp4' }]])) },
-    goalie: { 'Gol subìto, dal video': ONE(['gkbattuto', 'gkrialza', 'gkpalo']), 'Riscaldamento, nuovo': { h_tutta: ['Riscaldamento con le due inquadrature', SCALDA], h_gesto: win('gkscalda', { d: 10.4 }) }, 'Festa di fine partita, nuova': { g1_gkarriva: win('gkarriva'), g1_gkstretto: win('gkstretto') }, 'Dopo la parata, dal video': Object.fromEntries(Object.keys(SV).map(k => ['s_' + k, save(k)])), 'Festa, dal video': { k_gioia: fest('gioia') }, 'Dal video': {
+    goalie: { 'Spostamento di lato, nuovo': LAT, 'Spostamento di lato, i passi uno per uno': LAT1, 'Gol subìto, dal video': ONE(['gkbattuto', 'gkrialza', 'gkpalo']), 'Riscaldamento, nuovo': { h_tutta: ['Riscaldamento con le due inquadrature', SCALDA], h_gesto: win('gkscalda', { d: 10.4 }) }, 'Festa di fine partita, nuova': { g1_gkarriva: win('gkarriva'), g1_gkstretto: win('gkstretto') }, 'Dopo la parata, dal video': Object.fromEntries(Object.keys(SV).map(k => ['s_' + k, save(k)])), 'Festa, dal video': { k_gioia: fest('gioia') }, 'Dal video': {
         v_all: ['Tutta la sequenza', GK(2, 284)], v_stance: ['Attesa bassa', GK(152, 186)], v_drop: ['Discesa in farfalla', GK(14, 40)], v_post: ['Rialzo e spinta dal palo', GK(40, 110)], v_pad: ['Parata di gambale', GK(110, 152)],
         v_paddle: ['Paletta a terra', GK(186, 224)], v_up: ['Rialzata e riposo', GK(224, 284)] },
         'Di oggi': { still: ["Attesa", { v: 0, d: 1.5 }], fly: ['Farfalla', { fly: 1, v: 0, d: 1.5 }], side: ['Spostamento a destra', { slide: 1.6, d: 1 }], sidel: ['Spostamento a sinistra', { slide: -1.6, d: 1 }],
@@ -327,7 +347,7 @@ const PRESETS = {
         'Tutte le nuove': 'two:1.2 p_riparti two:1.2 p_conduzione p_finta two:1.2 puck:1 p_polso two:1 puck:1 p_trascinato two:1 puck:1 p_schiaffo two:1 p_prima still:.6 p_incorsa two:1 still:.4 p_centro p_ingaggio p_ingaggiodietro two:1', 'Ingaggio': 'two:1 still:.4 p_centro p_ingaggio p_ingaggiodietro two:1.2', 'Contropiede': 'puck:1.5 p_conduzione:2 p_finta glide:1 c_lazo',
         'I tiri a confronto': 'puck:1.2 p_polso two:1 puck:1.2 p_trascinato two:1 puck:1.2 shot two:1 puck:1.2 p_schiaffo two:1', 'Le due frenate': 'two:1.5 brake still:.5 two:1.5 p_riparti two:1', 'Azione da gol': 'still:1 two one puck:1.5 shot glide:.8 c_lazo', 'Cambi di pattinata': 'still:1 two one two left right glide brake still:1 back still:1', 'I due tiri a confronto': 'puck:1.5 old two:1.2 puck:1.5 shot two:1.2',
         'Tiro da ogni situazione': 'still:1 shot still:1 one:1.5 shot left shot right shot glide brake', 'Tutte le esultanze': Object.keys(VM.cel).map(k => 'two:1 c_' + k).join(' ') + ' two:1', 'Tutto': '' },
-    goalie: { 'Riscaldamento': 'h_tutta', 'Dopo la parata': 'still:.8 s_volo still:.8 s_cielo still:.8 s_copre still:.8 s_stringe still:1', 'Dalla farfalla': 'v_drop s_volo still:.6 v_drop s_cielo still:.6 v_drop s_copre still:.6 v_drop s_stringe still:1', 'Festa': 'still:1 k_gioia:4 still:1', 'Dal video': 'v_all still:1', 'Mosse del video': 'still:.8 v_drop still:.8 v_pad still:.8 v_stance v_paddle v_up still:1', 'Parata': 'still:1 side sidel fly flyside still:1 poke', 'Tutto': '' }, referee: { 'Dopo il gol': 'd_centro d_attesa', 'Prima della partita': 'still:.6 a_annuncio still:.6 f_arbitro still:1', 'Le chiamate complete': FOULS, 'Pattinata e chinato': 'still:.6 p_r_pattinata:4.8 p_r_chinato still:1', 'Le due pattinate': 'still:.5 skate:3 still:.5 p_r_pattinata:4.8 still:1', 'Gesti del video': 'p_r_pattinata:3.2 ' + Object.keys(PM).filter(k => PM[k].ref && PM[k].src && PM[k].loop == null).map(k => 'p_' + k).join(' still:.5 ') + ' still:1', 'Azione di gioco': 'still:1 slow skate still:1 arm point still:1', 'Tutto': '' }
+    goalie: { 'Spostamento di lato': 't_video t_confronto t_segue t_vicino', 'Riscaldamento': 'h_tutta', 'Dopo la parata': 'still:.8 s_volo still:.8 s_cielo still:.8 s_copre still:.8 s_stringe still:1', 'Dalla farfalla': 'v_drop s_volo still:.6 v_drop s_cielo still:.6 v_drop s_copre still:.6 v_drop s_stringe still:1', 'Festa': 'still:1 k_gioia:4 still:1', 'Dal video': 'v_all still:1', 'Mosse del video': 'still:.8 v_drop still:.8 v_pad still:.8 v_stance v_paddle v_up still:1', 'Parata': 'still:1 side sidel fly flyside still:1 poke', 'Tutto': '' }, referee: { 'Dopo il gol': 'd_centro d_attesa', 'Prima della partita': 'still:.6 a_annuncio still:.6 f_arbitro still:1', 'Le chiamate complete': FOULS, 'Pattinata e chinato': 'still:.6 p_r_pattinata:4.8 p_r_chinato still:1', 'Le due pattinate': 'still:.5 skate:3 still:.5 p_r_pattinata:4.8 still:1', 'Gesti del video': 'p_r_pattinata:3.2 ' + Object.keys(PM).filter(k => PM[k].ref && PM[k].src && PM[k].loop == null).map(k => 'p_' + k).join(' still:.5 ') + ' still:1', 'Azione di gioco': 'still:1 slow skate still:1 arm point still:1', 'Tutto': '' }
 };
 const flat = who => Object.assign({}, ...Object.values(MOVES[who]));
 const S = { who: 'player', mode: 'live', rate: 1, slow: 'off', view: 'tre', speed: 7, low: 'on', fix: 'on', seq: [], sel: -1, time: 0, cur: 'two', prev: null, t: 0, since: 9 };
@@ -385,7 +405,7 @@ function crew(s, o, t, dt) {
     for (const id in CREW) {                                // finita la mossa resta dov'è, mentre il giocatore si allontana
         const P = CREW[id]; if (!P.s.mesh.visible) continue;
         if (P.now !== S.tick) { P.age += dt; P.t += dt; P.s.mesh.position.x -= s.velocity.x * dt; P.s.mesh.position.z -= s.velocity.z * dt; if (P.age > 2.5 || !dt || P.s.mesh.position.length() > 9 || P.age > .05 && (P.clip.loop != null || S.scene)) { P.s.mesh.visible = false; continue; } }
-        HIL_CLIPS.apply(P.s, P.clip, Math.max(0, P.t)); if (P.s.isGoalie && (!P.clip.gstick || P.clip.gw)) updateStick(P.s); if (P.s.isGoalie && o.scene) P.s.contactFrame = HIL_POSE.frame; out.push(P.s);
+        HIL_CLIPS.apply(P.s, P.clip, Math.max(0, P.t)); if (P.s.isGoalie && (!P.clip.gstick || P.clip.gw)) updateStick(P.s); if (P.s.isGoalie && o.scene && !P.clip.lift) P.s.contactFrame = HIL_POSE.frame; out.push(P.s);
     }
     return out;
 }
@@ -420,8 +440,8 @@ function move(dt) {
     // posa
     if (o.cel) { currentGoalCelebration = { id: o.cel }; applyGoalCelebrationPose(s, celTime, o.cel !== 'mate');
         s.stickMode = o.cel; }
-    else if (o.scene) { s.leanZ = 0; s.mesh.rotation.z = 0; const p = S.scene[0][1]; HIL_CLIPS.apply(s, WM[p.clip], Math.max(0, p.t)); if (s.isGoalie) { updateStick(s); s.contactFrame = HIL_POSE.frame; } }
-    else if (o.clip) { s.leanZ = 0; s.mesh.rotation.z = 0; M.rx = HIL_CLIPS.apply(s, o.clip, t * (o.rate || 1) + (o.a || 0)); if (o.clip.yaw) s.mesh.rotation.y = s.rotationY + lerpAt(o.clip.yaw, t); if (o.clip.side) M.side = -o.clip.side; if (M.x0 == null) M.x0 = M.rx - (M.gx || 0); if (s.isGoalie && (!o.clip.gstick || o.clip.gw)) updateStick(s); }
+    else if (o.scene) { s.leanZ = 0; s.mesh.rotation.z = 0; const p = S.scene[0][1]; HIL_CLIPS.apply(s, WM[p.clip], Math.max(0, p.t)); if (s.isGoalie) { updateStick(s); if (!WM[p.clip].lift) s.contactFrame = HIL_POSE.frame; } }
+    else if (o.clip) { s.leanZ = 0; s.mesh.rotation.z = 0; M.rx = HIL_CLIPS.apply(s, o.clip, t * (o.rate || 1) + (o.a || 0)); if (o.clip.yaw) s.mesh.rotation.y = s.rotationY + lerpAt(o.clip.yaw, t); if (o.clip.side) M.side = -o.clip.side; if (M.x0 == null) M.x0 = M.rx - (M.gx || 0); if (s.isGoalie && (!o.clip.gstick || o.clip.gw)) updateStick(s); if (s.isGoalie && !o.clip.lift) s.contactFrame = HIL_POSE.frame; }
     else if (o.bench) setSkaterBenchPose(s, o.bench === 2);
     else if (s.isRef) {
         M.walk += dt * (4 + speed * .9);

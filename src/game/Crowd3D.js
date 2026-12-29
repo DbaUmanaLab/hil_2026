@@ -262,7 +262,7 @@
     // base: colore che il palazzetto ha dato al busto; club: { primary, secondary, logo } se porta i colori della squadra
     function fanLook(o) {
         const r = o.random || Math.random, any = a => a[Math.floor(r() * a.length)], c = o.club, model = o.child ? 'bimbo_1' : o.cap != null && !o.female ? 'coach_1' : o.female ? 'donna_1' : men(r());
-        const colors = { top: c ? c.primary : o.base, trim: c ? c.secondary : any([0xf1f5f9, 0x1f2937, 0x94a3b8, 0x334155]), pants: o.pants != null ? o.pants : any(PANTS), hair: o.hair, skin: o.skin != null ? o.skin : any(SKIN), cap: o.cap != null ? o.cap : undefined };
+        const colors = { top: c ? c.primary : o.base, trim: c ? c.secondary : o.trim != null ? o.trim : any([0xf1f5f9, 0x1f2937, 0x94a3b8, 0x334155]), pants: o.pants != null ? o.pants : any(PANTS), hair: o.hair, skin: o.skin != null ? o.skin : any(SKIN), cap: o.cap != null ? o.cap : undefined };
         if (model === 'uomo_anziano_1') { delete colors.hair; delete colors.skin; }       // i capelli bianchi e la carnagione restano i suoi
         return { model, child: !!o.child, height: o.child ? 1.16 + r() * 0.16 : o.female ? 1.58 + r() * 0.1 : 1.68 + r() * 0.12, colors, crest: c && c.logo ? c.logo : undefined };
     }

@@ -1679,10 +1679,12 @@
     // corpo modellato (src/game/Crowd3D.js): colore del palazzetto o della squadra, bandiera o mano di gommapiuma nella destra
     function dressModelled(root, headGroup, torso, arms, isChild, female, opts) {
         const r = Math.random, C3 = window.HIL_CROWD3D, gear = opts.gear !== false;
-        const guest = r() < GUEST_FAN_RATIO, clubId = guest ? matchConfig.guestClub : matchConfig.homeClub, theme = gear && clubId && TEAM_DATA.rosterThemes && TEAM_DATA.rosterThemes[clubId];
-        const wears = theme && r() < (guest ? 0.75 : 0.42), logo = wears && TEAM_DATA.logos && TEAM_DATA.logos[clubId];
+        // chi è e come è vestito (src/game/CrowdColors.js); con gear: false resta il colore dato
+        const mix = gear && window.HIL_CROWD_COLORS ? window.HIL_CROWD_COLORS.pick({ child: isChild, female }) : null;
+        const guest = mix ? mix.side === 'guest' : r() < GUEST_FAN_RATIO, clubId = mix && !mix.side ? null : guest ? matchConfig.guestClub : matchConfig.homeClub, theme = gear && clubId && TEAM_DATA.rosterThemes && TEAM_DATA.rosterThemes[clubId];
+        const wears = theme && (mix ? mix.wears : r() < (guest ? 0.75 : 0.42)), logo = wears && TEAM_DATA.logos && TEAM_DATA.logos[clubId];
         const look = C3.fanLook({
-            child: isChild, female, base: torso && torso.material.color ? torso.material.color.getHex() : 0x334155, pants: opts.pants, cap: opts.cap, hair: pickHairColor(female, !isChild, r),
+            child: isChild, female, trim: mix ? mix.trim : undefined, base: mix ? mix.top : torso && torso.material.color ? torso.material.color.getHex() : 0x334155, pants: opts.pants, cap: opts.cap, hair: pickHairColor(female, !isChild, r),
             club: wears ? { primary: theme.primary, secondary: theme.secondary, logo: logo ? 'assets/logos/' + logo : null } : null
         });
         if (!C3.has(look.model)) return false;
@@ -1691,7 +1693,7 @@
         C3.dress({ mesh: root, bodyPivot: headGroup.parent, headGroup, leftArmPivot: left, rightArmPivot: right }, look);
         if (theme) {
             root.userData.fanOf = guest ? 'guest' : 'home';
-            if (r() < (guest ? 0.38 : 0.24)) root.userData.flagPivot = addGadget(right, clubId, r() < (isChild ? 0.35 : 0.55) ? 'flag' : 'hand', isChild);
+            if (r() < (guest ? 0.38 : mix ? 0.34 : 0.24)) root.userData.flagPivot = addGadget(right, clubId, r() < (isChild ? 0.35 : 0.55) ? 'flag' : 'hand', isChild);
         }
         return true;
     }
@@ -1748,7 +1750,8 @@
 
         if (opts.gear === false) return;
         // vestiti: il colore che il palazzetto ha dato al busto resta quello del capo principale
-        const outfit = torso && pickFanOutfit(torso.material.color ? torso.material.color.getHex() : 0x334155, female, adult,
+        const mix = window.HIL_CROWD_COLORS ? window.HIL_CROWD_COLORS.pick({ child: isChild, female }) : null;
+        const outfit = torso && pickFanOutfit(mix ? mix.top : torso.material.color ? torso.material.color.getHex() : 0x334155, female, adult,
             !!(root.userData.bodyParts && root.userData.bodyParts.standing), r);
         if (outfit) {
             applyOutfit(root, outfit.top, outfit.pants, skinMat);
@@ -1758,13 +1761,14 @@
             else if (outfit.top[0] === 'shirt' || outfit.top[0] === 'vest') addCollar(torso, hoodMat(col, THREE.DoubleSide), 'shirt');
             root.userData.outfit = outfit.top[0];
         }
-        // tifo: 10% ospiti, il resto casa
-        const guest = r() < GUEST_FAN_RATIO;
+        // tifo: casa, ospiti o nessuno (src/game/CrowdColors.js)
+        if (mix && !mix.side) return;
+        const guest = mix ? mix.side === 'guest' : r() < GUEST_FAN_RATIO;
         const clubId = guest ? matchConfig.guestClub : matchConfig.homeClub;
         if (!clubId || !TEAM_DATA.rosterThemes[clubId]) return;
         root.userData.fanOf = guest ? 'guest' : 'home';
-        const gearChance = guest ? 0.75 : 0.42;   // gli ospiti in trasferta si fanno riconoscere
-        const g = r();
+        const gearChance = mix ? 1 : guest ? 0.75 : 0.42;   // gli ospiti in trasferta si fanno riconoscere
+        const g = mix && !mix.wears ? 2 : r();
         if (torso && g < gearChance) {
             // via il capo scelto sopra (cappuccio o colletto), resta il pantalone
             torso.children.slice().forEach(c => torso.remove(c));

@@ -3,8 +3,9 @@
 // portiere, quando va in farfalla (s.butterfly) e che cosa para lo decide come prima updateSkaters (index.html).
 //   update(s, dt, i)  dopo la posa normale. i: { danger 0..1, side: disco a destra del portiere (m), depth: disco davanti alla
 //                     linea di porta (m), dist, incoming, lateral: dove passerà il tiro, a destra del portiere (m), close: avversario
-//                     col disco sotto porta, out: sguardo verso il centro pista (rad), swing: colpo di bastone 0..1 }
+//                     col disco sotto porta, near: azione vicina, step: il passo di lato in corso (GoalieSkate.js), out: sguardo verso il centro pista (rad), swing: colpo di bastone 0..1 }
 // Il video mostra la parata di gambale e il palo solo dal lato del bastone: dall'altro lato resta la farfalla.
+//   idle(s, t, low)   fermo a gioco interrotto: dritto e rilassato, o (low) sulle gambe larghe
 (function () {
     const D = window.HIL_VIDEO_MOVES, C = window.HIL_CLIPS;
     if (!D || !D.goalie || !C || typeof THREE === 'undefined') return;
@@ -22,6 +23,9 @@
         push: move(80, 112, 1.6),                       // spinta dal palo al centro
         up: move(226, 246, 1.5)                         // rialzata
     };
+    // spostamenti di lato e attesa sulle gambe larghe (GoalieMovesData.js)
+    const K = window.HIL_GOALIE_MOVES || {};
+    for (const k in K) MOVES[k] = Object.assign(Object.create(K[k]), { a: 0, b: (K[k].n - 1) / K[k].fps, rate: 1, end: k === 'attesa' ? 'loop' : 'step' });
     const LOW = new Set(['drop', 'pad', 'paddle']);
     const q = new THREE.Quaternion(), h = new THREE.Quaternion(), e = new THREE.Euler(), X = new THREE.Vector3(1, 0, 0);
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -39,9 +43,9 @@
         if ((now === 'up' || now === 'push') && !g.done) return now;
         if (post) return 'post';
         if (now === 'post') return g.t < 0.4 ? now : 'push';
-        if (i.danger > (now === 'ready' ? 0.35 : 0.5)) return 'ready';
-        if (i.danger <= (now === 'rest' ? 0.08 : 0)) return 'rest';
-        return null;                                                        // posa d'attesa di sempre
+        if (i.step && i.step.clip && MOVES[i.step.clip]) return i.step.clip;
+        if (i.near || !MOVES.attesa) return 'ready';
+        return i.danger <= (now === 'rest' ? 0.08 : 0) ? 'rest' : 'attesa';
     }
 
     function update(s, dt, i) {
@@ -59,7 +63,7 @@
         if (!id) return null;
         const m = MOVES[id], len = m.b - m.a; g.t += dt;
         let t = g.t * m.rate;
-        if (m.end === 'sway') t = len * (0.5 - 0.5 * Math.cos(Math.PI * t / len)); else if (t >= len) { t = len; g.done = true; }
+        if (m.end === 'step') t = Math.min(len, i.step.t); else if (m.end === 'loop') t = g.t; else if (m.end === 'sway') t = len * (0.5 - 0.5 * Math.cos(Math.PI * t / len)); else if (t >= len) { t = len; g.done = true; }
         C.apply(s, m, m.a + t);
         // la testa segue il disco, l'inclinazione resta quella del gesto
         q.copy(s.hipGroup.quaternion).multiply(s.bodyPivot.quaternion);
@@ -74,5 +78,10 @@
         updateSkaterStickPose(s);
         return id;
     }
-    window.HIL_GOALIE_ANIM = { update, MOVES };
+    function idle(s, t, low) {
+        const m = low && MOVES.attesa || MOVES.rest, len = m.b - m.a; t += s.team === 'home' ? 0 : 1.3;
+        s.stickAz = null; C.apply(s, m, m.end === 'loop' ? t : m.a + len * (0.5 - 0.5 * Math.cos(Math.PI * t * m.rate / len)));
+        updateSkaterStickPose(s);
+    }
+    window.HIL_GOALIE_ANIM = { update, idle, MOVES };
 })();
