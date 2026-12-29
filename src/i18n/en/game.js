@@ -211,7 +211,7 @@ I18N.add('en', {
 
     // fine periodo / fine partita
     'Arbitri': 'Referees',
-    'Supplementare • golden goal ▶': 'Overtime • golden goal ▶',
+    'Supplementare • golden goal': 'Overtime • golden goal',
     'Continua ▶': 'Continue ▶',
 
     // comandi (le azioni "Avanti", "Indietro" e "Carica" hanno l'inglese in KEY_ACTIONS)

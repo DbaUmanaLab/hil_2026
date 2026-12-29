@@ -74,7 +74,6 @@ I18N.add('en', {
     'Marcatori': 'Scorers',
     'CASA': 'HOME',
     'OSPITE': 'AWAY',
-    'Salta ▶▶': 'Skip ▶▶',
     'Pausa (Esc)': 'Pause (Esc)',
     '⚡ Grafica ottimizzata': '⚡ Optimized graphics',
     'Salta': 'Skip',

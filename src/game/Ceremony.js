@@ -156,18 +156,18 @@
         const st = periodStats();
         const row = (label, h, g, th, tg) => {
             const tot = h + g, hp = tot ? Math.round(h / tot * 100) : 50;
-            return `<div class="pb-row"><b>${h}</b><div class="pb-mid"><span>${label}</span><div class="pb-bar"><i style="width:${hp}%;background:${col.home}"></i><i style="width:${100 - hp}%;background:${col.guestBar}"></i></div><small>${_t('totale {0} - {1}', th, tg)}</small></div><b>${g}</b></div>`;
+            return `<div class="pb-row"><b>${h}</b><div class="pb-mid"><span>${label}</span><div class="pb-split">${tot ? `<i style="width:${hp}%;background:${col.home}"></i><i style="width:${100 - hp}%;background:${col.guestBar}"></i>` : ''}</div><small>${_t('totale {0} - {1}', th, tg)}</small></div><b>${g}</b></div>`;
         };
         const ord = n => (n > TOTAL_PERIODS ? _t('supplementare') : _t('{0} periodo', I18N.ord(n)));
         const scorers = st.goals.length
-            ? st.goals.map(s => `<span class="pb-sc" style="--c:${s.team === 'home' ? col.home : col.guestBar}">${esc(s.timeStr)} • #${esc(s.num)} ${esc(s.name)}</span>`).join('')
+            ? st.goals.map(s => `<span class="pb-sc" style="--c:${s.team === 'home' ? col.home : col.guestBar}"><time>${esc(s.timeStr)}</time> ${esc(s.num)} ${esc(s.name)}</span>`).join('')
             : '<span class="pb-none">Nessun gol nel periodo</span>';
         ui.pb.innerHTML = `
-            <div class="pb-card" style="--home:${col.home};--guest:${col.guestBar}">
-                <div class="pb-head"><span>${pb.goingToOvertime ? 'Parità al termine dei tempi regolamentari' : _t('Fine {0}', ord(currentPeriod))}</span><em>Riepilogo del periodo</em></div>
+            <div class="pb-card"><div class="pb-main">
+                <h2>${pb.goingToOvertime ? 'Parità al termine dei tempi regolamentari' : _t('Fine {0}', ord(currentPeriod))}</h2>
                 <div class="pb-score">
                     <div class="pb-team">${getClubLogoSVG(H.id, 'pb-logo')}<span>${esc(H.shortName || H.name)}</span></div>
-                    <div class="pb-nums">${scoreHome}<i>-</i>${scoreGuest}</div>
+                    <div class="pb-nums">${scoreHome}<i></i>${scoreGuest}</div>
                     <div class="pb-team is-guest"><span>${esc(G.shortName || G.name)}</span>${getClubLogoSVG(G.id, 'pb-logo')}</div>
                 </div>
                 <div class="pb-stats">
@@ -176,7 +176,7 @@
                     ${row('Parate', st.hv, st.gv, matchStats.homeSaves, matchStats.guestSaves)}
                 </div>
                 <div class="pb-scorers">${scorers}</div>
-                <div class="pb-actions"><button type="button" class="pb-btn" data-pb-go data-focus>${pb.goingToOvertime ? 'Supplementare • golden goal ▶' : _t('Inizia il {0} periodo ▶', I18N.ord(currentPeriod + 1))}</button></div>
+                </div><button type="button" class="pb-btn" data-pb-go data-focus><b>${pb.goingToOvertime ? 'Supplementare • golden goal' : _t('Inizia il {0} periodo', I18N.ord(currentPeriod + 1))}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
             </div>`;
         ui.pb.querySelector('[data-pb-go]').onclick = endPeriodBreak;
     }
@@ -382,16 +382,15 @@
         const mc = mvp ? clubOf(mvp.side) : null;
         ui.pg.innerHTML = `
             <div class="pg-banner" style="--c:${c1}">
-                ${W ? getClubLogoSVG(W.id, 'pg-logo') : ''}
-                <div><span>${W ? (pg.champ ? esc(pg.champ.label) : 'Vittoria') : 'Pareggio'}</span><b>${esc(W ? W.name : `${H.shortName || H.name} - ${G.shortName || G.name}`)}</b>
-                <em>${esc(H.shortName || H.name)} ${scoreHome} - ${scoreGuest} ${esc(G.shortName || G.name)}${note ? ' • ' + esc(note) : ''}</em></div>
+                ${W ? `<div class="pg-crest">${getClubLogoSVG(W.id, 'pg-logo')}</div>` : ''}
+                <div class="pg-txt"><p>${W ? (pg.champ ? esc(pg.champ.label) : 'Vittoria') : 'Pareggio'}</p><h2>${esc(W ? W.name : `${H.shortName || H.name} - ${G.shortName || G.name}`)}</h2>
+                <p>${esc(H.shortName || H.name)} ${scoreHome} - ${scoreGuest} ${esc(G.shortName || G.name)}${note ? ', ' + esc(note) : ''}</p></div>
             </div>
             ${mvp ? `<div class="pg-mvp" style="--c:${colorsOf(mvp.side)[0]}">
-                <div class="pg-mvp-tag">MVP<small>della partita</small></div>
-                ${getClubLogoSVG(mc.id, 'pg-mvp-logo')}
-                <div class="pg-mvp-txt"><b><i>#${esc(mvp.num)}</i> ${esc(mvp.name)}</b><span>${esc(mc.shortName || mc.name)} • ${mvp.isGoalie ? _t('portiere') : _t('giocatore di movimento')}</span><em>${esc(mvp.line)}</em></div>
+                <div class="pg-crest">${getClubLogoSVG(mc.id, 'pg-logo')}</div>
+                <div class="pg-txt"><p>${_t('MVP della partita')}</p><h2>${esc(mvp.num)} ${esc(mvp.name)}</h2><p>${mvp.isGoalie ? _t('Portiere') : _t('Giocatore di movimento')}, ${esc(mvp.line)}</p></div>
             </div>` : ''}
-            <div class="pg-actions"><button type="button" class="pb-btn" data-pg-go data-focus>Statistiche finali ▶</button></div>`;
+            <div class="pg-actions"><button type="button" class="pb-btn" data-pg-go data-focus><b>Statistiche finali</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button></div>`;
         ui.pg.querySelector('[data-pg-go]').onclick = endPostMatch;
     }
     function updatePostMatch(dt) {

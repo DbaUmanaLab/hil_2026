@@ -213,19 +213,25 @@
         o.setAttribute('role', 'dialog');
         o.setAttribute('aria-modal', 'true');
         o.innerHTML = `<style>
-            #telemetry-consent { position: fixed; inset: 0; z-index: 96; display: grid; place-items: center; padding: 16px; background: rgba(3,7,18,.72); backdrop-filter: blur(3px); font-family: 'Oswald', 'Arial Narrow', sans-serif; }
-            #telemetry-consent .tc-box { width: min(560px, 100%); border-radius: 16px; padding: 22px 24px; color: #e2e8f0; background: linear-gradient(180deg, #13203f, #0a1229); border: 1px solid rgba(246,181,17,.35); box-shadow: 0 24px 60px rgba(0,0,0,.6); }
-            #telemetry-consent h2 { margin: 0 0 10px; font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: clamp(18px, 2.6vw, 24px); color: #fff; letter-spacing: .02em; }
-            #telemetry-consent p { margin: 0 0 10px; font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.5; color: #cbd5e1; }
-            #telemetry-consent small { display: block; margin-bottom: 16px; font-family: system-ui, sans-serif; font-size: 12px; color: #94a3b8; }
-            #telemetry-consent .tc-act { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-            #telemetry-consent button { padding: 10px 18px; border-radius: 10px; font-size: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #e2e8f0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); cursor: pointer; }
-            #telemetry-consent button.is-yes { color: #111; background: #f6b511; border-color: #f6b511; }
+            #telemetry-consent { position: fixed; inset: 0; z-index: 96; display: grid; place-items: center; padding: 16px; background: rgba(6,8,14,.78); font-family: var(--c-font, system-ui, 'Segoe UI', sans-serif); color: #fff; }
+            #telemetry-consent .tc-box { width: min(620px, 100%); max-height: 100%; overflow-y: auto; display: grid; gap: 6px; }
+            #telemetry-consent .tc-txt { padding: 22px 24px; background: #10131c; }
+            #telemetry-consent h2 { margin: 0 0 10px; font-weight: 800; font-size: clamp(20px, 2.6vw, 26px); line-height: 1.12; text-wrap: balance; }
+            #telemetry-consent p { margin: 0 0 10px; font-size: 16px; line-height: 1.5; color: rgba(255,255,255,.9); }
+            #telemetry-consent small { display: block; font-size: 14px; line-height: 1.45; color: rgba(255,255,255,.78); }
+            #telemetry-consent .tc-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+            #telemetry-consent button { appearance: none; border: 0; border-radius: 0; margin: 0; min-height: 60px; padding: 8px 18px; text-align: left; font: 800 17px/1.15 var(--c-font, system-ui, 'Segoe UI', sans-serif); color: #fff; background: #262a36; cursor: pointer; touch-action: manipulation; transition: background .15s; }
+            #telemetry-consent button:hover { background: #3a3f50; }
+            #telemetry-consent button.is-yes { background: #c9560f; } #telemetry-consent button.is-yes:hover { background: #d9641a; }
+            #telemetry-consent button:is(:focus-visible, .uk-focus) { outline: 3px solid #fff !important; outline-offset: -3px !important; box-shadow: none !important; }
+            @media (max-height: 420px) { #telemetry-consent .tc-txt { padding: 14px 18px; } #telemetry-consent p { font-size: 14px; } #telemetry-consent small { font-size: 13px; } #telemetry-consent button { min-height: 50px; } }
         </style>
         <div class="tc-box">
+            <div class="tc-txt">
             <h2>${L('Aiutaci a migliorare HIL 2026')}</h2>
             <p>${L('Vuoi inviare statistiche di gioco anonime (modalità, squadre, risultati, tempo di gioco) e i rapporti sugli errori? Ci aiutano a capire cosa piace e a correggere i problemi.')}</p>
             <small>${L('Nessun dato personale. Puoi cambiare idea quando vuoi in Opzioni › Lingua e privacy.')}</small>
+            </div>
             <div class="tc-act"><button type="button" data-tc="no" data-keyback>${L('No, grazie')}</button><button type="button" class="is-yes" data-tc="yes">${L('Sì, partecipo')}</button></div>
         </div>`;
         document.body.appendChild(o);
