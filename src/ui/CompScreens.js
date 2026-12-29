@@ -337,9 +337,15 @@
         body(); el.classList.toggle('is-wide', k === 'wse' && view === 'ko');
         focus($(typeof keep === 'string' ? keep : '[data-focus]'));
     }
+    const panelHtml = k => (view === 'table' ? tableView() : view === 'games' ? gamesView() : view === 'groups' ? wseGroups() : view === 'teams' ? wseTeams() : k === 'league' ? leagueKo() : k === 'cup2' ? cupView() : k === 'cup' ? oldCupKo() : wseKo());
+    // una sezione della stagione s senza la sua schermata, per Hockey Manager: { html, turn: turno mostrato, turns: quanti sono }
+    function section(s, x, v, o) {
+        const was = [X, view, turn, cupPhase]; X = x; view = v; turn = o.turn; cupPhase = o.phase;
+        try { return window.Competition.engine.on(s, () => ({ html: panelHtml(kind()), turn, turns: v === 'games' ? turns().list.length : 0 })); } finally { [X, view, turn, cupPhase] = was; }
+    }
     function body() {
         const k = kind(), p = $('.cx-panel');
-        p.innerHTML = view === 'table' ? tableView() : view === 'games' ? gamesView() : view === 'groups' ? wseGroups() : view === 'teams' ? wseTeams() : k === 'league' ? leagueKo() : k === 'cup2' ? cupView() : k === 'cup' ? oldCupKo() : wseKo();
+        p.innerHTML = panelHtml(k);
         cur.el.dataset.v = view;
         $$('[data-cx-turn]').forEach(b => { const d = +b.dataset.cxTurn, n = turns().list.length; b.disabled = turn + d < 0 || turn + d >= n; b.onclick = () => { turn += d; body(); const x = $(`[data-cx-turn="${d}"]`); focus(x.disabled ? $(`[data-cx-turn="${-d}"]`) : x); }; });
         $$('[data-cx-phase]').forEach(b => { b.onclick = () => { cupPhase = +b.dataset.cxPhase; body(); focus($(`[data-cx-phase="${cupPhase}"]`)); }; });
@@ -401,5 +407,5 @@
     function close() { if (!cur) return; clearTimeout(timer); const { el } = cur; cur = null; opened = null; el.inert = true; el.classList.remove('is-in'); setTimeout(() => el.remove(), 240); }
     // cambio lingua: si ridisegna la schermata aperta (i testi composti non li ritraduce l'osservatore)
     window.addEventListener('hil:lang', () => { if (cur && opened) show(opened); });
-    window.CompScreens = { show, shootout, toast, close, reset, view(v) { view = v; turn = cupPhase = null; hub(); }, phase(p) { cupPhase = p; body(); }, isOpen: () => !!cur };
+    window.CompScreens = { show, section, shootout, toast, close, reset, view(v) { view = v; turn = cupPhase = null; hub(); }, phase(p) { cupPhase = p; body(); }, isOpen: () => !!cur };
 })();

@@ -477,7 +477,7 @@
         get compIdx() { return compIdx; }, set compIdx(i) { compIdx = i; }, get selectedTeam() { return selectedTeam; }, set selectedTeam(id) { selectedTeam = id; },
         exit: exitToMenu, start: createSeason, play: playUserMatch, premiazione: showChampion, save: saveCurrent,
         // risultato della CPU per la partita di chi gioca (se c'è) e chiusura del turno
-        simulate() { const f = userFixture(); if (f && !f.result) { if (isCup2()) C().simulate(f); else f.result = simulateMatch(f.home, f.away, isWse()); } finishTurn(); },
+        simulate() { const f = userFixture(); if (f && !f.result) { state.suspended = []; if (isCup2()) C().simulate(f); else f.result = simulateMatch(f.home, f.away, isWse()); } finishTurn(); },
         load(id) {
             const s = readSaves().find(x => x.id === id);
             if (!s) return;
@@ -737,10 +737,30 @@
         if (window.gameAudio && window.gameAudio.playStinger) window.gameAudio.playStinger('victory');
     }
 
+    // ------------------------------------------------------------------ squalifiche
+    // Un giocatore dell'utente espulso salta la partita dopo: al suo posto entra una riserva dello stesso ruolo. Le linee del club cambiano
+    // solo per quella partita, così lo vedono anche maglie, presentazione e formazioni
+    let benched = null;                 // { club, lines } da rimettere a posto
+    const isOut = p => (state.suspended || []).some(x => String(x.num) === String(p.num) && x.name === playerFull(p));
+    const playerFull = p => typeof playerFullName === 'function' ? playerFullName(p.first, p.name) : [p.first, p.name].filter(Boolean).join(' ');
+    function applySuspensions() {
+        restoreSuspended();
+        const R = CLUB_ROSTERS[state.user]; if (!R || !(state.suspended || []).length) return;
+        const all = [].concat(...R.lines), free = (R.reserves || []).filter(p => p.pos !== 'G' && !isOut(p)).slice(), old = R.lines;
+        const sub = p => {
+            if (!isOut(p)) return p;
+            const same = q => (q.pos || q.role) === p.role, i = free.findIndex(same), r = free.length ? free.splice(Math.max(0, i), 1)[0] : all.slice().reverse().find(q => !isOut(q) && q.role === p.role) || all.find(q => !isOut(q));
+            return r ? Object.assign({}, r, { role: p.role }) : p;
+        };
+        benched = { club: state.user, lines: old }; R.lines = old.map(l => l.map(sub));
+    }
+    function restoreSuspended() { if (benched && CLUB_ROSTERS[benched.club]) CLUB_ROSTERS[benched.club].lines = benched.lines; benched = null; }
+
     // ------------------------------------------------------------------ partita dell'utente
     function playUserMatch() {
         const f = userFixture();
         if (!f) return;
+        applySuspensions();
         matchConfig.homeClub = f.home;
         matchConfig.guestClub = f.away;
         matchConfig.arena = isWse() ? state.venue : arenaOf(f.venue || f.home);      // European League e gironi/Final Four di coppa: sede unica
@@ -761,7 +781,7 @@
         };
         // maglie, poi presentazione della partita come nelle amichevoli: livello della CPU proposto (l'ultimo usato) e modificabile
         if (typeof preloadArenaModule === 'function') preloadArenaModule(matchConfig.arena);
-        const back = () => { const b = document.querySelector('.cx-hub [data-cx="play"]'); if (b) b.focus({ preventScroll: true }); };
+        const back = () => { restoreSuspended(); const b = document.querySelector('.cx-hub [data-cx="play"]'); if (b) b.focus({ preventScroll: true }); };
         const kits = keep => window.KitPick.forMatch({ label: `${label} • ${ko.label}`, keep, onBack: back, onNext: intro });
         const intro = () => window.MatchIntro.open({
             kind: 'competition',
@@ -778,7 +798,11 @@
             if (res.type === 'SO') { pendingFixture.result.soWinner = res.soWinner === 'home' ? 'home' : 'away'; pendingFixture.result.so = res.so; }
         }
         pendingFixture = null;
+        restoreSuspended();
+        state.suspended = (res.expelled || []).filter(x => x.club === state.user).map(x => ({ num: x.num, name: x.name }));      // chi doveva scontare ha scontato
+        const out = state.suspended.map(x => x.name).join(', '), alive = state.phase !== 'done';
         finishTurn();
+        if (out && alive && state.phase !== 'done') toast(_t('Squalificato per la prossima partita: {0}', out));
     }
     // Prova a secco: questo risultato della partita dell'utente assegna il titolo? Si chiude il turno su una
     // copia della stagione (senza salvare, come il motore "embedded" dello Hockey Manager) e si guarda se la
@@ -833,6 +857,7 @@
     function onUserMatchAbandoned() {
         matchActive = false;
         pendingFixture = null;
+        restoreSuspended();
         showScreen('hub');
         toast('Partita abbandonata • non è stata conteggiata');
     }
@@ -1002,6 +1027,7 @@
         userFixture: s => onState(s, userFixture)(),
         turnFixtures: s => onState(s, turnFixtures)(),
         completeTurn: s => onState(s, completeTurn)(),
+        on: (s, fn) => onState(s, fn)(),       // un calcolo su una stagione qualsiasi (Hockey Manager)
         standings: s => onState(s, standings)(),
         seriesFor: (s, id) => onState(s, () => state.playoffs ? currentPoSeries().find(x => x.hi === id || x.lo === id) || null : null)(),
         seriesWins: (s, ser) => onState(s, seriesWins)(ser),

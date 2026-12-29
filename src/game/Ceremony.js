@@ -6,14 +6,15 @@
 //  dalla balaustra, i giocatori rientrano verso le panchine e un pannello compatto in basso
 //  riassume il periodo appena giocato (gol, tiri, parate, marcatori). "Inizia" fa ripartire il gioco.
 //
-//  FINE PARTITA ('postgame'): la squadra vincente festeggia davanti al proprio portiere (salti,
-//  bastoni al cielo, coriandoli nei colori sociali, panchina in festa), gli sconfitti rientrano a
-//  testa bassa. La telecamera gira attorno alla festa, poi inquadra l'MVP con la sua scheda.
-//  "Statistiche" apre il riepilogo finale (openMatchStatsModal), che mostra anche l'MVP.
+//  FINE PARTITA ('postgame'): la festa del video (src/game/WinParty.js, gesti di WinMovesData.js). Uno pattina a
+//  braccia larghe, i compagni gli arrivano addosso e si stringono tutti, panchina compresa (esce dalla porta);
+//  poi il mucchio si scioglie in abbracci a due. Gli sconfitti se ne vanno a testa bassa.
+//  La telecamera gira attorno al mucchio, poi inquadra l'MVP con la sua scheda.
+//  "Statistiche" apre il riepilogo finale (openMatchStats), che mostra anche l'MVP.
 //
 //  TITOLO VINTO (la partita assegna la competizione: Competition.previewChampion): al fischio finale tutta la
 //  squadra campione entra in pista (anche la panchina e il secondo portiere, dalla porta della panchina),
-//  lancia caschi e bastoni per terra, si abbraccia in mucchio saltando, poi la premiazione: foto di squadra
+//  lancia caschi e bastoni per terra e fa la stessa festa, poi la premiazione: foto di squadra
 //  in due file dietro lo striscione di campione con la coppa davanti e i coriandoli nei colori sociali.
 (function () {
     'use strict';
@@ -99,11 +100,6 @@
         });
         cands.sort((a, b) => b.score - a.score);
         return cands[0] || null;
-    }
-    function mvpHtml() {
-        if (!mvp) return '';
-        const club = clubOf(mvp.side);
-        return `<b>MVP</b> #${esc(mvp.num)} ${esc(mvp.name)} (${esc(club.shortName || club.name)}) • ${esc(mvp.line)}`;
     }
 
     // ------------------------------------------------------------------ movimento dei giocatori
@@ -226,6 +222,112 @@
 
     // ================================================================== FESTA DI FINE PARTITA
     let pg = null;
+    const LANE = 18.7, DOOR_X = 16.4, WALK = 3.2;          // dalla panchina: corsia, appena oltre la porta, m/s
+    const turnTo = (s, yaw, dt, rate) => {
+        const d = Math.atan2(Math.sin(yaw - s.rotationY), Math.cos(yaw - s.rotationY));
+        s.rotationY = s.prevRotY = s.rotationY + d * (1 - Math.exp(-dt * rate)); s.leanZ = 0;
+        s.mesh.rotation.set(0, s.rotationY, 0);
+    };
+    // squadra in festa: list = tutti i vincitori, center = dove si raccolgono (null: davanti a chi arriva per primo)
+    function setupParty(list, center) {
+        const P = window.HIL_WIN_PARTY, M = window.HIL_WIN_MOVES;
+        if (!P || !M || !window.HIL_CLIPS || !list.length || !list.every(s => s.body3D)) return null;
+        const onRink = s => Math.abs(s.mesh.position.x) < rinkWidth / 2 - 0.2, at = s => s.mesh.position;
+        const rink = list.filter(onRink), field = rink.filter(s => !s.isGoalie);
+        if (!field.length) return null;
+        const mid = V(0, 0, 0); field.forEach(s => mid.add(at(s))); mid.multiplyScalar(1 / field.length);
+        const star = mvp && field.includes(mvp.skater) ? mvp.skater : field.slice().sort((a, b) => at(a).distanceTo(mid) - at(b).distanceTo(mid))[0];
+        const p0 = V(at(star).x, 0, at(star).z), C = center ? center.clone() : mid.clone();
+        if (!center) {
+            // il primo pattina verso i compagni; se li ha già attorno, verso il centro della pista
+            if (C.distanceTo(p0) < 3.5) C.set(0, 0, 0);
+            const d = C.sub(p0); C.setLength(Math.min(8.5, Math.max(4, d.length()))); C.add(p0);
+            C.x = Math.max(-8, Math.min(8, C.x)); C.z = Math.max(-15, Math.min(15, C.z));
+        }
+        const near = (a, b) => at(a).distanceTo(p0) - at(b).distanceTo(p0);
+        const doorZ = BENCH_LAYOUT[list[0].team].doorZ, seat = s => Math.abs(at(s).z - doorZ);
+        const bench = list.filter(s => !onRink(s)).sort((a, b) => seat(a) - seat(b));
+        const who = [star].concat(field.filter(s => s !== star).sort(near), rink.filter(s => s.isGoalie), bench);
+        // chi viene dalla panchina: posto, corsia, porta; in fila, a quasi mezzo secondo l'uno dall'altro
+        let out = 0;
+        const from = who.map(s => {
+            const p = at(s);
+            if (onRink(s)) return { x: p.x - C.x, z: p.z - C.z, gk: s.isGoalie };
+            const box = p.x < 0, bz = box ? penaltyBoxZ(s.team) : doorZ, lane = box ? PENALTY_DOOR_X - 0.6 : LANE, end = box ? -DOOR_X : DOOR_X;      // dalla panca puniti o dalla panchina
+            const path = [[p.x, p.z], [lane, p.z], [lane, bz], [end, bz]]; let len = 0;
+            const legs = path.slice(1).map((q, i) => { const l = Math.hypot(q[0] - path[i][0], q[1] - path[i][1]), a = { a: path[i], b: q, l, s: len }; len += l; return a; });
+            out = Math.max(out + 0.42, 0.3 + len / WALK);
+            return { x: end - C.x, z: bz - C.z, t0: out, gk: s.isGoalie, legs, len };
+        });
+        return { C, who, from, yaw0: star.rotationY, party: P.party({ from, goalie: who.findIndex(s => s.isGoalie && onRink(s)), top: 7.5 }) };
+    }
+    function partyAt(f, i, T) {
+        const o = f.party.at(i, T), b = f.from[i];
+        if (b.legs && T < b.t0) {
+            const d = b.len - (b.t0 - T) * WALK; if (d <= 0) return null;                          // ancora seduto
+            const l = b.legs.find(q => d <= q.s + q.l) || b.legs[b.legs.length - 1], k = Math.min(1, (d - l.s) / (l.l || 1)), dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1];
+            return { x: l.a[0] + dx * k, z: l.a[1] + dz * k, yaw: Math.atan2(-dx, -dz), speed: WALK, clip: b.gk ? 'gkarriva' : 'arriva', t: T + i };
+        }
+        return Object.assign(o, { x: o.x + f.C.x, z: o.z + f.C.z });
+    }
+    const AISLE = 0.8, CLOSE_D = 2.7;                        // mezzo corridoio libero (radianti) e distanza della telecamera dell'MVP
+    // il mucchio si scioglie lasciando libero il lato da cui si inquadra l'MVP, che alla fine si volta verso la telecamera
+    function makeRoom(f, i, T) {
+        const o = partyAt(f, i, T);
+        if (!o || pg.angle == null || (pg.star !== 0 && i !== pg.star)) return o;
+        const dT = T - f.party.loose;
+        if (i === pg.star) { const k = ease(Math.min(1, Math.max(0, (dT - (i ? 1.6 : 7.2)) / 1.2))), w = pg.angle + Math.PI - o.yaw; o.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * k; return o; }
+        const x = o.x - f.C.x, z = o.z - f.C.z, r = Math.hypot(x, z), b = Math.atan2(x, z) - pg.angle, e = Math.atan2(Math.sin(b), Math.cos(b));
+        const k = ease(Math.min(1, Math.max(0, dT / 1.8))) * ease(Math.min(1, Math.max(0, (r - 0.8) / 0.4))), turn = Math.sign(e) * AISLE * (1 - Math.abs(e) / Math.PI) * k;
+        o.x = f.C.x + Math.sin(pg.angle + e + turn) * r; o.z = f.C.z + Math.cos(pg.angle + e + turn) * r; o.yaw += turn;
+        return o;
+    }
+    function updateParty(f, T, dt) {
+        f.who.forEach((s, i) => {
+            const o = makeRoom(f, i, T);
+            if (!o) { if (!s.isGoalie) setSkaterBenchPose(s, true); return; }
+            s.mesh.position.set(o.x, 0, o.z);
+            turnTo(s, o.yaw, dt, T < 1 ? 7 : 14);
+            s.velocity.set(-Math.sin(o.yaw) * o.speed, 0, -Math.cos(o.yaw) * o.speed);
+            window.HIL_CLIPS.apply(s, window.HIL_WIN_MOVES[o.clip], Math.max(0, o.t)); s._stickFrame = -1;
+        });
+    }
+    // da dove si inquadra l'MVP: di fronte quanto si può, senza nessuno in mezzo né alle spalle della telecamera
+    function mvpAngle(f, i) {
+        let best = 0, low = 1e9;
+        for (let k = 0; k < 24; k++) {
+            const a = k / 24 * Math.PI * 2; let c = 0;
+            for (const T of [pg.t + 0.8, pg.t + 2.5, pg.t + 4.5]) {
+                const m = partyAt(f, i, T), close = i === 0 ? 1.1 : 5, dx = Math.sin(a), dz = Math.cos(a);
+                c += 0.7 * (1 + Math.cos(a - m.yaw));                                                // yaw guarda verso -Z
+                f.who.forEach((_, j) => {
+                    if (j === i) return; const q = partyAt(f, j, T); if (!q) return;
+                    const x = q.x - m.x, z = q.z - m.z; if (Math.hypot(x, z) > close) return; const along = x * dx + z * dz, side = Math.abs(x * dz - z * dx);
+                    if (along > 0.1 && along < close) c += 3 * Math.max(0, 1 - side / 0.75);
+                });
+                if (Math.abs(m.x + dx * 4) > rinkWidth / 2 - 1.2 || Math.abs(m.z + dz * 4) > 27) c += 6;
+            }
+            if (c < low) { low = c; best = a; }
+        }
+        return best;
+    }
+    // sconfitti: verso la porta della panchina a testa bassa, girando al largo dalla festa
+    const AWAY = 8;                                          // metri dalla festa: la telecamera gira più stretta
+    function updateLoser(s, dt) {
+        const p = s.mesh.position, door = benchDoor(s.team), seed = s._cmSeed = s._cmSeed || Math.random();
+        const tx = door.x - ((s.lineIndex || 0) % 2) * 1.2, tz = door.z + (seed - 0.5) * 3, d = Math.hypot(tx - p.x, tz - p.z);
+        let vx = 0, vz = 0;
+        if (d > 0.25) { const v = Math.min(pg.champ ? 2 : 1.3, d); vx = (tx - p.x) / d * v; vz = (tz - p.z) / d * v; }
+        const gx = p.x - pg.gather.x, gz = p.z - pg.gather.z, g = Math.hypot(gx, gz) || 1;
+        if (g < AWAY) { const push = Math.min(2.6, (AWAY - g) * 1.2); vx += gx / g * push - gz / g * push * 0.4; vz += gz / g * push + gx / g * push * 0.4; }
+        const k = 1 - Math.exp(-dt * 2.5);                                                       // dalla velocità che aveva, senza strappi
+        s.velocity.x += (vx - s.velocity.x) * k; s.velocity.z += (vz - s.velocity.z) * k;
+        p.x += s.velocity.x * dt; p.z += s.velocity.z * dt; p.y = 0;
+        const v = Math.hypot(s.velocity.x, s.velocity.z);
+        if (v > 0.15) turnTo(s, Math.atan2(-s.velocity.x, -s.velocity.z), dt, 3);
+        s._loseT = (s._loseT == null ? seed * 8 : s._loseT) + dt * (0.35 + 0.65 * Math.min(1, v));
+        window.HIL_CLIPS.apply(s, window.HIL_WIN_MOVES.sconfitto, s._loseT); s._stickFrame = -1;
+    }
     function startPostMatch() {
         ensureUi();
         let winner = scoreHome > scoreGuest ? 'home' : (scoreGuest > scoreHome ? 'guest' : null);
@@ -247,20 +349,14 @@
         gameState = 'postgame';
         replayGoalSide = winner || 'home';            // la panchina del vincitore esulta (updateBenchStaff)
         currentGoalCelebration = GOAL_CELEBRATIONS.find(c => c.id === 'lazo') || currentGoalCelebration;
-        const gz = winner ? ownGoalZ(winner) : 0;
-        const gather = V(0, 0, winner ? gz * 0.62 : 0);   // davanti al portiere vincitore
-        pg = { t: 0, t0: performance.now(), winner, gather, confetti: 0, mvpShown: false, slots: new Map(), champ };
-        // posti attorno al punto di raccolta: l'MVP davanti, gli altri a cerchio
-        const team = winner ? skaters.filter(s => s.team === winner) : [];
-        const others = team.filter(s => !mvp || s !== mvp.skater);
-        // come in una foto di squadra: compagni a semicerchio verso la propria porta, MVP davanti
-        const back = Math.sign(gz || 1);
-        others.forEach((s, i) => {
-            const a = Math.PI * (0.08 + 0.84 * (i / Math.max(1, others.length - 1)));
-            const r = 2.4 + (i % 2) * 1.2;
-            pg.slots.set(s, V(gather.x + Math.cos(a) * r * 1.3, 0, gather.z + back * Math.sin(a) * r * 0.7));
-        });
-        if (mvp && mvp.skater) pg.slots.set(mvp.skater, V(gather.x, 0, gather.z - back * 1.6));
+        pg = { t: 0, t0: performance.now(), winner, gather: V(0, 0, 0), confetti: 0, mvpShown: false, champ };
+        skaters.forEach(s => { s._loseT = null; });
+        if (winner) {
+            // tutta la squadra, anche chi è in panchina e il secondo portiere
+            pg.party = setupParty(championTeam(), champ ? V(0, 0, 0) : null);
+            if (pg.party) pg.gather.copy(pg.party.C);
+            pg.party && pg.party.who.forEach(s => { s.onIce = true; s.penaltyBox = s.waitInBox = false; s.lineChangeState = 'none'; s.party = null; });
+        }
         if (puck) puck.position.set(0, -2, 0);         // il disco sparisce
         initCam();
         if (window.gameAudio) {
@@ -303,27 +399,18 @@
         pg.t = (performance.now() - pg.t0) / 1000;
         const t = clock.getElapsed();
         const W = pg.winner;
+        if (pg.party && !(pg.champ && pg.t >= CH_HUG)) updateParty(pg.party, pg.t, dt);
         if (pg.champ) updateChampion(dt, t);
         skaters.forEach(s => {
             s.mesh.rotation.z = 0;
             if (pg.champ && s.team === W) return;          // la squadra campione la muove updateChampion
             if (W && s.team === W) {
-                const slot = pg.slots.get(s);
-                // primo piano: l'MVP è già al suo posto e guarda la telecamera
-                if (mvp && s === mvp.skater && pg.t > 4.5) s.mesh.position.lerp(V(slot.x, s.mesh.position.y, slot.z), Math.min(1, dt * 4));
-                const arrived = glideTo(s, slot.x, slot.z, s.onIce || s.isGoalie ? 6.5 : 7.5, dt, () => {
-                    // tutti guardano il centro della festa, l'MVP guarda la telecamera
-                    const isMvp = mvp && s === mvp.skater;
-                    const lx = isMvp ? camera.position.x : pg.gather.x, lz = isMvp ? camera.position.z : pg.gather.z;
-                    s.rotationY = Math.atan2(-(lx - s.mesh.position.x), -(lz - s.mesh.position.z));
-                    s.mesh.rotation.y = s.rotationY;
-                    applyGoalCelebrationPose(s, t + (s._cmSeed = s._cmSeed || Math.random() * 3), isMvp);
-                });
-                void arrived;
+                if (!pg.party) setSkaterHockeyReadyPose(s, 0, 0);
             } else if (!s.isGoalie && !s.onIce) {
                 setSkaterBenchPose(s, false);
+            } else if (W && !s.isGoalie && s.body3D && window.HIL_WIN_MOVES) {
+                updateLoser(s, dt);
             } else {
-                // sconfitti: rientro lento, testa bassa
                 const door = W ? benchDoor(s.team) : benchDoor(s.team);
                 const tx = s.isGoalie ? 0 : door.x - ((s.lineIndex || 0) % 2) * 1.2;
                 const tz = s.isGoalie ? ownGoalZ(s.team) * 0.95 : door.z + ((s._cmSeed = s._cmSeed || Math.random()) - 0.5) * 3;
@@ -338,6 +425,10 @@
         referees.forEach(r => pg.champ
             ? glideTo(r, rinkWidth / 2 - 2.2, -24 - r.side * 1.5, 3, dt)
             : glideTo(r, -rinkWidth / 2 + 1.6, r.side * 1.2, 3, dt));
+        if (W) referees.forEach(r => {                        // anche loro al largo dalla festa
+            const p = r.mesh.position, x = p.x - pg.gather.x, z = p.z - pg.gather.z, g = Math.hypot(x, z) || 1;
+            if (g < AWAY) { const m = Math.min(3, (AWAY - g) * 2) * dt; p.x += (x - z * 0.4) / g * m; p.z += (z + x * 0.4) / g * m; }
+        });
         if (typeof updateCrowd === 'function') updateCrowd(dt);
         if (typeof updateBenchStaff === 'function') updateBenchStaff(dt);
         if (pg.champ) updateChampionStaff(t);
@@ -353,18 +444,15 @@
         }
         if (typeof updateVfxParticles === 'function') updateVfxParticles(dt);
         if (pg.champ) { championCamera(dt); return; }
-        // telecamera: giro attorno alla festa, poi primo piano dell'MVP
-        const focusSk = mvp && mvp.skater;
-        if (pg.t < 5.5 || !focusSk) {
-            const a = 0.6 + pg.t * 0.32;
-            const c = pg.gather;
-            camBlend(V(c.x + Math.cos(a) * 10, 4.8 - Math.min(1.2, pg.t * 0.2), c.z + Math.sin(a) * 8), V(c.x, 1.1, c.z), dt, pg.t < 1.5 ? 1.4 : 2);
+        // telecamera: giro attorno al mucchio, stringendo; quando si scioglie, l'MVP con la sua scheda
+        const f = pg.party, i = f && mvp ? f.who.indexOf(mvp.skater) : -1, focusSk = i >= 0, g = pg.gather;
+        if (focusSk && pg.angle == null && pg.t > f.party.loose - 0.2) { pg.angle = mvpAngle(f, i); pg.star = i; }
+        if (!focusSk || pg.t < f.party.loose + 0.7) {
+            const k = ease(Math.min(1, pg.t / 6)), a = 0.6 + pg.t * 0.24, r = 9.5 - 4.2 * k;
+            camBlend(V(Math.max(-16.5, Math.min(16.5, g.x + Math.cos(a) * r)), 4.4 - 2.2 * k, g.z + Math.sin(a) * r), V(g.x, 1.15, g.z), dt, pg.t < 1.5 ? 1.4 : 2);
         } else {
-            const p = focusSk.mesh.position;
-            const slot = pg.slots.get(focusSk) || p;
-            const away = Math.sign(slot.z - pg.gather.z) || 1;      // telecamera dal lato opposto alla festa
-            const a = (pg.t - 5.5) * 0.12;
-            camBlend(V(p.x + Math.sin(a) * 2.2, 2.1, p.z + away * 4.2), V(p.x, 1.35, p.z + away * 0.4), dt, 1.5);
+            const p = mvp.skater.mesh.position, a = pg.angle + 0.10 * Math.sin((pg.t - f.party.loose) * 0.25);
+            camBlend(V(p.x + Math.sin(a) * CLOSE_D, 1.7, p.z + Math.cos(a) * CLOSE_D), V(p.x, 1.28, p.z), dt, 1.9);
             if (!pg.mvpShown) { pg.mvpShown = true; const m = ui.pg.querySelector('.pg-mvp'); if (m) m.classList.add('is-on'); }
         }
         if (!pg.mvpShown && !focusSk && pg.t > 3) { pg.mvpShown = true; const m = ui.pg.querySelector('.pg-mvp'); if (m) m.classList.add('is-on'); }
@@ -386,7 +474,7 @@
     };
     function championTeam() {
         const W = pg.winner;
-        const list = skaters.filter(s => s.team === W);
+        const list = skaters.filter(s => s.team === W && !s.expelled);          // l'espulso è già negli spogliatoi
         const bg = typeof benchGoalies !== 'undefined' && benchGoalies[W];
         if (bg) list.push(bg);
         return list;
@@ -397,18 +485,12 @@
         const ch = pg.ch = { team, props: [], banner: null, trophy: null, extras: [], staff: [], cannons: [], flag: null };
         pg.gather = V(0, 0, 0);
         const country = pg.champ.country || 'IT';
-        // abbraccio: due cerchi stretti attorno al centro pista
-        const inner = Math.min(6, Math.ceil(team.length / 2.5));
-        team.forEach((s, i) => {
-            const ring = i < inner ? 0 : 1, k = ring ? i - inner : i, n = ring ? team.length - inner : inner;
-            const a = (k / Math.max(1, n)) * Math.PI * 2 + ring * 0.4;
-            const r = ring ? 1.55 : 0.8;
+        team.forEach(s => {
+            const i = pg.party ? pg.party.who.indexOf(s) : -1, t0 = i >= 0 && pg.party.from[i].t0 || 0;
             s._ch = {
-                hug: V(Math.cos(a) * r, 0, Math.sin(a) * r),
-                throwAt: 0.5 + Math.random() * 2.4,
+                throwAt: t0 + 0.5 + Math.random() * 2,     // chi viene dalla panchina, appena in pista
                 seed: Math.random() * 6,
-                pose: Math.floor(Math.random() * 4),       // 0 due braccia su, 1 una su, 2 applaude, 3 pugno
-                viaDoor: s.mesh.position.x > rinkWidth / 2 - 0.2       // in panchina: esce dalla porta
+                pose: Math.floor(Math.random() * 4)        // 0 due braccia su, 1 una su, 2 applaude, 3 pugno
             };
         });
         // tre file: davanti i più bassi di statura (accovacciati), in mezzo e dietro in piedi, sfalsati di mezzo posto;
@@ -639,23 +721,6 @@
             }
         });
     }
-    function poseHug(s, t) {
-        const jump = Math.max(0, Math.sin(t * 7.5)) * 0.16;
-        s.mesh.position.y = jump;
-        setSkaterHockeyReadyPose(s, 0, 0);
-        s.bodyPivot.rotation.x = 0.32;
-        s.leftArmPivot.rotation.set(1.35, 0, 0.35);
-        s.rightArmPivot.rotation.set(1.35, 0, -0.35);
-        s.leftElbowPivot.rotation.set(0.55, 0, 0);
-        s.rightElbowPivot.rotation.set(0.55, 0, 0);
-    }
-    function poseArmsUp(s, t) {
-        const w = Math.sin(t * 6 + s._ch.seed) * 0.18;
-        s.leftArmPivot.rotation.set(2.6 + w, 0, 0.25);
-        s.rightArmPivot.rotation.set(2.6 - w, 0, -0.25);
-        s.leftElbowPivot.rotation.set(0.2, 0, 0);
-        s.rightElbowPivot.rotation.set(0.2, 0, 0);
-    }
     // braccia nella foto: varie come in una foto vera (due su, una su, applauso, pugno, bandiera, sparacoriandoli)
     function posePhotoArms(s, t) {
         const c = s._ch, w = Math.sin(t * 5 + c.seed);
@@ -705,25 +770,8 @@
                 c.thrown = true;
                 throwProp(s.helmetObj, s, 3.2);
                 if (s.stickGroup) { throwProp(s.stickGroup, s, 2.4); s.stickGroup = null; }
-                c.throwT = T;
             }
-            const celebrateArms = c.thrown && T - c.throwT < 1.2;
-            if (!photo) {
-                // invasione: dalla panchina si passa dalla porta, poi tutti al centro e abbraccio
-                if (c.viaDoor && !c.outDoor) {
-                    const doorZ = typeof BENCH_LAYOUT !== 'undefined' ? BENCH_LAYOUT[s.team].doorZ : s.mesh.position.z;
-                    if (glideTo(s, rinkWidth / 2 - 1.4, doorZ, 6, dt)) c.outDoor = true;
-                    if (celebrateArms) poseArmsUp(s, t);
-                    return;
-                }
-                const arrived = glideTo(s, c.hug.x, c.hug.z, 7.5, dt, () => {
-                    s.rotationY = Math.atan2(c.hug.x, c.hug.z);       // verso il centro del mucchio
-                    s.mesh.rotation.y = s.rotationY;
-                    poseHug(s, t);
-                });
-                if (!arrived && celebrateArms) poseArmsUp(s, t);
-                return;
-            }
+            if (!photo) return;                              // fino alla foto li muove la festa (updateParty)
             // premiazione: foto di squadra dietro lo striscione, rivolti verso -X
             s.mesh.position.y = 0;
             const there = glideTo(s, c.photo.x, c.photo.z, 3.4, dt, () => {
@@ -816,7 +864,7 @@
         if (!pg) return;
         ui.pg.classList.add('cm-hidden');
         // la festa continua dietro al riepilogo finale
-        openMatchStatsModal(true);
+        openMatchStats();
     }
     // la festa si chiude quando si esce dalla partita (menu, rivincita, competizione)
     function reset() {
@@ -827,7 +875,6 @@
 
     window.Ceremony = {
         startPeriodBreak, updatePeriodBreak, startPostMatch, updatePostMatch, reset,
-        mvpHtml: () => mvpHtml(),
         getMvp: () => mvp,
         clearMvp: () => { mvp = null; snap = null; },
         isOverlayOpen: () => !!ui && (!ui.pb.classList.contains('cm-hidden') || !ui.pg.classList.contains('cm-hidden')),

@@ -285,5 +285,8 @@ I18N.add('en', {
     'Si tira…': 'Shootout underway…',
     'Continua': 'Continue',
     'Vince ai rigori {0}-{1}': 'Win the shootout {0}-{1}',
-    'Vittoria 3 punti, 2 dopo i regolamentari; sconfitta dopo i regolamentari 1': 'Win 3 points, 2 after regulation; loss after regulation 1'
+    'Vittoria 3 punti, 2 dopo i regolamentari; sconfitta dopo i regolamentari 1': 'Win 3 points, 2 after regulation; loss after regulation 1',
+    "Squalificato per la prossima partita: {0}": "Suspended for the next match: {0}",
+    "Campione {0}": "{0} Champion",
+    "Vincitrice Coppa Italia": "Coppa Italia Winner"
 });

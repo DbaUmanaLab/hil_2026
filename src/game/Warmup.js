@@ -248,8 +248,13 @@
     // giocatori da presentare in primo piano: { person, team, clubId, info: scheda di teams.json }
     function featured() { return state ? state.featured.slice() : []; }
 
+    // nasconde chi sta a meno di r metri da un punto (l'obiettivo); null: tornano tutti
+    function clear(p, r) {
+        if (state) state.pairs.forEach(pair => { const near = !!p && pair.players.some(q => Math.hypot(q.mesh.position.x - p.x, q.mesh.position.z - p.z) < r); pair.players.forEach(q => { q.mesh.visible = !near; }); pair.puck.visible = !near; });
+    }
+
     // modelli in pista, per le ombre delle persone (src/graphics/PeopleShadows.js)
     function meshes() { return state ? [].concat(...state.pairs.map(pair => pair.players.map(p => p.mesh))) : []; }
 
-    window.HIL_WARMUP = { start, update, stop, featured, meshes, isActive: () => !!state, passing: { start: startPassing, update: updatePassing }, get video() { return video; }, set video(v) { video = !!v; } };
+    window.HIL_WARMUP = { start, update, stop, featured, clear, meshes, isActive: () => !!state, passing: { start: startPassing, update: updatePassing }, get video() { return video; }, set video(v) { video = !!v; } };
 })();

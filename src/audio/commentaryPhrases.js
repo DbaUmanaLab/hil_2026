@@ -582,6 +582,30 @@
             '{p} espulso per {type}! Cinque minuti di inferiorità per {t}.',
             'Cartellino pesante: {p} lascia la partita per {type}.'
         ],
+        'penalty.minor.eu': [
+            'Penalità per {p}: {type}, novanta secondi da scontare.',
+            '{p} va in panca puniti per {type}: un minuto e mezzo.'
+        ],
+        'penalty.expulsion.eu': [
+            'Espulsione per {p}! {type} gravissima: {t} in inferiorità per quattro minuti.',
+            '{p} espulso per {type}! Quattro minuti di inferiorità per {t}.'
+        ],
+        'penalty.misconduct': [
+            'Terza penalità per {p}: dieci minuti fuori, e un compagno sconta {type}.',
+            'Ancora {p}, {type}: alla terza penalità scattano i dieci minuti.'
+        ],
+        'penalty.ejection': [
+            'Partita finita per {p}! Troppi falli: {type}, ed è espulsione.',
+            '{p} ha esaurito i bonus: {type}, fuori dalla partita.'
+        ],
+        'penalty.goalie': [
+            'Fallo del portiere: {type} di {p}. La penalità la sconta un compagno.',
+            'L\'arbitro punisce {p}, il portiere: {type}. In panca puniti va un compagno.'
+        ],
+        'penalty.risk': [
+            '{p} adesso deve stare attento: un altro fallo e viene espulso.',
+            '{p} è al limite: alla prossima penalità la sua partita finisce.'
+        ],
         'penalty.pp': [
             '{opp} in superiorità numerica.',
             'Power play per {opp}.',
@@ -1179,6 +1203,30 @@
         'penalty.expulsion': [
             '{p} is thrown out for {type}! Five minutes short-handed for {t}.',
             'Major penalty: {p} ejected for {type}!'
+        ],
+        'penalty.minor.eu': [
+            'Penalty to {p}: {type}, ninety seconds.',
+            '{p} heads to the box for {type}: a minute and a half.'
+        ],
+        'penalty.expulsion.eu': [
+            '{p} is thrown out for {type}! Four minutes short-handed for {t}.',
+            'Major penalty: {p} ejected for {type}!'
+        ],
+        'penalty.misconduct': [
+            'Third penalty for {p}: ten minutes in the box, and a teammate serves the {type}.',
+            '{p} again, {type}: the third penalty brings a ten-minute misconduct.'
+        ],
+        'penalty.ejection': [
+            'The game is over for {p}! Too many fouls: {type}, and out.',
+            '{p} is ejected: {type}, one foul too many.'
+        ],
+        'penalty.goalie': [
+            'Goalie penalty: {type} on {p}. A teammate will serve it.',
+            'The referee penalises {p}, the goalie: {type}. A teammate goes to the box.'
+        ],
+        'penalty.risk': [
+            '{p} has to be careful now: one more foul means ejection.',
+            '{p} is on the edge: the next penalty ends the game.'
         ],
         'penalty.pp': [
             '{opp} go on the power play.',

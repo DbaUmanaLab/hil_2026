@@ -21,30 +21,59 @@
     const typeOf = o => (o.isRef ? window.HIL_REFEREE3D : o.isGoalie ? window.HIL_GOALIE3D : +o.model === 2 && window.HIL_PLAYER3D2 || P3);      // model 2: maniche arrotolate (Player3D2.js)
 
     // ---------------------------------------------------------------- presa della stecca
-    const SKATER_UP = P3.rest.elbow, X = V(), Y = V(), Z = V(), n = V(), u = V(), f = V(), pole = V(), e1 = V(), e2 = V(), W = V(), hx = V(), hy = V(), hz = V(), tmp = V();
+    const SKATER_UP = P3.rest.elbow, X = V(), Y = V(), Z = V(), n = V(), u = V(), f = V(), pole = V(), e1 = V(), e2 = V(), W = V(), hx = V(), hy = V(), hz = V(), tmp = V(), ref = V();
     const M = new THREE.Matrix4(), inv = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), roll = new THREE.Quaternion(), YAXIS = V(0, 1, 0);
     // braccio da S al punto T dell'asta (verso a) nel sistema del busto; phi: giro del gomito attorno alla retta spalla-mano
-    function solve(S, T, a, want, phi, G, out, up) {
+    // rest: 0 = pugno orientato sull'asta, 1 = polso a riposo rispetto al gomito. slip: di quanto il polso si sposta ancora all'ultimo giro
+    let slip = 0, gap = 0, side = 1, held = null;           // gap: angolo fra i due versi; side: da che parte si gira; held: verso da cui si parte
+    function solve(S, T, a, want, phi, G, out, up, rest) {
         const UP = up || SKATER_UP;
-        const F = -G[1]; let miss = 0;
+        const F = -G[1], own = rest || 0; let miss = 0;
         W.copy(T);
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 6; i++) {
             n.subVectors(W, S); const len = n.length(), d = Math.min(len, (UP + F) * 0.997); n.divideScalar(len || 1); miss = len - d;
             e1.copy(want).addScaledVector(n, -want.dot(n)).normalize(); e2.crossVectors(n, e1);
             pole.copy(e1).multiplyScalar(Math.cos(phi)).addScaledVector(e2, Math.sin(phi));
             const ca = Math.min(1, (UP * UP + d * d - F * F) / (2 * UP * d)), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
             u.copy(n).multiplyScalar(ca).addScaledVector(pole, sa);
             f.copy(n).multiplyScalar(d).addScaledVector(u, -UP).divideScalar(F);
-            Y.copy(f).negate(); Z.copy(a).addScaledVector(Y, -a.dot(Y)).normalize(); X.crossVectors(Y, Z);
-            W.copy(T).addScaledVector(X, -G[0]).addScaledVector(Z, -G[2]);
+            Y.copy(f).negate(); Z.copy(own && held || a); Z.addScaledVector(Y, -Z.dot(Y)).normalize();
+            if (own) { ref.crossVectors(tmp.crossVectors(pole, n), Y).normalize(); 
+                gap = Math.atan2(hx.crossVectors(Z, ref).dot(Y), Z.dot(ref)); if (gap * side < -1.6) gap += 2 * Math.PI * side;      // quasi opposti: si gira sempre dalla stessa parte
+                Z.applyAxisAngle(Y, gap * own);
+            }
+            X.crossVectors(Y, Z);
+            if (i === 5) break;
+            hx.copy(W); W.multiplyScalar(0.4).addScaledVector(tmp.copy(T).addScaledVector(X, -G[0]).addScaledVector(Z, -G[2]), 0.6); slip = hx.distanceTo(W);
         }
         hy.copy(u).negate(); hz.copy(f).addScaledVector(u, -f.dot(u)).normalize().negate(); hx.crossVectors(hy, hz);
         const twist = Math.atan2(tmp.crossVectors(hx, X).dot(Y), hx.dot(X));
         if (out) {
-            out.arm.setFromRotationMatrix(M.makeBasis(hx, hy, hz)).multiply(roll.setFromAxisAngle(YAXIS, twist * 0.35));
+            const far = Math.max(0, Math.min(1, (Math.abs(twist) - 2) / 1.1));          // oltre mezzo giro il segno si ribalta: lì il braccio non segue
+            out.arm.setFromRotationMatrix(M.makeBasis(hx, hy, hz)).multiply(roll.setFromAxisAngle(YAXIS, twist * 0.35 * (1 - far * far * (3 - 2 * far))));
             out.elbow.copy(out.arm).invert().multiply(q2.setFromRotationMatrix(M.makeBasis(X, Y, Z)));
         }
         return Math.max(0, Math.abs(twist) - 0.9) + phi * phi * 0.3 + Math.max(0, miss) * 25;
+    }
+    // Braccio sulla stecca, da un disegno al successivo. Con l'avambraccio lungo l'asta il verso del pugno sposta il polso e il polso cambia
+    // il verso: il calcolo non si assesta e la mano tremava. Quando succede si passa, piano, al polso a riposo (c.rest)
+    function follow(c, S, T, a, want, G, up) {
+        const first = c.phi == null, cost = k => solve(S, T, a, want, k, G, null, up, c.rest); side = c.side || 0; held = c.held;
+        if (first) {
+            let best = 9e9, phi = 0; c.rest = 0; c.held = held = null; c.loose = c.slips = 0; c.step = 0.06;
+            for (let k = -1.2; k < 1.21; k += 0.12) { const v = cost(k); if (v < best) { best = v; phi = k; } }
+            c.phi = phi;
+        } else {
+            const h = 0.05, m = c.step, v0 = cost(c.phi), v1 = cost(c.phi - h), v2 = cost(c.phi + h), bend = v1 - 2 * v0 + v2;
+            const d = bend > 1e-6 ? 0.5 * h * (v1 - v2) / bend : v1 < v2 ? -m : m, k = Math.max(-1.4, Math.min(1.4, c.phi + Math.max(-m, Math.min(m, d))));
+            if (cost(k) < v0 - 1e-4) { c.phi = k; c.step = Math.min(0.12, m * 1.4); } else c.step = Math.max(0.004, m * 0.5);      // si muove solo se migliora
+        }
+        solve(S, T, a, want, c.phi, G, null, up); c.slips = Math.max(0, Math.min(8, c.slips + (slip > 0.003 ? 1 + Math.min(4, slip * 250) : -0.5)));        // un istante solo, in un gesto rapido, non conta
+        c.loose = c.slips >= 5 || (first && slip > 0.003) ? 90 : c.loose - 1;
+        const goal = c.loose > 0 ? 1 : 0; c.rest = first ? goal : c.rest + Math.max(-0.05, Math.min(0.05, goal - c.rest));
+        if (goal && c.rest === 0.05) c.held = held = c.last.clone(); else if (!goal) c.held = held = null;           // il verso di partenza è l'ultimo buono, non quello che trema
+        if (!(c.rest > 0 && c.rest < 1)) c.side = 0; else if (!c.side) { side = 0; solve(S, T, a, want, c.phi, G, null, up, c.rest); c.side = side = gap < 0 ? -1 : 1; }
+        solve(S, T, a, want, c.phi, G, c, up, c.rest); (c.last || (c.last = V())).copy(Z);
     }
     const PREF = { L: V(-0.8, -0.35, 0.5).normalize(), R: V(0.75, -0.6, 0.45).normalize() };
     function rigArms(P, guide, anchors, K) {
@@ -65,10 +94,7 @@
                 if (on) {
                     // il gomito resta vicino a quello della posa e gira quanto basta perché l'avambraccio non si torca troppo
                     want.set(0, -1, 0).applyQuaternion(g.arm.quaternion).multiplyScalar(0.8).add(PREF[s]).normalize();
-                    const G = K.grip[s]; let best = 9e9, phi = 0;
-                    const lo = c.phi == null ? -1.2 : c.phi - 0.12, hi = c.phi == null ? 1.21 : c.phi + 0.121;
-                    for (let k = lo; k <= hi; k += 0.12) { const v = solve(A.position, T, a, want, k, G) - (k === c.phi ? 1e-3 : 0); if (v < best) { best = v; phi = k; } }
-                    c.phi = Math.max(-1.4, Math.min(1.4, phi)); solve(A.position, T, a, want, c.phi, G, c);
+                    follow(c, A.position, T, a, want, K.grip[s]);
                 }
                 c.w = c.w == null ? +on : Math.max(0, Math.min(1, c.w + (on ? 0.14 : -0.14)));
                 if (!on && c.w === 0) c.phi = null;
@@ -172,5 +198,5 @@ diffuseColor.rgb *= 0.55 + 0.9 * hs;`);
         }
     }
 
-    window.HIL_BODIES3D = { skater, kitOf, hasKit: (o) => { const K = typeOf(o); return !!K && K.hasKit(o.kit || kitOf(o.jersey)); }, butterfly: { thigh, knee }, goalieLift, updateLod, armOnStick: solve, CHEST: -0.206 };
+    window.HIL_BODIES3D = { skater, kitOf, hasKit: (o) => { const K = typeOf(o); return !!K && K.hasKit(o.kit || kitOf(o.jersey)); }, butterfly: { thigh, knee }, goalieLift, updateLod, armOnStick: follow, CHEST: -0.206 };
 })();

@@ -187,10 +187,8 @@
         { sel: '#telemetry-consent' },                  // richiesta del consenso alle statistiche (src/analytics/Telemetry.js)
         { sel: '#credits-screen' },                     // crediti dalla schermata iniziale: Esc preme "Indietro"
         { sel: '.cp-overlay' },
-        { sel: '#match-stats-modal' },
         { sel: '#pg-overlay' },
         { sel: '#pb-panel' },
-        { sel: '#mgr-root', ownEsc: true },
         // scelta della modalità (tessere + pulsanti della testata): sta sopra #start-screen, che all'avvio è
         // già aperta sotto di lei; con l'ordine inverso le frecce muovevano il fuoco su pulsanti nascosti
         { sel: '#title-splash-screen' },

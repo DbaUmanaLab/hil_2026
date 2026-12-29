@@ -51,6 +51,9 @@ def track(m, k, width):
     for _, o in m['keys']: cur = o.get(k, cur); v.append(np.atleast_1d(np.asarray(cur, float)))
     t = np.array([(f-m['keys'][0][0])/SFPS for f, _ in m['keys']]); n = int(round(t[-1]*FPS))+1
     return gf(PchipInterpolator(t, np.array(v), axis=0)(np.minimum(np.arange(n)/FPS, t[-1])), width, axis=0, mode='nearest')
+# da che parte sta il gomito: con la mano sulla sua stessa linea il braccio girerebbe su sé stesso di un giro intero
+GOMITI = dict(stringe=dict(eR=[.9, -1, .7]))
+for k, e in GOMITI.items(): M[k]['base'] = dict(M[k]['base'], **e)
 if __name__ == '__main__':
     root = sys.argv[1]; out = {}; lf = os.path.join(root, 'tools/save_lift.json'); lift = json.load(open(lf)) if os.path.exists(lf) else {}
     own = ('pal', 'gw', 'sdir', 'stoe')

@@ -316,7 +316,7 @@
     }
     // formazione automatica: il miglior portiere sano, 3 linee da C/LW/RW + D, il resto in riserva
     function lineup(c, team) {
-        const healthy = teamPlayers(c, team).filter(p => !p.inj).sort(byOvr);
+        const healthy = teamPlayers(c, team).filter(p => !p.inj && !p.sus).sort(byOvr);
         const gs = healthy.filter(p => p.pos === 'G');
         const pool = { F: healthy.filter(p => p.pos === 'F'), D: healthy.filter(p => p.pos === 'D') };
         const take = pref => {
@@ -1339,6 +1339,9 @@
         const ev = nextEvent(c);
         if (!ev) return null;
         c.report = { ev, money: [], messages: [], injuries: [], fans: 0, balanceBefore: c.balance, match: null };
+        // squalificati: saltano questa partita (quelli dell'utente solo se gioca); gli espulsi di oggi salteranno la prossima
+        const games = ['league', 'playoff', 'cup', 'euro'].includes(ev.kind), mine = games && !!userFixture(c);
+        const serving = games ? Object.values(c.players).filter(p => p.sus && (p.team !== c.user || mine)) : [];
         settleMonths(c, c.date, ev.date);
         c.date = ev.date;
         injuryTick(c);
@@ -1388,6 +1391,14 @@
                 endSeason(c);
                 break;
         }
+        serving.forEach(p => { p.sus = 0; });
+        c.report.suspended = [];
+        ((userResult && userResult.expelled) || []).forEach(x => {
+            const p = teamPlayers(c, x.club).find(q => String(q.num) === String(x.num) && x.name.toLowerCase().includes(q.name.toLowerCase()));
+            if (!p) return;
+            p.sus = 1; c.report.suspended.push(p.id);
+            if (p.team === c.user) msg(c, 'infortuni', ['Squalifica: {0}', p.name], ['{0} {1}: espulsione, salta la prossima partita.', p.first, p.name]);
+        });
         marketTick(c);
         sponsorsTick(c, ev.kind);
         c.fans += (52 - c.fans) * 0.025;

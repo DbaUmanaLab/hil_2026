@@ -168,6 +168,9 @@ P = {
    [286, dict(HR=[.26, -.02, -.34], eR=[1, -.3, .1], head=[-.25, .10])], [294, dict(HR=[.17, .24, -.28], eR=[1, .1, 0], tor=[-.04, .12, 0], head=[-.12, .28])], [304, dict(HR=[.13, .32, -.17], head=[-.05, .38])],
    [312, dict(HR=[.13, .33, -.10], tor=[-.04, .16, 0], head=[0, .42])], [330, dict(HR=[.14, .32, -.14], head=[.10, .40])], [342, dict(HR=[.27, -.06, -.34], eR=[1, -.3, .1], tor=[0, .10, 0], head=[.05, .32])], [354, dict(HR=[.24, -.42, -.28], eR=[.8, -.6, .3], head=[0, .22])], [376, dict(tor=[0, .06, 0], head=[.30, .12])]]),
 }
+# da che parte sta il gomito: con la mano sulla sua stessa linea il braccio girerebbe su sé stesso di un giro intero
+GOMITI = dict(pugni=dict(eL=[-.9, -.2, .2], eR=[.4, .2, .2]), cade_avanti=dict(eL=[-.9, -1, .7], eR=[.9, -.6, .7]), cade_indietro=dict(eL=[-.4, .2, 1.1], eR=[.4, -1, 1.1]), cade_ruotando=dict(eL=[-.4, -.2, 1.1], eR=[.4, .2, -.3]))
+for k, e in GOMITI.items(): m = F[k]['fa'] if k in F else S[k]; m['base'] = dict(m['base'], **e)
 if __name__ == '__main__':
     root = sys.argv[1]; out = {}
     for k, m in {**{k: dict(f, **f['fa']) for k, f in F.items()}, **S, **P}.items():

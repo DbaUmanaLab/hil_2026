@@ -215,9 +215,7 @@
             M2.copy(P.body.matrixWorld).invert().multiply(st0.matrix); a.setFromMatrixColumn(M2, 1).normalize();
             for (const s of 'LR') {
                 T.set(0, S['g' + s], 0).applyMatrix4(M2); want.copy(HOLD[s]);
-                const c = st[s]; let best = 9e9, phi = 0; const lo = c.phi == null ? -1.2 : c.phi - 0.12, hi = c.phi == null ? 1.21 : c.phi + 0.121;
-                for (let v = lo; v <= hi; v += 0.12) { const e = B3.armOnStick(P['arm' + s].position, T, a, want, v, grip[s], null, UP); if (e < best) { best = e; phi = v; } }
-                c.phi = clamp(phi, -1.4, 1.4); B3.armOnStick(P['arm' + s].position, T, a, want, c.phi, grip[s], c, UP);
+                B3.armOnStick(st[s], P['arm' + s].position, T, a, want, grip[s], UP);
             }
             rig.updateMatrixWorld(true);
         }
@@ -231,9 +229,7 @@
             a.setFromMatrixColumn(M2, 1).normalize();
             ['L', 'R'].forEach((s, i) => {
                 T.set(0, at[i], 0).applyMatrix4(M2); want.copy(PREF[s]);
-                const c = st[s]; let best = 9e9, phi = 0; const lo = c.phi == null ? -1.2 : c.phi - 0.12, hi = c.phi == null ? 1.21 : c.phi + 0.121;
-                for (let v = lo; v <= hi; v += 0.12) { const e = B3.armOnStick(P['arm' + s].position, T, a, want, v, grip[s], null, UP); if (e < best) { best = e; phi = v; } }
-                c.phi = clamp(phi, -1.4, 1.4); B3.armOnStick(P['arm' + s].position, T, a, want, c.phi, grip[s], c, UP);
+                B3.armOnStick(st[s], P['arm' + s].position, T, a, want, grip[s], UP);
             });
             rig.updateMatrixWorld(true);
         }

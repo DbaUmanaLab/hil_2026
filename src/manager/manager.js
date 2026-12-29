@@ -1,59 +1,55 @@
 // --- src/manager/manager.js ---
-// Hockey Manager: interfaccia della carriera (script classico, dopo manager-core.js).
-// Schermate: scelta squadra / carriere salvate, poi l'ufficio del club con le sezioni
-// Ufficio • Rosa • Mercato • Sponsor • Infermeria • Competizioni • Finanze • Messaggi.
-// Le partite dell'utente si giocano nel motore 3D (o si simulano); il risultato torna qui
+// Hockey Manager: interfaccia della carriera (script classico, dopo manager-core.js e src/ui/CompScreens.js).
+// Schermate: scelta del club, carriere salvate, ufficio e sezioni (Rosa, Mercato, Sponsor, Infermeria, Competizioni, Finanze, Messaggi),
+// offerta per un giocatore, riepilogo dopo ogni evento, fine stagione, fallimento. Stessa grafica della competizione: un riquadro per volta,
+// a destra quello che si è scelto, in basso i pulsanti. Le partite si giocano nel motore 3D (o si simulano); il risultato torna qui
 // tramite window.Manager.onUserMatchFinished (vedi competitionHost() in index.html).
 (function () {
     'use strict';
     const SAVE_KEY = 'hil_mgr_saves';
     const MC = () => window.ManagerCore;
     const E = () => window.Competition.engine;
+    const X = () => window.Competition._ui;
 
-    let career = null;
-    let root = null;
-    let tab = 'office';
-    let matchActive = false;
-    let selectedTeam = null;
+    let career = null, matchActive = false, selectedTeam = null, liveMatch = null;
+    let tab = 'office', cur = null, timer = null;
     const ui = {
-        msgCat: 'all', msgSel: null,
-        mkt: { pos: 'all', team: 'all', minOvr: 0, maxFee: 0, sort: 'ovr' },
-        comp: 'league', compView: 'table', finRange: 'season',
-        sub: {}                 // schermi piccoli: riquadro visibile per ogni sezione
+        view: {}, sel: {}, msgCat: 'all', mkt: { pos: 'all', team: 'all', minOvr: 0, maxFee: 0, sort: 'ovr' },
+        comp: 'league', turn: null, phase: null, finRange: 'season', save: null
     };
-    // telefono (anche in orizzontale) e finestre piccole: un riquadro per volta, messaggi in una modale
-    const compactMq = window.matchMedia('(max-width: 900px), (max-height: 560px)');
-    const isCompact = () => compactMq.matches;
 
     // ------------------------------------------------------------------ utilità
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const eur = n => MC().eur(n);
-    const logo = id => (typeof logoSrcOf === 'function' ? logoSrcOf(id) : `assets/logos/${id}.png`);
+    const tr = (s, ...a) => _t(s, ...a);
+    const eur = n => MC().eur(n).replace(/ /g, '\u00a0'), sign = n => (n >= 0 ? '+' : '') + eur(n), pn = n => (n >= 0 ? 'mg-pos' : 'mg-neg');
     const short = id => MC().clubShort(id);
     const fullName = p => `${p.first ? p.first + ' ' : ''}${p.name}`;
     const ovrCls = v => (v >= 80 ? 'is-elite' : v >= 72 ? 'is-good' : v >= 64 ? 'is-mid' : 'is-low');
+    const ovr = p => `<i class="mg-vt ${ovrCls(p.ovr)}">${p.ovr}</i>`;
     const ROLE_SHORT = { G: 'P', D: 'D', F: 'A' };
     const roleShort = p => (I18N.lang === 'en' ? p.pos : ROLE_SHORT[p.pos]);     // in inglese G / D / F
     const ROLE_DETAIL = { G: 'Portiere', D: 'Difensore', C: 'Centro', LW: 'Ala sinistra', RW: 'Ala destra' };
-    const CAT_ICON = { gare: '🏒', mercato: '🔁', infortuni: '🩹', sponsor: '🤝', finanze: '💶', tifosi: '📣', club: '🏛️' };
-    function toast(t) {
-        const d = document.createElement('div');
-        d.className = 'cp-toast'; d.textContent = t;
-        document.body.appendChild(d);
-        setTimeout(() => d.remove(), 2600);
-    }
-    function overlay(html, bind) {
-        const o = document.createElement('div');
-        o.className = 'cp-overlay mg-overlay';
-        o.innerHTML = `<div class="cp-panel cp-dialog mg-dialog">${html}</div>`;
-        document.body.appendChild(o);
-        const close = () => o.remove();
-        o.addEventListener('click', e => { if (e.target === o) close(); });
-        if (bind) bind(o, close);
-        const f = o.querySelector('[data-focus]') || o.querySelector('.cp-btn.is-primary') || o.querySelector('button');
-        if (f) f.focus({ preventScroll: true });
-        return o;
-    }
+    const role = p => tr(ROLE_DETAIL[p.role] || MC().ROLE_LABEL[p.pos]);
+    const crest = id => `<i class="cx-c">${getClubLogoSVG(id, 'mx-crest')}</i>`;
+    const big = id => `<div class="tp-crest">${getClubLogoSVG(id, 'mx-crest')}</div>`;
+    const toast = t => window.CompScreens.toast(t);
+    const ICON = {
+        back: '<path d="M15 5l-7 7 7 7"/>', go: '<path d="M7 4l13 8-13 8z"/>', sim: '<path d="M4 5l8 7-8 7zM12 5l8 7-8 7z"/>', save: '<path d="M4 4h13l3 3v13H4zM8 4v6h7V4M8 20v-6h8v6"/>', bin: '<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10 11v5M14 11v5"/>',
+        squad: '<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.300.8 3.5 2.700 3.5 5.5"/>', market: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', sponsors: '<path d="M4 6h16v9H4zM8 20h8M12 15v5M8 10.5h8"/>',
+        infirmary: '<path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z"/>', comps: '<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 14v4M8 20h8"/>', finance: '<path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/>', messages: '<path d="M3 5.5h18v13H3zM3 6l9 7 9-7"/>',
+        table: '<path d="M4 5h16M4 10h16M4 15h16M4 20h16M9 5v15"/>', ko: '<path d="M4 5h6v5h5M4 15h6v-5M15 10h5M4 20h6"/>', games: '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>', teams: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>', lines: '<path d="M6 6h.01M18 6h.01M12 12h.01M12 19h.01M6 6l6 6 6-6M12 12v7"/>',
+        tag: '<path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"/>', yes: '<path d="M4 12.5l5.5 5.5L20 7"/>', no: '<path d="M6 6l12 12M18 6L6 18"/>', find: '<path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21"/>', book: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>'
+    };
+    const icon = k => `<svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+    const tile = (cls, attr, ic, label, sub, n) => `<button type="button" class="mx-tile ${cls}" ${attr}><b>${esc(label)}${n ? `<em class="mg-n">${esc(n)}</em>` : ''}</b><span>${esc(sub || '')}</span>${icon(ic)}</button>`;
+    const arrow = (d, attr, l) => `<button type="button" class="kp-arr" ${attr}="${d}" aria-label="${esc(tr(l))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
+    const focus = b => { if (!b) return; if (window.UIKit && window.UIKit.focus) window.UIKit.focus(b); else b.focus({ preventScroll: true }); };
+    const $ = s => cur.el.querySelector(s), $$ = s => cur.el.querySelectorAll(s), on = (s, fn) => { const b = $(s); if (b) b.onclick = fn; };
+    const empty = t => `<p class="cx-empty">${esc(tr(t))}</p>`;
+    const kpi = (v, l, cls) => `<div><b class="${cls || ''}">${v}</b><span>${esc(tr(l))}</span></div>`;
+    const facts = list => `<dl class="mg-dl">${list.filter(Boolean).map(([l, v, c]) => `<div><dt>${esc(tr(l))}</dt><dd class="${c || ''}">${v}</dd></div>`).join('')}</dl>`;
+    const chips = (list, on, attr) => `<div class="tp-leagues" role="group">${list.map(([id, l, n]) => `<button type="button" class="tp-lg${id === on ? ' is-on' : ''}" ${attr}="${esc(id)}" aria-pressed="${id === on}">${esc(tr(l))}${n ? `<em class="mg-n">${n}</em>` : ''}</button>`).join('')}</div>`;
+    const gauge = v => `<div class="mg-gauge"><b>${Math.round(v)}</b><span>${esc(tr(MC().fansMood(v)))}</span><i><u style="width:${Math.round(v)}%"></u></i></div>`;
 
     // ------------------------------------------------------------------ salvataggi
     function readSaves() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { return []; } }
@@ -74,133 +70,91 @@
         return n ? `${base} #${n + 1}` : base;
     }
 
-    // ------------------------------------------------------------------ radice e navigazione
-    function ensureRoot() {
-        if (root) return;
-        E().ensureCss();
-        if (!document.querySelector('link[data-mgr-css]')) {
-            const l = document.createElement('link');
-            l.rel = 'stylesheet'; l.href = 'src/manager/manager.css'; l.dataset.mgrCss = '1';
-            document.head.appendChild(l);
-        }
-        root = document.createElement('div');
-        root.id = 'mgr-root';
-        root.className = 'cp-hidden';
-        root.innerHTML = '<div class="cp-screen cp-hidden" data-screen="start"></div><div class="cp-screen cp-hidden mg-hub-screen" data-screen="hub"></div>';
-        document.body.appendChild(root);
-        root.addEventListener('keydown', e => {
-            if (e.key !== 'Escape' || document.querySelector('.cp-overlay')) return;
-            const cur = root.querySelector('.cp-screen:not(.cp-hidden)');
-            if (!cur) return;
-            e.preventDefault();
-            if (cur.dataset.screen === 'start') exitToMenu();
-            else if (tab !== 'office') setTab('office');
-        });
-        let rt = null;
-        window.addEventListener('resize', () => {
-            clearTimeout(rt);
-            rt = setTimeout(() => { if (career && root && !root.classList.contains('cp-hidden') && tab === 'finance') renderHub(); }, 200);
-        });
+    // ------------------------------------------------------------------ struttura
+    const BG = '<canvas class="mx-bg"></canvas><canvas class="mx-bg"></canvas><div class="mx-grain"></div>';
+    // la stessa schermata si aggiorna sul posto; cambiando schermata la vecchia sfuma
+    function frame(kind, cls, html) {
+        if (cur && cur.kind === kind && kind === 'hub') return cur.el;
+        const old = cur; clearTimeout(timer);
+        const el = document.createElement('div');
+        el.className = `cp-overlay mi-screen mx-screen cx-screen mg-screen ${cls}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+        el.innerHTML = html; document.body.appendChild(el); cur = { kind, el };
+        if (old) { old.el.inert = true; old.el.classList.remove('is-in'); setTimeout(() => old.el.remove(), 240); }
+        requestAnimationFrame(() => el.classList.add('is-in'));
+        return el;
     }
-    function showScreen(name) {
-        ensureRoot();
-        root.classList.remove('cp-hidden');
-        root.querySelectorAll('.cp-screen').forEach(s => s.classList.toggle('cp-hidden', s.dataset.screen !== name));
-        if (name === 'start') renderStart();
-        if (name === 'hub') renderHub();
-        const f = root.querySelector(`[data-screen="${name}"] [data-focus]`);
-        if (f) f.focus({ preventScroll: true });
+    function lights(id) {
+        const t = ROSTER_THEMES[id] || { primary: '#1e293b', secondary: '#0b1020' }, key = t.primary + t.secondary; if (cur.lights === key) return; cur.lights = key;
+        const P = window.HIL_PLAYER_STAGE.palette(t.primary, t.secondary), bg = $$('.mx-bg'), next = bg[cur.bg = 1 - (cur.bg || 0)];
+        window.HIL_PLAYER_STAGE.paint(next, P); bg.forEach(c => c.classList.toggle('is-on', c === next));
+        cur.el.style.setProperty('--mx-ink', P.ink); cur.el.style.setProperty('--mx-base', P.base);
     }
+    function close() { if (!cur) return; clearTimeout(timer); const { el } = cur; cur = null; el.inert = true; el.classList.remove('is-in'); setTimeout(() => el.remove(), 240); }
     function exitToMenu() {
         if (career) save(true);
-        document.querySelectorAll('.mg-overlay').forEach(o => o.remove());
-        career = null;
-        MC().restoreWorld();
-        if (root) root.classList.add('cp-hidden');
+        career = null; MC().restoreWorld(); close();
         try { matchConfig.userTeam = localStorage.getItem('hil_user_team') === 'guest' ? 'guest' : 'home'; } catch (e) {}
         titleSplashScreen.classList.remove('hidden');
     }
-    function setTab(t) {
-        tab = t;
-        renderHub();
-        const b = root.querySelector(`.mg-nav [data-tab="${t}"]`);
-        if (b) b.focus({ preventScroll: true });
+    // al primo tocco il pulsante chiede conferma
+    const sure = (b, sub, fn) => { if (!b.dataset.sure) { b.dataset.sure = 1; b.querySelector('b').textContent = tr('Confermi?'); b.querySelector('span').textContent = sub; return; } fn(); };
+
+    // ------------------------------------------------------------------ 1. scelta del club
+    function start() {
+        const divs = [['SERIE A', 'Serie A'], ['SERIE B', 'Serie B']], teams = l => E().leagueTeams(l);
+        if (!teams('SERIE A').concat(teams('SERIE B')).includes(selectedTeam)) selectedTeam = teams('SERIE A')[0];
+        let lg = teams('SERIE B').includes(selectedTeam) ? 'SERIE B' : 'SERIE A'; const n = readSaves().length;
+        frame('start', 'cx-teams mg-start', `${BG}<header class="mx-top"><p>Hockey Manager</p><h1>${esc(tr('Scegli il tuo club'))}</h1></header>
+            <section class="mx-panel tp-panel"><div class="mg-lg"></div><div class="tp-grid"></div><p class="cx-note">${esc(tr("L'ultima di Serie A retrocede, chi vince i play-off di Serie B sale. Le stagioni non finiscono mai."))}</p></section><section class="tp-hero" aria-live="polite"></section>
+            <footer class="mx-tiles mg-t4">${tile('is-back', 'data-mg="back" data-keyback', 'back', tr('Menu'))}${tile('', 'data-mg="saves"', 'save', tr('Carriere salvate'), n === 1 ? tr('1 da riprendere') : n ? tr('{0} da riprendere', n) : tr('Nessuna'))}<div class="kp-turn">${arrow(-1, 'data-mg-step', 'Squadra precedente')}<div><b data-mg-name translate="no"></b><small data-mg-of></small></div>${arrow(1, 'data-mg-step', 'Squadra successiva')}</div>${tile('is-go', 'data-mg="go" data-focus', 'go', tr('Inizia la carriera'), ' ')}</footer>`);
+        const hero = () => {
+            const id = selectedTeam, r = CLUB_RATINGS[id] || { off: 70, def: 70, goa: 70 }, inB = lg === 'SERIE B', avg = (r.off + r.def + r.goa) / 3, k = (v, l) => `<div class="mx-kpi"><b>${v}</b><span>${esc(tr(l))}</span><i><u style="width:${v}%"></u></i></div>`;
+            const diff = inB ? ['Serie B', 'Si parte dalla seconda divisione: vinci i play-off per salire in Serie A'] : avg >= 80 ? ['Facile', 'Squadra di vertice: si punta allo scudetto'] : avg >= 75 ? ['Media', 'Ambizioni da play-off, bilancio da curare'] : ['Difficile', 'Rosa giovane e palazzetto piccolo: occhio alla retrocessione'];
+            lights(id);
+            $('.tp-hero').innerHTML = `${big(id)}<div class="tp-id"><h2 translate="no">${esc(MC().clubName(id))}</h2><p>${esc(tr(diff[1]))}</p></div><div class="tp-kpis">${k(r.off, 'Attacco')}${k(r.def, 'Difesa')}${k(r.goa, 'Portiere')}
+                <div class="mg-three"><p><b>${eur(inB ? MC().CFG.START_BUDGET.B : MC().CFG.START_BUDGET.A)}</b>${esc(tr('Budget iniziale'))}</p><p><b>${MC().arenaCapacity(id)}</b>${esc(tr('Posti'))}</p><p><b>${eur(MC().arenaFee(id) * (inB ? MC().CFG.DIV.B.arena : 1))}</b>${esc(tr('Affitto a settimana'))}</p></div></div>`;
+            $('[data-mg=go] span').textContent = inB ? tr('Dalla Serie B') : tr('Difficoltà: {0}', tr(diff[0]).toLowerCase()); cur.el.classList.remove('is-turn');
+        };
+        const mark = first => {
+            const L = teams(lg); $$('[data-mg-team]').forEach(b => { const s = b.dataset.mgTeam === selectedTeam; b.classList.toggle('is-on', s); b.setAttribute('aria-pressed', s); });
+            $('[data-mg-name]').textContent = short(selectedTeam); $('[data-mg-of]').textContent = tr('{0} di {1}', L.indexOf(selectedTeam) + 1, L.length);
+            clearTimeout(timer); if (first) hero(); else { cur.el.classList.add('is-turn'); timer = setTimeout(hero, 150); }
+        };
+        const pick = id => { if (id !== selectedTeam) { selectedTeam = id; mark(); } };
+        const grid = first => {
+            const L = teams(lg); $('.mg-lg').innerHTML = chips(divs, lg, 'data-mg-lg');
+            $('.tp-grid').classList.toggle('is-big', L.length <= 12);
+            $('.tp-grid').innerHTML = L.map(id => `<button type="button" class="tp-club" data-mg-team="${id}"><i>${getClubLogoSVG(id, 'mx-crest')}</i><b translate="no"${short(id).length > 11 ? ' class="is-long"' : ''}>${esc(short(id))}</b></button>`).join('');
+            $$('[data-mg-lg]').forEach(b => { b.onclick = () => { if (b.dataset.mgLg === lg) return; lg = b.dataset.mgLg; selectedTeam = teams(lg)[0]; grid(); focus($('.tp-lg.is-on')); }; });
+            $$('[data-mg-team]').forEach(b => { b.onclick = () => pick(b.dataset.mgTeam); }); mark(first);
+        };
+        $$('[data-mg-step]').forEach(b => { b.onclick = () => { const L = teams(lg); pick(L[(L.indexOf(selectedTeam) + +b.dataset.mgStep + L.length) % L.length]); }; });
+        $('[data-mg=saves]').disabled = !n;
+        on('[data-mg=back]', exitToMenu); on('[data-mg=saves]', saves); on('[data-mg=go]', () => startCareer(selectedTeam)); grid(true); focus($('[data-mg=go]'));
     }
 
-    // ------------------------------------------------------------------ 1. scelta della squadra
-    function renderStart() {
-        const el = root.querySelector('[data-screen="start"]');
-        const teamsA = E().leagueTeams('SERIE A'), teamsB = E().leagueTeams('SERIE B');
-        const teams = teamsA.concat(teamsB);
-        if (!teams.includes(selectedTeam)) selectedTeam = teams[0];
-        const inB = teamsB.includes(selectedTeam);
-        const saves = readSaves();
-        const r = CLUB_RATINGS[selectedTeam] || { off: 70, def: 70, goa: 70 };
-        const cap = MC().arenaCapacity(selectedTeam);
-        const avg = (r.off + r.def + r.goa) / 3;
-        const diff = inB ? ['Serie B', 'Si parte dalla seconda divisione: vinci i play-off per salire in Serie A']
-            : avg >= 80 ? ['Facile', 'Squadra di vertice: si punta allo scudetto'] : avg >= 75 ? ['Media', 'Ambizioni da play-off, bilancio da curare'] : ['Difficile', 'Rosa giovane e palazzetto piccolo: occhio alla retrocessione'];
-        const tile = id => `
-                        <button type="button" class="cp-team-tile${id === selectedTeam ? ' is-active' : ''}" data-team="${id}" ${id === selectedTeam ? 'data-focus' : ''}>
-                            <img src="${logo(id)}" alt=""><span>${esc(short(id))}</span>
-                        </button>`;
-        el.innerHTML = `
-            <div class="cp-head">
-                <img class="cp-head-logo" src="assets/logos/game%20badge.png" alt="" onerror="this.style.display='none'">
-                <div class="cp-head-titles"><span class="cp-kicker">Hockey Manager • Carriera</span><span class="cp-title">Scegli il tuo club</span></div>
-                <div class="cp-head-right"><span class="cp-pill">${_t('Budget iniziale {0}', eur(inB ? MC().CFG.START_BUDGET.B : MC().CFG.START_BUDGET.A))}</span></div>
-            </div>
-            <div class="mg-start">
-                <div class="cp-panel mg-start-teams">
-                    <div class="cp-panel-title"><span>Serie A • Serie B</span><b>${_t('{0} + {1} club', teamsA.length, teamsB.length)}</b></div>
-                    <div class="cp-team-grid" data-pager="y">
-                        <div class="mg-div-label">Serie A</div>${teamsA.map(tile).join('')}
-                        <div class="mg-div-label">Serie B</div>${teamsB.map(tile).join('')}</div>
-                </div>
-                <div class="cp-panel mg-start-side">
-                    <img class="crest" src="${logo(selectedTeam)}" alt="">
-                    <div class="name">${esc(MC().clubName(selectedTeam))}</div>
-                    <div class="arena">${esc(_t('{0} • {1} posti', MC().arenaName(selectedTeam), cap))}</div>
-                    <div class="cp-ratings"><div><small>OFF</small><b>${r.off}</b></div><div><small>DEF</small><b>${r.def}</b></div><div><small>GOA</small><b>${r.goa}</b></div></div>
-                    <div class="mg-diff"><b>${diff[0]}</b><span>${diff[1]}</span></div>
-                    <div class="mg-facts"><div><small>Divisione</small><b>${inB ? 'Serie B' : 'Serie A'}</b></div><div><small>Affitto palazzetto</small><b>${_t('{0}/sett.', eur(MC().arenaFee(selectedTeam) * (inB ? MC().CFG.DIV.B.arena : 1)))}</b></div></div>
-                    <button class="cp-btn is-primary" data-act="new">Inizia la carriera ▶</button>
-                </div>
-                <div class="cp-panel mg-start-saves">
-                    <div class="cp-panel-title"><span>Carriere salvate</span><b>${saves.length}</b></div>
-                    <div class="cp-saves-list" data-pager="y">${saves.length ? saves.map(s => `
-                        <div class="cp-save-row">
-                            <img src="${logo(s.data.user)}" alt="">
-                            <div style="min-width:0"><div class="n">${esc(s.name)}</div>
-                                <div class="s">${s.data.over ? '<em class="mg-bad">Fallita</em> • ' : ''}${esc(_t('Stagione {0} • {1} • {2}', MC().seasonLabelOf(s.data.seasonYear), MC().dateLabel(s.data.date), eur(s.data.balance)))}</div></div>
-                            <div class="a">${s.data.over ? '' : `<button class="cp-btn is-small is-primary" data-load="${s.id}">Riprendi</button>`}<button class="cp-btn is-small is-danger" data-del="${s.id}">Elimina</button></div>
-                        </div>`).join('') : '<div class="cp-empty">Nessuna carriera salvata</div>'}</div>
-                </div>
-            </div>
-            <div class="cp-foot">
-                <button class="cp-btn" data-act="back" data-keyback>◀ Menu</button>
-                <span class="cp-hint">Stagioni infinite • Serie A e Serie B • l'ultima di A retrocede, la vincente dei play-off di B sale • a gennaio la Coppa Italia</span>
-            </div>`;
-        el.querySelector('[data-act="back"]').onclick = exitToMenu;
-        el.querySelector('[data-act="new"]').onclick = () => startCareer(selectedTeam);
-        el.querySelectorAll('[data-team]').forEach(b => {
-            b.onclick = () => { selectedTeam = b.dataset.team; renderStart(); const f = el.querySelector('[data-focus]'); if (f) f.focus(); };
-            b.ondblclick = () => startCareer(b.dataset.team);
-        });
-        el.querySelectorAll('[data-load]').forEach(b => b.onclick = () => {
-            const s = readSaves().find(x => x.id === b.dataset.load);
-            if (!s) return;
-            career = MC().migrate(s.data);
-            MC().syncWorld(career);
-            tab = 'office';
-            showScreen('hub');
-        });
-        el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-            if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Conferma'; return; }
-            writeSaves(readSaves().filter(x => x.id !== b.dataset.del));
-            renderStart();
-        });
+    // ------------------------------------------------------------------ 2. carriere salvate
+    function saves() {
+        const list = readSaves().sort((a, b) => b.savedAt - a.savedAt); if (!list.length) { start(); return; }
+        if (!list.some(s => s.id === ui.save)) ui.save = list[0].id;
+        const line = d => tr('Stagione {0} • {1} • {2}', MC().seasonLabelOf(d.seasonYear), MC().dateLabel(d.date), eur(d.balance));
+        frame('saves', 'cx-saves', `${BG}<header class="mx-top"><p>Hockey Manager</p><h1>${esc(tr('Carriere salvate'))}</h1></header>
+            <section class="mx-panel cx-panel"><div class="cx-saves cx-scroll" data-pager="y">${list.map(s => `<button type="button" class="cx-save" data-mg-save="${s.id}">${crest(s.data.user)}<span><b>${esc(s.name)}</b><small>${esc(line(s.data))}</small></span><em>${s.data.over ? esc(tr('Fallita')) : ''}</em></button>`).join('')}</div></section><section class="tp-hero" aria-live="polite"></section>
+            <footer class="mx-tiles cx-t3">${tile('is-back', 'data-mg="back" data-keyback', 'back', tr('Indietro'))}${tile('', 'data-mg="del"', 'bin', tr('Elimina'), ' ')}${tile('is-go', 'data-mg="go" data-focus', 'go', tr('Riprendi'), ' ')}</footer>`);
+        const pick = id => {
+            ui.save = id; const d = list.find(x => x.id === id).data;
+            $$('[data-mg-save]').forEach(b => { b.classList.toggle('is-on', b.dataset.mgSave === id); b.setAttribute('aria-pressed', b.dataset.mgSave === id); });
+            lights(d.user);
+            $('.tp-hero').innerHTML = `${big(d.user)}<div class="tp-id"><h2 translate="no">${esc(MC().clubName(d.user))}</h2><p>${esc(line(d))}</p></div>${facts([['Stagioni completate', d.seasons.length], ['Trofei', d.trophies.length], ['Tifosi', Math.round(d.fans)]])}`;
+            const del = $('[data-mg=del]'); delete del.dataset.sure; del.querySelector('b').textContent = tr('Elimina'); del.querySelector('span').textContent = tr('La carriera scelta');
+            const go = $('[data-mg=go]'); go.disabled = !!d.over; go.querySelector('span').textContent = d.over ? tr('Il club è fallito') : short(d.user);
+        };
+        const load = () => { const s = list.find(x => x.id === ui.save); if (s.data.over) return; career = MC().migrate(s.data); MC().syncWorld(career); tab = 'office'; hub(); };
+        $$('[data-mg-save]').forEach(b => { b.onclick = () => { if (b.classList.contains('is-on')) load(); else pick(b.dataset.mgSave); }; });
+        on('[data-mg=back]', start); on('[data-mg=go]', load); on('[data-mg=del]', () => sure($('[data-mg=del]'), tr('Non si può annullare'), () => { writeSaves(readSaves().filter(x => x.id !== ui.save)); ui.save = null; cur.kind = ''; saves(); }));
+        pick(ui.save); focus($('[data-mg=go]'));
     }
+
     // il livello della CPU si sceglie prima di ogni partita giocata (presentazione della partita), non qui
     function startCareer(team) {
         MC().restoreWorld();
@@ -210,364 +164,93 @@
         tab = 'office';
         save(true);
         if (window.HILTelemetry) window.HILTelemetry.event('manager_career_start', { team, team_league: (CLUB_ROSTERS[team] || {}).league || '', season_year: y });
-        showScreen('hub');
-        toast(_t('Carriera salvata come "{0}"', career.name));
+        hub();
+        toast(tr('Carriera salvata come "{0}"', career.name));
     }
 
-    // ------------------------------------------------------------------ 2. hub
-    const TABS = [
-        ['office', 'Ufficio', '🏠'], ['squad', 'Rosa', '👥'], ['market', 'Mercato', '🔁'], ['sponsors', 'Sponsor', '🤝'],
-        ['infirmary', 'Infermeria', '🩹'], ['comps', 'Competizioni', '🏆'], ['finance', 'Finanze', '💶'], ['messages', 'Messaggi', '✉️']
-    ];
+    // ------------------------------------------------------------------ 3. ufficio e sezioni
+    // ogni sezione: views() i riquadri fra cui scegliere, body(v) il riquadro, side(v) la parte destra, acts(v) i pulsanti di quello che è scelto
+    const TABS = [['squad', 'Rosa'], ['market', 'Mercato'], ['sponsors', 'Sponsor'], ['infirmary', 'Infermeria'], ['comps', 'Competizioni'], ['finance', 'Finanze'], ['messages', 'Messaggi']];
+    const SEC = {};
     const unread = () => career.messages.filter(m => !m.read).length;
-    const pendingActions = () => career.messages.filter(m => m.act && !m.act.done).length;
+    const mineOf = () => MC().teamPlayers(career, career.user);
+    const incoming = () => career.market.incoming.filter(o => o.status === 'open' && career.players[o.pid]);
+    const count = id => (id === 'messages' ? unread() : id === 'infirmary' ? mineOf().filter(p => p.inj).length : id === 'sponsors' ? career.sponsors.offers.length : id === 'market' ? incoming().length : 0);
+    const view = () => { const V = SEC[tab].views ? SEC[tab].views() : []; return V.some(v => v[0] === ui.view[tab]) ? ui.view[tab] : V.length ? V[0][0] : ''; };
 
-    function fansGauge(v, big) {
-        const mood = MC().fansMood(v);
-        return `<div class="mg-fans${big ? ' is-big' : ''}" title="${esc(_t('Gradimento dei tifosi: {0} su 100', Math.round(v)))}">
-            <div class="mg-fans-bar"><i style="width:${Math.round(v)}%"></i></div>
-            <span><b>${Math.round(v)}</b> ${esc(_t(mood))}</span></div>`;
+    function setTab(t, v) { tab = t; if (v) ui.view[t] = v; hub(); }
+    // keep: selettore del pulsante che resta scelto dopo l'aggiornamento
+    function hub(keep) {
+        const c = career, S = SEC[tab], v = view(), low = c.balance < MC().monthlyCosts(c) * 2;
+        frame('hub', 'cx-hub mg-hub', `${BG}<header class="mx-top cx-top"></header><section class="mx-panel cx-panel"></section><section class="tp-hero cx-hero" aria-live="polite"></section><footer class="mx-tiles mg-tiles"></footer>`);
+        cur.el.dataset.tab = tab; cur.el.dataset.v = v; lights(c.user);
+        $('.cx-top').innerHTML = `${crest(c.user)}<div><p>${esc(tab === 'office' ? tr('{0} • Stagione {1}', MC().CFG.DIV[MC().userDiv(c)].name, MC().seasonLabelOf(c.seasonYear)) : MC().clubName(c.user))}</p><h1${tab === 'office' ? ' translate="no"' : ''}>${esc(tab === 'office' ? MC().clubName(c.user) : tr(TABS.find(t => t[0] === tab)[1]))}</h1></div>
+            <ul class="mg-status"><li><b>${esc(MC().dateLabel(c.date))}</b>${esc(tr('Oggi'))}</li><li><b class="${low ? 'mg-neg' : ''}">${eur(c.balance)}</b>${esc(tr('Saldo'))}</li><li class="k-fans"><b>${Math.round(c.fans)}</b>${esc(tr('Tifosi'))}</li></ul>`;
+        body(); side(); if (keep) focus($(keep) || $('[data-focus]')); else focus($('[data-focus]'));
     }
-    function renderHub() {
-        if (!career) return;
-        const el = root.querySelector('[data-screen="hub"]');
-        const c = career;
-        const ev = MC().nextEvent(c);
-        const low = c.balance < MC().monthlyCosts(c) * 2;
-        const n = unread();
-        const T = TAB_IMPL[tab] || TAB_IMPL.office;
-        el.innerHTML = `
-            <div class="cp-head mg-head">
-                <img class="mg-crest" src="${logo(c.user)}" alt="">
-                <div class="cp-head-titles"><span class="cp-kicker">${esc(_t('Hockey Manager • {0} • Stagione {1}', MC().CFG.DIV[MC().userDiv(c)].name, MC().seasonLabelOf(c.seasonYear)))}</span><span class="cp-title">${esc(MC().clubName(c.user))}</span></div>
-                <div class="cp-head-right mg-status">
-                    <span class="cp-pill mg-pill-date">📅 ${esc(MC().dateLabel(c.date, true))}</span>
-                    <button type="button" class="cp-pill mg-pill-btn${low ? ' is-alert' : ''}" data-tab="finance" title="Saldo del club">💶 <b>${eur(c.balance)}</b></button>
-                    <button type="button" class="cp-pill mg-pill-btn mg-pill-fans" data-tab="office" title="Gradimento dei tifosi">📣 ${fansGauge(c.fans)}</button>
-                    <button type="button" class="cp-pill mg-pill-btn" data-tab="messages" title="Messaggi non letti">✉️ <b>${n}</b>${n ? '<i class="mg-dot"></i>' : ''}</button>
-                </div>
-            </div>
-            <div class="mg-body">
-                <nav class="mg-nav" aria-label="Sezioni">${TABS.map(([id, label, ic]) => {
-                    const badge = id === 'messages' && n ? `<em>${n}</em>` : id === 'infirmary' && MC().teamPlayers(c, c.user).some(p => p.inj) ? `<em>${MC().teamPlayers(c, c.user).filter(p => p.inj).length}</em>` : (id === 'sponsors' && c.sponsors.offers.length ? `<em>${c.sponsors.offers.length}</em>` : (id === 'market' && c.window ? '<em class="is-open">●</em>' : ''));
-                    return `<button type="button" class="mg-nav-btn${id === tab ? ' is-active' : ''}" data-tab="${id}"${id === tab ? ' data-focus' : ''}><span class="ic">${ic}</span><span class="lb">${label}</span>${badge}</button>`;
-                }).join('')}</nav>
-                <section class="mg-content" data-tabview="${tab}">${T.html()}</section>
-            </div>
-            <div class="cp-foot">
-                <button class="cp-btn" data-act="exit">◀ Esci</button>
-                <span class="cp-hint">${ev ? `${esc(_t('Prossimo:'))} <b>${esc(MC().evLabel(ev.label))}</b> • ${esc(MC().dateLabel(ev.date))}` : esc(_t('Carriera terminata'))}</span>
-                <span class="cp-spacer"></span>
-                <button class="cp-btn" data-act="save">Salva</button>
-                ${c.over ? '<button class="cp-btn is-danger" data-act="over">Carriera terminata</button>' : `<button class="cp-btn is-primary" data-act="continue">${ev && MC().userFixture(c, ev) ? 'Vai alla partita ▶' : 'Continua ▶'}</button>`}
-            </div>`;
-        el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-        el.querySelector('[data-act="exit"]').onclick = exitToMenu;
-        el.querySelector('[data-act="save"]').onclick = () => save(false);
-        const cont = el.querySelector('[data-act="continue"]');
-        if (cont) cont.onclick = onContinue;
-        const ov = el.querySelector('[data-act="over"]');
-        if (ov) ov.onclick = showGameOver;
-        if (T.bind) T.bind(el.querySelector('.mg-content'));
-        setupSectionSwitcher(el.querySelector('.mg-content'));
+    function body() {
+        const S = SEC[tab], v = view(); $('.cx-panel').innerHTML = S.body(v);
+        if (S.bind) S.bind(v);
+        $$('.cx-panel [data-pick]').forEach(b => { b.onclick = () => { const was = b.classList.contains('is-on'); ui.sel[tab + v] = b.dataset.pick; $$('.cx-panel [data-pick]').forEach(x => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', x === b); }); if (S.pick) S.pick(b.dataset.pick, b); if (!was) side(); }; });
+        if (window.UIKit && window.UIKit.scanPagers) window.UIKit.scanPagers(cur.el);
+        const box = $('.cx-panel .cx-scroll'), me = box && box.querySelector('.is-on, .is-me'); if (!me) return;
+        if (box._ukPager) { box._ukPager.refresh(true); if (box._ukPager.pages.length > 1) { box._ukPager.showItem(me); return; } }
+        const r = me.getBoundingClientRect(), q = box.getBoundingClientRect(); if (r.bottom > q.bottom || r.top < q.top) box.scrollTop += r.top - q.top - (q.height - r.height) / 2;
     }
+    // parte destra e pulsanti: si rifanno anche quando si sceglie una riga
+    function side() {
+        const S = SEC[tab], v = view(), T = $('.mg-tiles'), at = document.activeElement && T.contains(document.activeElement);
+        const h = S.side ? S.side(v) : '', box = $('.cx-hero'); box.innerHTML = h; box.className = `tp-hero cx-hero ${(S.sideCls && S.sideCls(v)) || ''}`; cur.el.classList.toggle('is-wide', !h);
+        const acts = (S.acts ? S.acts(v) : []).filter(Boolean), V = S.views ? S.views() : [], go = acts.some(a => a.go), first = tab !== 'office' && !go;
+        const act = (a, i) => tile(a.go ? 'is-go' : '', `data-act="${i}"${a.go ? ' data-focus' : ''}${a.off ? ' disabled' : ''}`, a.ic, tr(a.label), a.sub || '');
+        T.className = 'mx-tiles mg-tiles ' + (tab === 'office' ? 'is-home' : 'is-sec');
+        T.innerHTML = tab === 'office'
+            ? TABS.map(([id, l]) => tile('mg-nav', `data-tab="${id}"`, id, tr(l), '', count(id))).join('') + tile('is-back', 'data-mg="exit" data-keyback', 'back', tr('Esci'), tr('Carriera salvata')) + acts.map(act).join('')
+            : tile('is-back', `data-tab="office" data-keyback${first && V.length < 2 ? ' data-focus' : ''}`, 'back', tr('Ufficio')) + (V.length > 1 ? `<div class="mg-views">${V.map(([id, ic, l, n]) => tile('mg-view' + (id === v ? ' is-on' : ''), `data-view="${id}" aria-pressed="${id === v}"${first && id === v ? ' data-focus' : ''}`, ic, tr(l), '', n)).join('')}</div>` : '') + (acts.length ? `<div class="mg-acts">${acts.map(act).join('')}</div>` : '');
+        T.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { const from = tab; setTab(b.dataset.tab); if (b.dataset.tab === 'office') focus($(`[data-tab="${from}"]`)); }; });
+        T.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { if (b.dataset.view === v) return; ui.view[tab] = b.dataset.view; ui.turn = ui.phase = null; hub(`[data-view="${b.dataset.view}"]`); }; });
+        T.querySelectorAll('[data-act]').forEach(b => { const a = acts[+b.dataset.act]; b.onclick = () => (a.sure ? sure(b, a.sure, a.fn) : a.fn()); });
+        on('[data-mg=exit]', exitToMenu); if (at) focus($('[data-focus]'));
+    }
+    // la riga scelta di un elenco (la prima se quella di prima non c'è più)
+    function chosen(list, v) { const k = tab + v, id = ui.sel[k], p = list.find(x => String(x.id) === String(id)) || list[0]; if (p) ui.sel[k] = p.id; return p; }
+    const row = (id, sel, html, cls) => `<button type="button" class="mg-row ${cls || ''}${sel ? ' is-on' : ''}" data-pick="${esc(id)}" aria-pressed="${!!sel}">${html}</button>`;
+    const refresh = msg => { if (msg) toast(msg); save(true); hub(); };
 
-    // Schermi piccoli: i riquadri di una sezione uno alla volta, scelti con le frecce (come l'hub
-    // delle competizioni). I messaggi fanno eccezione: elenco a tutto schermo e lettura in una modale.
-    function setupSectionSwitcher(content) {
-        const grid = content && content.querySelector(':scope > .mg-grid');
-        if (!grid || !isCompact() || tab === 'messages') return;
-        const panels = Array.from(grid.querySelectorAll(':scope > .cp-panel, :scope > .cp-col > .cp-panel'));
-        if (panels.length < 2) return;
-        const label = p => p.dataset.label || ((p.querySelector(':scope > .cp-panel-title > span') || {}).textContent || '').trim();
-        let idx = Math.max(0, Math.min(panels.length - 1, ui.sub[tab] || 0));
-        grid.classList.add('is-switch');
-        const bar = document.createElement('div');
-        bar.className = 'cp-switch mg-switch';
-        bar.innerHTML = '<button type="button" class="cp-arrow is-small" data-sw="-1" aria-label="Riquadro precedente">&#9664;</button><div class="cp-switch-label"></div><button type="button" class="cp-arrow is-small" data-sw="1" aria-label="Riquadro successivo">&#9654;</button>';
-        grid.insertAdjacentElement('beforebegin', bar);
-        const show = () => {
-            panels.forEach((p, i) => p.classList.toggle('is-current', i === idx));
-            bar.querySelector('.cp-switch-label').innerHTML = `<b>${esc(label(panels[idx]))}</b><span>${panels.map((p, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</span>`;
-            if (window.UIKit) requestAnimationFrame(() => window.UIKit.refreshPagers());
-        };
-        bar.addEventListener('click', e => {
-            const b = e.target.closest('[data-sw]');
-            if (!b) return;
-            idx = (idx + (+b.dataset.sw) + panels.length) % panels.length;
-            ui.sub[tab] = idx;
-            show();
-        });
-        // scorrimento orizzontale col dito sul riquadro
-        let sx = null, sy = 0;
-        grid.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
-        grid.addEventListener('touchend', e => {
-            if (sx === null) return;
-            const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-            sx = null;
-            if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-            idx = (idx + (dx < 0 ? 1 : -1) + panels.length) % panels.length;
-            ui.sub[tab] = idx;
-            show();
-        }, { passive: true });
-        show();
-    }
-    compactMq.addEventListener('change', () => { if (career && root && !root.classList.contains('cp-hidden')) renderHub(); });
-    // cambio lingua: si ridisegna la schermata aperta (testi composti con _t(), date, importi)
-    window.addEventListener('hil:lang', () => {
-        if (!root || root.classList.contains('cp-hidden')) return;
-        const cur = root.querySelector('.cp-screen:not(.cp-hidden)');
-        if (cur && cur.dataset.screen === 'start') renderStart();
-        else if (career) renderHub();
-    });
-
-    // ------------------------------------------------------------------ avanzamento del calendario
-    function onContinue() {
-        const c = career;
-        if (c.over) { showGameOver(); return; }
-        const ev = MC().nextEvent(c);
-        if (!ev) return;
-        const f = MC().userFixture(c, ev);
-        if (f) { showMatchDialog(ev, f); return; }
-        runAdvance(null);
-    }
-    function runAdvance(userResult) {
-        const rep = MC().advance(career, userResult);
-        save(true);
-        showScreen('hub');
-        if (rep) showReport(rep);
-    }
-    function versusHtml(f) {
-        const side = (id, lbl) => `<div class="side${id === career.user ? ' is-user' : ''}"><img src="${logo(id)}" alt=""><span>${esc(short(id))}</span><small>${lbl}</small></div>`;
-        return `<div class="cp-versus">${side(f.home, 'CASA')}<span class="cp-vs">VS</span>${side(f.away, 'OSPITE')}</div>`;
-    }
-    function availabilityLine() {
-        const inj = MC().teamPlayers(career, career.user).filter(p => p.inj);
-        return inj.length ? _t('Indisponibili: {0}', inj.map(p => esc(p.name)).join(', ')) : esc(_t('Tutta la rosa a disposizione'));
-    }
-    // orario della partita dal calendario della carriera (giorno della settimana e mese veri): decide se si
-    // gioca col sole o di sera (motore orari in competition.js)
-    function kickoffOf(ev, f) {
-        // European League: orari del programma del torneo (più partite al giorno nello stesso impianto)
-        if (ev.kind === 'euro' && career.euro && window.WSE) return window.WSE.kickoff(career.euro, f);
-        const d = new Date(ev.date + 'T12:00:00Z');
-        return E().kickoff([career.id, ev.date, f.home, f.away].join('|'), d.getUTCMonth(), d.getUTCDay());
-    }
-    // impianto della partita: la sede unica della European League o il palazzetto di chi gioca in casa
-    function venueLine(ev, f) {
-        if (ev.kind === 'euro' && career.euro && window.WSE) return _t('{0} • campo neutro', window.WSE.venueTitle(career.euro));
-        return f.home === career.user ? _t('{0} • incasso di biglietti e bar', MC().arenaName(f.home)) : MC().arenaName(f.home);
-    }
-    function showMatchDialog(ev, f) {
-        const r = CLUB_RATINGS;
-        const opp = f.home === career.user ? f.away : f.home;
-        const mine = r[career.user], theirs = r[opp];
-        overlay(`
-            <span class="cp-kicker">${esc(_t('{0} • {1} • ore {2}', MC().evLabel(ev.label), MC().dateLabel(ev.date, true), kickoffOf(ev, f).time))}</span>
-            ${versusHtml(f)}
-            <div class="cp-next-arena">${esc(venueLine(ev, f))}</div>
-            <div class="mg-compare"><span>OFF ${mine.off} • DEF ${mine.def} • GOA ${mine.goa}</span><b>vs</b><span>OFF ${theirs.off} • DEF ${theirs.def} • GOA ${theirs.goa}</span></div>
-            <p>${availabilityLine()}</p>
-            <div class="cp-next-actions">
-                <button class="cp-btn" data-x="close" data-keyback>Annulla</button>
-                <button class="cp-btn" data-x="sim">Simula partita</button>
-                <button class="cp-btn is-primary" data-x="play" data-focus>Gioca ▶</button>
-            </div>`, (o, close) => {
-            o.querySelector('[data-x="close"]').onclick = close;
-            o.querySelector('[data-x="sim"]').onclick = () => { close(); runAdvance(null); };
-            o.querySelector('[data-x="play"]').onclick = () => { close(); playMatch(ev, f); };
-        });
-    }
-    function playMatch(ev, f) {
-        MC().syncWorld(career);
-        matchConfig.homeClub = f.home;
-        matchConfig.guestClub = f.away;
-        matchConfig.arena = ev.kind === 'euro' && career.euro ? career.euro.venue : (HOME_CLUB_ARENAS[f.home] || f.home);
-        matchConfig.continental = ev.kind === 'euro';      // coppa europea: arbitri e divisa World Skate anche fra squadre della stessa nazione
-        matchConfig.userTeam = f.home === career.user ? 'home' : 'guest';
-        const ko = kickoffOf(ev, f);
-        matchConfig.timeOfDay = ko.daytime ? 'day' : 'night';      // partita pomeridiana o serale
-        const label = `${MC().evLabel(ev.label)} • ${ko.label}`;
-        const start = () => {
-            liveMatch = { s: ev.comp === 'cup' ? career.cup : ev.comp === 'euro' ? career.euro : career.league, f };
-            matchActive = true;
-            // niente fun fact qui: compaiono solo entrando nelle modalità dalla schermata di avvio
-            root.classList.add('cp-hidden');
-            launchMatchFromCurrentConfig();
-        };
-        // maglie, poi presentazione della partita come nelle amichevoli: livello della CPU proposto (l'ultimo usato) e modificabile
-        if (typeof preloadArenaModule === 'function') preloadArenaModule(matchConfig.arena);
-        const back = () => { const b = root.querySelector('[data-act="play"]'); if (b) b.focus({ preventScroll: true }); };
-        const kits = keep => window.KitPick.forMatch({ label, keep, onBack: back, onNext: intro });
-        const intro = () => window.MatchIntro.open({
-            kind: 'competition',
-            label,
-            onBack: () => kits(true),
-            onPlay: id => { if (typeof setFreeMatchDifficulty === 'function') setFreeMatchDifficulty(id); start(); }
-        });
-        kits(false);
-    }
-    function onUserMatchFinished(res) {
-        matchActive = false;
-        if (!career) return;
-        runAdvance(res);
-    }
-    function onUserMatchAbandoned() {
-        matchActive = false;
-        showScreen('hub');
-        toast('Partita abbandonata • non è stata conteggiata');
-    }
-
-    // riepilogo dell'evento appena giocato
-    function showReport(rep) {
-        if (rep.ev.kind === 'season_end') { showSeasonSummary(); return; }
-        if (career.over) { showGameOver(); return; }
-        const sums = {};
-        rep.money.forEach(m => { sums[m.cat] = (sums[m.cat] || 0) + m.amt; });
-        const cats = Object.assign({}, MC().INCOME_CATS, MC().EXPENSE_CATS);
-        const delta = rep.balanceAfter - rep.balanceBefore;
-        let matchHtml = '';
-        if (rep.match) {
-            const f = rep.match.fixture, r = f.result;
-            const tag = r.type === 'OT' ? _t('dopo il supplementare') : r.type === 'SO' ? _t('ai rigori {0}-{1}', r.so[0], r.so[1]) : '';
-            matchHtml = `<div class="mg-score ${rep.match.won ? 'is-win' : 'is-loss'}">
-                <div><img src="${logo(f.home)}" alt=""><span>${esc(short(f.home))}</span></div>
-                <b>${r.hg} - ${r.ag}</b>
-                <div><img src="${logo(f.away)}" alt=""><span>${esc(short(f.away))}</span></div></div>
-                <div class="mg-score-tag">${esc(_t(rep.match.won ? 'Vittoria' : 'Sconfitta'))}${tag ? ' ' + esc(tag) : ''}${rep.match.people ? ' • ' + esc(_t('{0} spettatori', rep.match.people)) : ''}</div>`;
-        }
-        const injured = rep.injuries.map(id => career.players[id]).filter(Boolean);
-        const lines = Object.keys(sums).map(k => `<li><span>${esc(cats[k] || k)}</span><b class="${sums[k] >= 0 ? 'mg-pos' : 'mg-neg'}">${sums[k] >= 0 ? '+' : ''}${eur(sums[k])}</b></li>`).join('');
-        overlay(`
-            <span class="cp-kicker">${esc(MC().evLabel(rep.ev.label))} • ${esc(MC().dateLabel(rep.ev.date, true))}</span>
-            <h2>Riepilogo</h2>
-            ${matchHtml}
-            <div class="mg-report">
-                <div><small>Movimenti</small><ul class="mg-sumlist">${lines || '<li><span>Nessun movimento</span></li>'}</ul>
-                    <div class="mg-report-total"><span>Saldo</span><b>${eur(rep.balanceAfter)}</b><em class="${delta >= 0 ? 'mg-pos' : 'mg-neg'}">${delta >= 0 ? '+' : ''}${eur(delta)}</em></div></div>
-                <div><small>Tifosi</small>${fansGauge(career.fans, true)}<em class="${rep.fans >= 0 ? 'mg-pos' : 'mg-neg'}">${rep.fans >= 0 ? '+' : ''}${rep.fans.toFixed(1)}</em>
-                    ${injured.length ? `<small>Nuovi infortuni</small><ul class="mg-sumlist">${injured.map(p => `<li><span>🩹 ${esc(p.name)}</span><b>${p.inj ? esc(_t('{0} giorni', p.inj.days)) : ''}</b></li>`).join('')}</ul>` : ''}
-                    ${rep.messages.length ? `<small>${esc(_t('{0} nuovi messaggi', rep.messages.length))}</small>` : ''}</div>
-            </div>
-            <div class="cp-next-actions">
-                ${rep.messages.length ? '<button class="cp-btn" data-x="msgs">Apri messaggi</button>' : ''}
-                <button class="cp-btn is-primary" data-x="ok" data-keyback data-focus>Continua ▶</button>
-            </div>`, (o, close) => {
-            o.querySelector('[data-x="ok"]').onclick = close;
-            const m = o.querySelector('[data-x="msgs"]');
-            if (m) m.onclick = () => { close(); ui.msgCat = 'all'; ui.msgSel = null; setTab('messages'); };
-        });
-        if (rep.match && window.gameAudio && rep.match.won && window.gameAudio.playStinger) window.gameAudio.playStinger('victory');
-    }
-    function showSeasonSummary() {
-        const s = career.seasons[career.seasons.length - 1];
-        if (!s) return;
-        const champ = s.champion === career.user, cupW = s.cupWinner === career.user;
-        const inA = (s.div || 'A') === 'A';
-        const title = esc(champ ? _t(inA ? 'Campioni d\'Italia!' : 'Serie B vinta!') : _t(inA ? 'Scudetto a {0}' : 'Serie B a {0}', MC().clubName(s.champion)));
-        overlay(`
-            <span class="cp-kicker">${esc(_t('Stagione {0} conclusa', s.label))}</span>
-            <img class="cp-champ-crest" src="${logo(champ ? career.user : s.champion)}" alt="">
-            <h2>${title}</h2>
-            ${s.moved ? `<p class="mg-move ${/Promossa/.test(s.moved) ? 'is-up' : 'is-down'}">${/Promossa/.test(s.moved) ? '▲' : '▼'} ${esc(_t(s.moved))}</p>` : ''}
-            <div class="mg-facts mg-facts-grid">
-                <div><small>${esc(s.divName || 'Serie A')}</small><b>${s.pos ? esc(_t('{0} posto', I18N.ord(s.pos))) : '—'}</b></div>
-                <div><small>Play-off</small><b>${esc(_t(s.playoff))}</b></div>
-                <div><small>Coppa Italia</small><b>${esc(_t(cupW ? 'Vinta' : s.cup))}</b></div>
-                ${s.euro ? `<div><small>European League</small><b>${esc(euroLabel(s.euro))}</b></div>` : ''}
-                <div><small>Bilancio stagione</small><b class="${s.income + s.expense >= 0 ? 'mg-pos' : 'mg-neg'}">${s.income + s.expense >= 0 ? '+' : ''}${eur(s.income + s.expense)}</b></div>
-                <div><small>Saldo</small><b>${eur(s.balance)}</b></div>
-                <div><small>Tifosi</small><b>${s.fans} • ${esc(_t(MC().fansMood(s.fans)))}</b></div>
-            </div>
-            <p>${esc(_t('Si apre il mercato estivo: rinforza la squadra, rinnova gli sponsor e preparati alla stagione {0} in {1}.', MC().seasonLabelOf(career.seasonYear), MC().CFG.DIV[MC().userDiv(career)].name))}</p>
-            <div class="cp-next-actions"><button class="cp-btn is-primary" data-x="ok" data-keyback data-focus>Avanti ▶</button></div>`, (o, close) => {
-            o.querySelector('[data-x="ok"]').onclick = close;
-        });
-        if (window.gameAudio && window.gameAudio.playStinger && (champ || cupW || s.euro === 'Vinta')) window.gameAudio.playStinger('victory');
-    }
-    // esito europeo salvato in italiano ('Vinta', 'Finale', '5° posto', 'Quarti di finale'...)
-    function euroLabel(v) {
-        const m = /^(\d+)° posto$/.exec(v || '');
-        return m ? _t('{0} posto', I18N.ord(+m[1])) : _t(v || '—');
-    }
-    function showGameOver() {
-        const c = career;
-        overlay(`
-            <span class="cp-kicker">${esc(MC().dateLabel(c.over.date, true))}</span>
-            <img class="cp-champ-crest mg-gray" src="${logo(c.user)}" alt="">
-            <h2>Fallimento</h2>
-            <p>${_t('Il saldo è sceso a {0}: {1} non può pagare stipendi e affitto e viene dichiarata fallita. La carriera termina qui.', `<b class="mg-neg">${eur(c.over.balance)}</b>`, esc(MC().clubName(c.user)))}</p>
-            <div class="mg-facts mg-facts-grid">
-                <div><small>Stagioni completate</small><b>${c.seasons.length}</b></div>
-                <div><small>Trofei</small><b>${c.trophies.length}</b></div>
-                <div><small>Tifosi</small><b>${Math.round(c.fans)}</b></div>
-            </div>
-            <div class="cp-next-actions"><button class="cp-btn" data-x="stay" data-keyback>Rivedi i conti</button><button class="cp-btn is-primary" data-x="menu" data-focus>Torna al menu ▶</button></div>`, (o, close) => {
-            o.querySelector('[data-x="stay"]').onclick = () => { close(); setTab('finance'); };
-            o.querySelector('[data-x="menu"]').onclick = () => { close(); exitToMenu(); };
-        });
-    }
-
-    // ------------------------------------------------------------------ sezioni
-    const TAB_IMPL = {};
-
-    // --- Ufficio
-    TAB_IMPL.office = {
-        html() {
-            const c = career, M = MC();
-            const ev = M.nextEvent(c);
-            const f = ev ? M.userFixture(c, ev) : null;
-            const pos = M.currentRank(c);
-            const monthly = M.monthlyCosts(c);
-            const injured = M.teamPlayers(c, c.user).filter(p => p.inj).length;
-            const offersIn = c.market.incoming.filter(o => o.status === 'open').length;
-            const alerts = [];
-            if (c.window) alerts.push(`<button type="button" class="mg-alert is-info" data-go="market">🔁 ${esc(_t(c.window === 'summer' ? 'Mercato estivo aperto' : 'Mercato di gennaio aperto'))}</button>`);
-            if (c.sponsors.offers.length) alerts.push(`<button type="button" class="mg-alert" data-go="sponsors">🤝 ${esc(_t(c.sponsors.offers.length > 1 ? '{0} proposte di sponsor' : '{0} proposta di sponsor', c.sponsors.offers.length))}</button>`);
-            if (offersIn) alerts.push(`<button type="button" class="mg-alert" data-go="market">💼 ${esc(_t(offersIn > 1 ? '{0} offerte per i tuoi giocatori' : '{0} offerta per i tuoi giocatori', offersIn))}</button>`);
-            if (injured) alerts.push(`<button type="button" class="mg-alert is-warn" data-go="infirmary">🩹 ${esc(_t(injured > 1 ? '{0} infortunati' : '{0} infortunato', injured))}</button>`);
-            if (c.balance < monthly * 2) alerts.push(`<button type="button" class="mg-alert is-bad" data-go="finance">⚠️ ${esc(_t('Cassa quasi vuota'))}</button>`);
-            const fs = M.freeSlots(c);
-            if (fs.main + fs.sec > 0 && !c.sponsors.offers.length) alerts.push(`<button type="button" class="mg-alert is-info" data-go="sponsors">🤝 ${esc(_t(fs.main + fs.sec > 1 ? '{0} spazi sponsor liberi' : '{0} spazio sponsor libero', fs.main + fs.sec))}</button>`);
-            const next = !ev ? '<div class="cp-rest"><b>Carriera terminata</b></div>' : f
-                ? `<div class="cp-next-meta"><span>${esc(M.evLabel(ev.label))}</span><span>${esc(_t('{0} • ore {1}', M.dateLabel(ev.date, true), kickoffOf(ev, f).time))}</span></div>${versusHtml(f)}<div class="cp-next-arena">${esc(ev.kind === 'euro' && c.euro ? window.WSE.venueTitle(c.euro) : M.arenaName(f.home))} • ${esc(_t(kickoffOf(ev, f).daytime ? '☀ di pomeriggio' : '☾ in serata'))}</div>
-                   <div class="cp-next-actions"><button class="cp-btn" data-act="sim">Simula</button><button class="cp-btn is-primary" data-act="play" data-focus>Gioca ▶</button></div>`
-                : `<div class="cp-next-meta"><span>${esc(M.dateLabel(ev.date, true))}</span></div><div class="cp-rest"><b>${esc(M.evLabel(ev.label))}</b>${esc(eventHint(ev))}</div>
-                   <div class="cp-next-actions"><button class="cp-btn is-primary" data-act="go" data-focus>Continua ▶</button></div>`;
-            const form = c.form.slice(-5);
-            return `<div class="mg-grid mg-office">
-                <div class="cp-panel mg-span2"><div class="cp-panel-title"><span>Prossimo impegno</span></div><div class="cp-next">${next}</div></div>
-                <div class="cp-panel"><div class="cp-panel-title"><span>Tifosi</span><b>Gradimento</b></div>
-                    ${fansGauge(c.fans, true)}
-                    <p class="mg-note">${esc(fansNote(c))}</p>
-                    <div class="mg-facts"><div><small>Reputazione</small><b>${Math.round(c.rep)}</b></div><div><small>Sponsor fino al livello</small><b>${'★'.repeat(M.maxTier(c.rep))}<i class="mg-dim">${'★'.repeat(5 - M.maxTier(c.rep))}</i></b></div></div>
-                </div>
-                <div class="cp-panel"><div class="cp-panel-title"><span>Il club</span></div>
-                    <div class="mg-kpis">
-                        <div><small>Saldo</small><b>${eur(c.balance)}</b></div>
-                        <div><small>Spese al mese</small><b>${eur(monthly)}</b></div>
-                        <div><small>Sponsor al mese</small><b>${eur(M.sponsorMonthly(c))}</b></div>
-                        <div><small>${M.CFG.DIV[M.userDiv(c)].name}</small><b>${pos ? esc(_t('{0} posto', I18N.ord(pos))) : '—'}</b></div>
-                        <div><small>Rosa</small><b>${M.counts(c, c.user).total} / ${M.CFG.MAX_ROSTER}</b></div>
-                        <div><small>Forma</small><b class="mg-form">${form.length ? form.map(x => `<i class="${x === 'W' ? 'w' : 'l'}">${I18N.lang === 'en' ? x : (x === 'W' ? 'V' : 'S')}</i>`).join('') : '—'}</b></div>
-                    </div>
-                </div>
-                <div class="cp-panel mg-fill"><div class="cp-panel-title"><span>Da fare</span></div>
-                    <div class="mg-alerts">${alerts.length ? alerts.join('') : '<div class="cp-empty">Tutto in ordine</div>'}</div>
-                </div>
-                <div class="cp-panel mg-fill"><div class="cp-panel-title"><span>Ultimi messaggi</span><b>${esc(_t('{0} da leggere', unread()))}</b></div>
-                    <div class="mg-msglist" data-pager="y">${c.messages.slice(0, 12).map(msgRow).join('') || '<div class="cp-empty">Nessun messaggio</div>'}</div>
-                </div>
-            </div>`;
+    // --- Ufficio: a sinistra il club e le cose da fare, a destra il prossimo impegno
+    SEC.office = {
+        body() {
+            const c = career, M = MC(), pos = M.currentRank(c), inj = count('infirmary'), offers = incoming().length, sp = c.sponsors.offers.length, fs = M.freeSlots(c), free = fs.main + fs.sec, todo = [], form = c.form.slice(-5);
+            if (c.balance < M.monthlyCosts(c) * 2) todo.push(['finance', '', 'is-bad', tr('Cassa quasi vuota'), tr('Le spese fisse sono {0} al mese', eur(M.monthlyCosts(c)))]);
+            if (offers) todo.push(['market', 'offers', 'is-warn', tr(offers > 1 ? '{0} offerte per i tuoi giocatori' : '{0} offerta per i tuoi giocatori', offers), tr('Accetta o rifiuta')]);
+            if (sp) todo.push(['sponsors', 'offers', 'is-warn', tr(sp > 1 ? '{0} proposte di sponsor' : '{0} proposta di sponsor', sp), tr('Accetta o rifiuta')]);
+            if (inj) todo.push(['infirmary', '', 'is-bad', tr(inj > 1 ? '{0} infortunati' : '{0} infortunato', inj), mineOf().filter(p => p.inj).map(p => p.name).join(', ')]);
+            if (c.window) todo.push(['market', 'find', 'is-ok', tr(c.window === 'summer' ? 'Mercato estivo aperto' : 'Mercato di gennaio aperto'), tr('Rosa: {0} giocatori su {1}', M.counts(c, c.user).total, M.CFG.MAX_ROSTER)]);
+            if (free && !sp) todo.push(['sponsors', 'deals', 'is-ok', tr(free > 1 ? '{0} spazi sponsor liberi' : '{0} spazio sponsor libero', free), tr('Le proposte arrivano da sole')]);
+            const msgs = c.messages.slice(0, 4);
+            return `<div class="mg-kpis">${kpi(pos ? I18N.ord(pos) : '–', M.CFG.DIV[M.userDiv(c)].name)}${kpi(Math.round(c.fans), M.fansMood(c.fans))}${kpi(eur(M.sponsorMonthly(c) - M.monthlyCosts(c)), 'Fisse al mese')}${kpi(form.length ? `<span class="cx-form">${form.map(x => `<i class="${x === 'W' ? 'w' : 'l'}">${I18N.lang === 'en' ? x : x === 'W' ? 'V' : 'S'}</i>`).join('')}</span>` : '–', 'Ultime partite')}</div>
+                <div class="mg-cols"><section><h3>${esc(tr('Da fare'))}</h3><div class="mg-list">${todo.slice(0, 4).map(([t, v, k, a, b]) => `<button type="button" class="mg-row is-todo ${k}" data-go="${t}" data-gov="${v}"><span><b>${esc(a)}</b><small>${esc(b)}</small></span></button>`).join('') || empty('Tutto in ordine')}</div></section>
+                <section><h3>${esc(tr('Ultimi messaggi'))}</h3><div class="mg-list">${msgs.map(m => `<button type="button" class="mg-row is-msg${m.read ? '' : ' is-new'}" data-msg="${m.id}"><span><b>${esc(M.msgTitle(m))}</b><small>${esc(M.dateLabel(m.d))} • ${esc(tr(M.CAT[m.cat] || ''))}</small></span></button>`).join('') || empty('Nessun messaggio')}</div></section></div>`;
         },
-        bind(el) {
-            const ev = MC().nextEvent(career);
-            const on = (a, fn) => { const b = el.querySelector(`[data-act="${a}"]`); if (b) b.onclick = fn; };
-            on('play', () => { const f = MC().userFixture(career, ev); if (f) playMatch(ev, f); });
-            on('sim', () => runAdvance(null));
-            on('go', () => runAdvance(null));
-            el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => setTab(b.dataset.go));
-            bindMsgRows(el);
+        bind() {
+            $$('[data-go]').forEach(b => { b.onclick = () => setTab(b.dataset.go, b.dataset.gov); });
+            $$('[data-msg]').forEach(b => { b.onclick = () => { ui.msgCat = 'all'; ui.sel.messages = b.dataset.msg; setTab('messages'); }; });
+        },
+        side() {
+            const c = career, M = MC(), ev = M.nextEvent(c), f = ev && M.userFixture(c, ev);
+            if (c.over || !ev) return `${big(c.user)}<div class="tp-id"><h2>${esc(tr('Carriera terminata'))}</h2></div>`;
+            if (!f) return `${big(c.user)}<div class="tp-id"><h2>${esc(M.evLabel(ev.label))}</h2><p>${esc(M.dateLabel(ev.date, true))}${esc(eventHint(ev))}</p></div>`;
+            const a = CLUB_RATINGS[f.home], b = CLUB_RATINGS[f.away], ko = kickoffOf(ev, f), venue = ev.kind === 'euro' && c.euro ? c.euro.venue : (HOME_CLUB_ARENAS[f.home] || f.home), S = (id, l) => `<div class="${id === c.user ? 'is-me' : ''}">${big(id)}<b translate="no"${short(id).length > 11 ? ' class="is-long"' : ''}>${esc(short(id))}</b><small>${esc(tr(l))}</small></div>`;
+            const photo = window.HIL_ARENA_PHOTO ? window.HIL_ARENA_PHOTO(venue) : `assets/arenas/screen/${venue}.jpg`;
+            return `<h2 class="cx-when">${esc(M.evLabel(ev.label))}</h2><div class="cx-duel">${S(f.home, 'Casa')}${S(f.away, 'Ospiti')}</div>
+                <dl class="cx-vs">${[['off', 'Attacco'], ['def', 'Difesa'], ['goa', 'Portiere']].map(([k, l]) => `<div><dd>${a[k]}</dd><dt>${esc(tr(l))}</dt><dd>${b[k]}</dd></div>`).join('')}</dl>
+                <div class="cx-venue" style="background-image:url('${photo}')"><b>${esc(ev.kind === 'euro' && c.euro ? window.WSE.venueTitle(c.euro) : M.arenaName(f.home))}</b><span>${esc(tr('{0} • ore {1}', M.dateLabel(ev.date, true), ko.time))}</span></div>`;
+        },
+        sideCls() { const ev = MC().nextEvent(career); return !career.over && ev && MC().userFixture(career, ev) ? 'is-match' : ''; },
+        acts() {
+            const c = career; if (c.over) return [{ go: 1, ic: 'go', label: 'Carriera terminata', fn: over }];
+            const ev = MC().nextEvent(c), f = ev && MC().userFixture(c, ev); if (!ev) return [];
+            return f ? [{ ic: 'sim', label: 'Simula', sub: tr('Solo il risultato'), fn: () => runAdvance(null) }, { go: 1, ic: 'go', label: 'Gioca', sub: `${short(f.home)} - ${short(f.away)}`, fn: () => playMatch(ev, f) }] : [{ go: 1, ic: 'go', label: 'Continua', sub: MC().evLabel(ev.label), fn: () => runAdvance(null) }];
         }
     };
     function eventHint(ev) {
@@ -585,404 +268,285 @@
         }[ev.kind];
         return h ? ' • ' + _t(h.slice(3)) : '';
     }
-    function fansNote(c) {
-        const v = c.fans;
-        if (v >= 80) return 'Palazzetto pieno e sponsor in fila: il pubblico è con te.';
-        if (v >= 62) return 'Il pubblico apprezza: continua a vincere per riempire gli spalti.';
-        if (v >= 45) return 'Tifosi in attesa: servono vittorie per riaccendere l\'entusiasmo.';
-        if (v >= 28) return 'Spalti mezzi vuoti: incassi in calo e sponsor più freddi.';
-        return 'Contestazione aperta: meno spettatori e sponsor pronti ad andarsene.';
+    // esito europeo salvato in italiano ('Vinta', 'Finale', '5° posto', 'Quarti di finale'...)
+    function euroLabel(v) {
+        const m = /^(\d+)° posto$/.exec(v || '');
+        return m ? _t('{0} posto', I18N.ord(+m[1])) : _t(v || '—');
     }
 
     // --- Rosa
-    TAB_IMPL.squad = {
-        html() {
-            const c = career, M = MC();
-            const L = M.lineup(c, c.user);
-            const where = {};
-            where[L.goalie.id] = 'Titolare';
-            L.backups.forEach(p => { where[p.id] = 'Riserva'; });
-            L.lines.forEach((l, i) => [l.C, l.LW, l.RW, l.D].forEach(p => { where[p.id] = _t('Linea {0}', i + 1); }));
-            const ps = M.teamPlayers(c, c.user).sort((a, b) => ({ G: 0, D: 1, F: 2 }[a.pos] - { G: 0, D: 1, F: 2 }[b.pos]) || b.ovr - a.ovr);
-            const k = M.counts(c, c.user);
-            return `<div class="cp-panel mg-fill">
-                <div class="cp-panel-title"><span>${esc(_t('Rosa • {0}/{1} (min {2})', k.total, M.CFG.MAX_ROSTER, M.CFG.MIN_ROSTER))}</span><b>${esc(_t('{0} portieri • {1} di movimento • monte ingaggi {2}/mese', k.goalies, k.skaters, eur(M.payroll(c))))}</b></div>
-                <div class="cp-table-wrap" data-pager="y" data-pager-items="tbody tr"><table class="cp-table mg-table">
-                    <thead><tr><th>N°</th><th class="l">Giocatore</th><th>Ruolo</th><th>Età</th><th>Val</th><th class="hide-sm">Valore</th><th>Stipendio</th><th class="l">Stato</th><th></th></tr></thead>
-                    <tbody>${ps.map(p => `<tr class="${p.inj ? 'is-inj' : ''}">
-                        <td class="pos">${esc(p.num)}</td>
-                        <td class="l"><b>${esc(p.name)}</b> <small>${esc(p.first)}</small></td>
-                        <td title="${esc(_t(ROLE_DETAIL[p.role] || ''))}">${roleShort(p)}<small>${p.pos === 'F' ? ' ' + p.role : ''}</small></td>
-                        <td>${p.age}</td>
-                        <td><span class="mg-ovr ${ovrCls(p.ovr)}">${p.ovr}</span></td>
-                        <td class="hide-sm">${eur(M.valueOf(p))}</td>
-                        <td>${eur(p.salary)}</td>
-                        <td class="l">${p.inj ? `<span class="mg-tag is-bad">🩹 ${esc(_t('{0} gg', Math.max(0, M.dDiff(c.date, p.inj.until))))}</span>` : `<span class="mg-tag">${esc(where[p.id] || _t('Riserva'))}</span>`}${p.forSale ? ' <span class="mg-tag is-warn">In vendita</span>' : ''}</td>
-                        <td class="mg-actions"><button class="cp-btn is-small" data-sale="${p.id}">${p.forSale ? 'Togli' : 'Vendi'}</button><button class="cp-btn is-small is-danger" data-rel="${p.id}" ${c.window ? '' : 'disabled title="Solo a mercato aperto"'}>Svincola</button></td>
-                    </tr>`).join('')}</tbody></table></div>
-                <div class="cp-legend"><span>Formazione automatica: i migliori sani giocano • "Vendi" mette il giocatore sul mercato e attira offerte • Svincolo: buonuscita di 2 mensilità</span></div>
-            </div>`;
+    const player = (p, team, list) => `${big(team)}<div class="tp-id"><h2 translate="no">${esc(fullName(p))}</h2><p>${esc(role(p))} • ${esc(tr('{0} anni', p.age))}${p.num != null && p.team ? ` • N° ${esc(p.num)}` : ''}</p></div>${facts([['Valutazione', ovr(p)], ...list])}`;
+    const ORDER = { G: 0, D: 1, F: 2 };
+    SEC.squad = {
+        views: () => [['list', 'squad', 'Giocatori'], ['lines', 'lines', 'Formazione']],
+        list: () => mineOf().sort((a, b) => ORDER[a.pos] - ORDER[b.pos] || b.ovr - a.ovr),
+        where() { const L = MC().lineup(career, career.user), w = {}; w[L.goalie.id] = tr('Titolare'); L.backups.forEach(p => { w[p.id] = tr('Riserva'); }); L.lines.forEach((l, i) => [l.C, l.LW, l.RW, l.D].forEach(p => { w[p.id] = tr('Linea {0}', i + 1); })); return w; },
+        body(v) {
+            const c = career, M = MC(), k = M.counts(c, c.user);
+            if (v === 'lines') {
+                const L = M.lineup(c, c.user), slot = (p, r) => `<div class="${p.placeholder ? 'is-off' : ''}"><small>${esc(tr(ROLE_DETAIL[r]))}</small><b translate="no">${esc(p.name)}</b>${ovr(p)}</div>`;
+                return `<div class="mg-lines cx-scroll"><section><h3>${esc(tr('In porta'))}</h3><div class="is-two">${slot(L.goalie, 'G')}${L.backups.filter(p => p.pos === 'G').slice(0, 1).map(p => slot(p, 'G')).join('')}</div></section>${L.lines.map((l, i) => `<section><h3>${esc(tr('Linea {0}', i + 1))}</h3><div>${slot(l.LW, 'LW')}${slot(l.C, 'C')}${slot(l.RW, 'RW')}${slot(l.D, 'D')}</div></section>`).join('')}</div><p class="cx-legend"><span>${esc(tr('La formazione si fa da sola: giocano i migliori che stanno bene'))}</span></p>`;
+            }
+            const w = this.where(), ps = this.list(), sel = chosen(ps, v);
+            return `<div class="mg-list mg-players cx-scroll" data-pager="y">${ps.map(p => row(p.id, p === sel, `<em>${esc(p.num)}</em><span><b translate="no">${esc(p.name)}</b><small>${esc(role(p))}</small></span><small class="k-a">${esc(tr('{0} anni', p.age))}</small><small class="k-b">${p.inj ? `<u class="mg-tg is-bad">${esc(tr('Infortunato'))}</u>` : p.forSale ? `<u class="mg-tg is-warn">${esc(tr('In vendita'))}</u>` : esc(w[p.id] || tr('Riserva'))}</small>${ovr(p)}`)).join('')}</div>
+                <p class="cx-legend"><span>${esc(tr('{0} giocatori, da {1} a {2}', k.total, M.CFG.MIN_ROSTER, M.CFG.MAX_ROSTER))}</span><span>${esc(tr('Stipendi: {0} al mese', eur(M.payroll(c))))}</span></p>`;
         },
-        bind(el) {
-            el.querySelectorAll('[data-sale]').forEach(b => b.onclick = () => {
-                const on = MC().toggleForSale(career, b.dataset.sale);
-                toast(on ? 'In vendita: arriveranno offerte durante il mercato' : 'Tolto dal mercato');
-                renderHub();
-            });
-            el.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => {
-                const p = career.players[b.dataset.rel];
-                confirmDialog(_t('Svincolare {0}?', fullName(p)), _t('Buonuscita di {0}. Il giocatore diventa svincolato e potrà firmare con altre squadre.', eur(p.salary * 2)), _t('Svincola'), () => {
-                    const r = MC().releasePlayer(career, p.id);
-                    toast(r.msg); save(true); renderHub();
-                });
-            });
+        side(v) {
+            const c = career, M = MC();
+            if (v === 'lines') { const r = CLUB_RATINGS[c.user], k = (n, l) => `<div class="mx-kpi"><b>${n}</b><span>${esc(tr(l))}</span><i><u style="width:${n}%"></u></i></div>`; return `${big(c.user)}<div class="tp-id"><h2>${esc(tr('La squadra oggi'))}</h2><p>${esc(availability())}</p></div><div class="tp-kpis">${k(r.off, 'Attacco')}${k(r.def, 'Difesa')}${k(r.goa, 'Portiere')}</div>`; }
+            const p = chosen(this.list(), v); if (!p) return '';
+            return player(p, c.user, [['Posto in squadra', esc(this.where()[p.id] || tr('Riserva'))], ['Valore', eur(M.valueOf(p))], ['Stipendio al mese', eur(p.salary)], p.inj && [tr(p.inj.t), esc(tr('{0} giorni', Math.max(0, M.dDiff(c.date, p.inj.until)))), 'mg-neg']]);
+        },
+        acts(v) {
+            if (v === 'lines') return []; const p = chosen(this.list(), v), c = career; if (!p) return [];
+            return [{ ic: 'bin', label: 'Svincola', sub: c.window ? tr('Costa {0}', eur(p.salary * 2)) : tr('Solo a mercato aperto'), off: !c.window, sure: tr('Costa {0}', eur(p.salary * 2)), fn: () => refresh(MC().releasePlayer(c, p.id).msg) },
+                { go: 1, ic: 'tag', label: p.forSale ? 'Togli dal mercato' : 'Metti in vendita', sub: p.name, fn: () => { const yes = MC().toggleForSale(c, p.id); refresh(tr(yes ? 'In vendita: arriveranno offerte durante il mercato' : 'Tolto dal mercato')); } }];
         }
     };
-    function confirmDialog(title, text, okLabel, onOk) {
-        overlay(`<h2>${esc(title)}</h2><p>${esc(text)}</p>
-            <div class="cp-next-actions"><button class="cp-btn" data-x="no" data-keyback data-focus>Annulla</button><button class="cp-btn is-danger" data-x="yes">${esc(okLabel)}</button></div>`, (o, close) => {
-            o.querySelector('[data-x="no"]').onclick = close;
-            o.querySelector('[data-x="yes"]').onclick = () => { close(); onOk(); };
-        });
-    }
+    const availability = () => { const inj = mineOf().filter(p => p.inj || p.sus); return inj.length ? tr('Indisponibili: {0}', inj.map(p => p.name + (p.sus ? ` (${tr('squalificato')})` : '')).join(', ')) : tr('Tutta la rosa a disposizione'); };
 
     // --- Mercato
-    const POS_OPTS = [['all', 'Tutti i ruoli'], ['G', 'Portieri'], ['D', 'Difensori'], ['F', 'Attaccanti']];
-    const OVR_OPTS = [0, 60, 65, 70, 75, 80];
-    const FEE_OPTS = [0, 2000, 5000, 10000, 20000, 40000];
-    const SORT_OPTS = [['ovr', 'Valutazione'], ['value', 'Prezzo'], ['age', 'Età']];
-    function cycle(list, cur, d) { const i = list.indexOf(cur); return list[(i + d + list.length) % list.length]; }
-    TAB_IMPL.market = {
-        html() {
-            const c = career, M = MC(), f = ui.mkt;
-            const teamOpts = ['all', 'fa'].concat(c.teams.filter(t => t !== c.user));
-            let list = Object.values(c.players).filter(p => p.team !== c.user);
-            if (f.pos !== 'all') list = list.filter(p => p.pos === f.pos);
-            if (f.team === 'fa') list = list.filter(p => !p.team);
-            else if (f.team !== 'all') list = list.filter(p => p.team === f.team);
-            if (f.minOvr) list = list.filter(p => p.ovr >= f.minOvr);
-            if (f.maxFee) list = list.filter(p => (p.team ? M.valueOf(p) : 0) <= f.maxFee);
-            const sorters = { ovr: (a, b) => b.ovr - a.ovr, value: (a, b) => (a.team ? M.valueOf(a) : 0) - (b.team ? M.valueOf(b) : 0), age: (a, b) => a.age - b.age };
-            list.sort(sorters[f.sort]);
-            const teamLabel = t => (t === 'all' ? _t('Tutte le squadre') : t === 'fa' ? _t('Svincolati') : short(t));
-            const incoming = c.market.incoming.filter(o => o.status === 'open');
-            const winTxt = _t(c.window ? (c.window === 'summer' ? 'Mercato estivo aperto' : 'Mercato di gennaio aperto') : 'Mercato chiuso • riapre a fine stagione e a gennaio');
-            const chip = (key, label) => `<button type="button" class="mg-chip" data-f="${key}" data-keynav-own="x" title="Invio o clic per cambiare, ◀ ▶ per scorrere">${esc(label)} <i>▾</i></button>`;
-            return `<div class="mg-grid mg-market">
-                <div class="cp-panel mg-fill mg-span2">
-                    <div class="cp-panel-title"><span>Ricerca giocatori</span><b class="${c.window ? 'mg-pos' : 'mg-dim'}">${winTxt}</b></div>
-                    <div class="mg-filters">
-                        ${chip('pos', _t(POS_OPTS.find(o => o[0] === f.pos)[1]))}
-                        ${chip('team', teamLabel(f.team))}
-                        ${chip('minOvr', f.minOvr ? _t('Val ≥ {0}', f.minOvr) : _t('Qualsiasi valutazione'))}
-                        ${chip('maxFee', f.maxFee ? _t('Prezzo ≤ {0}', eur(f.maxFee)) : _t('Qualsiasi prezzo'))}
-                        ${chip('sort', _t('Ordina: {0}', _t(SORT_OPTS.find(o => o[0] === f.sort)[1])))}
-                        <span class="mg-count">${esc(_t('{0} risultati', list.length))}</span>
-                    </div>
-                    <div class="cp-table-wrap" data-pager="y" data-pager-items="tbody tr"><table class="cp-table mg-table">
-                        <thead><tr><th class="l">Giocatore</th><th class="l">Squadra</th><th>Ruolo</th><th>Età</th><th>Val</th><th>Valore</th><th class="hide-sm">Stipendio</th><th></th></tr></thead>
-                        <tbody>${list.slice(0, 120).map(p => `<tr class="${p.inj ? 'is-inj' : ''}">
-                            <td class="l"><b>${esc(p.name)}</b> <small>${esc(p.first)}</small>${p.inj ? ' 🩹' : ''}</td>
-                            <td class="l">${p.team ? `<span class="team"><img src="${logo(p.team)}" alt="">${esc(short(p.team))}</span>` : '<span class="mg-tag">Svincolato</span>'}</td>
-                            <td>${roleShort(p)}</td><td>${p.age}</td>
-                            <td><span class="mg-ovr ${ovrCls(p.ovr)}">${p.ovr}</span></td>
-                            <td>${p.team ? eur(M.valueOf(p)) : '—'}</td>
-                            <td class="hide-sm">${eur(p.salary)}</td>
-                            <td><button class="cp-btn is-small is-primary" data-offer="${p.id}">Offerta</button></td>
-                        </tr>`).join('')}</tbody></table></div>
-                </div>
-                <div class="cp-panel mg-fill">
-                    <div class="cp-panel-title"><span>Offerte ricevute</span><b>${incoming.length}</b></div>
-                    <div class="mg-offers" data-pager="y">${incoming.length ? incoming.map(o => {
-                        const p = c.players[o.pid];
-                        return p ? `<div class="mg-offer">
-                            <img src="${logo(o.buyer)}" alt="">
-                            <div><b>${esc(short(o.buyer))}</b> ${esc(_t('offre'))} <b>${eur(o.fee)}</b><small>${esc(_t('per {0} ({1}) • valore {2} • scade il {3}', fullName(p), p.ovr, eur(M.valueOf(p)), M.dateLabel(o.expires)))}</small></div>
-                            <div class="a"><button class="cp-btn is-small is-primary" data-inc-yes="${o.id}">Accetta</button><button class="cp-btn is-small" data-inc-no="${o.id}">Rifiuta</button></div>
-                        </div>` : '';
-                    }).join('') : '<div class="cp-empty">Nessuna offerta. Metti in vendita qualcuno dalla Rosa per attirarne.</div>'}</div>
-                    <div class="cp-legend"><span>${esc(_t('Rosa: {0} giocatori (min {1}, max {2}) • Saldo {3}', M.counts(c, c.user).total, M.CFG.MIN_ROSTER, M.CFG.MAX_ROSTER, eur(c.balance)))}</span></div>
-                </div>
-            </div>`;
+    const POS_OPTS = [['all', 'Tutti'], ['G', 'Portieri'], ['D', 'Difensori'], ['F', 'Attaccanti']], OVR_OPTS = [0, 60, 65, 70, 75, 80], FEE_OPTS = [0, 2000, 5000, 10000, 20000, 40000], SORT_OPTS = [['ovr', 'Migliori'], ['value', 'Prezzo'], ['age', 'Età']];
+    SEC.market = {
+        views: () => [['find', 'find', 'Cerca'], ['offers', 'market', 'Offerte ricevute', incoming().length]],
+        teams: () => ['all', 'fa'].concat(career.teams.filter(t => t !== career.user)),
+        found() {
+            const M = MC(), f = ui.mkt, price = p => (p.team ? M.valueOf(p) : 0);
+            return Object.values(career.players).filter(p => p.team !== career.user && (f.pos === 'all' || p.pos === f.pos) && (f.team === 'all' || (f.team === 'fa' ? !p.team : p.team === f.team)) && p.ovr >= f.minOvr && (!f.maxFee || price(p) <= f.maxFee))
+                .sort({ ovr: (a, b) => b.ovr - a.ovr, value: (a, b) => price(a) - price(b), age: (a, b) => a.age - b.age }[f.sort]).slice(0, 120);
         },
-        bind(el) {
-            const f = ui.mkt;
-            const teamOpts = ['all', 'fa'].concat(career.teams.filter(t => t !== career.user));
-            const step = (key, d) => {
-                if (key === 'pos') f.pos = cycle(POS_OPTS.map(o => o[0]), f.pos, d);
-                if (key === 'team') f.team = cycle(teamOpts, f.team, d);
-                if (key === 'minOvr') f.minOvr = cycle(OVR_OPTS, f.minOvr, d);
-                if (key === 'maxFee') f.maxFee = cycle(FEE_OPTS, f.maxFee, d);
-                if (key === 'sort') f.sort = cycle(SORT_OPTS.map(o => o[0]), f.sort, d);
-                renderHub();
-                const b = root.querySelector(`[data-f="${key}"]`);
-                if (b) { b.focus({ preventScroll: true }); if (window.UIKit) window.UIKit.focus(b); }
-            };
-            el.querySelectorAll('[data-f]').forEach(b => {
-                b.onclick = () => step(b.dataset.f, 1);
-                b.onkeydown = e => {
-                    if (e.key === 'ArrowRight') { e.preventDefault(); step(b.dataset.f, 1); }
-                    if (e.key === 'ArrowLeft') { e.preventDefault(); step(b.dataset.f, -1); }
-                };
-            });
-            el.querySelectorAll('[data-offer]').forEach(b => b.onclick = () => offerDialog(b.dataset.offer));
-            el.querySelectorAll('[data-inc-yes]').forEach(b => b.onclick = () => answer(b.dataset.incYes, true));
-            el.querySelectorAll('[data-inc-no]').forEach(b => b.onclick = () => answer(b.dataset.incNo, false));
+        body(v) {
+            const c = career, M = MC(), f = ui.mkt;
+            if (v === 'offers') { const L = incoming(), sel = chosen(L, v); return L.length ? `<div class="mg-list cx-scroll" data-pager="y">${L.map(o => { const p = c.players[o.pid]; return row(o.id, o === sel, `${crest(o.buyer)}<span><b translate="no">${esc(short(o.buyer))}</b><small>${esc(tr('Vuole {0}', fullName(p)))}</small></span><small class="k-b">${esc(tr('Fino al {0}', M.dateLabel(o.expires)))}</small><strong>${eur(o.fee)}</strong>`, 'is-offer'); }).join('')}</div>` : empty('Nessuna offerta. Metti in vendita qualcuno dalla Rosa per attirarne.'); }
+            const L = this.found(), sel = chosen(L, v), chip = (k, l, x) => `<div class="kp-turn mg-filter">${arrow(-1, `data-f="${k}" data-d`, 'Precedente')}<div><b>${esc(x)}</b><small>${esc(tr(l))}</small></div>${arrow(1, `data-f="${k}" data-d`, 'Successivo')}</div>`;
+            return `<div class="mg-filters">${chip('pos', 'Ruolo', tr(POS_OPTS.find(o => o[0] === f.pos)[1]))}${chip('team', 'Squadra', f.team === 'all' ? tr('Tutte') : f.team === 'fa' ? tr('Svincolati') : short(f.team))}${chip('minOvr', 'Valutazione', f.minOvr ? tr('Da {0} in su', f.minOvr) : tr('Tutte'))}${chip('maxFee', 'Prezzo', f.maxFee ? tr('Fino a {0}', eur(f.maxFee)) : tr('Tutti'))}${chip('sort', 'Ordina per', tr(SORT_OPTS.find(o => o[0] === f.sort)[1]))}</div>
+                ${L.length ? `<div class="mg-list mg-players cx-scroll" data-pager="y">${L.map(p => row(p.id, p === sel, `${p.team ? crest(p.team) : '<i class="cx-c is-none"></i>'}<span><b translate="no">${esc(p.name)}</b><small>${esc(p.team ? short(p.team) : tr('Svincolato'))}</small></span><small class="k-a">${esc(role(p))}, ${p.age}</small><small class="k-b">${p.inj ? `<u class="mg-tg is-bad">${esc(tr('Infortunato'))}</u>` : p.team ? eur(M.valueOf(p)) : esc(tr('Gratis'))}</small>${ovr(p)}`)).join('')}</div>` : empty('Nessun giocatore con questi filtri')}
+                <p class="cx-legend"><span>${esc(c.window ? tr(c.window === 'summer' ? 'Mercato estivo aperto' : 'Mercato di gennaio aperto') : tr('Mercato chiuso • riapre a fine stagione e a gennaio'))}</span><span>${esc(tr('{0} risultati', L.length))}</span></p>`;
+        },
+        bind() {
+            const f = ui.mkt, opts = { pos: POS_OPTS.map(o => o[0]), team: this.teams(), minOvr: OVR_OPTS, maxFee: FEE_OPTS, sort: SORT_OPTS.map(o => o[0]) };
+            $$('[data-f]').forEach(b => { b.onclick = () => { const k = b.dataset.f, L = opts[k], d = +b.dataset.d; f[k] = L[(L.indexOf(f[k]) + d + L.length) % L.length]; delete ui.sel.marketfind; hub(`[data-f="${k}"][data-d="${d}"]`); }; });
+        },
+        side(v) {
+            const c = career, M = MC();
+            if (v === 'offers') { const o = chosen(incoming(), v); if (!o) return ''; const p = c.players[o.pid]; return player(p, o.buyer, [['Offerta', eur(o.fee), o.fee >= M.valueOf(p) ? 'mg-pos' : ''], ['Valore', eur(M.valueOf(p))], ['Stipendio al mese', eur(p.salary)]]); }
+            const p = chosen(this.found(), v); if (!p) return `${big(c.user)}<div class="tp-id"><p>${esc(tr('Cambia i filtri per trovare altri giocatori'))}</p></div>`;
+            return player(p, p.team || c.user, [['Squadra', esc(p.team ? short(p.team) : tr('Svincolato'))], ['Valore', p.team ? eur(M.valueOf(p)) : esc(tr('Gratis'))], ['Stipendio al mese', eur(p.salary)], p.inj && [tr(p.inj.t), esc(tr('{0} giorni', Math.max(0, M.dDiff(c.date, p.inj.until)))), 'mg-neg']]);
+        },
+        acts(v) {
+            if (v === 'offers') { const o = chosen(incoming(), v); return o ? [{ ic: 'no', label: 'Rifiuta', sub: short(o.buyer), fn: () => refresh(MC().answerIncoming(career, o.id, false).msg) }, { go: 1, ic: 'yes', label: 'Accetta', sub: eur(o.fee), fn: () => refresh(MC().answerIncoming(career, o.id, true).msg) }] : []; }
+            const p = chosen(this.found(), v); if (!p) return []; const no = MC().marketBlock(career, p);
+            return [{ go: 1, ic: 'market', label: "Fai un'offerta", sub: p.name, fn: () => (no ? toast(no) : offer(p.id)) }];
         }
     };
-    function answer(id, yes) {
-        const r = MC().answerIncoming(career, id, yes);
-        toast(r.msg);
-        save(true);
-        renderHub();
-    }
-    function offerDialog(pid) {
-        const c = career, M = MC(), p = c.players[pid];
-        if (!p) return;
-        const block = M.marketBlock(c, p);
-        const value = p.team ? M.valueOf(p) : 0;
-        const neg = c.market.neg[pid];
-        let fee = p.team ? Math.round(value / 500) * 500 : 0;
-        let salary = Math.max(50, Math.round(Math.max(p.salary, M.salaryFor(p.ovr)) / 10) * 10);
-        overlay(`
-            <span class="cp-kicker">${esc(p.team ? _t('Trattativa con {0}', M.clubName(p.team)) : _t('Giocatore svincolato'))}</span>
-            <div class="mg-player-card">
-                <img src="${p.team ? logo(p.team) : logo(c.user)}" alt="" class="${p.team ? '' : 'mg-gray'}">
-                <div><h2>${esc(fullName(p))}</h2><small>${esc(_t(ROLE_DETAIL[p.role] || M.ROLE_LABEL[p.pos]))} • ${esc(_t('{0} anni', p.age))}${p.inj ? ` • 🩹 ${esc(_t(p.inj.t))}` : ''}</small></div>
-                <span class="mg-ovr is-big ${ovrCls(p.ovr)}">${p.ovr}</span>
-            </div>
-            <div class="mg-facts mg-facts-grid">
-                <div><small>Valore stimato</small><b>${p.team ? eur(value) : esc(_t('Gratis'))}</b></div>
-                <div><small>Stipendio attuale</small><b>${esc(_t('{0}/mese', eur(p.salary)))}</b></div>
-                <div><small>Tentativi</small><b>${neg ? neg.tries : 0} / 3</b></div>
-            </div>
-            ${block ? `<p class="mg-warnbox">${esc(block)}</p>` : `
-            <div class="mg-offer-form">
-                ${p.team ? `<label><span>Cartellino al club</span><div class="mg-stepper"><button type="button" class="cp-btn is-small" data-st="fee" data-d="-500">−</button><input type="number" min="0" step="500" data-in="fee" value="${fee}" data-keynav-own="y" inputmode="numeric"><button type="button" class="cp-btn is-small" data-st="fee" data-d="500">+</button></div></label>` : ''}
-                <label><span>Stipendio mensile</span><div class="mg-stepper"><button type="button" class="cp-btn is-small" data-st="salary" data-d="-20">−</button><input type="number" min="0" step="10" data-in="salary" value="${salary}" data-keynav-own="y" inputmode="numeric"><button type="button" class="cp-btn is-small" data-st="salary" data-d="20">+</button></div></label>
-            </div>
-            <p class="mg-note" data-out>${esc(_t('Saldo disponibile {0} • Monte ingaggi attuale {1}/mese', eur(c.balance), eur(M.payroll(c))))}</p>
-            <p class="mg-note" data-look></p>`}
-            <div class="cp-next-actions"><button class="cp-btn" data-x="close" data-keyback>Chiudi</button>${block ? '' : '<button class="cp-btn is-primary" data-x="send" data-focus>Invia offerta ▶</button>'}</div>`, (o, close) => {
-            o.querySelector('[data-x="close"]').onclick = close;
-            if (block) return;
-            const inp = k => o.querySelector(`[data-in="${k}"]`);
-            // previsione di cassa con questa offerta: punto più basso prima che tornino gli incassi
-            const outlook = () => {
-                const el = o.querySelector('[data-look]');
-                if (!el || !M.cashOutlook) return;
-                const look = M.cashOutlook(c, inp('fee') ? +inp('fee').value || 0 : 0, +inp('salary').value || 0);
-                const when = look.d ? M.dateLabel(look.d) : _t('subito');
-                el.className = look.min < 0 ? 'mg-warnbox' : 'mg-note';
-                el.textContent = look.min < 0
-                    ? _t('Con questa offerta il saldo scenderebbe a {0} ({1}): la società non la firmerebbe.', eur(look.min), when)
-                    : _t('Saldo previsto nel mese peggiore: {0} ({1})', eur(look.min), when);
-            };
-            o.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
-                const i = inp(b.dataset.st);
-                i.value = Math.max(0, (+i.value || 0) + (+b.dataset.d));
-                outlook();
-            });
-            o.querySelectorAll('[data-in]').forEach(i => i.addEventListener('input', outlook));
-            outlook();
-            o.querySelector('[data-x="send"]').onclick = () => {
-                fee = inp('fee') ? +inp('fee').value || 0 : 0;
-                salary = +inp('salary').value || 0;
-                const r = M.makeOffer(c, pid, fee, salary);
-                save(true);
-                if (r.ok) {
-                    close();
-                    renderHub();
-                    overlay(`<span class="cp-kicker">Mercato</span><h2>Affare fatto!</h2><p>${esc(r.msg)}</p><div class="cp-next-actions"><button class="cp-btn is-primary" data-x="ok" data-keyback data-focus>Ottimo ▶</button></div>`, (o2, c2) => { o2.querySelector('[data-x="ok"]').onclick = c2; });
-                    return;
-                }
-                const out = o.querySelector('[data-out]');
-                out.className = 'mg-warnbox';
-                out.textContent = r.msg;
-                if (r.ask && r.stage === 'club' && inp('fee')) inp('fee').value = r.ask;
-                if (r.ask && r.stage === 'player') inp('salary').value = r.ask;
-                outlook();
-                const t = o.querySelector('.mg-facts-grid div:last-child b');
-                if (t) t.textContent = `${(c.market.neg[pid] || { tries: 0 }).tries} / 3`;
-                if (r.closed) { o.querySelector('[data-x="send"]').disabled = true; }
-                renderHub();
-            };
+    // offerta: cartellino al club e stipendio al giocatore, con la previsione di cassa
+    function offer(pid) {
+        const c = career, M = MC(), p = c.players[pid], value = p.team ? M.valueOf(p) : 0, val = { fee: p.team ? Math.round(value / 500) * 500 : 0, salary: Math.max(50, Math.round(Math.max(p.salary, M.salaryFor(p.ovr)) / 10) * 10) }, STEP = { fee: 500, salary: 20 };
+        const field = (k, l) => `<div class="mg-field"><h3>${esc(tr(l))}</h3><div class="kp-turn">${arrow(-1, `data-st="${k}" data-d`, 'Meno')}<div><input type="number" min="0" step="${k === 'fee' ? 500 : 10}" data-in="${k}" value="${val[k]}" data-keynav-own="y" inputmode="numeric" aria-label="${esc(tr(l))}"><small>${esc(tr('euro'))}</small></div>${arrow(1, `data-st="${k}" data-d`, 'Più')}</div></div>`;
+        frame('offer', 'cx-hub mg-hub mg-offerta', `${BG}<header class="mx-top cx-top">${crest(p.team || c.user)}<div><p>${esc(p.team ? tr('Trattativa con {0}', M.clubName(p.team)) : tr('Giocatore svincolato'))}</p><h1>${esc(tr('La tua offerta'))}</h1></div></header>
+            <section class="mx-panel cx-panel">${p.team ? field('fee', 'Al club, per il cartellino') : ''}${field('salary', 'Al giocatore, ogni mese')}<div class="mg-look" role="status"></div></section><section class="tp-hero cx-hero"></section>
+            <footer class="mx-tiles cx-t2">${tile('is-back', 'data-mg="back" data-keyback', 'back', tr('Annulla'))}${tile('is-go', 'data-mg="send" data-focus', 'market', tr('Invia offerta'), ' ')}</footer>`);
+        lights(p.team || c.user);
+        const inp = k => $(`[data-in="${k}"]`), num = k => (inp(k) ? Math.max(0, +inp(k).value || 0) : 0);
+        const draw = msg => {
+            const look = M.cashOutlook(c, num('fee'), num('salary')), when = look.d ? M.dateLabel(look.d) : tr('subito'), tries = (c.market.neg[pid] || { tries: 0 }).tries;
+            $('.mg-look').innerHTML = `${msg ? `<p class="is-bad">${esc(msg)}</p>` : ''}<p class="${look.min < 0 ? 'is-bad' : ''}">${esc(look.min < 0 ? tr('Con questa offerta il saldo scenderebbe a {0} ({1}): la società non la firmerebbe.', eur(look.min), when) : tr('Saldo previsto nel mese peggiore: {0} ({1})', eur(look.min), when))}</p>`;
+            $('.cx-hero').innerHTML = player(p, p.team || c.user, [['Valore', p.team ? eur(value) : esc(tr('Gratis'))], ['Stipendio al mese', eur(p.salary)], ['Il tuo saldo', eur(c.balance)], ['Tentativi', tr('{0} di {1}', tries, 3)]]);
+            $('[data-mg=send] span').textContent = p.name;
+        };
+        const back = () => { tab = 'market'; ui.view.market = 'find'; hub(); };
+        $$('[data-st]').forEach(b => { b.onclick = () => { const k = b.dataset.st; inp(k).value = Math.max(0, num(k) + +b.dataset.d * STEP[k]); draw(); }; });
+        $$('[data-in]').forEach(i => i.addEventListener('input', () => draw()));
+        on('[data-mg=back]', back);
+        on('[data-mg=send]', () => {
+            const r = M.makeOffer(c, pid, num('fee'), num('salary')); save(true); if (r.ok) { toast(r.msg); back(); return; }
+            if (r.ask && r.stage === 'club' && inp('fee')) inp('fee').value = r.ask; if (r.ask && r.stage === 'player') inp('salary').value = r.ask;
+            draw(r.msg); if (r.closed) { $('[data-mg=send]').disabled = true; focus($('[data-mg=back]')); }
         });
+        draw(); focus($('[data-mg=send]'));
     }
 
     // --- Sponsor
-    TAB_IMPL.sponsors = {
-        html() {
-            const c = career, M = MC();
-            const card = (a, slotLabel) => {
-                if (!a) return `<div class="mg-sp is-empty"><span class="mg-sp-slot">${slotLabel}</span><div class="mg-sp-logo">＋</div><b>Spazio libero</b><small>In attesa di proposte</small></div>`;
-                const s = M.sponsorById(a.sid);
-                return `<div class="mg-sp"><span class="mg-sp-slot">${slotLabel}</span><div class="mg-sp-logo"><img src="${esc(s.logo)}" alt="${esc(s.name)}"></div>
-                    <b>${esc(s.name)}</b><small>${esc(_t(s.sector))} • ${esc(_t('livello {0}', '★'.repeat(s.tier)))}</small>
-                    <div class="mg-sp-money">${eur(a.monthly)}<small>/mese</small></div>
-                    <small>${esc(_t('Fino alla stagione {0} • vittoria +{1} • trofeo +{2}', M.seasonLabelOf(a.until), eur(a.winBonus), eur(a.trophyBonus)))}</small></div>`;
-            };
-            const main = c.sponsors.active.find(a => a.slot === 'main');
-            const secs = c.sponsors.active.filter(a => a.slot === 'sec');
-            const top = M.maxTier(c.rep);
-            return `<div class="mg-grid mg-sponsors">
-                <div class="cp-panel mg-span2 mg-fill">
-                    <div class="cp-panel-title"><span>Contratti attivi</span><b>${esc(_t('{0} al mese', eur(M.sponsorMonthly(c))))}</b></div>
-                    <div class="mg-sp-grid" data-pager="y">${card(main, 'Sponsor di maglia')}${[0, 1, 2, 3].map(i => card(secs[i], 'Secondario')).join('')}</div>
-                    <div class="cp-legend"><span>${esc(_t('Reputazione {0}: interessa sponsor fino al livello {1}. Più vinci (e più i tifosi sono contenti), più grandi sono gli sponsor; con risultati deludenti i grandi marchi possono recedere.', Math.round(c.rep), '★'.repeat(top)))}</span></div>
-                </div>
-                <div class="cp-panel mg-fill">
-                    <div class="cp-panel-title"><span>Proposte</span><b>${c.sponsors.offers.length}</b></div>
-                    <div class="mg-offers" data-pager="y">${c.sponsors.offers.length ? c.sponsors.offers.map(o => {
-                        const s = M.sponsorById(o.sid);
-                        const free = M.freeSlots(c)[o.slot] > 0;
-                        return `<div class="mg-offer mg-sp-offer">
-                            <div class="mg-sp-logo is-small"><img src="${esc(s.logo)}" alt=""></div>
-                            <div><b>${esc(s.name)}</b> • ${esc(_t(o.slot === 'main' ? 'maglia' : 'secondario'))}<small>${esc(_t('{0}/mese per {1} • scade il {2}', eur(o.monthly), _t(o.seasons > 1 ? '{0} stagioni' : '{0} stagione', o.seasons), M.dateLabel(o.expires)))}${free ? '' : ' • <em class="mg-neg">spazio occupato</em>'}</small></div>
-                            <div class="a"><button class="cp-btn is-small is-primary" data-sp-yes="${o.id}" ${free ? '' : 'disabled'}>Accetta</button><button class="cp-btn is-small" data-sp-no="${o.id}">Rifiuta</button></div>
-                        </div>`;
-                    }).join('') : '<div class="cp-empty">Nessuna proposta in sospeso: ne arrivano soprattutto durante il mercato.</div>'}</div>
-                </div>
-            </div>`;
+    SEC.sponsors = {
+        views: () => [['deals', 'sponsors', 'Contratti'], ['offers', 'messages', 'Proposte', career.sponsors.offers.length]],
+        body(v) {
+            const c = career, M = MC(), logo = s => `<i class="cx-plate"><img src="${esc(s.logo)}" alt=""></i>`;
+            if (v === 'offers') { const L = c.sponsors.offers, sel = chosen(L, v); return L.length ? `<div class="mg-list mg-deals cx-scroll" data-pager="y">${L.map(o => { const s = M.sponsorById(o.sid); return row(o.id, o === sel, `${logo(s)}<span><b translate="no">${esc(s.name)}</b><small>${esc(tr(o.slot === 'main' ? 'Sponsor di maglia' : 'Secondario'))}</small></span><small class="k-b">${esc(tr('Fino al {0}', M.dateLabel(o.expires)))}</small><strong>${eur(o.monthly)}</strong>`); }).join('')}</div>` : empty('Nessuna proposta in sospeso: ne arrivano soprattutto durante il mercato.'); }
+            const main = c.sponsors.active.find(a => a.slot === 'main'), secs = c.sponsors.active.filter(a => a.slot === 'sec');
+            const line = (a, l) => { if (!a) return `<div class="mg-row is-free"><i class="cx-plate"></i><span><b>${esc(tr('Spazio libero'))}</b><small>${esc(tr(l))}</small></span></div>`; const s = M.sponsorById(a.sid); return `<div class="mg-row">${logo(s)}<span><b translate="no">${esc(s.name)}</b><small>${esc(tr(l))} • ${esc(tr('fino al {0}', M.seasonLabelOf(a.until)))}</small></span><small class="k-b">${esc(tr('Vittoria {0}, trofeo {1}', '+' + eur(a.winBonus), '+' + eur(a.trophyBonus)))}</small><strong>${eur(a.monthly)}</strong></div>`; };
+            return `<div class="mg-list mg-deals is-fill cx-scroll" data-pager="y">${line(main, 'Sponsor di maglia')}${[0, 1, 2, 3].map(i => line(secs[i], 'Secondario')).join('')}</div><p class="cx-legend"><span>${esc(tr('Più vinci e più i tifosi sono contenti, più grandi sono gli sponsor'))}</span></p>`;
         },
-        bind(el) {
-            el.querySelectorAll('[data-sp-yes]').forEach(b => b.onclick = () => { const r = MC().acceptSponsor(career, b.dataset.spYes); toast(r.ok ? 'Contratto firmato' : r.msg); save(true); renderHub(); });
-            el.querySelectorAll('[data-sp-no]').forEach(b => b.onclick = () => { MC().rejectSponsor(career, b.dataset.spNo); toast('Proposta rifiutata'); save(true); renderHub(); });
+        side(v) {
+            const c = career, M = MC(), stars = n => `${'★'.repeat(n)}<i class="mg-dim">${'★'.repeat(5 - n)}</i>`;
+            if (v === 'offers') { const o = chosen(c.sponsors.offers, v); if (!o) return ''; const s = M.sponsorById(o.sid); return `<div class="mg-brand"><i class="cx-plate"><img src="${esc(s.logo)}" alt=""></i></div><div class="tp-id"><h2 translate="no">${esc(s.name)}</h2><p>${esc(tr(s.sector))}</p></div>${facts([['Al mese', eur(o.monthly)], ['Durata', esc(tr(o.seasons > 1 ? '{0} stagioni' : '{0} stagione', o.seasons))], ['Livello', stars(s.tier)], M.freeSlots(c)[o.slot] > 0 ? null : ['Spazio', esc(tr('Occupato')), 'mg-neg']])}`; }
+            return `${big(c.user)}<div class="tp-id"><h2>${eur(M.sponsorMonthly(c))}</h2><p>${esc(tr('Dagli sponsor ogni mese'))}</p></div>${facts([['Reputazione', Math.round(c.rep)], ['Sponsor interessati', stars(M.maxTier(c.rep))], ['Spazi liberi', M.freeSlots(c).main + M.freeSlots(c).sec]])}`;
+        },
+        acts(v) {
+            if (v !== 'offers') return []; const o = chosen(career.sponsors.offers, v); if (!o) return []; const free = MC().freeSlots(career)[o.slot] > 0;
+            return [{ ic: 'no', label: 'Rifiuta', fn: () => { MC().rejectSponsor(career, o.id); refresh(tr('Proposta rifiutata')); } }, { go: 1, ic: 'yes', label: 'Firma', sub: free ? tr('{0} al mese', eur(o.monthly)) : tr('Spazio occupato'), off: !free, fn: () => { const r = MC().acceptSponsor(career, o.id); refresh(r.ok ? tr('Contratto firmato') : r.msg); } }];
         }
     };
 
     // --- Infermeria
-    TAB_IMPL.infirmary = {
-        html() {
-            const c = career, M = MC();
-            const mine = M.teamPlayers(c, c.user);
-            const inj = mine.filter(p => p.inj).sort((a, b) => a.inj.until.localeCompare(b.inj.until));
-            const hs = mine.filter(p => !p.inj && p.pos !== 'G').length, hg = mine.filter(p => !p.inj && p.pos === 'G').length;
-            const others = Object.values(c.players).filter(p => p.team && p.team !== c.user && p.inj).sort((a, b) => a.inj.until.localeCompare(b.inj.until));
-            const card = p => {
-                const left = Math.max(0, M.dDiff(c.date, p.inj.until));
-                const pct = Math.round(100 * (1 - left / Math.max(1, p.inj.days)));
-                return `<div class="mg-inj">
-                    <div class="mg-inj-head"><b>${esc(fullName(p))}</b><span class="mg-ovr ${ovrCls(p.ovr)}">${p.ovr}</span></div>
-                    <small>${esc(_t(M.ROLE_LABEL[p.pos]))} • ${esc(_t(p.inj.t))}</small>
-                    <div class="mg-inj-bar"><i style="width:${pct}%"></i></div>
-                    <small>${esc(_t('Rientro previsto {0} • {1} giorni', M.dateLabel(p.inj.until, true), left))}</small>
-                </div>`;
-            };
-            return `<div class="mg-grid mg-infirmary">
-                <div class="cp-panel mg-fill">
-                    <div class="cp-panel-title"><span>I tuoi infortunati</span><b>${inj.length}</b></div>
-                    <div class="mg-avail">
-                        <div class="${hg >= 1 ? '' : 'is-bad'}"><small>Portieri sani</small><b>${hg}</b><em>min 1</em></div>
-                        <div class="${hs >= 12 ? '' : 'is-bad'}"><small>Giocatori di movimento sani</small><b>${hs}</b><em>min 12 (3 linee)</em></div>
-                        <div class="${hs >= 12 && hg >= 1 ? 'is-ok' : 'is-bad'}"><small>Formazione</small><b>${hs >= 12 && hg >= 1 ? 'Completa' : 'Incompleta'}</b><em>${hs >= 12 && hg >= 1 ? 'si può giocare' : 'giocano i giovani'}</em></div>
-                    </div>
-                    <div class="mg-inj-list" data-pager="y">${inj.length ? inj.map(card).join('') : '<div class="cp-empty">Nessun infortunato: tutta la rosa è a disposizione.</div>'}</div>
-                </div>
-                <div class="cp-panel mg-fill">
-                    <div class="cp-panel-title"><span>Infortunati nelle altre squadre</span><b>${others.length}</b></div>
-                    <div class="cp-table-wrap" data-pager="y" data-pager-items="tbody tr"><table class="cp-table mg-table">
-                        <thead><tr><th class="l">Giocatore</th><th class="l">Squadra</th><th class="l hide-sm">Infortunio</th><th>Rientro</th></tr></thead>
-                        <tbody>${others.map(p => `<tr><td class="l"><b>${esc(p.name)}</b> <span class="mg-ovr ${ovrCls(p.ovr)}">${p.ovr}</span></td><td class="l"><span class="team"><img src="${logo(p.team)}" alt="">${esc(short(p.team))}</span></td><td class="l hide-sm">${esc(_t(p.inj.t))}</td><td>${esc(M.dateLabel(p.inj.until))}</td></tr>`).join('') || '<tr><td colspan="4">Nessuno</td></tr>'}</tbody>
-                    </table></div>
-                    <div class="cp-legend"><span>Mai più di 2 infortunati per squadra (3 con rosa da 18+): ogni squadra può sempre schierare 3 linee e un portiere.</span></div>
-                </div>
-            </div>`;
+    SEC.infirmary = {
+        views: () => [['mine', 'infirmary', 'La tua squadra', count('infirmary')], ['others', 'teams', 'Le altre']],
+        list: v => Object.values(career.players).filter(p => p.team && p.inj && (p.team === career.user) === (v === 'mine')).sort((a, b) => a.inj.until.localeCompare(b.inj.until)),
+        body(v) {
+            const c = career, M = MC(), L = this.list(v), sel = chosen(L, v), left = p => Math.max(0, M.dDiff(c.date, p.inj.until));
+            return L.length ? `<div class="mg-list mg-players cx-scroll" data-pager="y">${L.map(p => row(p.id, p === sel, `${v === 'mine' ? `<em>${esc(p.num)}</em>` : crest(p.team)}<span><b translate="no">${esc(p.name)}</b><small>${esc(tr(p.inj.t))}</small></span><i class="mg-bar"><u style="width:${Math.round(100 * (1 - left(p) / Math.max(1, p.inj.days)))}%"></u></i><small class="k-b">${esc(tr('{0} giorni', left(p)))}</small>${ovr(p)}`)).join('')}</div>` : empty(v === 'mine' ? 'Nessun infortunato: tutta la rosa è a disposizione.' : 'Nessun infortunato nelle altre squadre');
+        },
+        side(v) {
+            const c = career, M = MC(), p = chosen(this.list(v), v), ps = mineOf(), hs = ps.filter(x => !x.inj && x.pos !== 'G').length, hg = ps.filter(x => !x.inj && x.pos === 'G').length, ok = hs >= 12 && hg >= 1;
+            if (p) return player(p, p.team, [['Infortunio', esc(tr(p.inj.t))], ['Torna il', esc(M.dateLabel(p.inj.until, true))]]);
+            return v === 'mine' ? `${big(c.user)}<div class="tp-id"><h2>${esc(tr(ok ? 'Formazione completa' : 'Formazione incompleta'))}</h2><p>${esc(tr(ok ? 'Si può giocare' : 'Giocano anche i giovani'))}</p></div>${facts([['Portieri sani', hg, hg ? '' : 'mg-neg'], ['Giocatori di movimento sani', hs, hs >= 12 ? '' : 'mg-neg']])}` : '';
         }
     };
 
-    // --- Competizioni
-    TAB_IMPL.comps = {
-        html() {
-            const c = career, En = E();
-            if (ui.comp === 'other' && !c.other) ui.comp = 'league';
-            const lg = ui.comp === 'other' ? c.other : c.league;
-            const leagueBody = !lg ? '<div class="cp-empty" style="margin:auto">Il campionato inizia a settembre</div>'
-                : (ui.compView === 'table' ? En.tableHtml(lg) : En.bracketHtml(lg));
-            const lr = lg ? En.lastResults(lg) : null;
-            const ud = MC().userDiv(c), od = ud === 'A' ? 'B' : 'A';
-            const cup2 = !!(c.cup && c.cup.cup && c.cup.cup.v === 2);
-            if (cup2 && (ui.cupPhase == null || ui.cupSeason !== c.seasonYear)) { ui.cupPhase = window.CUP.currentPhase(c.cup.cup); ui.cupSeason = c.seasonYear; }
-            const cupBody = c.cup ? En.cupBracketHtml(c.cup, cup2 ? ui.cupPhase : null) : '<div class="cp-empty" style="margin:auto">Il sorteggio della Coppa Italia si fa a inizio stagione</div>';
-            const Wm = window.WSE;
-            if (ui.comp === 'euro' && !c.euro) ui.comp = 'league';
-            if (!['groups', 'ko', 'entries'].includes(ui.euroView)) ui.euroView = c.euro && c.euro.phase !== 'groups' ? 'ko' : 'groups';
-            const euroBody = c.euro ? (ui.euroView === 'ko' ? Wm.koHtml(c.euro) : ui.euroView === 'entries' ? Wm.entriesHtml(c.euro) : Wm.groupsHtml(c.euro)) : '';
-            const isEuro = ui.comp === 'euro';
-            const sideRes = isEuro ? Wm.lastResults(c.euro) : null;
-            const hist = c.seasons.slice().reverse();
-            return `<div class="mg-grid mg-comps">
-                <div class="cp-panel mg-span2 mg-fill" data-label="Classifiche e tabelloni">
-                    <div class="cp-panel-title"><div class="cp-tabs">
-                        <button class="cp-tab${ui.comp === 'league' ? ' is-active' : ''}" data-comp="league">${MC().CFG.DIV[ud].name}</button>
-                        ${c.other ? `<button class="cp-tab${ui.comp === 'other' ? ' is-active' : ''}" data-comp="other">${MC().CFG.DIV[od].name}</button>` : ''}
-                        <button class="cp-tab${ui.comp === 'cup' ? ' is-active' : ''}" data-comp="cup">Coppa Italia</button>
-                        ${c.euro ? `<button class="cp-tab${isEuro ? ' is-active' : ''}" data-comp="euro">European League</button>` : ''}
-                        ${ui.comp === 'cup' && cup2 ? window.CUP.PHASES.map((x, i) => `<button class="cp-tab${ui.cupPhase === i ? ' is-active' : ''}" data-cupph="${i}">${esc(_t(x.label))}</button>`).join('') : ''}
-                        ${ui.comp !== 'cup' && !isEuro && lg ? `<button class="cp-tab${ui.compView === 'table' ? ' is-active' : ''}" data-view="table">Classifica</button><button class="cp-tab${ui.compView === 'bracket' ? ' is-active' : ''}" data-view="bracket">Play-off</button>` : ''}
-                        ${isEuro ? `<button class="cp-tab${ui.euroView === 'groups' ? ' is-active' : ''}" data-euro="groups">Gironi</button><button class="cp-tab${ui.euroView === 'ko' ? ' is-active' : ''}" data-euro="ko">Fase finale</button><button class="cp-tab${ui.euroView === 'entries' ? ' is-active' : ''}" data-euro="entries">Partecipanti</button>` : ''}
-                    </div><span>${isEuro ? '' : ui.comp !== 'cup' ? (lg ? esc(En.progressLabel(lg)) : '') : (c.cup ? esc(En.progressLabel(c.cup)) : '')}</span></div>
-                    ${isEuro ? euroBody : ui.comp !== 'cup' ? leagueBody : cupBody}
-                </div>
-                <div class="cp-col">
-                    <div class="cp-panel mg-fill"><div class="cp-panel-title"><span>${isEuro ? esc(sideRes.title) : lr ? esc(lr.title) : 'Risultati'}</span></div>
-                        <div class="cp-results" data-pager="y">${isEuro ? sideRes.body : ui.comp === 'cup' && c.cup ? En.lastResults(c.cup).body : (lr ? lr.body : '<div class="cp-empty">Nessuna partita giocata</div>')}</div></div>
-                    <div class="cp-panel mg-fill"><div class="cp-panel-title"><span>Albo della carriera</span><b>${esc(_t('{0} trofei', c.trophies.length))}</b></div>
-                        <div class="mg-hist" data-pager="y">${hist.length ? hist.map(s => `<div class="mg-hist-row"><b>${esc(s.label)}</b><span>${esc((s.divName || 'Serie A').replace('Serie ', ''))} ${s.pos ? I18N.ord(s.pos) : '—'}${s.moved ? (/Promossa/.test(s.moved) ? ' ▲' : ' ▼') : ''} • ${esc(_t('PO: {0} • Coppa: {1}', _t(s.playoff), _t(s.cupWinner === c.user ? 'Vinta' : s.cup)))}${s.euro ? esc(' • ' + _t('EL: {0}', euroLabel(s.euro))) : ''}</span><em class="${s.income + s.expense >= 0 ? 'mg-pos' : 'mg-neg'}">${eur(s.income + s.expense)}</em></div>`).join('') : '<div class="cp-empty">La prima stagione è in corso</div>'}</div></div>
-                </div>
-            </div>`;
+    // --- Competizioni: le stesse schermate della modalità Competizione
+    SEC.comps = {
+        list() { const c = career, ud = MC().userDiv(c), D = MC().CFG.DIV; return [['league', D[ud].name, c.league], c.other && ['other', D[ud === 'A' ? 'B' : 'A'].name, c.other], c.cup && ['cup', 'Coppa Italia', c.cup], c.euro && ['euro', 'European League', c.euro]].filter(Boolean); },
+        state() { const L = this.list(), x = L.find(k => k[0] === ui.comp) || L[0]; ui.comp = x[0]; return x[2]; },
+        views() { const s = this.state(), k = ui.comp; return (!s ? [] : k === 'cup' ? [['ko', 'ko', 'Fasi'], ['games', 'games', 'Partite']] : k === 'euro' ? [['groups', 'table', 'Gironi'], ['ko', 'ko', 'Fase finale'], ['teams', 'teams', 'Squadre'], ['games', 'games', 'Partite']] : [['table', 'table', 'Classifica'], ['ko', 'ko', 'Play-off'], ['games', 'games', 'Partite']]).concat([['story', 'book', 'Albo']]); },
+        body(v) {
+            const c = career, s = this.state(), nav = chips(this.list().map(([id, l]) => [id, l]), ui.comp, 'data-comp');
+            if (v === 'story') return nav + (c.seasons.length ? `<div class="mg-list mg-story cx-scroll" data-pager="y">${c.seasons.slice().reverse().map(x => `<div class="mg-row"><em>${esc(x.label)}</em><span><b>${esc(x.divName || 'Serie A')}${x.pos ? ', ' + esc(tr('{0} posto', I18N.ord(x.pos))) : ''}${x.moved ? (/Promossa/.test(x.moved) ? ' ▲' : ' ▼') : ''}</b><small>${esc(tr('Play-off: {0} • Coppa Italia: {1}', tr(x.playoff), tr(x.cupWinner === c.user ? 'Vinta' : x.cup)))}${x.euro ? esc(' • European League: ' + euroLabel(x.euro)) : ''}</small></span><strong class="${pn(x.income + x.expense)}">${sign(x.income + x.expense)}</strong></div>`).join('')}</div>` : empty('La prima stagione è in corso'));
+            if (!s) return nav + empty('Il campionato inizia a settembre');
+            const r = window.CompScreens.section(s, X(), v, { turn: ui.turn, phase: ui.phase }); ui.turn = r.turn; ui.turns = r.turns; return nav + r.html;
         },
-        bind(el) {
-            el.querySelectorAll('[data-comp]').forEach(b => b.onclick = () => { ui.comp = b.dataset.comp; renderHub(); });
-            el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { ui.compView = b.dataset.view; renderHub(); });
-            el.querySelectorAll('[data-euro]').forEach(b => b.onclick = () => { ui.euroView = b.dataset.euro; renderHub(); });
-            el.querySelectorAll('[data-cupph]').forEach(b => b.onclick = () => { ui.cupPhase = +b.dataset.cupph; renderHub(); });
-        }
+        bind() {
+            $$('[data-comp]').forEach(b => { b.onclick = () => { ui.comp = b.dataset.comp; ui.turn = ui.phase = null; hub(`[data-comp="${ui.comp}"]`); }; });
+            $$('[data-cx-turn]').forEach(b => { const d = +b.dataset.cxTurn; b.disabled = ui.turn + d < 0 || ui.turn + d >= ui.turns; b.onclick = () => { ui.turn += d; body(); const x = $(`[data-cx-turn="${d}"]`); focus(x.disabled ? $(`[data-cx-turn="${-d}"]`) : x); }; });
+            $$('[data-cx-phase]').forEach(b => { b.onclick = () => { ui.phase = +b.dataset.cxPhase; body(); focus($(`[data-cx-phase="${ui.phase}"]`)); }; });
+        },
+        side(v) { const c = career, s = this.state(); if (v !== 'story' && (v !== 'table' || !s)) return ''; const n = c.trophies.length, pos = MC().currentRank(c); return `${big(c.user)}<div class="tp-id"><h2 translate="no">${esc(MC().clubName(c.user))}</h2><p>${esc(ui.comp === 'other' ? '' : s && v === 'table' ? E().progressLabel(s) : '')}</p></div>${facts([pos && v === 'table' && ui.comp !== 'other' && ['Posizione', esc(I18N.ord(pos))], ['Stagioni completate', c.seasons.length], ['Trofei', n]])}`; }
     };
 
     // --- Finanze
-    TAB_IMPL.finance = {
-        html() {
+    SEC.finance = {
+        views: () => [['trend', 'finance', 'Andamento'], ['split', 'table', 'Entrate e uscite'], ['moves', 'book', 'Movimenti']],
+        sums() { const L = career.ledger.filter(l => l.s === career.seasonYear), by = cats => Object.keys(cats).map(k => ({ label: cats[k], v: Math.abs(L.filter(l => l.cat === k).reduce((a, l) => a + l.amt, 0)) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v); return { inc: L.filter(l => l.amt > 0).reduce((a, l) => a + l.amt, 0), exp: L.filter(l => l.amt < 0).reduce((a, l) => a + l.amt, 0), ins: by(MC().INCOME_CATS), outs: by(MC().EXPENSE_CATS) }; },
+        body(v) {
             const c = career, M = MC();
-            const season = c.ledger.filter(l => l.s === c.seasonYear);
-            const sum = (pred) => season.filter(pred).reduce((a, l) => a + l.amt, 0);
-            const inc = sum(l => l.amt > 0), exp = sum(l => l.amt < 0);
-            const byCat = (cats) => Object.keys(cats).map(k => ({ k, label: cats[k], v: Math.abs(sum(l => l.cat === k)) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
-            const incs = byCat(M.INCOME_CATS), exps = byCat(M.EXPENSE_CATS);
-            const maxV = Math.max(1, ...incs.map(x => x.v), ...exps.map(x => x.v));
-            const bars = (list, cls) => list.length ? list.map(x => `<div class="mg-bar ${cls}"><span>${esc(x.label)}</span><div><i style="width:${Math.max(2, 100 * x.v / maxV)}%"></i></div><b>${eur(x.v)}</b></div>`).join('') : '<div class="cp-empty">Nessun movimento</div>';
-            const monthlyOut = M.monthlyCosts(c), monthlyIn = M.sponsorMonthly(c);
-            const recent = c.ledger.slice().reverse().slice(0, 60);
-            const cats = Object.assign({}, M.INCOME_CATS, M.EXPENSE_CATS);
-            return `<div class="mg-grid mg-finance">
-                <div class="cp-panel mg-span3" data-label="Riepilogo"><div class="mg-kpis is-row">
-                    <div><small>Saldo</small><b class="${c.balance < monthlyOut * 2 ? 'mg-neg' : ''}">${eur(c.balance)}</b></div>
-                    <div><small>Entrate stagione</small><b>${eur(inc)}</b></div>
-                    <div><small>Uscite stagione</small><b>${eur(-exp)}</b></div>
-                    <div><small>Risultato</small><b class="${inc + exp >= 0 ? 'mg-pos' : 'mg-neg'}">${inc + exp >= 0 ? '+' : ''}${eur(inc + exp)}</b></div>
-                    <div><small>Fisse al mese</small><b>${eur(monthlyIn - monthlyOut)}</b><em>${esc(_t('sponsor {0} − stipendi {1} − palazzetto {2}/sett.', eur(monthlyIn), eur(M.payroll(c)), eur(M.arenaFee(c.user, c))))}</em></div>
-                </div></div>
-                <div class="cp-panel mg-span2 mg-fill">
-                    <div class="cp-panel-title"><span>Andamento del saldo</span><div class="cp-tabs"><button class="cp-tab${ui.finRange === 'season' ? ' is-active' : ''}" data-range="season">Stagione</button><button class="cp-tab${ui.finRange === 'all' ? ' is-active' : ''}" data-range="all">Carriera</button></div></div>
-                    <div class="mg-chart" data-chart></div>
-                    <div class="cp-legend"><span>Il saldo non deve mai andare sotto zero: la linea tratteggiata è il fallimento. Stipendi, palazzetto e sponsor si regolano il 1° di ogni mese.</span></div>
-                </div>
-                <div class="cp-panel mg-fill">
-                    <div class="cp-panel-title"><span>${esc(_t('Stagione {0}', M.seasonLabelOf(c.seasonYear)))}</span></div>
-                    <small class="mg-sub">Entrate</small>${bars(incs, 'is-in')}
-                    <small class="mg-sub">Uscite</small>${bars(exps, 'is-out')}
-                </div>
-                <div class="cp-panel mg-span3 mg-fill mg-ledger-panel">
-                    <div class="cp-panel-title"><span>Ultimi movimenti</span></div>
-                    <div class="mg-ledger" data-pager="y">${recent.map(l => `<div class="mg-led"><span>${esc(M.dateLabel(l.d))}</span><span>${esc(cats[l.cat] || l.cat)}</span><span class="n">${esc(M.ledgerNote(l))}</span><b class="${l.amt >= 0 ? 'mg-pos' : 'mg-neg'}">${l.amt >= 0 ? '+' : ''}${eur(l.amt)}</b></div>`).join('') || '<div class="cp-empty">Nessun movimento</div>'}</div>
-                </div>
-            </div>`;
+            if (v === 'moves') { const cats = Object.assign({}, M.INCOME_CATS, M.EXPENSE_CATS), L = c.ledger.slice().reverse().slice(0, 60); return L.length ? `<div class="mg-list mg-moves cx-scroll" data-pager="y">${L.map(l => `<div class="mg-row"><em>${esc(M.dateLabel(l.d))}</em><span><b>${esc(cats[l.cat] || l.cat)}</b><small>${esc(M.ledgerNote(l))}</small></span><strong class="${pn(l.amt)}">${sign(l.amt)}</strong></div>`).join('')}</div>` : empty('Nessun movimento'); }
+            if (v === 'split') { const s = this.sums(), max = Math.max(1, ...s.ins.concat(s.outs).map(x => x.v)), bars = (l, k) => l.map(x => `<div class="mg-split ${k}"><span>${esc(x.label)}</span><i><u style="width:${Math.max(1.5, 100 * x.v / max)}%"></u></i><b>${eur(x.v)}</b></div>`).join('') || empty('Nessun movimento'); return `<div class="mg-splits cx-scroll"><h3>${esc(tr('Entrate'))}<b>${eur(s.inc)}</b></h3>${bars(s.ins, 'is-in')}<h3>${esc(tr('Uscite'))}<b>${eur(-s.exp)}</b></h3>${bars(s.outs, 'is-out')}</div>`; }
+            return `${chips([['season', 'Stagione'], ['all', 'Carriera']], ui.finRange, 'data-range')}<div class="mg-chart" data-chart></div><p class="cx-legend"><span>${esc(tr('Sotto lo zero il club fallisce. Stipendi, palazzetto e sponsor si regolano il primo di ogni mese.'))}</span></p>`;
         },
-        bind(el) {
-            el.querySelectorAll('[data-range]').forEach(b => b.onclick = () => { ui.finRange = b.dataset.range; renderHub(); });
-            requestAnimationFrame(() => drawChart(el.querySelector('[data-chart]')));
+        bind() { $$('[data-range]').forEach(b => { b.onclick = () => { ui.finRange = b.dataset.range; hub(`[data-range="${ui.finRange}"]`); }; }); const box = $('[data-chart]'); if (box) requestAnimationFrame(() => { if (box.isConnected) drawChart(box); }); },
+        side() { const c = career, M = MC(), s = this.sums(), low = c.balance < M.monthlyCosts(c) * 2; return `<div class="tp-id mg-cash"><h2 class="${low ? 'mg-neg' : ''}">${eur(c.balance)}</h2><p>${esc(tr('In cassa oggi'))}</p></div>${facts([['Entrate della stagione', eur(s.inc)], ['Uscite della stagione', eur(-s.exp)], ['Risultato', sign(s.inc + s.exp), pn(s.inc + s.exp)], ['Sponsor al mese', eur(M.sponsorMonthly(c))], ['Stipendi al mese', eur(M.payroll(c))], ['Palazzetto a settimana', eur(M.arenaFee(c.user, c))]])}`; },
+        sideCls: () => 'is-cash'
+    };
+
+    // --- Messaggi: elenco a sinistra, lettura a destra
+    SEC.messages = {
+        list: () => career.messages.filter(m => ui.msgCat === 'all' || m.cat === ui.msgCat),
+        body() {
+            const M = MC(), L = this.list(), sel = chosen(L, ''), n = k => career.messages.filter(m => !m.read && m !== sel && (k === 'all' || m.cat === k)).length; if (sel) sel.read = true;
+            const cats = [['all', 'Tutti']].concat(Object.keys(M.CAT).filter(k => career.messages.some(m => m.cat === k)).map(k => [k, M.CAT[k]]));
+            return `${chips(cats.map(([k, l]) => [k, l, n(k)]), ui.msgCat, 'data-cat')}${L.length ? `<div class="mg-list cx-scroll" data-pager="y">${L.map(m => row(m.id, m === sel, `<span><b>${esc(M.msgTitle(m))}</b><small>${esc(M.dateLabel(m.d))} • ${m.act && !m.act.done ? `<u class="mg-tg is-warn">${esc(tr('Da rispondere'))}</u>` : esc(tr(M.CAT[m.cat] || ''))}</small></span>`, 'is-msg' + (m.read ? '' : ' is-new'))).join('')}</div>` : empty('Nessun messaggio')}`;
+        },
+        pick(id, b) { const m = career.messages.find(x => x.id === id); if (m) m.read = true; b.classList.remove('is-new'); },
+        bind() { $$('[data-cat]').forEach(b => { b.onclick = () => { ui.msgCat = b.dataset.cat; delete ui.sel.messages; hub(`[data-cat="${ui.msgCat}"]`); }; }); },
+        side() {
+            const M = MC(), m = chosen(this.list(), ''); if (!m) return ''; const o = m.act && m.act.kind === 'sponsor' && career.sponsors.offers.find(x => x.id === m.act.ref), s = o && M.sponsorById(o.sid);
+            return `<article class="mg-letter"><p>${esc(tr(M.CAT[m.cat] || ''))} • ${esc(M.dateLabel(m.d, true))}</p><h2>${esc(M.msgTitle(m))}</h2><div>${esc(M.msgBody(m))}</div>${s ? `<div class="mg-brand"><i class="cx-plate"><img src="${esc(s.logo)}" alt=""></i><b>${esc(tr('{0} al mese', eur(o.monthly)))}</b></div>` : ''}${m.act && m.act.done ? `<p><u class="mg-tg">${esc(m.act.done)}</u></p>` : ''}</article>`;
+        },
+        sideCls: () => 'is-letter',
+        acts() {
+            const m = chosen(this.list(), ''), all = unread() ? { ic: 'yes', label: 'Segna tutti letti', fn: () => { career.messages.forEach(x => { x.read = true; }); refresh(); } } : null; if (!m || !m.act || m.act.done) return [all];
+            const sp = m.act.kind === 'sponsor', yes = () => { const r = sp ? MC().acceptSponsor(career, m.act.ref) : MC().answerIncoming(career, m.act.ref, true); refresh(sp && r.ok ? tr('Contratto firmato') : r.msg); }, no = () => { const r = sp ? MC().rejectSponsor(career, m.act.ref) : MC().answerIncoming(career, m.act.ref, false); refresh(sp ? tr('Proposta rifiutata') : r.msg); };
+            return ['sponsor', 'cpu_offer'].includes(m.act.kind) ? [{ ic: 'no', label: 'Rifiuta', fn: no }, { go: 1, ic: 'yes', label: 'Accetta', sub: tr(sp ? 'Lo sponsor' : "L'offerta"), fn: yes }] : [all];
         }
     };
+
+    // ------------------------------------------------------------------ 4. avanzamento del calendario
+    function runAdvance(userResult) {
+        const rep = MC().advance(career, userResult); save(true); tab = 'office'; ui.turn = ui.phase = null;
+        if (career.over) { over(); return; } if (rep && rep.ev.kind === 'season_end') { seasonEnd(); return; } if (rep) report(rep); else hub();
+    }
+    // riepilogo dell'evento appena giocato: risultato e movimenti a sinistra, saldo e tifosi a destra
+    function report(rep) {
+        const c = career, sums = {}, cats = Object.assign({}, MC().INCOME_CATS, MC().EXPENSE_CATS), delta = rep.balanceAfter - rep.balanceBefore, m = rep.match, f = m && m.fixture, r = f && f.result; rep.money.forEach(x => { sums[x.cat] = (sums[x.cat] || 0) + x.amt; });
+        const tag = !r ? '' : r.type === 'OT' ? tr('dopo il supplementare') : r.type === 'SO' ? tr('ai rigori {0}-{1}', r.so[0], r.so[1]) : '', inj = rep.injuries.map(id => c.players[id]).filter(p => p && p.team === c.user && p.inj), n = rep.messages.length;
+        frame('report', 'cx-hub mg-hub mg-report', `${BG}<header class="mx-top cx-top">${crest(c.user)}<div><p>${esc(MC().dateLabel(rep.ev.date, true))}</p><h1>${esc(MC().evLabel(rep.ev.label))}</h1></div></header>
+            <section class="mx-panel cx-panel">${r ? `<div class="mg-score"><div>${crest(f.home)}<b translate="no">${esc(short(f.home))}</b></div><strong>${r.hg} - ${r.ag}</strong><div>${crest(f.away)}<b translate="no">${esc(short(f.away))}</b></div><p>${esc(tr(m.won ? 'Vittoria' : 'Sconfitta'))}${tag ? ' ' + esc(tag) : ''}${m.people ? ' • ' + esc(tr('{0} spettatori', m.people)) : ''}</p></div>` : ''}
+                <h3>${esc(tr('Movimenti'))}</h3><div class="mg-list mg-moves cx-scroll" data-pager="y">${Object.keys(sums).map(k => `<div class="mg-row"><span><b>${esc(cats[k] || k)}</b></span><strong class="${pn(sums[k])}">${sign(sums[k])}</strong></div>`).join('') || empty('Nessun movimento')}</div></section>
+            <section class="tp-hero cx-hero is-cash"><div class="tp-id mg-cash"><h2>${eur(rep.balanceAfter)}</h2><p>${esc(tr('Saldo'))} <b class="${pn(delta)}">${sign(delta)}</b></p></div>${facts([['Tifosi', Math.round(c.fans) + (Math.abs(rep.fans) < .05 ? '' : ` <small class="${pn(rep.fans)}">${rep.fans > 0 ? '+' : ''}${rep.fans.toLocaleString(I18N.locale, { maximumFractionDigits: 1 })}</small>`)], ['Umore', esc(tr(MC().fansMood(c.fans)))], ...inj.map(p => [p.name, esc(tr('{0} giorni', p.inj.days)), 'mg-neg'])])}</section>
+            <footer class="mx-tiles cx-t2">${tile(n ? '' : 'mg-off', `data-mg="msgs"${n ? '' : ' disabled'}`, 'messages', tr('Messaggi'), n ? tr(n > 1 ? '{0} nuovi' : '{0} nuovo', n) : tr('Nessuno nuovo'))}${tile('is-go', 'data-mg="ok" data-keyback data-focus', 'go', tr('Continua'), tr('Torna in ufficio'))}</footer>`);
+        lights(c.user); on('[data-mg=ok]', () => setTab('office')); on('[data-mg=msgs]', () => { ui.msgCat = 'all'; delete ui.sel.messages; setTab('messages'); }); focus($('[data-focus]'));
+        if (m && m.won && window.gameAudio && window.gameAudio.playStinger) window.gameAudio.playStinger('victory');
+    }
+    // schermate a tutta foto: fine stagione e fallimento
+    function poster(cls, id, p, h1, h2, h3, text, list, tiles) {
+        const th = ROSTER_THEMES[id] || {}, src = window.HIL_LINEUP_PHOTO ? window.HIL_LINEUP_PHOTO(th.photo) : 'assets/rosters_backgrounds/strip/' + th.photo;
+        frame(cls, `cx-champion mg-poster ${cls}`, `<div class="ap-live"><div class="is-on" style="background-image:url('${src}');background-position:${th.focus || '50% 35%'}"></div></div>${BG}<div class="ap-shade"></div>
+            <header class="mx-top"><p>${esc(p)}</p><h1>${esc(h1)}</h1></header><section class="cx-win"><div class="cx-big">${getClubLogoSVG(id, 'mx-crest')}</div><h2>${esc(h2)}</h2><h3>${esc(h3)}</h3><p>${text}</p>
+            <div class="mg-kpis">${list.map(x => kpi(...x)).join('')}</div></section><footer class="mx-tiles cx-t2">${tiles}</footer>`); lights(id);
+    }
+    function seasonEnd() {
+        const c = career, s = c.seasons[c.seasons.length - 1]; if (!s) { hub(); return; }
+        const champ = s.champion === c.user, cupW = s.cupWinner === c.user, inA = (s.div || 'A') === 'A', res = s.income + s.expense;
+        poster('is-season', champ ? c.user : s.champion, tr('Stagione {0} conclusa', s.label), MC().clubName(c.user), champ ? tr(inA ? "Campioni d'Italia!" : 'Serie B vinta!') : tr(inA ? 'Scudetto a {0}' : 'Serie B a {0}', MC().clubName(s.champion)), s.moved ? tr(s.moved) : '',
+            esc(tr('Si apre il mercato estivo: rinforza la squadra, rinnova gli sponsor e preparati alla stagione {0} in {1}.', MC().seasonLabelOf(c.seasonYear), MC().CFG.DIV[MC().userDiv(c)].name)),
+            [[s.pos ? esc(I18N.ord(s.pos)) : '–', s.divName || 'Serie A'], [esc(tr(s.playoff)), 'Play-off'], [esc(tr(cupW ? 'Vinta' : s.cup)), 'Coppa Italia'], ...(s.euro ? [[esc(euroLabel(s.euro)), 'European League']] : []), [sign(res), 'Bilancio', pn(res)]],
+            tile('', 'data-mg="fin"', 'finance', tr('Finanze'), tr('Rivedi i conti')) + tile('is-go', 'data-mg="ok" data-keyback data-focus', 'go', tr('Avanti'), tr('Nuova stagione')));
+        on('[data-mg=ok]', () => setTab('office')); on('[data-mg=fin]', () => setTab('finance')); focus($('[data-focus]'));
+        if ((champ || cupW || s.euro === 'Vinta') && window.gameAudio && window.gameAudio.playStinger) window.gameAudio.playStinger('victory');
+    }
+    function over() {
+        const c = career;
+        poster('is-over', c.user, MC().dateLabel(c.over.date, true), MC().clubName(c.user), tr('Fallimento'), tr('La carriera termina qui'), esc(tr('Il saldo è sceso a {0} e il club non può più pagare stipendi e affitto.', eur(c.over.balance))),
+            [[c.seasons.length, 'Stagioni completate'], [c.trophies.length, 'Trofei'], [Math.round(c.fans), 'Tifosi']], tile('is-back', 'data-mg="fin" data-keyback', 'finance', tr('Rivedi i conti')) + tile('is-go', 'data-mg="ok" data-focus', 'go', tr('Fine'), tr('Torna al menu')));
+        on('[data-mg=ok]', exitToMenu); on('[data-mg=fin]', () => setTab('finance')); focus($('[data-focus]'));
+    }
+    // orario della partita dal calendario della carriera (giorno della settimana e mese veri): decide se si
+    // gioca col sole o di sera (motore orari in competition.js)
+    function kickoffOf(ev, f) {
+        // European League: orari del programma del torneo (più partite al giorno nello stesso impianto)
+        if (ev.kind === 'euro' && career.euro && window.WSE) return window.WSE.kickoff(career.euro, f);
+        const d = new Date(ev.date + 'T12:00:00Z');
+        return E().kickoff([career.id, ev.date, f.home, f.away].join('|'), d.getUTCMonth(), d.getUTCDay());
+    }
+    function playMatch(ev, f) {
+        MC().syncWorld(career);
+        matchConfig.homeClub = f.home;
+        matchConfig.guestClub = f.away;
+        matchConfig.arena = ev.kind === 'euro' && career.euro ? career.euro.venue : (HOME_CLUB_ARENAS[f.home] || f.home);
+        matchConfig.continental = ev.kind === 'euro';      // coppa europea: arbitri e divisa World Skate anche fra squadre della stessa nazione
+        matchConfig.userTeam = f.home === career.user ? 'home' : 'guest';
+        const ko = kickoffOf(ev, f);
+        matchConfig.timeOfDay = ko.daytime ? 'day' : 'night';      // partita pomeridiana o serale
+        const label = `${MC().evLabel(ev.label)} • ${ko.label}`;
+        const start = () => {
+            liveMatch = { s: ev.comp === 'cup' ? career.cup : ev.comp === 'euro' ? career.euro : career.league, f };
+            matchActive = true;
+            // niente fun fact qui: compaiono solo entrando nelle modalità dalla schermata di avvio
+            close();
+            launchMatchFromCurrentConfig();
+        };
+        // maglie, poi presentazione della partita come nelle amichevoli: livello della CPU proposto (l'ultimo usato) e modificabile
+        if (typeof preloadArenaModule === 'function') preloadArenaModule(matchConfig.arena);
+        const back = () => { if (cur) focus($('[data-focus]')); };
+        const kits = keep => window.KitPick.forMatch({ label, keep, onBack: back, onNext: intro });
+        const intro = () => window.MatchIntro.open({
+            kind: 'competition',
+            label,
+            onBack: () => kits(true),
+            onPlay: id => { if (typeof setFreeMatchDifficulty === 'function') setFreeMatchDifficulty(id); start(); }
+        });
+        kits(false);
+    }
+    function onUserMatchFinished(res) {
+        matchActive = false;
+        if (!career) return;
+        runAdvance(res);
+    }
+    function onUserMatchAbandoned() {
+        matchActive = false;
+        tab = 'office'; hub();
+        toast(tr('Partita abbandonata • non è stata conteggiata'));
+    }
+
+
     // grafico a linea del saldo: una serie, zero come riferimento, mirino con valore al passaggio
     function drawChart(box) {
         if (!box || !career) return;
@@ -1042,101 +606,19 @@
         return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
     }
 
-    // --- Messaggi
-    function msgRow(m) {
-        const pending = m.act && !m.act.done;
-        return `<button type="button" class="mg-msg${m.read ? '' : ' is-unread'}${ui.msgSel === m.id ? ' is-active' : ''}" data-msg="${m.id}">
-            <span class="ic" title="${esc(MC().CAT[m.cat] || '')}">${CAT_ICON[m.cat] || '•'}</span>
-            <span class="t"><b>${esc(MC().msgTitle(m))}</b><small>${esc(MC().dateLabel(m.d))} • ${esc(_t(MC().CAT[m.cat] || ''))}${pending ? ' • <em>risposta richiesta</em>' : ''}</small></span>
-        </button>`;
-    }
-    function bindMsgRows(el) {
-        el.querySelectorAll('[data-msg]').forEach(b => b.onclick = () => {
-            ui.msgSel = b.dataset.msg;
-            const m = career.messages.find(x => x.id === ui.msgSel);
-            if (m) m.read = true;
-            if (isCompact() && m) { renderHub(); showMessageModal(m); return; }
-            if (tab !== 'messages') { setTab('messages'); return; }
-            renderHub();
-            const f = root.querySelector(`[data-msg="${ui.msgSel}"]`);
-            if (f) f.focus({ preventScroll: true });
-        });
-    }
-    function msgActionsHtml(m) {
-        if (!m || !m.act) return '';
-        if (m.act.done) return `<span class="mg-tag">${esc(m.act.done)}</span>`;
-        if (m.act.kind === 'sponsor') return `<button class="cp-btn is-primary" data-ma="sp-yes">Accetta lo sponsor</button><button class="cp-btn" data-ma="sp-no">Rifiuta</button>`;
-        if (m.act.kind === 'cpu_offer') return `<button class="cp-btn is-primary" data-ma="in-yes">Accetta l'offerta</button><button class="cp-btn" data-ma="in-no">Rifiuta</button>`;
-        return '';
-    }
-    function msgViewHtml(m) {
-        const M = MC();
-        return `<span class="cp-kicker">${CAT_ICON[m.cat] || ''} ${esc(_t(M.CAT[m.cat] || ''))} • ${esc(M.dateLabel(m.d, true))}</span>
-            <h2>${esc(M.msgTitle(m))}</h2>
-            <p>${esc(M.msgBody(m))}</p>
-            ${m.act && m.act.kind === 'sponsor' ? sponsorPreview(m.act.ref) : ''}
-            <div class="cp-next-actions">${msgActionsHtml(m)}</div>`;
-    }
-    // pulsanti di risposta (sponsor, offerte per i giocatori); after() dopo la scelta
-    function bindMsgActions(el, m, after) {
-        if (!m || !m.act) return;
-        const on = (a, fn) => { const b = el.querySelector(`[data-ma="${a}"]`); if (b) b.onclick = () => { fn(); if (after) after(); }; };
-        on('sp-yes', () => { const r = MC().acceptSponsor(career, m.act.ref); toast(r.ok ? 'Contratto firmato' : r.msg); save(true); renderHub(); });
-        on('sp-no', () => { MC().rejectSponsor(career, m.act.ref); save(true); renderHub(); });
-        on('in-yes', () => answer(m.act.ref, true));
-        on('in-no', () => answer(m.act.ref, false));
-    }
-    function showMessageModal(m) {
-        overlay(`<div class="mg-msg-view mg-msg-modal">${msgViewHtml(m)}</div>
-            <div class="cp-next-actions mg-msg-close"><button class="cp-btn${m.act && !m.act.done ? '' : ' is-primary'}" data-x="close" data-keyback${m.act && !m.act.done ? '' : ' data-focus'}>Chiudi</button></div>`,
-            (o, close) => {
-                o.querySelector('[data-x="close"]').onclick = close;
-                bindMsgActions(o, m, close);
-            });
-    }
-    TAB_IMPL.messages = {
-        html() {
-            const c = career, M = MC();
-            const cats = ['all'].concat(Object.keys(M.CAT));
-            const list = c.messages.filter(m => ui.msgCat === 'all' || m.cat === ui.msgCat);
-            const sel = c.messages.find(m => m.id === ui.msgSel) || list[0];
-            if (sel && !sel.read) sel.read = true;
-            if (sel) ui.msgSel = sel.id;
-            const cnt = k => c.messages.filter(m => !m.read && (k === 'all' || m.cat === k)).length;
-            return `<div class="mg-grid mg-messages">
-                <div class="cp-panel mg-fill">
-                    <div class="cp-panel-title"><div class="cp-tabs mg-cat-tabs">${cats.map(k => `<button class="cp-tab${ui.msgCat === k ? ' is-active' : ''}" data-cat="${k}" title="${k === 'all' ? 'Tutti' : esc(M.CAT[k])}">${k === 'all' ? 'Tutti' : CAT_ICON[k]}${cnt(k) ? `<sup>${cnt(k)}</sup>` : ''}</button>`).join('')}</div></div>
-                    <div class="mg-msglist" data-pager="y">${list.map(msgRow).join('') || '<div class="cp-empty">Nessun messaggio in questa categoria</div>'}</div>
-                    <div class="cp-legend"><button class="cp-btn is-small" data-act="readall">Segna tutti come letti</button></div>
-                </div>
-                <div class="cp-panel mg-span2 mg-fill mg-msg-view">${sel ? msgViewHtml(sel) : '<div class="cp-empty" style="margin:auto">Nessun messaggio</div>'}</div>
-            </div>`;
-        },
-        bind(el) {
-            el.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ui.msgCat = b.dataset.cat; ui.msgSel = null; renderHub(); });
-            bindMsgRows(el);
-            const ra = el.querySelector('[data-act="readall"]');
-            if (ra) ra.onclick = () => { career.messages.forEach(m => { m.read = true; }); save(true); renderHub(); };
-            const view = el.querySelector('.mg-msg-view');
-            if (view) bindMsgActions(view, career.messages.find(m => m.id === ui.msgSel));
-        }
-    };
-    function sponsorPreview(offerId) {
-        const o = career.sponsors.offers.find(x => x.id === offerId);
-        if (!o) return '';
-        const s = MC().sponsorById(o.sid);
-        return `<div class="mg-sp-preview"><div class="mg-sp-logo"><img src="${esc(s.logo)}" alt="${esc(s.name)}"></div><div><b>${esc(s.name)}</b><small>${esc(_t(s.sector))} • ${esc(_t('livello {0}', '★'.repeat(s.tier)))}</small><b>${esc(_t('{0}/mese', eur(o.monthly)))}</b></div></div>`;
-    }
+
+    // cambio lingua: si ridisegna la schermata aperta (testi composti con _t(), date, importi)
+    window.addEventListener('hil:lang', () => { if (!cur) return; const k = cur.kind; if (k === 'hub') hub(); else if (k === 'start') start(); else if (k === 'saves') saves(); });
+    let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const b = cur && cur.kind === 'hub' && $('[data-chart]'); if (b) drawChart(b); }, 200); });
 
     // classifica, forma e serie della partita in corso (per la telecronaca)
-    let liveMatch = null;
     function matchContext() {
         if (!matchActive || !liveMatch || !liveMatch.s) return null;
         try { return Object.assign(E().matchContext(liveMatch.s, liveMatch.f.home, liveMatch.f.away), { manager: true }); } catch (e) { return null; }
     }
 
     window.Manager = {
-        open() { ensureRoot(); showScreen('start'); },
+        open() { start(); },
         isMatchActive: () => matchActive,
         // ultima carriera salvata ancora in corso, per il menu principale
         lastSave() {

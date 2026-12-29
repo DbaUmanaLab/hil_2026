@@ -303,43 +303,6 @@
         #pz-fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s ease; z-index: 46; }
         #pz-fade.is-on { opacity: 1; }
 
-        /* statistiche di fine periodo / partita */
-        #match-stats-modal.sx { --home: #c8102e; --guest: #d11f2a; font-family: 'Oswald', sans-serif; color: #fff; background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(30,58,138,.55), rgba(3,7,20,.94) 70%); backdrop-filter: blur(8px); }
-        .sx-card { width: 100%; max-width: 820px; margin: auto; border-radius: 6px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: bxUp .45s both; background: #0b1226; }
-        .sx-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px; background: var(--bx-gold); color: var(--bx-ink); }
-        .sx-head span:first-child { font-weight: 700; font-size: 13px; letter-spacing: .24em; text-transform: uppercase; }
-        .sx-head h2 { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: clamp(16px, 2.4vh, 22px); text-transform: uppercase; }
-        .sx-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; }
-        .sx-team { display: flex; align-items: center; gap: 14px; padding: 16px 20px; min-width: 0; }
-        .sx-team.home { background: linear-gradient(90deg, color-mix(in srgb, var(--home) 60%, #000), var(--home)); background-color: var(--home); justify-content: flex-start; }
-        .sx-team.guest { background: linear-gradient(270deg, color-mix(in srgb, var(--guest) 60%, #000), var(--guest)); background-color: var(--guest); justify-content: flex-end; text-align: right; }
-        .sx-logo { width: clamp(52px, 8vh, 72px); height: clamp(52px, 8vh, 72px); border-radius: 50%; background: #fff; display: grid; place-items: center; flex: 0 0 auto; box-shadow: 0 4px 10px rgba(0,0,0,.35); }
-        .sx-logo img { width: 80% !important; height: 80% !important; object-fit: contain; }
-        .sx-name { font-family: 'Montserrat', sans-serif; font-weight: 900; text-transform: uppercase; font-size: clamp(14px, 2.4vh, 22px); line-height: 1.05; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-        .sx-nums { display: flex; align-items: center; gap: 14px; padding: 0 26px; background: #f1f3f6; color: var(--bx-ink); font-weight: 700; font-style: italic; font-size: clamp(40px, 8vh, 72px); }
-        .sx-nums i { font-size: .5em; color: #94a3b8; }
-        .sx-body { padding: 16px 20px 6px; display: grid; gap: 14px; }
-        .sx-row-top { display: grid; grid-template-columns: 60px 1fr 60px; align-items: baseline; font-weight: 700; font-size: 22px; }
-        .sx-row-top span:nth-child(2) { text-align: center; font-weight: 500; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: #94a3b8; }
-        .sx-row-top span:last-child { text-align: right; }
-        .sx-bars { display: flex; height: 8px; gap: 3px; }
-        .sx-bars > div { height: 100%; border-radius: 2px; transition: width .7s cubic-bezier(.2,.8,.2,1); }
-        .sx-bars > div:first-child { background: var(--home); }
-        .sx-bars > div:last-child { background: var(--guest-bar, var(--guest)); }
-        .sx-scorers { margin: 6px 20px 0; border-top: 1px solid rgba(255,255,255,.1); padding-top: 12px; }
-        .sx-scorers h3 { font-weight: 700; font-size: 12px; letter-spacing: .24em; color: var(--bx-gold); text-transform: uppercase; margin-bottom: 8px; }
-        .sx-scorer { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 4px; background: rgba(255,255,255,.05); border-left: 4px solid var(--c, #fff); font-size: 15px; }
-        .sx-scorer .t { font-variant-numeric: tabular-nums; font-size: 12px; letter-spacing: .08em; color: #cbd5e1; background: rgba(0,0,0,.35); padding: 2px 8px; border-radius: 3px; }
-        .sx-scorer .n { font-weight: 600; text-transform: uppercase; }
-        .sx-scorer .c { margin-left: auto; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8; }
-        .sx-refs { margin-top: 10px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: #cbd5e1; }
-        .sx-refs b { color: var(--bx-gold); font-weight: 700; letter-spacing: .24em; margin-right: 8px; }
-        .sx-empty { color: #94a3b8; font-size: 14px; font-style: italic; }
-        .sx-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 16px 20px 18px; }
-        .sx-btn { height: 44px; padding: 0 22px; border-radius: 999px; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: #e2e8f0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); transition: transform .15s, background .15s; }
-        .sx-btn:hover { background: rgba(255,255,255,.16); }
-        .sx-btn.is-primary { background: var(--bx-gold); color: var(--bx-ink); border-color: var(--bx-gold); }
-        .sx-btn.is-primary:hover { transform: scale(1.03); background: #ffd34d; }
         @media (max-width: 640px) {
             .bx-team-card .tc-body { min-width: 0; }
             .bx-match { width: calc(100vw - 24px); }
@@ -351,13 +314,6 @@
             .bx-match .mt-vs { width: 46px; font-size: 18px; }
             .bx-team-card { right: 12px; left: 12px; }
             .bx-team-card .tc-name { font-size: 26px; }
-            .sx-team { flex-direction: column; justify-content: center !important; text-align: center !important; }
-            .sx-team.guest { flex-direction: column-reverse; }
-            .sx-name { font-size: 12px; overflow-wrap: anywhere; }
-            .sx-nums { font-size: 40px; gap: 8px; }
-            .sx-head { flex-direction: column; align-items: flex-start; gap: 2px; }
-            .sx-team { padding: 12px; gap: 8px; }
-            .sx-nums { padding: 0 12px; }
             .fo-help { display: none; }
         }
 
@@ -743,7 +699,9 @@
     <link rel="stylesheet" href="src/ui/mainmenu.css">
     <link rel="stylesheet" href="src/ui/lineupshow.css">
     <link rel="stylesheet" href="src/ui/compscreens.css">
+    <link rel="stylesheet" href="src/manager/manager.css">
     <link rel="stylesheet" href="src/ui/pausemenu.css">
+    <link rel="stylesheet" href="src/ui/matchstats.css">
     <link rel="stylesheet" href="src/ui/replay.css">
     <link rel="preload" href="assets/backgrounds/inline_tiles.jpg" as="image">
 </head>
@@ -990,47 +948,6 @@
          ArenaPick.js) si aprono sopra. Visibile = si è nel pre-partita dell'amichevole -->
     <div id="start-screen" class="hidden fixed inset-0 bg-slate-950 pointer-events-auto z-50 overflow-hidden"></div>
 
-    <!-- SCHERMATA STATISTICHE FINE PERIODO / FINE PARTITA -->
-    <div id="match-stats-modal" class="hidden sx fixed inset-0 flex items-center justify-center p-3 sm:p-6 pointer-events-auto z-[58] overflow-hidden">
-        <div class="sx-card" data-fit="0">
-            <div class="sx-head">
-                <span id="stats-modal-badge">FINE 1° PERIODO</span>
-                <h2 id="stats-modal-title">Riepilogo</h2>
-            </div>
-            <div class="sx-score">
-                <div class="sx-team home">
-                    <div id="stats-home-logo" class="sx-logo"></div>
-                    <div id="stats-home-name" class="sx-name">CITTADELLA HP</div>
-                </div>
-                <div class="sx-nums"><span id="stats-home-score">0</span><i>—</i><span id="stats-guest-score">0</span></div>
-                <div class="sx-team guest">
-                    <div id="stats-guest-name" class="sx-name">DIAVOLI VICENZA</div>
-                    <div id="stats-guest-logo" class="sx-logo"></div>
-                </div>
-            </div>
-            <div class="sx-body">
-                <div>
-                    <div class="sx-row-top"><span id="stat-goals-home">0</span><span>Gol</span><span id="stat-goals-guest">0</span></div>
-                    <div class="sx-bars"><div id="bar-goals-home" style="width:50%"></div><div id="bar-goals-guest" style="width:50%"></div></div>
-                </div>
-                <div>
-                    <div class="sx-row-top"><span id="stat-shots-home">0</span><span>Tiri in porta</span><span id="stat-shots-guest">0</span></div>
-                    <div class="sx-bars"><div id="bar-shots-home" style="width:50%"></div><div id="bar-shots-guest" style="width:50%"></div></div>
-                </div>
-                <div>
-                    <div class="sx-row-top"><span id="stat-saves-home">0</span><span>Parate</span><span id="stat-saves-guest">0</span></div>
-                    <div class="sx-bars"><div id="bar-saves-home" style="width:50%"></div><div id="bar-saves-guest" style="width:50%"></div></div>
-                </div>
-            </div>
-            <div class="sx-scorers">
-                <h3>Marcatori</h3>
-                <div id="stats-scorers-list" class="max-h-40 space-y-1.5" data-pager="y"></div>
-                <div id="stats-referees" class="sx-refs"></div>
-            </div>
-            <div id="stats-modal-actions" class="sx-actions"></div>
-        </div>
-    </div>
-
     <!-- INTRO PARTITA — copertina chiara con il logo esteso del gioco e gli stemmi delle squadre; poi si apre
          in due ante laterali e dietro compare il palazzetto (startLogoIntro / openLogoIntro) -->
     <div id="logo-intro-overlay" class="hidden fixed inset-0 z-[50] pointer-events-auto overflow-hidden select-none">
@@ -1224,6 +1141,7 @@
 
     <!-- comandi del replay (stile: src/ui/replay.css) -->
     <div id="replay-ui" class="hidden rx">
+        <canvas id="replay-mix" aria-hidden="true"></canvas>
         <div class="rx-shade"></div>
         <header class="rx-top">
             <img id="replay-logo" alt="" draggable="false">
@@ -1254,8 +1172,10 @@
             <div class="rx-group rx-cams" role="group" aria-label="Telecamera del replay">
                 <small>Telecamera</small>
                 <button type="button" data-rcam="tv" class="replay-cam-btn is-active">Regia TV</button>
+                <button type="button" data-rcam="laterale" class="replay-cam-btn">Laterale</button>
+                <button type="button" data-rcam="porta" class="replay-cam-btn" title="Dietro la porta">Porta</button>
                 <button type="button" data-rcam="goalcam" class="replay-cam-btn">Goal Cam</button>
-                <button type="button" data-rcam="refcam" class="replay-cam-btn">Referee Cam</button>
+                <button type="button" data-rcam="refcam" class="replay-cam-btn" title="Referee Cam">Arbitro</button>
             </div>
             <button id="replay-exit-btn" type="button" class="rx-exit"><b>Ingaggio</b><span>Torna in pista</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
         </footer>
@@ -1335,8 +1255,14 @@
     <script src="src/game/SaveMovesData.js"></script>
     <script src="src/game/FoulMovesData.js"></script>
     <script src="src/game/FoulAnimator.js"></script>
+    <script src="src/game/PenaltyRules.js"></script>
     <script src="src/game/FanMeet.js"></script>
     <script src="src/game/LineupMovesData.js"></script>
+    <!-- dalle partite vere: pattinata, esultanze, portiere che si scalda, arbitri, stretta di mano, festa di fine partita -->
+    <script src="src/game/MatchMovesData.js"></script>
+    <script src="src/game/WinMovesData.js"></script>
+    <script src="src/game/WinParty.js"></script>
+    <script src="src/game/PreMatch.js"></script>
     <script src="src/graphics/Seats3DModel.js"></script>
     <script src="src/graphics/Seats3D.js"></script>
     <script src="src/game/Gadgets3DModel.js"></script>
@@ -1987,7 +1913,10 @@
             { id: 'pompa', name: 'Fucile a pompa', glide: 0 },
             { id: 'tribuna', name: 'Bacio alla tribuna', glide: 0.55 },
             { id: 'nome', name: 'Il nome sulla schiena', glide: 0.45, back: true },
-            { id: 'cuore', name: 'Pugno sul cuore', glide: 0.4 }
+            { id: 'cuore', name: 'Pugno sul cuore', glide: 0.4 },
+            // dalle partite vere (src/game/MatchMovesData.js)
+            { id: 'saltello', name: 'Salto su una gamba', glide: 0.35, match: true },
+            { id: 'indica', name: 'Indica chi gli ha dato il disco', glide: 0.55, match: true }
         ];
         let currentGoalCelebration = GOAL_CELEBRATIONS[0];
         let celebrationHistory = [];
@@ -2031,10 +1960,9 @@
         // indietro/chiudi = colpo che scende ('back'); gli altri pulsanti = clic medio ('select').
         const UI_SND_ARROW = '[data-dir], [data-pg], .uk-pg-btn, '
             + '.as-arrow, .cp-arrow, .cp-mini-arrow, [data-ap-step], [data-kp-step], [data-tp-step], #replay-prev-btn, #replay-next-btn';
-        const UI_SND_BACK = '[data-keyback], [data-pm-close], [data-act="back"], #replay-exit-btn, #stats-menu-btn';
+        const UI_SND_BACK = '[data-keyback], [data-pm-close], [data-act="back"], #replay-exit-btn';
         const UI_SND_NAV = '#splash-options-btn, [data-splash-action], .is-primary, .is-go, .cp-tab, .mg-nav-btn, '
-            + '#start-next-period-btn, '
-            + '#stats-rematch-btn, #stats-comp-btn, [id^="skip-"], .bx-skip, [data-act="start"], [data-act="pick"], [data-act="pick-btn"]';
+            + '[id^="skip-"], .bx-skip, [data-act="start"], [data-act="pick"], [data-act="pick-btn"]';
         function uiSoundKind(el) {
             if (el.matches(UI_SND_ARROW)) return 'move';
             if (el.matches(UI_SND_BACK)) return 'back';
@@ -2049,8 +1977,7 @@
             if (typeof gameState === 'undefined') return true;
             if (typeof gamePaused !== 'undefined' && gamePaused) return true;
             if (gameState === 'menu' || gameState === 'lineup_loading') return true;
-            const st = document.getElementById('match-stats-modal');
-            return !!(st && !st.classList.contains('hidden')) || !!(window.Ceremony && window.Ceremony.isOverlayOpen && window.Ceremony.isOverlayOpen());
+            return window.MatchStats.isOpen() || !!(window.Ceremony && window.Ceremony.isOverlayOpen && window.Ceremony.isOverlayOpen());
         }
         function playUiSoundFor(kind) {
             const ga = window.gameAudio;
@@ -3958,13 +3885,14 @@
             if (window.MatchIntro && window.MatchIntro.isOpen()) return true;
             if (window.logoIntroOpen) return true;
             if (window.OptionsScreen && window.OptionsScreen.isOpen()) return true;       // anche aperta dalla pausa
+            if (window.MatchStats && window.MatchStats.isOpen()) return true;             // riepilogo di fine partita
             if (gameState !== 'menu') return false;
             // amichevole, scelta delle maglie, competizione e Hockey Manager: tutte schermate opache. Ogni nuova schermata a tutto
             // schermo dei menu va aggiunta qui, altrimenti sotto si costruisce e si disegna il palazzetto e il menu si pianta
             // anche il caricamento con la curiosità, che nasconde il menu principale prima che la modalità sia aperta
             const loader = document.getElementById('funfact-loader');
             if (loader && !loader.classList.contains('ff-hidden')) return true;
-            return !startScreen.classList.contains('hidden') || [window.KitPick, window.CompScreens].some(s => s && s.isOpen()) || !!document.querySelector('#mgr-root:not(.cp-hidden)');
+            return !startScreen.classList.contains('hidden') || [window.KitPick, window.CompScreens].some(s => s && s.isOpen()) || !!document.querySelector('.mg-screen');
         }
         // La ripresa a 360° blocca il thread principale per un attimo (6 viste del palazzetto più il filtraggio):
         // se la scena non si vede (intro del logo, menu) si rimanda al primo fotogramma disegnato, così
@@ -9106,11 +9034,32 @@
         }
         // in pista: true se la posa è della festa (il gesto del marcatore resta il suo, poi un compagno lo prende sotto braccio)
         const EMBRACE_AT = 1.7;                          // secondi di primo piano dopo cui arriva il compagno
+        const huddleK = g => smooth01(Math.min(1, Math.max(0, (g.t - EMBRACE_AT + 0.35) / 0.7)));
+        // si stringono al marcatore: 'casco' due, uno di fronte all'altro; 'trio' in tre, col cerchio aperto verso l'obiettivo. true se la posa è scritta
+        function huddleUp(s, isScorer, dt) {
+            const g = goalCloseup, k = huddleK(g), slot = isScorer ? -1 : s.closeSlot || 0, two = g.huddle === 'casco';
+            if (slot >= (two ? 1 : 2) || (isScorer && k <= 0)) return false;
+            const C = g.home.clone(), turn = (a, b, w) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * w;
+            let to;                                              // posto finale; tutti guardano il centro C
+            if (two) { C.addScaledVector(g.side, -0.4); to = C.clone().addScaledVector(g.side, isScorer ? 0.4 : -0.4); }
+            else { C.addScaledVector(g.dir, 0.3); const a = [Math.PI, -1.15, 1.15][slot + 1]; to = C.clone().addScaledVector(g.dir, Math.cos(a) * 0.6).addScaledVector(g.side, Math.sin(a) * 0.6); }
+            if (!s.huddleFrom || s.huddleFor !== g) { s.huddleFor = g; s.huddleFrom = s.mesh.position.clone(); }
+            const y = s.mesh.position.y; s.mesh.position.lerpVectors(s.huddleFrom, to, k); s.mesh.position.y = isScorer ? y : 0;
+            const inward = Math.atan2(-(C.x - to.x), -(C.z - to.z));
+            s.rotationY = isScorer ? turn(g.yaw, inward, k) : turn(Math.atan2(-(g.home.x - s.huddleFrom.x), -(g.home.z - s.huddleFrom.z)), inward, k);
+            s.mesh.rotation.y = s.rotationY;
+            if (k < 0.45 && isScorer) return false;
+            const M = window.HIL_MATCH_MOVES, clip = k < 0.45 ? window.HIL_WIN_MOVES.arriva : two ? M.cascocontro : slot === 1 ? window.HIL_WIN_MOVES.pacchecasco : M.trio;
+            window.HIL_CLIPS.apply(s, clip, g.t - EMBRACE_AT + 0.35 + 0.37 * (slot + 1)); s._stickFrame = -1;
+            return true;
+        }
         function partyOnIce(s, isScorer, dt) {
+            if (goalCloseup && goalCloseup.huddle && !s.isGoalie && huddleUp(s, isScorer, dt)) return true;
             const P = window.HIL_PARTY, g = goalCloseup;
             if (!P || !s.body3D) return false;
             if (s.isGoalie) return P.play(s, 'gioia', dt);
             const embrace = !!g && !!g.friend && g.t > EMBRACE_AT;
+            if (g && g.huddle && isScorer) return false;
             if (isScorer) return embrace && P.play(s, 'braccetto', dt);
             if (!g) return P.mate(s, dt, { moving: s.partyMove, speed: s.velocity.length() });
             const slot = s.closeSlot || 0, sc = g.scorer, pair = !!g.pair && (slot === 1 || slot === 2);
@@ -9128,7 +9077,7 @@
         function applyGoalCelebrationPose(s, t, isScorer) {
             if (!s) return;
             resetLegHeight(s);
-            const clip = isScorer && !s.isGoalie && window.HIL_CLIPS && currentGoalCelebration ? window.HIL_VIDEO_MOVES.cel[currentGoalCelebration.id] : null;
+            const clip = isScorer && !s.isGoalie && window.HIL_CLIPS && currentGoalCelebration ? (currentGoalCelebration.match ? window.HIL_MATCH_MOVES : window.HIL_VIDEO_MOVES.cel)[currentGoalCelebration.id] : null;
 
             if (clip) {
                 // il gesto parte dal suo inizio: t è l'orologio di chi chiama (la pausa non lo fa ripartire)
@@ -10215,7 +10164,7 @@
                 c.ref = r;
                 // fischio, il fallo, poi i due minuti o le mani sui fianchi per l'espulsione. I falli senza un segnale loro:
                 // solo quello generico, due minuti o mani sui fianchi
-                const own = FOUL_SIGN[c.type], last = c.kind !== 'minor' || (!own && Math.random() < 0.5) ? 'penalita' : 'due';
+                const own = FOUL_SIGN[c.type], last = c.kind === 'expulsion' || c.kind === 'ejection' || (!own && Math.random() < 0.5) ? 'penalita' : 'due';
                 if (r) R.gesture(r, [['fischio', 724, 758], ...(own ? [own] : []), last], { hold: 0.9 });
             }
         }
@@ -10498,6 +10447,7 @@
             camera.position.set(0, 12.2, 31);
             camera.lookAt(0, 5.5, -10);
 
+            startGoaliesWarmingUp();
             // in pista le due squadre si riscaldano passandosi il disco (src/game/Warmup.js)
             if (window.HIL_WARMUP) window.HIL_WARMUP.start();
 
@@ -10554,7 +10504,7 @@
             warmupShot.idx++;
             warmupShot.t = 0;
             const f = warmupShot.list[warmupShot.idx];
-            if (!f) { warmupShot = null; finishArenaTour(); return; }
+            if (!f) { warmupShot = null; if (!startGoalieWarmupShot()) finishArenaTour(); return; }
             const club = CLUB_ROSTERS[f.clubId];
             const role = { C: 'Centro', LW: 'Ala sinistra', RW: 'Ala destra', D: 'Difensore' }[f.info.role] || '';
             document.getElementById('tour-arena-tag').textContent = 'RISCALDAMENTO';
@@ -10579,6 +10529,41 @@
             camera.lookAt(head.x, head.y - 0.25, head.z);
             focusCameraOn(head.x, head.y - 0.3, head.z);
             if (warmupShot.t >= WARMUP_SHOT_DURATION) nextWarmupShot();
+        }
+
+        // Poi un portiere (src/game/PreMatch.js): si allunga e molleggia davanti alla sua porta. Tutti e due si scaldano per l'intera presentazione
+        let goalieWarmup = null, goalieWarmupClock = 0;       // { s, t }
+        function startGoaliesWarmingUp() {
+            const G = window.HIL_PREMATCH && window.HIL_PREMATCH.goalie, list = G ? skaters.filter(G.able) : [];
+            goalieWarmup = null;
+            if (!list.length) return;
+            G.start(list, goalOffsetZ);
+            list.forEach(s => { s.mesh.visible = true; s.hiddenForWarmup = false; });
+            G.pose(null, 0, 0);
+        }
+        function startGoalieWarmupShot() {
+            const G = window.HIL_PREMATCH && window.HIL_PREMATCH.goalie, list = skaters.filter(s => s.isGoalie);
+            if (!G || !G.on) return false;
+            const s = list[Math.floor(Math.random() * list.length)], club = CLUB_ROSTERS[s.clubId];
+            goalieWarmup = { s, t: 0 };
+            if (window.HIL_POSE) window.HIL_POSE.reset(s);
+            document.getElementById('tour-arena-tag').textContent = 'RISCALDAMENTO';
+            tourArenaTitle.textContent = `#${s.jerseyNum} ${skaterFullName(s)}`;
+            tourArenaLoc.textContent = [club ? club.name : '', _t('Portiere')].filter(Boolean).join(' • ');
+            restartAnim(arenaTourOverlay.querySelector('.bx-l3'));
+            restorePuckCamFov();
+            puckCamSavedFov = camera.fov;
+            updateGoalieWarmupShot(0);
+            return true;
+        }
+        function updateGoalieWarmupShot(dt) {
+            const g = goalieWarmup, G = window.HIL_PREMATCH.goalie; g.t += dt;
+            const v = G.view(g.s, g.t);
+            camera.position.copy(v.pos); camera.lookAt(v.look); camera.fov = v.fov; camera.updateProjectionMatrix();
+            focusCameraOn(v.look.x, v.look.y, v.look.z);
+            // di fronte l'obiettivo passa fra i compagni che si scaldano lì: quella coppia non si vede
+            if (window.HIL_WARMUP && window.HIL_WARMUP.clear) window.HIL_WARMUP.clear(g.t >= G.front ? v.pos : null, 3.2);
+            if (g.t >= G.d) finishArenaTour();
         }
 
         // Pubblico delle grandi occasioni: se il palazzetto è pieno (affluenza ≥ 75%, matchAttendance), dopo la
@@ -10644,12 +10629,14 @@
             camera.lookAt(look);
             if (crowdShot.t >= CROWD_SHOT_DURATION) {
                 crowdShot = null;
-                if (!startWarmupShots()) finishArenaTour();
+                if (!startWarmupShots() && !startGoalieWarmupShot()) finishArenaTour();
             }
         }
 
         function updateArenaTour(dt) {
             if (window.HIL_WARMUP) window.HIL_WARMUP.update(dt);
+            if (window.HIL_PREMATCH) window.HIL_PREMATCH.goalie.pose(goalieWarmup && goalieWarmup.s, goalieWarmup ? goalieWarmup.t : 0, goalieWarmupClock += dt);
+            if (goalieWarmup) { updateGoalieWarmupShot(dt); return; }
             if (crowdShot) { updateCrowdShot(dt); return; }
             if (warmupShot) { updateWarmupShot(dt); return; }
             if (mascotShot) { updateMascotShot(dt); return; }
@@ -10667,12 +10654,13 @@
             const lookX = t < 0.45 ? -4.0 : 3.5;
             camera.lookAt(lookX, lookY, camZ - 14);
 
-            if (tourTimer >= duration && !startCrowdShot() && !startWarmupShots()) finishArenaTour();
+            if (tourTimer >= duration && !startCrowdShot() && !startWarmupShots() && !startGoalieWarmupShot()) finishArenaTour();
         }
 
         function finishArenaTour() {
             if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.finish();     // panoramica saltata: luci piene subito
             warmupShot = null;
+            if (goalieWarmup) { goalieWarmup = null; restorePuckCamFov(); if (window.HIL_WARMUP && window.HIL_WARMUP.clear) window.HIL_WARMUP.clear(null); }
             crowdShot = null;              // "salta" durante i primi piani: si passa oltre
             // la mascotte viene sempre inquadrata, anche se la panoramica è stata saltata
             if (arenaMascot && !mascotShot) { startMascotShot(); return; }
@@ -10690,6 +10678,7 @@
         }
 
         function startTeamIntro() {
+            if (window.HIL_PREMATCH) window.HIL_PREMATCH.goalie.end();
             showWarmupHiddenSkaters();
             gameState = 'intro';
             introTimer = 0;
@@ -10891,7 +10880,9 @@
             introOverlay.classList.add('hidden');
             document.getElementById('spot-card').classList.add('hidden');
             playerSpotlight = null;
-            if (handshake) { handshake = null; puck.visible = true; }
+            if (window.HIL_PREMATCH) { window.HIL_PREMATCH.refs.end(); window.HIL_PREMATCH.shake.end(); }
+            if (handshake) handshake = null;
+            if (puck) puck.visible = true;
             endFans();
             restorePuckCamFov();                          // stretta di mano, o intro saltata durante il primo piano del disco
             skaters.forEach(s => {
@@ -10992,7 +10983,10 @@
             sc.rotationY = Math.atan2(-best.x, -best.z);
             // chi indica il nome sulla maglia dà la schiena all'obiettivo
             if (currentGoalCelebration.back) sc.rotationY += Math.PI;
-            goalCloseup = { scorer: sc, dir: best, side, t: 0, look: null, pair, friend: currentGoalCelebration.back ? null : mates[0] || null };
+            // il compagno lo prende sotto braccio, oppure (dalle partite vere) fronte contro fronte, o in quattro testa contro testa
+            const real = window.HIL_MATCH_MOVES && window.HIL_WIN_MOVES && !currentGoalCelebration.back && mates.every(m => m.body3D), pick = Math.random();
+            const huddle = !real || !mates.length || pick < 0.34 ? null : mates.length > 2 && pick > 0.67 ? 'trio' : 'casco';
+            goalCloseup = { scorer: sc, dir: best, side, t: 0, look: null, huddle, pair: pair && huddle !== 'trio', home: P.clone(), yaw: Math.atan2(-best.x, -best.z), friend: currentGoalCelebration.back ? null : mates[0] || null };
             if (carrierNameSprite) carrierNameSprite.visible = false;
             actionControlsBar.classList.add('hidden');
             goalMessage.classList.remove('hidden');
@@ -11008,12 +11002,15 @@
             g.t += dt;
             g.scorer.mesh.updateMatrixWorld(true);
             const head = g.scorer.headGroup.getWorldPosition(new THREE.Vector3());
-            if (window.HIL_PARTY && g.friend && g.t > EMBRACE_AT) head.addScaledVector(g.side, -0.28);       // al centro fra i due abbracciati
+            const top = head.y;
+            if (g.huddle === 'casco') head.copy(g.home).addScaledVector(g.side, -0.4 * huddleK(g)).setY(top);
+            else if (g.huddle === 'trio') head.lerp(new THREE.Vector3().copy(g.home).addScaledVector(g.dir, 0.3).setY(head.y), huddleK(g));
+            else if (window.HIL_PARTY && g.friend && g.t > EMBRACE_AT) head.addScaledVector(g.side, -0.28);       // al centro fra i due abbracciati
             // segue la testa con calma: salti e piroette si vedono, l'inquadratura non trema
             if (!g.look) g.look = head.clone(); else g.look.lerp(head, 1 - Math.exp(-dt * 3.5));
             const k = smooth01(Math.min(1, g.t / GOAL_CLOSE_TIME));
-            camera.position.copy(g.look).addScaledVector(g.dir, 2.25 - k * 0.45).addScaledVector(g.side, 0.4 - k * 0.3);
-            camera.position.y = Math.max(0.55, g.look.y - 0.12);
+            camera.position.copy(g.look).addScaledVector(g.dir, 2.25 - k * 0.45 + (g.huddle === 'trio' ? 0.9 : 0.35) * (g.huddle ? huddleK(g) : 0)).addScaledVector(g.side, 0.4 - k * 0.3 + (g.huddle === 'trio' ? 0.3 * huddleK(g) : 0));
+            camera.position.y = Math.max(0.55, g.look.y - 0.12 + (g.huddle === 'trio' ? 0.2 * huddleK(g) : 0));
             camera.lookAt(g.look.x, g.look.y - 0.2, g.look.z);
             focusCameraOn(head.x, head.y, head.z);
         }
@@ -11022,7 +11019,7 @@
         function syncGameAudio(dt) {
             const ga = window.gameAudio;
             if (!ga || !ga.setMusicTrack) return;
-            const statsOpen = !document.getElementById('match-stats-modal').classList.contains('hidden') || (window.Ceremony && window.Ceremony.isOverlayOpen());
+            const statsOpen = window.MatchStats.isOpen() || (window.Ceremony && window.Ceremony.isOverlayOpen());
             // colonna sonora MP3: titoli, scelte di squadre/maglie/palazzetto, caricamenti; in partita solo nei tempi
             // morti (presentazione, ingaggio, presa del portiere, penalità, gol, riprese, replay, pausa, intervallo,
             // fine partita). In silenzio solo mentre si gioca.
@@ -11305,12 +11302,15 @@
             // schierati a centro pista sul lato delle panchine, rivolti verso il centro
             // il primo accende il microfono e annuncia (refAnnounce), il secondo è ancora alla balaustra: un piccolo
             // tifoso si è addormentato in piedi. Tutti e due dai video
+            // una volta su due l'altra presentazione, dal video: i due si parlano, partono e fischiano, ripresi anche dal casco
+            const scene = window.HIL_PREMATCH && window.HIL_PREMATCH.refs.able(referees) && Math.random() < 0.5;
             const fanZ = prepareFans('home') ? fanSpot(-12) : null, atGlass = fanZ === null ? -1 : 1;
             referees.forEach((ref, i) => {
                 ref.mesh.position.set(12.0, 0, i === 0 ? -1.3 : 1.3);
                 ref.velocity.set(0, 0, 0);
                 setSkaterHockeyReadyPose(ref, 0, 0);
-                list.push(i === atGlass && ref.body3D ? { isRefFans: true, ref, z: fanZ, mesh: ref.mesh } : ref);
+                if (scene) { if (!i) list.push({ isRefScene: true, ref, mesh: ref.mesh }); }
+                else list.push(i === atGlass && ref.body3D ? { isRefFans: true, ref, z: fanZ, mesh: ref.mesh } : ref);
             });
             // al PalaHockey di Cittadella chiude le presentazioni Todd, il cronometrista
             if (matchConfig.arena === 'cittadella' && timekeeperTodd) list.push({ isTodd: true, ...timekeeperTodd });
@@ -11332,6 +11332,7 @@
             if (sk.isMaskCam) { showMaskSpotlightCard(sk); return; }
             if (sk.isPuckCam) { showPuckSpotlightCard(); return; }
             if (sk.isRef) { showRefereeSpotlightCard(sk); return; }
+            if (sk.isRefScene) { window.HIL_PREMATCH.refs.start(referees); restorePuckCamFov(); puckCamSavedFov = camera.fov; puck.visible = false; showRefereeSpotlightCard(sk.ref, true); updateRefScene(sk, 0, 0); return; }
             if (sk.isRefFans) { startFans('arbitro', sk.ref, sk.z); showRefereeSpotlightCard(sk.ref, true); return; }
             if (sk.isCoach) { showCoachSpotlightCard(sk); return; }
             const club = CLUB_ROSTERS[sk.clubId];
@@ -11449,6 +11450,12 @@
             if (n === 1 && !quiet && !refAnnounce(ref) && window.gameAudio) window.gameAudio.playWhistle(true);
         }
 
+        function updateRefScene(sk, t, dt) {
+            const R = window.HIL_PREMATCH.refs, v = R.update(t, camera);
+            focusCameraOn(...v.focus);
+            if (t >= R.whistle && t - dt < R.whistle && window.gameAudio) window.gameAudio.playWhistle(true);
+            if (t >= R.second && t - dt < R.second) showRefereeSpotlightCard(referees[1], true);
+        }
         function updatePlayerSpotlight(dt) {
             const sp = playerSpotlight;
             if (!sp) return;
@@ -11456,9 +11463,10 @@
             const sk = sp.list[sp.idx];
             introLineupData.forEach(it => poseInLine(it, dt));
             const announce = refAnnounce(sk);
-            const dur = announce ? (announce.n - 1) / announce.fps : sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : SPOTLIGHT_DURATION;
+            const dur = announce ? (announce.n - 1) / announce.fps : sk.isRefScene ? window.HIL_PREMATCH.refs.d : sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : SPOTLIGHT_DURATION;
             const k = Math.min(1, sp.t / dur);
-            if (sk.isRefFans) {
+            if (sk.isRefScene) updateRefScene(sk, Math.min(sp.t, dur), dt);
+            else if (sk.isRefFans) {
                 updateFans(dt);
                 const [pos, look] = fanView(k);
                 camera.position.copy(pos);
@@ -11541,7 +11549,8 @@
             }
             if (sp.t >= dur) {
                 if (sk.isRefFans) { endFans(); sk.ref.mesh.position.set(12.0, 0, referees.indexOf(sk.ref) === 0 ? -1.3 : 1.3); }
-                if (sk.isPuckCam) restorePuckCamFov();
+                if (sk.isRefScene) { window.HIL_PREMATCH.refs.end(); puck.visible = true; }
+                if (sk.isPuckCam || sk.isRefScene) restorePuckCamFov();
                 nextSpotlight();
             }
         }
@@ -11567,7 +11576,7 @@
             return home.length && guest.length ? { home, guest } : null;
         }
         function startHandshake() {
-            const { home, guest } = handshakeRows(), clip = window.HIL_FAN_MOVES.stretta;
+            const rows = handshakeRows(), { home, guest } = rows, clip = window.HIL_FAN_MOVES.stretta, S = window.HIL_PREMATCH && window.HIL_PREMATCH.shake;
             document.getElementById('spot-card').classList.add('hidden');
             introPhase = 'handshake';
             updateIntroBanner('both');
@@ -11591,9 +11600,12 @@
             puckCamSavedFov = camera.fov;
             camera.fov = 34;
             camera.updateProjectionMatrix();
+            // una volta su due la seconda versione: una squadra ferma in riga, l'altra le passa davanti (src/game/PreMatch.js)
+            if (S && S.able(rows) && Math.random() < 0.5) { handshake.second = true; if (Math.random() < 0.5) S.start(home, guest); else S.start(guest, home); }
             updateHandshake(0);
         }
         function endHandshake() {
+            if (handshake.second) window.HIL_PREMATCH.shake.end();
             handshake.back.forEach(({ s, p, r, m }) => {
                 s.mesh.position.copy(p); s.rotationY = r; s.mesh.rotation.copy(m);
                 if (window.HIL_POSE) window.HIL_POSE.reset(s);
@@ -11618,7 +11630,8 @@
         function updateHandshake(dt) {
             const h = handshake, M = window.HIL_FAN_MOVES, v = M.stretta.v, end = (M.stretta.n - 1) / M.stretta.fps;
             h.t += dt;
-            if (h.t >= HANDSHAKE.d) { endHandshake(); return; }
+            if (h.t >= (h.second ? window.HIL_PREMATCH.shake.d : HANDSHAKE.d)) { endHandshake(); return; }
+            if (h.second) { const v = window.HIL_PREMATCH.shake.update(h.t, camera); focusCameraOn(...v.focus); return; }
             const walk = (row, other, dir) => row.forEach(p => {
                 const s = p.s;
                 s.mesh.position.set(dir * (p.x0 + v * h.t), 0, -dir * HANDSHAKE.gap);
@@ -11868,17 +11881,21 @@
 
         // =====================================================================
         // FALLI E PENALITÀ — carica, ostruzione, trattenuta, sgambetto, bastone alto, gomitata, eccesso di durezza (tutti col pulsante di contrasto).
-        // Penalità minore (2') o espulsione (il giocatore non rientra, squadra in inferiorità per 5').
+        // Minuti, accumulo ed espulsioni li decide src/game/PenaltyRules.js. In penalties c'è l'inferiorità della squadra (server: il compagno
+        // che la sconta al posto di skater), in misconducts i dieci minuti personali di chi è alla terza penalità.
         // Le panche puniti stanno sul lato dei cronometristi, opposto alle panchine.
         // =====================================================================
-        const PENALTY_MINOR_SECS = 120, PENALTY_EXPULSION_SECS = 300;   // secondi del cronometro di gara
+        let misconducts = [];               // { team, skater, remaining, total }
         const PENALTY_SEAT_X = -19.92;      // seduta nella panca puniti (specchio delle panchine)
         const PENALTY_DOOR_X = -18.12;      // porta nella balaustra
         const PENALTY_DOOR_HALF = 0.6;
         const PENALTY_CLOSE_TIME = 3;       // primo piano di chi è seduto in panca puniti (s)
         const penaltyBoxZ = team => team === 'home' ? 5 : -5;      // davanti alla metà di ciascuna squadra
         const ROLE_ORDER = ['C', 'D', 'LW', 'RW'];
-        const PENALTY_ROLE_TXT = { minor: '2 minuti', expulsion: 'Espulso • 5 minuti di inferiorità' };
+        function penaltyTxt(kind) {
+            if (matchConfig.continental) return _t({ minor: '90 secondi', misconduct: '90 secondi più 10 minuti', ejection: 'Espulso • 90 secondi di inferiorità', expulsion: 'Espulso • 4 minuti di inferiorità' }[kind]);
+            return _t({ minor: '2 minuti', misconduct: '2 minuti più 10', ejection: 'Espulso • 2 minuti di inferiorità', expulsion: 'Espulso • 5 minuti di inferiorità' }[kind]);
+        }
         // nome del fallo da mostrare: il tipo resta in italiano perché lo usa anche la telecronaca
         // ("Carica" ha un'altra traduzione altrove, per questo i nomi inglesi sono qui e non nel dizionario)
         const PENALTY_NAMES_EN = { 'Colpo di bastone': 'Slashing', 'Ostruzione': 'Interference', 'Carica': 'Body checking', 'Trattenuta': 'Holding', 'Sgambetto': 'Tripping', 'Bastone alto': 'High-sticking', 'Gomitata': 'Elbowing', 'Eccesso di durezza': 'Roughing' };
@@ -11923,7 +11940,13 @@
 
         // ---------- panche puniti
         function penaltySeatPos(s) {
-            return new THREE.Vector3(PENALTY_SEAT_X, 0, penaltyBoxZ(s.team) + (s.boxSeat ? 0.55 : -0.55));
+            const tight = s.boxSeat > 1 || skaters.some(k => k.team === s.team && (k.penaltyBox || k.waitInBox) && k.boxSeat > 1);      // in tre ci si stringe
+            return new THREE.Vector3(PENALTY_SEAT_X, 0, penaltyBoxZ(s.team) + (tight ? [-0.78, 0.78, 0] : [-0.55, 0.55])[s.boxSeat || 0]);
+        }
+        // primo posto libero in panca puniti, o -1
+        function freeBoxSeat(team, who) {
+            const taken = skaters.filter(k => k !== who && k.team === team && (k.penaltyBox || k.waitInBox)).map(k => k.boxSeat || 0);
+            return [0, 1, 2].find(i => !taken.includes(i)) ?? -1;
         }
         function holdPenaltyBoxSkater(s) {
             s.mesh.visible = !s.expelled;
@@ -12193,11 +12216,19 @@
         function callPenalty(offender, type, kind, victim) {
             if (gameState !== 'playing' || penaltyCall) return false;
             const team = offender.team;
-            const total = kind === 'expulsion' ? PENALTY_EXPULSION_SECS : PENALTY_MINOR_SECS;
-            penalties.push({ id: ++penaltySeq, team, skater: offender, type, kind, remaining: total, total });
+            const R = window.HIL_RULES, eu = !!matchConfig.continental, by = offender;
             if (!matchStats.penalties) matchStats.penalties = [];
-            matchStats.penalties.push({ team, num: offender.jerseyNum, name: skaterFullName(offender), type, kind, period: currentPeriod, timeStr: gameClockStr(), mins: kind === 'expulsion' ? 5 : 2 });
-            offender.boxSeat = skaters.filter(k => k !== offender && k.team === team && (k.penaltyBox || k.waitInBox)).length % 2;
+            const ruled = R.judge(matchStats.penalties, { team, num: by.jerseyNum, name: skaterFullName(by), goalie: by.isGoalie }, type, kind);
+            kind = ruled.kind;
+            const total = R.secs(kind, eu), pn = { id: ++penaltySeq, team, skater: by, type, kind, remaining: total, total, server: null };
+            if (by.isGoalie) {                               // il portiere resta in porta: in panca puniti va un compagno che era in pista
+                offender = skaters.filter(k => k.team === team && k.onIce && skaterAvailable(k)).sort((a, b) => a.mesh.position.x - b.mesh.position.x)[0];
+                if (!offender) return false;
+                pn.server = offender; victim = null;
+            }
+            penalties.push(pn);
+            matchStats.penalties.push({ team, num: by.jerseyNum, name: skaterFullName(by), type, kind, period: currentPeriod, timeStr: gameClockStr(), mins: R.mins(kind, eu) });
+            offender.boxSeat = Math.max(0, freeBoxSeat(team, offender));
             offender.penaltyBox = true;
             offender.onIce = false;
             offender.isHuman = false;
@@ -12215,7 +12246,7 @@
             shotPowerWrap.classList.add('hidden');
             const ownZ = team === 'home' ? 1 : -1;            // l'ingaggio va nella zona di difesa di chi ha commesso fallo
             const side = Math.abs(puck.position.x) > 0.3 ? Math.sign(puck.position.x) : (Math.random() < 0.5 ? -1 : 1);
-            penaltyCall = { s: offender, team, type, kind, t: 0, stage: 'whistle', sitT: 0, view: Math.random() < 0.3 ? 'player' : 'ref', spot: { x: side * FACEOFF_DOT_X, z: ownZ * FACEOFF_DOT_Z } };
+            penaltyCall = { s: offender, by, pn, ruled, team, type, kind, t: 0, stage: 'whistle', sitT: 0, view: Math.random() < 0.3 ? 'player' : 'ref', spot: { x: side * FACEOFF_DOT_X, z: ownZ * FACEOFF_DOT_Z } };
             const F = window.HIL_FOULS, act = F && victim && F.pick(type);
             penaltyCall.scene = act ? F.start(offender, victim, act, foulInside) : null;
             if (penaltyCall.scene) {
@@ -12274,9 +12305,10 @@
         // cartello: durante il segnale il fallo e l'arbitro (ref), altrimenti chi lo ha commesso con fallo e minuti
         function showPenaltyCard(c, ref) {
             const club = CLUB_ROSTERS[c.s.clubId], title = document.getElementById('cut-title');
-            document.getElementById('cut-tag').innerHTML = '<b></b>' + (c.kind === 'expulsion' ? 'ESPULSIONE' : 'PENALITÀ');
-            if (ref) title.textContent = penaltyName(c.type); else title.innerHTML = skaterTitleHTML(c.s);
-            document.getElementById('cut-sub').textContent = ref ? ref.fullName || 'Arbitro' : `${penaltyName(c.type)} • ${_t(PENALTY_ROLE_TXT[c.kind])} • ${club ? club.name : ''}`;
+            document.getElementById('cut-tag').innerHTML = '<b></b>' + (window.HIL_RULES.out(c.kind) ? 'ESPULSIONE' : c.kind === 'misconduct' ? 'TERZA PENALITÀ' : 'PENALITÀ');
+            if (ref) title.textContent = penaltyName(c.type); else title.innerHTML = skaterTitleHTML(c.by);
+            const why = { quarta: 'Quarta penalità', stecca: 'Terzo fallo di stecca' }[c.ruled.reason];
+            document.getElementById('cut-sub').textContent = ref ? ref.fullName || _t('Arbitro') : [penaltyName(c.type), why && _t(why), penaltyTxt(c.kind), c.by !== c.s ? _t('sconta #{0} {1}', c.s.jerseyNum, c.s.playerName) : club ? club.name : ''].filter(Boolean).join(' • ');
             restartAnim(document.getElementById('cut-l3'));
         }
         function penaltyCut() {                              // stacco di regia, come fra le inquadrature prima dell'ingaggio
@@ -12506,14 +12538,22 @@
             penaltyCall = null;
             document.getElementById('cut-overlay').classList.add('hidden');
             if (c) {
-                if (c.kind === 'expulsion') {
+                const R = window.HIL_RULES, name = `#${c.by.jerseyNum} ${c.by.playerName}`;
+                if (R.out(c.kind) && c.by === c.s) {
                     // espulso: lascia la panca e non torna più in partita
                     c.s.penaltyBox = false;
                     c.s.expelled = true;
                     c.s.mesh.visible = false;
-                } else {
-                    holdPenaltyBoxSkater(c.s);
                 }
+                if (c.kind === 'misconduct') misconducts.push({ team: c.team, skater: c.s, remaining: R.MISCONDUCT, total: R.MISCONDUCT });
+                // l'inferiorità la sconta un compagno della panchina (se c'è posto; altrimenti a fine penalità ne entra uno dalla panchina)
+                if (R.subServes(c.kind) && !c.pn.server && penalties.includes(c.pn)) {
+                    const seat = freeBoxSeat(c.team), sub = seat < 0 ? null : skaters.filter(k => k.team === c.team && skaterAvailable(k) && !k.onIce && k.lineChangeState !== 'exiting').sort((a, b) => b.lineIndex - a.lineIndex)[0];
+                    if (sub) { sub.boxSeat = seat; sub.penaltyBox = true; sub.lineChangeState = 'none'; sub.velocity.set(0, 0, 0); c.pn.server = sub; }
+                }
+                placePenaltyBoxSkaters();
+                const warn = { espulsione: '{0}: alla prossima penalità è espulso', stecca: '{0}: un altro fallo di stecca ed è espulso', dieci: '{0}: alla prossima penalità, 10 minuti fuori' }[c.ruled.warn];
+                if (warn) { showHudToast(_t(warn, name)); if (c.ruled.warn !== 'dieci') commentaryEvent('penaltyRisk', { skater: c.by, team: c.team }); }
                 faceoffSpot = c.spot;
             }
             updatePenaltyHud();
@@ -12528,6 +12568,14 @@
                     if (pn.remaining <= 0) releasePenalty(pn, 'time');
                 });
             });
+            // dieci minuti personali: chi li ha scontati rientra alla prima interruzione
+            misconducts.forEach(m => {
+                m.remaining -= 1;
+                if (m.remaining > 0) return;
+                m.skater.penaltyBox = false; m.skater.waitInBox = true;
+                showHudToast(_t('#{0} {1} ha scontato i 10 minuti', m.skater.jerseyNum, m.skater.playerName));
+            });
+            misconducts = misconducts.filter(m => m.remaining > 0);
             updatePenaltyHud();
         }
 
@@ -12536,13 +12584,13 @@
         function releasePenalty(pn, reason) {
             if (!penalties.includes(pn)) return;
             penalties = penalties.filter(x => x !== pn);
-            const team = pn.team, s = pn.skater;
+            const team = pn.team, s = pn.server || pn.skater, inBox = pn.kind === 'minor' || !!pn.server;      // chi esce dalla panca puniti
             commentaryEvent('penaltyEnd', { team, reason, kind: pn.kind });
-            if (pn.kind !== 'expulsion') s.penaltyBox = false;
+            if (inBox) s.penaltyBox = false;
             const inPlay = gameState === 'playing';
             const onCount = skaters.filter(k => k.team === team && k.onIce && !k.isGoalie && k.lineChangeState !== 'exiting').length;
             if (inPlay && onCount < allowedSkaters(team)) {
-                if (pn.kind !== 'expulsion') {
+                if (inBox) {
                     s.onIce = true;
                     s.lineChangeState = 'entering';
                     s.enterFrom = 'box';
@@ -12565,13 +12613,13 @@
                         setSkaterHockeyReadyPose(sub, 0, 0);
                     }
                 }
-            } else if (pn.kind !== 'expulsion') {
+            } else if (inBox) {
                 s.waitInBox = true;                                 // rientra al prossimo ingaggio
             }
             const club = CLUB_ROSTERS[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
             const abbr = CLUB_ABBR[club && club.id] || '';
             const back = allowedSkaters(team);
-            showHudToast(pn.kind === 'expulsion'
+            showHudToast(!inBox
                 ? _t('{0} TORNA IN {1} • FINE INFERIORITÀ', abbr, back)
                 : _t('RIENTRA #{0} {1} • {2} IN {3}', s.jerseyNum, s.playerName, abbr, back) + (reason === 'goal' ? _t(' (GOL IN POWER PLAY)') : ''));
             penaltyHudFlash = { team, until: performance.now() + 2600 };
@@ -12602,9 +12650,9 @@
                 const pct = Math.max(0, Math.min(100, pn.remaining / pn.total * 100));
                 return `<div class="pen-chip${running ? '' : ' is-wait'}" style="--c:${pn.team === 'home' ? col.home : col.guestBar}">
                     <b>${abbrOf(pn.team)}</b><span class="n">#${rosterEsc(pn.skater.jerseyNum)} ${rosterEsc(pn.skater.playerName)}</span>
-                    <span class="k">${pn.kind === 'expulsion' ? 'ESP' : penaltyName(pn.type)}</span><span class="t">${running ? fmtPenTime(pn.remaining) : 'in attesa'}</span>
+                    <span class="k">${window.HIL_RULES.out(pn.kind) ? _t('ESP') : penaltyName(pn.type)}</span><span class="t">${running ? fmtPenTime(pn.remaining) : 'in attesa'}</span>
                     <i style="width:${pct}%"></i></div>`;
-            }).join('') + (flash ? `<div class="pen-chip is-back" style="--c:${flash.team === 'home' ? col.home : col.guestBar}"><b>${abbrOf(flash.team)}</b><span class="n">RIENTRO</span><span class="t">${_t('{0} in pista', allowedSkaters(flash.team))}</span></div>` : '');
+            }).join('') + misconducts.map(m => `<div class="pen-chip is-wait" style="--c:${m.team === 'home' ? col.home : col.guestBar}"><b>${abbrOf(m.team)}</b><span class="n">#${rosterEsc(m.skater.jerseyNum)} ${rosterEsc(m.skater.playerName)}</span><span class="k">${_t("10 MINUTI")}</span><span class="t">${fmtPenTime(m.remaining)}</span><i style="width:${m.remaining / m.total * 100}%"></i></div>`).join('') + (flash ? `<div class="pen-chip is-back" style="--c:${flash.team === 'home' ? col.home : col.guestBar}"><b>${abbrOf(flash.team)}</b><span class="n">RIENTRO</span><span class="t">${_t('{0} in pista', allowedSkaters(flash.team))}</span></div>` : '');
         }
 
         // --- INTERMEZZI DI REGIA PRIMA DI OGNI INGAGGIO ---
@@ -13491,6 +13539,68 @@
             updateReplayCamera();
         }
 
+        // --- telecamere dei replay veri (videos/game actions.mp4) ---
+        // laterale: teleobiettivo dalla tribuna che insegue chi ha il disco; porta: fissa, alta, dietro la rete.
+        // Regia TV: la laterale racconta l'azione, poi si passa dietro la porta per il tiro
+        const smoothK = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+        // punto da inseguire: il disco e chi lo porta (non i portieri)
+        function replayAim(i) {
+            const f = replayFrames[Math.max(0, Math.min(replayFrames.length - 1, Math.round(i)))], p = f.puck;
+            let b = null, bd = 9;
+            f.skaters.forEach((s, k) => { const sk = skaters[k]; if (!sk || sk.isGoalie || s.y > 5) return; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; b = s; } });
+            const k = b ? (1 - smoothK(1.6, 5, bd)) * 0.75 : 0;
+            return new THREE.Vector3(p.x + (b ? b.x - p.x : 0) * k, 0, p.z + (b ? b.z - p.z : 0) * k);
+        }
+        function replayAimSmooth(i) {
+            const o = new THREE.Vector3(); let w = 0;
+            for (let d = -12; d <= 15; d += 3) { const g = Math.exp(-((d - 2) ** 2) / 110); o.addScaledVector(replayAim(i + d), g); w += g; }
+            return o.multiplyScalar(1 / w);
+        }
+        function replaySideView(i, G) {
+            const a = replayAimSmooth(i), near = smoothK(20, 7, Math.abs(a.z - G) + Math.abs(a.x) * 0.4), pos = new THREE.Vector3(16.6, 6.4, G * 0.30);
+            const look = new THREE.Vector3(a.x * (1 - 0.35 * near), 0.55, a.z + (G - a.z) * 0.42 * near), span = 5.4 + 2.6 * near;
+            // il disco non esce mai: oltre un terzo del quadro la ripresa gli va dietro
+            const n = replayFrames.length - 1, i0 = Math.max(0, Math.min(n, Math.floor(i))), i1 = Math.min(n, i0 + 1), p = replayFrames[i0].puck, q = replayFrames[i1].puck, f = Math.min(1, Math.max(0, i - i0));
+            const px = p.x + (q.x - p.x) * f, pz = p.z + (q.z - p.z) * f, A = Math.atan2(look.x - pos.x, look.z - pos.z), P = Math.atan2(px - pos.x, pz - pos.z);
+            const max = Math.atan(span * Math.min(camera.aspect, 16 / 9) * 0.33 / look.distanceTo(pos)), e = Math.atan2(Math.sin(P - A), Math.cos(P - A));
+            if (Math.abs(e) > max) { const r = e - Math.sign(e) * max, h = Math.hypot(look.x - pos.x, look.z - pos.z); look.x = pos.x + Math.sin(A + r) * h; look.z = pos.z + Math.cos(A + r) * h; }
+            return { pos, look, fov: 2 * Math.atan(span / 2 / look.distanceTo(pos)) * 57.3 * Math.max(1, 1.1 / camera.aspect) };
+        }
+        function replayNetView(i, G) {
+            const s = Math.sign(G), a = replayAimSmooth(i);
+            return { pos: new THREE.Vector3(1.5, 3.0, G + s * 4.4), look: new THREE.Vector3(a.x * 0.14, 0.55, G - s * 5.5), fov: 46 * Math.max(1, Math.min(1.35, 1.2 / camera.aspect)) };
+        }
+        // istante in cui la regia passa dietro la porta: poco prima del tiro che entra (il disco a 9 metri dalla linea)
+        let replayCut = null, replayView = null;
+        function replayCutAt(G) {
+            if (replayCut && replayCut.frames === replayFrames) return replayCut.i;
+            const n = replayFrames.length, end = replayFrames.findIndex((f, i) => i > n * 0.3 && Math.abs(f.puck.z) > goalOffsetZ && Math.sign(f.puck.z) === Math.sign(G) && Math.abs(f.puck.x) < GOAL_HALF_W + 0.1);
+            let i = end < 0 ? n : end; while (i > 0 && end >= 0 && Math.abs(replayFrames[i].puck.z - G) < 9 && end - i < 75) i--;
+            replayCut = { frames: replayFrames, i: end < 0 ? n : Math.max(20, i - 10) };
+            return replayCut.i;
+        }
+        function replayTvCamera(name, G) {
+            const v = name === 'porta' ? replayNetView(replayIndex, G) : replaySideView(replayIndex, G);
+            if (name !== replayView && replayView && name !== 'laterale' && replayCameraAngle === 'tv') replayDissolve();
+            replayView = name;
+            if (replayDragYaw || replayDragLift) {
+                const off = v.pos.clone().sub(v.look), d = off.length();
+                off.applyAxisAngle(new THREE.Vector3(0, 1, 0), replayDragYaw); off.y = Math.max(0.6 - v.look.y, off.y + replayDragLift);
+                v.pos.copy(v.look).add(off.setLength(d));
+            }
+            camera.position.copy(v.pos); camera.lookAt(v.look);
+            setReplayFov(Math.max(6, Math.min(80, v.fov / replayZoom)));
+        }
+        // dissolvenza: l'ultima immagine della ripresa di prima resta sopra e sfuma mentre comincia la nuova
+        function replayDissolve() {
+            const c = document.getElementById('replay-mix'), src = renderer.domElement, g = c && c.getContext('2d');
+            if (!g || !src.width) return;
+            c.width = Math.round(src.width / 2); c.height = Math.round(src.height / 2);
+            drawScene(0, null);                              // l'immagine del disegno si può copiare solo subito dopo averla fatta
+            g.drawImage(src, 0, 0, c.width, c.height);
+            c.classList.remove('is-on'); void c.offsetWidth; c.classList.add('is-on');
+        }
+
         function updateReplayCamera() {
             const targetGoalZ = (replayGoalSide === 'home') ? -goalOffsetZ : goalOffsetZ;
             const goalDir = (replayGoalSide === 'home') ? 1 : -1;
@@ -13525,6 +13635,8 @@
                 setReplayFov(replayBaseFov / replayZoom);
                 return;
             }
+            if (['tv', 'laterale', 'porta'].includes(replayCameraAngle)) { replayTvCamera(replayCameraAngle === 'tv' ? (replayIndex >= replayCutAt(targetGoalZ) ? 'porta' : 'laterale') : replayCameraAngle, targetGoalZ); return; }
+            replayView = null;
             setReplayFov(replayBaseFov);
             if (replayCameraAngle === 'goalcam') {
                 desiredPos = new THREE.Vector3(2.6, 1.65, targetGoalZ - goalDir * 2.1);
@@ -14633,6 +14745,8 @@
                 // gambe dei giocatori di movimento: AnimationMixer (src/game/SkateAnimator.js), pesi da sguardo e velocità
                 const animStride = (!s.isGoalie && window.HIL_SKATE_ANIM) ? window.HIL_SKATE_ANIM.update(s, rdt, {
                     speed: seen, accSm: s.accSm, brake: s.brakeAmt, puck: currentPuckCarrier === s,
+                    guard: (s.fillRole || s.role) === 'D' && !!currentPuckCarrier && currentPuckCarrier.team !== s.team && !s.isHuman,
+                    away: Math.hypot(puck.position.x - s.mesh.position.x, puck.position.z - s.mesh.position.z) > 9,
                     // tiro, passaggio o parata d'istinto: le braccia lasciano il ritmo della falcata
                     busy: !!s.goalBrace || (!wrist && s.isHuman && shotCharging) || (swingNew && !playHit && !(wrist && s.shootAnim >= 0.95)) || (brief && s.shotT != null && s.shotT < SHOT_ANIM_TIME * 0.8)
                 }) : null;
@@ -14870,6 +14984,8 @@
                         s.shootAnim = 0.85;
                         if (window.gameAudio) window.gameAudio.playPuckHit(0.45);
                         spawnSparkParticles(puck.position, 0xffffff, 5, 2.5, false);
+                        // l'allungo a volte prende le gambe invece del disco: fallo del portiere, lo sconta un compagno
+                        if (pokeReach && Math.random() < 0.025) { currentPuckCarrier = null; callPenalty(s, 'Sgambetto', 'minor', pc); }
                         return;
                     }
                     // un passaggio appena partito dal bastone di un compagno non è un tiro da parare
@@ -15458,7 +15574,7 @@
             if (sit) document.getElementById('replay-sub').textContent += ` • ${sit}`;
             // gol in power play: finisce la penalità minore più vicina alla scadenza
             if (sit === 'PP') {
-                const minor = runningPenalties(otherTeam).filter(x => x.kind === 'minor').sort((a, b) => a.remaining - b.remaining)[0];
+                const minor = runningPenalties(otherTeam).filter(x => x.kind !== 'expulsion').sort((a, b) => a.remaining - b.remaining)[0];
                 if (minor) releasePenalty(minor, 'goal');
             }
             replayGoalSide = scoringTeam;
@@ -16233,118 +16349,11 @@
             return currentPeriod > TOTAL_PERIODS ? 'OT' : 'REG';
         }
 
-        function openMatchStatsModal(isFinal) {
-            if (isFinal) { try { telemetryMatchEnd(); } catch (e) { console.warn('[telemetry]', e); } }
-            else if (window.HILTelemetry) window.HILTelemetry.log('fine periodo ' + currentPeriod + ' • ' + scoreHome + '-' + scoreGuest);
-            if (window.gameAudio) window.gameAudio.playStinger(isFinal ? 'victory' : 'period');
-            const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
-            const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
-            const goingToOvertime = !isFinal && currentPeriod >= TOTAL_PERIODS;
-            const resultType = currentMatchResultType();
-            const finalNote = resultType === 'SO'
-                ? _t(' • AI RIGORI {0}-{1}', matchShootout.home, matchShootout.guest)
-                : (resultType === 'OT' ? _t(' • DOPO SUPPLEMENTARE') : '');
-
-            document.getElementById('stats-modal-badge').textContent = isFinal
-                ? _t('FINE PARTITA • RISULTATO FINALE') + finalNote
-                : (goingToOvertime ? 'PARITÀ • SI VA AL SUPPLEMENTARE' : _t('FINE {0} PERIODO', I18N.ord(currentPeriod)).toUpperCase());
-            document.getElementById('stats-modal-title').textContent = isFinal
-                ? 'Statistiche finali'
-                : (goingToOvertime ? 'Statistiche dei tempi regolamentari' : _t('Statistiche {0} periodo', I18N.ord(currentPeriod)));
-
-            const sxCol = getMatchTeamColors();
-            const sxEl = document.getElementById('match-stats-modal');
-            sxEl.style.setProperty('--home', sxCol.home);
-            sxEl.style.setProperty('--guest', sxCol.guest);
-            sxEl.style.setProperty('--guest-bar', sxCol.guestBar);
-            document.getElementById('stats-home-logo').innerHTML = getClubLogoSVG(homeClub.id, 'w-12 h-12');
-            setTeamNameWithFlag(document.getElementById('stats-home-name'), homeClub.id, homeClub.name);
-            document.getElementById('stats-home-score').textContent = scoreHome;
-
-            document.getElementById('stats-guest-logo').innerHTML = getClubLogoSVG(guestClub.id, 'w-12 h-12');
-            setTeamNameWithFlag(document.getElementById('stats-guest-name'), guestClub.id, guestClub.name);
-            document.getElementById('stats-guest-score').textContent = scoreGuest;
-
-            const homeTotalShots = Math.max(scoreHome, matchStats.homeShots);
-            const guestTotalShots = Math.max(scoreGuest, matchStats.guestShots);
-
-            const updateStatRow = (hVal, gVal, hTextId, gTextId, hBarId, gBarId) => {
-                document.getElementById(hTextId).textContent = hVal;
-                document.getElementById(gTextId).textContent = gVal;
-                const tot = hVal + gVal;
-                const hPct = tot === 0 ? 50 : Math.round((hVal / tot) * 100);
-                document.getElementById(hBarId).style.width = hPct + '%';
-                document.getElementById(gBarId).style.width = (100 - hPct) + '%';
-            };
-
-            updateStatRow(scoreHome, scoreGuest, 'stat-goals-home', 'stat-goals-guest', 'bar-goals-home', 'bar-goals-guest');
-            updateStatRow(homeTotalShots, guestTotalShots, 'stat-shots-home', 'stat-shots-guest', 'bar-shots-home', 'bar-shots-guest');
-            updateStatRow(matchStats.homeSaves, matchStats.guestSaves, 'stat-saves-home', 'stat-saves-guest', 'bar-saves-home', 'bar-saves-guest');
-
-            const refNames = referees.filter(r => r.fullName).map(r => refereeFlagHTML(r, '0.95em') + rosterEsc(r.fullName));
-            const mvpLine = isFinal && window.Ceremony ? window.Ceremony.mvpHtml() : '';
-            document.getElementById('stats-referees').innerHTML = (mvpLine ? mvpLine + '<br>' : '') + (refNames.length ? `<b>Arbitri</b> ${refNames.join(' • ')}` : '');
-            const scorersListEl = document.getElementById('stats-scorers-list');
-            if (!matchStats.scorers.length) {
-                scorersListEl.innerHTML = '<div class="sx-empty">Nessuna rete segnata finora.</div>';
-            } else {
-                scorersListEl.innerHTML = matchStats.scorers.map(sc => `
-                    <div class="sx-scorer" style="--c:${sc.team === 'home' ? sxCol.home : sxCol.guestBar}">
-                        <span class="t">${sc.period > TOTAL_PERIODS ? 'OT' : _t('{0}° P', sc.period)} • ${sc.timeStr}${sc.sit ? ' • ' + sc.sit : ''}</span>
-                        <span class="n">#${sc.num} ${sc.name}</span>
-                        <span class="c">${sc.clubName}</span>
-                    </div>
-                `).join('');
-            }
-
-            const actionsEl = document.getElementById('stats-modal-actions');
-            if (!isFinal) {
-                actionsEl.innerHTML = goingToOvertime
-                    ? `<button type="button" id="start-next-period-btn" class="sx-btn is-primary">Supplementare • golden goal ▶</button>`
-                    : `<button type="button" id="start-next-period-btn" class="sx-btn is-primary">${_t('Inizia {0} periodo ▶', I18N.ord(currentPeriod + 1))}</button>`;
-                document.getElementById('start-next-period-btn').addEventListener('click', () => {
-                    document.getElementById('match-stats-modal').classList.add('hidden');
-                    currentPeriod++;
-                    gameTime = currentPeriod > TOTAL_PERIODS ? OVERTIME_DURATION_SECONDS : PERIOD_DURATION_SECONDS;
-                    updateScoreboardVisuals();
-                    startFaceoff();
-                });
-            } else if (isCompetitionMatch()) {
-                // partita di competizione: il risultato va in classifica, poi si torna alla competizione
-                actionsEl.innerHTML = `<button type="button" id="stats-comp-btn" class="sx-btn is-primary">Continua ▶</button>`;
-                document.getElementById('stats-comp-btn').addEventListener('click', () => {
-                    document.getElementById('match-stats-modal').classList.add('hidden');
-                    if (window.gameAudio && window.gameAudio.stopCrowd) window.gameAudio.stopCrowd();
-                    gameState = 'menu';
-                    uiLayer.classList.add('hidden');
-                    replayUi.classList.add('hidden');
-                    competitionHost().onUserMatchFinished({
-                        hg: scoreHome, ag: scoreGuest, type: resultType,
-                        soWinner: matchShootout ? matchShootout.winner : null,
-                        so: matchShootout ? [matchShootout.home, matchShootout.guest] : null
-                    });
-                });
-            } else {
-                actionsEl.innerHTML = `
-                    <button type="button" id="stats-menu-btn" class="sx-btn">Torna al menu</button>
-                    <button type="button" id="stats-rematch-btn" class="sx-btn is-primary">Rivincita ↻</button>
-                `;
-                document.getElementById('stats-rematch-btn').addEventListener('click', () => {
-                    // rivincita: di nuovo la presentazione, da lì il livello (proposto quello appena giocato)
-                    const modal = document.getElementById('match-stats-modal');
-                    modal.classList.add('hidden');
-                    openMatchIntro('rematch', () => modal.classList.remove('hidden'));
-                });
-                document.getElementById('stats-menu-btn').addEventListener('click', () => {
-                    document.getElementById('match-stats-modal').classList.add('hidden');
-                    if (window.gameAudio && window.gameAudio.stopCrowd) window.gameAudio.stopCrowd();
-                    uiLayer.classList.add('hidden');
-                    replayUi.classList.add('hidden');
-                    returnToMatchOrigin();
-                });
-            }
-
-            document.getElementById('match-stats-modal').classList.remove('hidden');
+        // riepilogo finale (src/ui/MatchStats.js), dopo la festa in pista
+        function openMatchStats() {
+            try { telemetryMatchEnd(); } catch (e) { console.warn('[telemetry]', e); }
+            if (window.gameAudio) window.gameAudio.playStinger('victory');
+            window.MatchStats.open(POST_GAME);
         }
 
         // Partita rapida: squadre, divise e palazzetto sempre a caso. Le divise sono scelte in modo che i
@@ -16426,6 +16435,7 @@
                 penalties: []
             };
             penalties = [];
+            misconducts = [];
             penaltyCall = null;
             penaltyHudFlash = null;
             pendingScorerShot = null;
@@ -16671,6 +16681,7 @@
         function quitToMainMenu() {
             try { telemetryMatchAbandon(); } catch (e) { console.warn('[telemetry]', e); }
             if (window.HIL_WARMUP) window.HIL_WARMUP.stop();
+            if (window.HIL_PREMATCH) { goalieWarmup = null; window.HIL_PREMATCH.goalie.end(); window.HIL_PREMATCH.refs.end(); window.HIL_PREMATCH.shake.end(); }
             gamePaused = false;
             pauseCine = null;
             document.getElementById('pz-fade').classList.remove('is-on');
@@ -16680,7 +16691,8 @@
             pendingScorerShot = null;
             cutaway = null;
             shotCharging = false;
-            ['cut-overlay', 'match-stats-modal'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.add('hidden'); });
+            document.getElementById('cut-overlay').classList.add('hidden');
+            window.MatchStats.close();
             endGoalCloseup();
             faceoffOverlay.classList.add('hidden');
             uiLayer.classList.add('hidden');
@@ -16829,6 +16841,40 @@
                     ['Realizzazione %', pct(scoreHome, hShots), pct(scoreGuest, gShots)], ['Minuti di penalità', pimOf('home'), pimOf('guest')]];
             },
             statsNote: () => _t('{0} periodo di {1} • {2} da giocare', I18N.ord(currentPeriod), TOTAL_PERIODS, hudTimerEl ? hudTimerEl.textContent : '')
+        };
+
+        // --- PONTE DEL RIEPILOGO FINALE (src/ui/MatchStats.js) ---
+        const POST_GAME = {
+            place: () => PAUSE_GAME.place(), stats: () => PAUSE_GAME.stats(), preset: () => getActiveQualityPreset(),
+            game() {
+                const g = PAUSE_GAME.game(), type = currentMatchResultType(), so = matchShootout;
+                return { user: g.user, home: g.home, guest: g.guest, winner: so ? so.winner : scoreHome === scoreGuest ? null : scoreHome > scoreGuest ? 'home' : 'guest',
+                    note: type === 'SO' ? _t('Ai rigori {0}-{1}', so.home, so.guest) : type === 'OT' ? _t('Dopo il supplementare') : '' };
+            },
+            goals: () => matchStats.scorers.map(s => ({ team: s.team, name: s.name, when: goalTime(s), sit: s.sit })),
+            penalties: () => (matchStats.penalties || []).map(p => ({ team: p.team, name: p.name, when: goalTime(p), type: penaltyName(p.type) + (window.HIL_RULES.out(p.kind) ? ' • ' + _t('Espulso') : ''), mins: p.mins.toLocaleString(I18N.locale || I18N.lang) })),
+            referees: () => referees.filter(r => r.fullName).map(r => refereeFlagHTML(r, '0.95em') + rosterEsc(r.fullName)).join(' • '),
+            colors(side) { const th = ROSTER_THEMES[side === 'home' ? matchConfig.homeClub : matchConfig.guestClub] || { primary: '#1e293b', secondary: '#0b1020' }; return [th.primary, th.secondary]; },
+            mvp: () => window.Ceremony.getMvp(),
+            makePlayer(m) { const s = m.skater; return s ? createSkater(m.side === 'home' ? matchConfig.homeClub : matchConfig.guestClub, matchConfig[m.side + 'Kit'], m.side, s.role || 'C', 0, m.isGoalie, s.jerseyNum, s.playerName) : null; },
+            leave() {
+                if (window.gameAudio && window.gameAudio.stopCrowd) window.gameAudio.stopCrowd();
+                gameState = 'menu';
+                uiLayer.classList.add('hidden');
+                replayUi.classList.add('hidden');
+            },
+            get exit() { return isCompetitionMatch() ? null : { to: () => _t(matchOrigin === 'quick' ? 'Menu principale' : 'Scelta delle squadre'), go() { POST_GAME.leave(); returnToMatchOrigin(); } }; },
+            get next() {
+                // rivincita: di nuovo la presentazione, da lì il livello (proposto quello appena giocato)
+                if (!isCompetitionMatch()) return { label: () => _t('Rivincita'), to: () => _t('Stesse squadre'), go: () => openMatchIntro('rematch', () => window.MatchStats.open(POST_GAME)) };
+                // partita di competizione: il risultato va in classifica, poi si torna alla competizione
+                return { label: () => _t('Continua'), to: () => PAUSE_GAME.quitTo(), go() {
+                    const so = matchShootout, res = { hg: scoreHome, ag: scoreGuest, type: currentMatchResultType(), soWinner: so ? so.winner : null, so: so ? [so.home, so.guest] : null,
+                        // espulsi: saltano la partita dopo
+                        expelled: (matchStats.penalties || []).filter(p => window.HIL_RULES.out(p.kind)).map(p => ({ team: p.team, club: matchConfig[p.team === 'home' ? 'homeClub' : 'guestClub'], num: p.num, name: p.name })) };
+                    POST_GAME.leave(); competitionHost().onUserMatchFinished(res);
+                } };
+            }
         };
 
         // --- LINGUA (src/i18n/i18n.js) ---
@@ -17213,7 +17259,7 @@
                         replayIndex = Math.min(replayFrames.length - 1, replayIndex + 15);
                         applyReplayFrame(replayIndex);
                     } else if (e.key.toLowerCase() === 'v') {
-                        const angles = ['tv', 'goalcam', 'refcam'];
+                        const angles = [...document.querySelectorAll('#replay-ui [data-rcam]')].map(b => b.dataset.rcam);
                         replayCameraAngle = angles[(angles.indexOf(replayCameraAngle) + 1) % angles.length];
                         updateReplayButtonsUI();
                     } else if (e.key === '+' || e.key === '=' || e.key === 'Add') {
@@ -17600,7 +17646,7 @@
             applyMatchConfigToHUD,
             showPreMatchLineupScreen,
             handleEndOfPeriod,
-            openMatchStatsModal,
+            openMatchStats,
             launchMatchFromCurrentConfig,
             setPreMatchStep,
             selectArena,
@@ -17698,6 +17744,7 @@
     <script src="src/ui/LineupShow.js"></script>
     <script src="src/ui/CompScreens.js"></script>
     <script src="src/ui/PauseMenu.js"></script>
+    <script src="src/ui/MatchStats.js"></script>
     <script src="src/ui/OptionsScreen.js"></script>
     <script src="src/input/Gamepad.js"></script>
     <script src="src/data/funFacts.js"></script>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Telecamere del replay</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0c0e16; overflow: hidden; font-family: system-ui, 'Segoe UI', sans-serif; color: #fff; } *, *::before, *::after { box-sizing: border-box; }
+body { --u: min(1vw, 1.78vh); --gx: max(16px, 4vw); }
+#campo { position: fixed; inset: 0; } #campo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; } #campo video.on { opacity: 1; } #campo.mix video { transition: opacity .45s linear; }
+.ombra { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(rgba(6,8,14,.55), transparent 22%), linear-gradient(transparent 62%, rgba(6,8,14,.75)); }
+header { position: fixed; left: max(var(--gx), env(safe-area-inset-left, 0px)); right: var(--gx); top: calc(var(--u) * 2.2 + env(safe-area-inset-top, 0px)); text-shadow: 0 1px 3px rgba(0,0,0,.6), 0 0 16px rgba(0,0,0,.5); }
+h1 { margin: 0; font-size: max(20px, calc(var(--u) * 2)); font-weight: 800; line-height: 1.15; } header p { margin: 3px 0 0; max-width: 60ch; font-size: max(13.5px, calc(var(--u) * 1.1)); font-weight: 600; line-height: 1.35; }
+footer { position: fixed; left: max(var(--gx), env(safe-area-inset-left, 0px)); right: max(var(--gx), env(safe-area-inset-right, 0px)); bottom: calc(var(--u) * 1.8 + env(safe-area-inset-bottom, 0px)); display: grid; gap: calc(var(--u) * .6); grid-template-columns: 1.5fr 1fr 1fr 1.2fr; }
+#tempo { grid-column: 1 / -1; height: 6px; background: rgba(255,255,255,.3); } #tempo i { display: block; height: 100%; width: 0; background: #e8742a; }
+footer button { appearance: none; border: 0; min-height: max(64px, calc(var(--u) * 6)); padding: 8px max(12px, calc(var(--u) * 1.3)); text-align: left; background: rgba(12,14,22,.86); color: #fff; font: inherit; cursor: pointer; touch-action: manipulation; }
+footer button:hover { background: rgba(38,42,56,.94); } footer button:focus-visible { outline: 3px solid #e8742a; outline-offset: 2px; } footer button.on { background: #eceef2; color: #14161c; }
+footer b { display: block; font-size: max(15px, calc(var(--u) * 1.35)); font-weight: 800; line-height: 1.2; } footer span { font-size: max(12px, calc(var(--u) * .95)); font-weight: 600; }
+@media (orientation: portrait) { #campo { inset: 0 0 24vh; } #campo video { object-fit: contain; } footer { grid-template-columns: 1fr 1fr; gap: 6px; } }
+@media (max-height: 520px) { footer button { min-height: 50px; padding: 5px 12px; } footer b { font-size: 14px; } footer span { font-size: 11.5px; } }
+</style>
+</head>
+<body>
+<div id="campo"><video id="v0" muted playsinline preload="auto"></video><video id="v1" muted playsinline preload="auto"></video><video id="v2" muted playsinline preload="auto"></video></div>
+<div class="ombra"></div>
+<header><h1 id="titolo"></h1><p id="nota"></p></header>
+<footer><div id="tempo"><i></i></div>
+<button data-m="nuova"><b>Regia nuova</b><span>Laterale, poi dietro la porta</span></button>
+<button data-m="lat"><b>Laterale</b><span>Segue chi ha il disco</span></button>
+<button data-m="porta"><b>Dietro la porta</b><span>Ferma, al rallentatore</span></button>
+<button data-m="oggi"><b>Regia di oggi</b><span>Lo stesso gol, per confronto</span></button></footer>
+<script>
+const CLIP = /*CLIP*/;
+const $ = s => document.querySelector(s), V = { lat: $('#v0'), porta: $('#v1'), tv: $('#v2') };
+for (const k in V) { const b = atob(CLIP[k]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); V[k].src = URL.createObjectURL(new Blob([a], { type: 'video/webm' })); }
+const M = {
+    nuova: { t: 'Regia nuova', n: 'Il replay parte dalla laterale stretta e, appena il disco è entrato, passa con una dissolvenza alla camera dietro la porta.', c: ['lat', 'porta'] },
+    lat: { t: 'Laterale', n: 'Ripresa dalla tribuna con il teleobiettivo: segue chi ha il disco e lascia spazio davanti, verso la porta.', c: ['lat'] },
+    porta: { t: 'Dietro la porta', n: 'Camera ferma, alta dietro la rete: si vedono il tiro che arriva, il portiere e il disco che entra.', c: ['porta'] },
+    oggi: { t: 'Regia di oggi', n: 'La ripresa con cui il replay parte adesso.', c: ['tv'] } };
+const STACCO = /*STACCO*/;                                      // secondi della laterale prima della dissolvenza
+let m, i;
+function mostra(k, mix) { $('#campo').classList.toggle('mix', !!mix); for (const n in V) V[n].classList.toggle('on', n === k); V[k].currentTime = 0; V[k].play().catch(() => {}); }
+function scegli(k) { m = k; i = 0; for (const n in V) V[n].pause(); $('#titolo').textContent = M[k].t; $('#nota').textContent = M[k].n; document.querySelectorAll('[data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === k); b.setAttribute('aria-pressed', b.dataset.m === k); }); mostra(M[k].c[0]); }
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => scegli(b.dataset.m));
+addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const B = [...document.querySelectorAll('[data-m]')], n = B[(B.findIndex(b => b.dataset.m === m) + d + B.length) % B.length]; n.focus(); scegli(n.dataset.m); });
+(function giro() {
+    const c = M[m].c, v = V[c[i]], fine = i < c.length - 1 ? STACCO : v.duration || 1e9;
+    let tot = 0, fatto = 0; c.forEach((k, j) => { const d = j < c.length - 1 ? STACCO : V[k].duration || 0; tot += d; fatto += j < i ? d : j === i ? Math.min(d, V[k].currentTime) : 0; });
+    $('#tempo i').style.width = (tot ? fatto / tot * 100 : 0) + '%';
+    if (v.ended || v.currentTime >= fine) { if (i < c.length - 1) mostra(c[++i], true); else { i = 0; mostra(c[0], c.length > 1); } }
+    requestAnimationFrame(giro);
+})(scegli('nuova'));
+</script>
+</body>
+</html>

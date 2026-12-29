@@ -747,6 +747,10 @@
                 enqueue(phrase(key, { arena: M.arena }), { prio: 1.5, ttl: 4, tag: 'crowd', front: true, mood: 'hot' });
                 break;
             }
+            case 'penaltyRisk': {
+                enqueue(phrase('penalty.risk', playerVars(d.skater)), { prio: 1.5, ttl: 6, tag: 'prisk' });
+                break;
+            }
             case 'penaltyEnd': {
                 if (d.reason === 'goal' || !ready('pend' + d.team, 4)) return;
                 enqueue(phrase('penalty.end', { t: teamName(d.team) }), { prio: 1, ttl: 3, tag: 'pend' });
@@ -823,8 +827,8 @@
             const pc = G('penaltyCall');
             if (pc && pc.s) {
                 const T = P().terms[settings.lang] || {};
-                const v = Object.assign(playerVars(pc.s), { type: (T.penalty || {})[pc.type] || String(pc.type || '').toLowerCase() });
-                const txt = phrase(pc.kind === 'expulsion' ? 'penalty.expulsion' : 'penalty.minor', v) + ' ' + phrase('penalty.pp', v);
+                const v = Object.assign(playerVars(pc.by || pc.s), { type: (T.penalty || {})[pc.type] || String(pc.type || '').toLowerCase() });
+                const txt = phrase(pc.by && pc.by !== pc.s ? 'penalty.goalie' : 'penalty.' + pc.kind + (pc.kind === 'minor' || pc.kind === 'expulsion' ? G('matchConfig').continental ? '.eu' : '' : ''), v) + ' ' + phrase('penalty.pp', v);
                 enqueue(txt, { prio: 2, ttl: 4, tag: 'penalty', cut: true });
             }
         }

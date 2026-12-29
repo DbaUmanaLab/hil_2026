@@ -72,6 +72,9 @@ M = {
  'fila': dict(name='In fila', src='line up handshake.mp4', v=.58, loop=16850, close=.5, base=dict(C, stick='L', g=.14, toe=[0, .3, -1], hip=[0, .82, 0], pel=[0, .04, 0], tor=[0, .10, 0], aL=[-.13, 0, .03], aR=[.13, 0, -.03], HL=[-.27, -.44, -.20], HR=[.29, -.46, -.14], dir=[-.10, -.76, -.64], eL=[-.8, -.5, .4], eR=[.8, -.4, .4], head=[-.12, .04]), keys=[
    [16850, dict()], [16875, dict(hip=[.015, .81, 0], head=[-.22, .08], HR=[.29, -.45, -.18])], [16900, dict(hip=[-.01, .82, 0], head=[-.05, .02], tor=[-.05, .11, 0])], [16925, dict(hip=[0, .815, 0], head=[-.16, .06], HR=[.29, -.46, -.14])]]),
 }
+# da che parte sta il gomito: con la mano sulla sua stessa linea il braccio girerebbe su sé stesso di un giro intero
+GOMITI = dict(stecca=dict(eR=[.9, -.6, .2]), arbitro=dict(eL=[-.9, -1, .2], eR=[.4, .2, .2]), pacca=dict(eR=[.4, .2, 1.1]))
+for k, e in GOMITI.items(): M[k]['base'] = dict(M[k]['base'], **e)
 if __name__ == '__main__':
     root = sys.argv[1]; out = {}
     for k, m in M.items():

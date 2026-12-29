@@ -67,7 +67,6 @@ I18N.add('en', {
     'Squadra di casa': 'Home team',
     'Cittadella HP • Squadra di casa': 'Cittadella HP • Home team',
     // fine periodo, presentazione, ingaggio
-    'FINE 1° PERIODO': 'END OF 1ST PERIOD',
     'Riepilogo': 'Summary',
     'Gol': 'Goals',
     'Tiri in porta': 'Shots on goal',

@@ -13,6 +13,11 @@
 // Con i dati del video anche busto, testa, braccia e stecca seguono la falcata (upper, head, stickDir), con peso s.moUp:
 // zero nel tiro, in frenata, all'indietro e da fermi. La stecca si tiene a due mani o a una (s.skateStyle, scelta del
 // giocatore nell'editor); chi la porta a una mano ci rimette la seconda col disco, nel tiro e da lento.
+// Sopra questa base si fondono cinque andature prese dalle partite vere (src/game/MatchMovesData.js, tools/generate_match_moves.py):
+//   scatto      busto basso e spinta lunga, accelerando o lanciati      incrocio  passo incrociato in curva (specchiato a destra)
+//   planata     piedi sfalsati quando ci si lascia andare                largo     difensore senza disco: basso, stecca avanti a una mano
+//   attesaalta  fermi e lontani dal disco: dritti, stecca appoggiata
+// Quelle che spingono seguono la fase della falcata, così passando dall'una all'altra le gambe non si incrociano.
 // Le clip sono condivise (tracce per nome dei nodi: hilHip, hilLegL, ...), un mixer per giocatore.
 (function () {
     if (typeof THREE === 'undefined') return;
@@ -101,23 +106,90 @@
         out.fromArray(track[i]).lerp(vd.fromArray(track[(i + 1) % M.n]), x - Math.floor(x));
         return cyc < 1 ? out.lerp(vd.fromArray(mean(track)), 1 - cyc) : out;
     }
+    // ---------- andature dalle partite vere, fuse sopra la falcata
+    // both: quante mani sulla stecca. Nei video dove la stecca sta nella destra il gesto è specchiato: qui la mano alta è la sinistra
+    const GAITS = [['planata', 2, 0.45], ['scatto', 2, 0], ['incrocio', 2, 0], ['largo', 1, 0], ['attesaalta', 1, 1]];
+    const LEGS = ['legL', 'kneeL', 'legR', 'kneeR'], AHEAD = new THREE.Vector3();
+    let gaits = null;
+    function frameOf(c, f) { return ((f % 1) + 1) % 1 * (c.n - 1); }
+    function clipQuat(out, a, x) { const i = Math.min(a.length - 2, Math.floor(x)); return out.fromArray(a[i]).slerp(qd.fromArray(a[i + 1]), x - i).normalize(); }
+    function clipVec(out, a, x) { const i = Math.min(a.length - 2, Math.floor(x)); return out.fromArray(a[i]).lerp(vd.fromArray(a[i + 1]), x - i); }
+    // di quanto spostare la clip perché le sue gambe siano al punto della falcata in cui sono quelle di base
+    function phaseShift(c) {
+        let best = 0, low = Infinity;
+        for (let d = 0; d < 32; d++) {
+            let e = 0;
+            for (let i = 0; i < 16; i++) for (const k of LEGS) e += quatAt(qa, M.tracks[k].q, i / 16, 1).angleTo(clipQuat(qb, c.tracks[k].q, frameOf(c, i / 16 + d / 32))) ** 2;
+            if (e < low) { low = e; best = d / 32; }
+        }
+        return best;
+    }
+    function loadGaits() {
+        const D = window.HIL_MATCH_MOVES, C = window.HIL_CLIPS;
+        if (gaits || !M || !D || !C) return gaits;
+        gaits = {};
+        for (const [id, hands, own] of GAITS) {
+            if (!D[id]) continue;
+            const c = D[id].hand === 'R' ? C.mirror(D[id]) : D[id], twin = id === 'incrocio' ? C.mirror(D[id]) : null;
+            gaits[id] = { id, c, twin, one: hands === 1, own, len: (c.n - 1) / c.fps, shift: own ? 0 : phaseShift(c), twinShift: twin ? phaseShift(twin) : 0 };
+        }
+        return gaits;
+    }
+    // quanto pesa ogni andatura adesso; info come in update
+    function chooseGaits(s, dt, info, ph) {
+        const G = s.body3D ? loadGaits() : null, L = s.moGait || (s.moGait = {});
+        if (!G) return;
+        const yaw = s.rotationY, d = s.moYaw == null ? 0 : Math.atan2(Math.sin(yaw - s.moYaw), Math.cos(yaw - s.moYaw)); s.moYaw = yaw;
+        s.moTurn = (s.moTurn || 0) + (Math.max(-6, Math.min(6, d / Math.max(dt, 1e-3))) - (s.moTurn || 0)) * Math.min(1, dt * 6);
+        const W = s.skateW, sum = W.glide + W.fwd + W.back + W.stop || 1, v = info.speed, acc = info.accSm || 0, fwd = W.fwd / sum, go = (W.fwd + W.glide) / sum, turn = Math.abs(s.moTurn);
+        const free = info.busy ? 0 : 1, live = api.gaits ? free : 0;
+        const cross = live * go * smooth(0.8, 1.9, turn) * smooth(3, 5.5, v), guard = (1 - cross) * live * (info.guard ? 1 : 0) * smooth(0.3, 1.2, v) * smooth(9, 6.5, v) * (1 - W.stop / sum);
+        const want = {
+            incrocio: cross,
+            scatto: (1 - guard) * live * fwd * Math.max(smooth(3, 9, acc), smooth(8, 11.5, v) * smooth(-3, 0, acc)) * (info.puck ? 0.55 : 1),
+            planata: live * W.glide / sum * smooth(2, 4, v),
+            largo: guard,
+            attesaalta: live * (info.away ? 1 : 0) * smooth(0.7, 0.25, v)
+        };
+        for (const id in G) {
+            const g = G[id], o = L[id] || (L[id] = { w: 0, t: Math.random() * g.len }), w = want[id] || 0;
+            o.w += (w - o.w) * Math.min(1, dt * (info.busy ? 18 : id === 'attesaalta' ? (w > o.w ? 2.2 : 6) : 5));
+            if (o.w < 0.003 && !w) o.w = 0;
+            if (id === 'incrocio' && o.w < 0.05) o.right = s.moTurn < 0;                 // il verso si sceglie quando comincia la curva
+            if (id === 'incrocio' && o.w > 0 && o.right !== (s.moTurn < 0) && turn > 0.5) o.w *= Math.exp(-dt * 14);
+            o.g = g; o.c = o.right && g.twin ? g.twin : g.c; o.t += dt * (g.own || 1);
+            o.x = frameOf(o.c, g.own ? o.t / g.len : ph / (Math.PI * 2) + (o.right && g.twin ? g.twinShift : g.shift));
+            // all'indietro le gambe restano quelle della "C": del difensore si prendono busto, braccia e stecca
+            o.legs = o.w * (id === 'largo' ? go : 1);
+            o.arms = o.right ? 0 : o.w;
+        }
+    }
+    const eachGait = (s, k, fn) => { const L = s.moGait; if (L) for (const [id] of GAITS) { const o = L[id]; if (o && o[k] > 0.002) fn(o, o[k]); } };
+    function lowerGaits(s) {
+        eachGait(s, 'legs', (o, w) => {
+            for (const k in LOWER) { const T = o.c.tracks[LOWER[k]]; s[k].quaternion.slerp(clipQuat(qa, T.q, o.x), w); if (T.p) s[k].position.lerp(clipVec(va, T.p, o.x), w); }
+        });
+    }
     // busto e braccia: dalla posa già scritta verso quella del video, con peso s.moUp (busto) e s.moArm (braccia e stecca:
     // lo stesso, o sempre pieno con lowStick, che tiene la pala a terra anche da fermi, in frenata e all'indietro)
     function upper(s) {
         const w = s.moUp || 0, wa = s.moArm == null ? w : s.moArm;
         if (!M || Math.max(w, wa) < 0.001) return;
         const f = s.moPhase, c = s.moCyc, one = s.moOne || 0;
-        s.bodyPivot.quaternion.slerp(quatAt(qa, M.tracks.body.q, f, c), w);
+        quatAt(qa, M.tracks.body.q, f, c);
+        eachGait(s, 'w', (o, k) => qa.slerp(clipQuat(qb, o.c.tracks.body.q, o.x), k));
+        s.bodyPivot.quaternion.slerp(qa, w);
         for (const k in ARMS) {
             quatAt(qa, M.arms.two[ARMS[k]], f, c);
             if (one > 0) qa.slerp(quatAt(qb, M.arms.one[ARMS[k]], f, c), one);
+            eachGait(s, 'arms', (o, g) => qa.slerp(clipQuat(qb, o.c.arms[ARMS[k]], o.x), o.g.one ? g : g * (1 - one)));
             s[k].quaternion.slerp(qa, wa);
         }
     }
     // fermi fuori dall'azione (ingaggio, gioco interrotto): braccia e stecca della pattinata, in posa media, pala a terra
     function rest(s) {
         if (!M || !api.lowStick || !window.HIL_POSE) return;
-        s.moUp = 0; s.moArm = 1; s.moOne = 0; s.moCyc = 0; s.moPhase = 0; s.moRest = window.HIL_POSE.frame;
+        s.moGait = null; s.moUp = 0; s.moArm = 1; s.moOne = 0; s.moCyc = 0; s.moPhase = 0; s.moRest = window.HIL_POSE.frame;
         upper(s);
     }
     // testa: dritta sul busto piegato, girata di yaw verso il disco
@@ -137,10 +209,11 @@
     function stickDir(s, top, dir) {
         const w = s.moArm == null ? s.moUp || 0 : s.moArm;
         // quanto lontano dall'asta la mano bassa la afferra ancora (src/game/Bodies3D.js): a una mano resta libera
-        s.stickGroup.userData.hold = !M || w < 0.001 ? undefined : s.moOne > 0.5 ? 0.06 * (1 - w) : 0.06 + 0.1 * w;
+        s.stickGroup.userData.hold = !M || w < 0.001 ? undefined : Math.max(s.moOne, s.moFree || 0) > 0.5 ? 0.06 * (1 - w) : 0.06 + 0.1 * w;
         if (!M || w < 0.001) return dir;
         vecAt(va, M.arms.two.dir, s.moPhase, s.moCyc);
         if (s.moOne > 0) va.lerp(vecAt(vb, M.arms.one.dir, s.moPhase, s.moCyc), s.moOne);
+        eachGait(s, 'arms', (o, g) => va.lerp(AHEAD.copy(DOWN).applyQuaternion(clipQuat(qa, o.c.stick.q, o.x)), o.g.one ? g : g * (1 - s.moOne)));
         vb.copy(UP).applyQuaternion(qa.copy(s.mesh.quaternion).invert());                    // verticale vera
         const h = Math.max(0.05, Math.min(1.1, top.dot(vb) + (s.contactLift || 0) - 0.03));
         va.addScaledVector(vb, -va.dot(vb)).normalize().multiplyScalar(Math.sqrt(REACH * REACH - h * h) / REACH).addScaledVector(vb, -h / REACH);
@@ -183,7 +256,7 @@
     // posa intera a una fase del ciclo (anteprima dell'editor)
     function pose(s, phase, one) {
         if (!M) return;
-        s.moPhase = ((phase % 1) + 1) % 1; s.moCyc = 1; s.moUp = s.moArm = 1; s.moOne = one ? 1 : 0;
+        s.moGait = null; s.moPhase = ((phase % 1) + 1) % 1; s.moCyc = 1; s.moUp = s.moArm = 1; s.moOne = one ? 1 : 0;
         for (const k in LOWER) { const T = M.tracks[LOWER[k]]; quatAt(s[k].quaternion, T.q, s.moPhase, 1); if (T.p) vecAt(s[k].position, T.p, s.moPhase, 1); }
         ground(s); upper(s); head(s, 0);
         if (!s.stickGroup) return;
@@ -247,7 +320,7 @@
         });
     }
     // Aggiorna i pesi e il mixer. info: { speed, accSm, brake, ahead: si muove dove guarda, puck: ha il disco, busy: tiro
-    // o altro gesto delle braccia }. Restituisce il "passo" per le braccia
+    // o altro gesto delle braccia, guard: difensore senza disco, away: fermo e lontano dall'azione }. Restituisce il "passo" per le braccia
     // (stesso ritmo delle gambe): sin(fase della pattinata) per l'ampiezza della spinta.
     function update(s, dt, info) {
         if (!s.skateMixer && !attach(s)) return null;
@@ -273,13 +346,19 @@
         A.fwd.timeScale = (4.2 + speed * 0.72) * (0.72 + 0.28 * push) / (Math.PI * 2);
         A.back.timeScale = (2.6 + speed * 0.9) / (Math.PI * 2);
         if (M) A.fwd.timeScale = Math.min(2, A.fwd.timeScale);                       // non più di due falcate complete al secondo
+        const run = s.moGait && s.moGait.scatto ? s.moGait.scatto.w : 0;
+        A.fwd.timeScale *= 1 - 0.25 * run;                                           // nello scatto la spinta è più lunga e la falcata più lenta
         raw(s, false);
         s.skateMixer.update(dt);
         raw(s, true);
         const ph = (A.fwd.time / A.fwd.getClip().duration) * Math.PI * 2;
         if (M) {
             const skating = (W.fwd + W.glide) / sum, frame = window.HIL_POSE ? window.HIL_POSE.frame : 0;
-            const up = info.busy ? 0 : skating * smooth(1.2, 3.2, speed);
+            if (s.moFrame == null || frame - s.moFrame > 2) { s.moGait = null; s.moYaw = null; s.moTurn = 0; }
+            chooseGaits(s, dt, info, ph);
+            const L = s.moGait || {}, own = Math.max(L.largo ? L.largo.w : 0, L.attesaalta ? L.attesaalta.w : 0);
+            s.moFree = own;                                                          // la mano bassa lascia la stecca
+            const up = info.busy ? 0 : Math.max(own, skating * smooth(1.2, 3.2, speed));
             const one = s.skateStyle === 'one' && !info.puck && !info.busy && speed > 3.2 ? 1 : 0;
             const fresh = s.moFrame == null || frame - s.moFrame > 2;
             if (fresh) { s.moUp = 0; s.moArm = s.moRest != null && frame - s.moRest <= 2 ? 1 : 0; s.moOne = 0; s.moT = 0; }
@@ -288,10 +367,10 @@
             s.moOne += (one - s.moOne) * Math.min(1, dt * (one ? 5 : 11));
             s.moT += dt; s.moFrame = frame; s.moLeg = W.fwd / sum;
             s.moPhase = ph / (Math.PI * 2) % 1; s.moCyc = W.fwd / Math.max(1e-4, W.fwd + W.glide);
-            if (s.body3D) ground(s);
+            if (s.body3D) { lowerGaits(s); ground(s); }
         }
         return Math.sin(ph) * Math.min(0.65, speed * 0.055) * (0.5 + 0.5 * push) * (W.fwd / sum);
     }
 
-    const api = window.HIL_SKATE_ANIM = { attach, update, pose, upper, head, rest, stickDir, ground, motion: M, lowStick: true };
+    const api = window.HIL_SKATE_ANIM = { attach, update, pose, upper, head, rest, stickDir, ground, motion: M, lowStick: true, gaits: true };
 })();

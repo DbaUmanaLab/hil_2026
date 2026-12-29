@@ -19,8 +19,8 @@ export function handleEndOfPeriod(gs) {
     if (window.gameAPI) return window.gameAPI.handleEndOfPeriod();
 }
 
-export function openMatchStatsModal(isFinal, gs) {
-    if (window.gameAPI) return window.gameAPI.openMatchStatsModal(isFinal);
+export function openMatchStats() {
+    if (window.gameAPI) return window.gameAPI.openMatchStats();
 }
 
 export function launchMatchFromCurrentConfig(gs) {

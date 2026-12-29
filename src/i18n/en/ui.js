@@ -238,5 +238,20 @@ I18N.add('en', {
     'Frecce': 'Arrows',
     'OK breve': 'OK (tap)',
     'OK tenuto': 'OK (hold)',
-    'Tasto Indietro': 'Back button'
+    'Tasto Indietro': 'Back button',
+    // riepilogo di fine partita
+    'Fine partita': 'Full time',
+    'Migliore in campo': 'Man of the match',
+    'Le due squadre a confronto': 'The two teams compared',
+    'Gol e penalità': 'Goals and penalties',
+    'Minuto per minuto': 'Minute by minute',
+    'Penalità': 'Penalties',
+    'Nessuna penalità': 'No penalties',
+    'Nessun gol nei tempi di gioco': 'No goals during play',
+    'In superiorità': 'Power play',
+    'In inferiorità': 'Shorthanded',
+    'Ai rigori {0}-{1}': 'Shootout {0}-{1}',
+    'Dopo il supplementare': 'After overtime',
+    'Scelta delle squadre': 'Team selection',
+    'Stesse squadre': 'Same teams'
 });

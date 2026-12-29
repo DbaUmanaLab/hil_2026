@@ -34,8 +34,8 @@ html.ui-console {
     --c-soft: 0 0 0 1px rgba(0, 0, 0, .18), 0 6px 16px rgba(0, 0, 0, .16);
 }
 /* carattere di sistema su tutte le schermate dei menu (gli stili di base usano Oswald e Montserrat) */
-html.ui-console :is(#title-splash-screen, #start-screen, #mgr-root, .cp-overlay, #credits-screen, #match-stats-modal) :where(*:not(svg *)) { font-family: var(--c-font) !important; }
-html.ui-console :is(#title-splash-screen, #start-screen, #mgr-root, .cp-overlay, #credits-screen, #match-stats-modal) { font-family: var(--c-font) !important; }
+html.ui-console :is(#title-splash-screen, #start-screen, .cp-overlay, #credits-screen) :where(*:not(svg *)) { font-family: var(--c-font) !important; }
+html.ui-console :is(#title-splash-screen, #start-screen, .cp-overlay, #credits-screen) { font-family: var(--c-font) !important; }
 
 /* =====================================================================================================
    1. MENU PRINCIPALE: la schermata è in mainmenu.css; qui il pulsante di chiusura dei crediti
@@ -53,194 +53,47 @@ html.ui-console #start-screen { background: #0b0d14 !important; }
 /* =====================================================================================================
    3. COMPETIZIONE e HOCKEY MANAGER (classi cp-* condivise, mg-* del manager)
    ===================================================================================================== */
-html.ui-console #mgr-root {
-    background: var(--c-bg) !important; color: var(--c-ink);
-    --bx-gold: #b4541a; --mg-gold: #b4541a; --mg-pos: #2f7f5f; --mg-neg: #b03a52; --mg-in: #5d7fb8; --mg-out: #c0566a;
-    --mg-ink2: var(--c-ink2); --mg-ink3: var(--c-ink3); --mg-line: var(--c-line); }
 /* barra antracite in alto a tutta larghezza */
-html.ui-console #mgr-root .cp-screen { padding-top: 0; }
-html.ui-console #mgr-root .cp-head {
-    background: var(--c-bar); color: #fff; margin: 0 calc(-1 * clamp(14px, 3vw, 44px)); padding: clamp(8px, 1.4vh, 14px) clamp(14px, 3vw, 44px);
-    position: relative; box-shadow: 0 1px 0 rgba(0,0,0,.5), 0 8px 20px rgba(0,0,0,.18); }
-html.ui-console #mgr-root .cp-head .cp-kicker { color: rgba(255,255,255,.6); letter-spacing: .08em; text-transform: none; font-weight: 500; }
-html.ui-console #mgr-root .cp-title { color: #fff; text-transform: none; font-weight: 500; letter-spacing: .01em; }
-html.ui-console #mgr-root .cp-head-logo { border-radius: 4px; filter: none; }
-html.ui-console #mgr-root .cp-head .cp-pill { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.22); color: #e6e6e6; border-radius: 2px; letter-spacing: .03em; text-transform: none; }
-html.ui-console #mgr-root .mg-pill-btn:hover { background: var(--c-acc); border-color: var(--c-acc); color: #fff; }
-html.ui-console #mgr-root .mg-fans span b { color: inherit; }
-html.ui-console #mgr-root .cp-head .mg-fans span { color: rgba(255,255,255,.8); }
-html.ui-console #mgr-root .mg-crest { filter: none; background: #fff; border-radius: 4px; padding: 3px; }
-html.ui-console #mgr-root .mg-dot { background: var(--c-acc); box-shadow: none; }
 
 /* testo fuori dai riquadri */
-html.ui-console #mgr-root .cp-kicker { color: var(--c-acc-ink); letter-spacing: .08em; }
-html.ui-console #mgr-root .cp-hint { color: var(--c-ink3); letter-spacing: .02em; text-transform: none; }
 
 /* pulsanti */
-html.ui-console :is(#mgr-root, .cp-overlay) .cp-btn {
+html.ui-console .cp-overlay .cp-btn {
     color: #fff; background: var(--c-bar); border: 0; border-radius: 2px; box-shadow: none; font-weight: 600; letter-spacing: .04em; }
-html.ui-console :is(#mgr-root, .cp-overlay) .cp-btn:hover:not(:disabled),
-html.ui-console :is(#mgr-root, .cp-overlay) .cp-btn:focus-visible { background: var(--c-charcoal-h); transform: none; }
-html.ui-console :is(#mgr-root, .cp-overlay) .cp-btn.is-primary { background: var(--c-acc); color: #fff; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
-html.ui-console :is(#mgr-root, .cp-overlay) .cp-btn.is-primary:hover:not(:disabled) { background: var(--c-acc-h); }
-html.ui-console :is(#mgr-root, .cp-overlay) .cp-btn.is-danger { background: transparent; color: var(--c-neg); box-shadow: inset 0 0 0 1.5px var(--c-neg); }
-html.ui-console #mgr-root .cp-head .cp-btn { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
-html.ui-console #mgr-root .cp-head .cp-btn:hover { background: var(--c-acc); box-shadow: none; }
+html.ui-console .cp-overlay .cp-btn:hover:not(:disabled),
+html.ui-console .cp-overlay .cp-btn:focus-visible { background: var(--c-charcoal-h); transform: none; }
+html.ui-console .cp-overlay .cp-btn.is-primary { background: var(--c-acc); color: #fff; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
+html.ui-console .cp-overlay .cp-btn.is-primary:hover:not(:disabled) { background: var(--c-acc-h); }
+html.ui-console .cp-overlay .cp-btn.is-danger { background: transparent; color: var(--c-neg); box-shadow: inset 0 0 0 1.5px var(--c-neg); }
 
 /* riquadri: grigio chiaro con la barra del titolo antracite, come la schermata iniziale */
-html.ui-console #mgr-root .cp-panel {
-    background: var(--c-panel); border: 0; border-radius: 4px; box-shadow: var(--c-card); backdrop-filter: none; color: var(--c-ink); overflow: hidden; }
-html.ui-console #mgr-root .cp-panel-title {
-    background: var(--c-bar); color: #fff; border-bottom: 0; font-weight: 500; letter-spacing: .01em; text-transform: none; font-size: clamp(14px, 1.3vw, 17px); padding: 10px 16px; }
-html.ui-console #mgr-root .cp-panel-title b { color: var(--c-acc-h); font-weight: 600; }
-html.ui-console #mgr-root .cp-panel-title .cp-pill { color: #e6e6e6; }
-html.ui-console #mgr-root .cp-tab { color: rgba(255,255,255,.65); border-radius: 2px; text-transform: none; letter-spacing: .02em; font-weight: 600; }
-html.ui-console #mgr-root .cp-tab:hover { color: #fff; }
-html.ui-console #mgr-root .cp-tab.is-active { background: var(--c-acc); color: #fff; }
-html.ui-console #mgr-root .cp-legend { color: var(--c-ink3); border-top-color: var(--c-line); text-transform: none; letter-spacing: 0; }
-html.ui-console #mgr-root .cp-legend b { color: var(--c-teal); }
-html.ui-console #mgr-root .cp-legend b.rel { color: var(--c-pink); }
-html.ui-console #mgr-root .cp-empty { color: var(--c-ink3); text-transform: none; letter-spacing: 0; }
 
 /* scelta competizione */
-html.ui-console #mgr-root .cp-arrow { background: var(--c-bar); border: 0; color: #fff; border-radius: 2px; box-shadow: var(--c-soft); }
-html.ui-console #mgr-root .cp-arrow:hover { background: var(--c-acc); }
-html.ui-console #mgr-root .cp-save-row { background: var(--c-item); border: 1px solid var(--c-line); border-radius: 2px; }
-html.ui-console #mgr-root .cp-save-row .s { color: var(--c-ink3); text-transform: none; letter-spacing: 0; }
 
 /* scelta squadra (competizione e manager): le caselle come quelle della schermata iniziale */
-html.ui-console #mgr-root .cp-team-tile { color: var(--c-ink); background: var(--c-item); border: 0; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--c-line); }
-html.ui-console #mgr-root .cp-team-tile:hover, html.ui-console #mgr-root .cp-team-tile:focus-visible { background: var(--c-item-h); transform: none; }
-html.ui-console #mgr-root .cp-team-tile.is-active { background: var(--c-acc); color: #fff; box-shadow: none; }
-html.ui-console #mgr-root .cp-team-tile span { text-transform: none; letter-spacing: 0; font-weight: 600; }
-html.ui-console #mgr-root .mg-start-side .crest { filter: drop-shadow(0 10px 18px rgba(0,0,0,.25)); }
-html.ui-console #mgr-root .mg-start-side .name { font-weight: 700; text-transform: none; letter-spacing: 0; }
-html.ui-console #mgr-root .mg-start-side .arena { color: var(--c-ink3); text-transform: none; letter-spacing: 0; }
-html.ui-console #mgr-root .cp-ratings small { color: var(--c-ink3); letter-spacing: .08em; }
-html.ui-console #mgr-root .cp-ratings b { font-weight: 700; }
-html.ui-console #mgr-root .mg-diff { background: var(--c-bar); border-radius: 2px; }
-html.ui-console #mgr-root .mg-diff b { color: var(--c-acc-h); letter-spacing: .06em; }
-html.ui-console #mgr-root .mg-diff span { color: rgba(255,255,255,.85); }
-html.ui-console #mgr-root .mg-div-label { color: var(--c-acc-ink); text-transform: none; letter-spacing: .04em; font-weight: 600; }
 
 /* tabelle */
-html.ui-console #mgr-root .cp-table th { background: #c4c4c4; color: var(--c-ink2); border-bottom: 1px solid rgba(0,0,0,.2); text-transform: none; letter-spacing: .02em; font-weight: 600; }
-html.ui-console #mgr-root .cp-table td { border-bottom-color: var(--c-line); }
-html.ui-console #mgr-root .cp-table td.pos { color: var(--c-ink2); }
-html.ui-console #mgr-root .cp-table td.pts { color: var(--c-ink); font-weight: 700; }
-html.ui-console #mgr-root .cp-table .team { text-transform: none; letter-spacing: 0; }
-html.ui-console #mgr-root .cp-table tr.is-user td { background: var(--c-acc); color: #fff; }
-html.ui-console #mgr-root .cp-table tr.is-user td:first-child { box-shadow: none; }
-html.ui-console #mgr-root .cp-table tr.is-user td :is(small, .mg-dim) { color: rgba(255,255,255,.8); }
-html.ui-console #mgr-root .cp-table tr.is-po td.pos { color: var(--c-teal); font-weight: 700; }
-html.ui-console #mgr-root .cp-table tr.cut td { border-bottom: 2px dashed rgba(63,154,140,.6); }
-html.ui-console #mgr-root .cp-table tr.is-rel td { background: rgba(192,86,106,.1); }
-html.ui-console #mgr-root .cp-table tr.is-rel td.pos { color: var(--c-pink); }
 
 /* prossima partita, risultati */
-html.ui-console #mgr-root .cp-next-meta { color: var(--c-ink3); text-transform: none; letter-spacing: .02em; }
-html.ui-console #mgr-root .cp-versus .side img { filter: drop-shadow(0 8px 14px rgba(0,0,0,.2)); }
-html.ui-console #mgr-root .cp-versus .side span { font-weight: 700; color: var(--c-ink); text-transform: none; letter-spacing: 0; }
-html.ui-console #mgr-root .cp-versus .side small { color: var(--c-ink3); text-transform: none; letter-spacing: .02em; }
-html.ui-console #mgr-root .cp-versus .side.is-user span { color: var(--c-acc-ink); }
-html.ui-console #mgr-root .cp-vs { color: var(--c-ink3); font-weight: 300; }
-html.ui-console #mgr-root .cp-next-arena { color: var(--c-ink2); text-transform: none; letter-spacing: 0; }
-html.ui-console #mgr-root .cp-rest { color: var(--c-ink2); }
-html.ui-console #mgr-root .cp-rest b { color: var(--c-ink); text-transform: none; }
-html.ui-console #mgr-root .cp-res { background: var(--c-item); border-radius: 2px; }
-html.ui-console #mgr-root .cp-res.is-user { background: var(--c-acc-soft); box-shadow: inset 3px 0 0 var(--c-acc); }
-html.ui-console #mgr-root .cp-res :is(.h, .a) { text-transform: none; letter-spacing: 0; }
-html.ui-console #mgr-root .cp-res .win { color: var(--c-ink); }
-html.ui-console #mgr-root .cp-res .lose { color: var(--c-ink3); }
-html.ui-console #mgr-root .cp-res .sc { background: var(--c-bar); color: #fff; border-radius: 2px; }
-html.ui-console #mgr-root .cp-res .sc em { color: var(--c-acc-h); }
-html.ui-console #mgr-root .cp-res .sc.tbd { background: rgba(0,0,0,.08); color: var(--c-ink3); }
-html.ui-console #mgr-root .cp-res-rest { color: var(--c-ink3); text-transform: none; letter-spacing: 0; }
 
 /* tabelloni */
-html.ui-console #mgr-root .cp-round h4 { color: #fff; background: var(--c-bar); padding: 5px 8px; border-radius: 2px; text-transform: none; letter-spacing: .02em; font-weight: 500; }
-html.ui-console #mgr-root .cp-playout h4 { background: var(--c-pink); }
-html.ui-console #mgr-root .cp-series { background: var(--c-item); border: 1px solid var(--c-line); border-radius: 2px; }
-html.ui-console #mgr-root .cp-series.is-user { border-color: var(--c-acc); box-shadow: inset 3px 0 0 var(--c-acc); }
-html.ui-console #mgr-root .cp-series .row { text-transform: none; letter-spacing: 0; }
-html.ui-console #mgr-root .cp-series .row + .row { border-top-color: var(--c-line); }
-html.ui-console #mgr-root .cp-series .row .seed { color: var(--c-ink3); }
-html.ui-console #mgr-root .cp-series .row.won b { color: var(--c-teal); }
-html.ui-console #mgr-root .cp-series .tbd { color: var(--c-ink3); text-transform: none; }
-html.ui-console #mgr-root .cp-tag { color: var(--c-acc-ink); border-top-color: var(--c-line); }
-html.ui-console #mgr-root .cp-cup-trophy img { box-shadow: var(--c-soft); }
-html.ui-console #mgr-root .cp-cup-podium div { background: var(--c-item); border-radius: 2px; text-transform: none; }
-html.ui-console #mgr-root .cp-cup-podium div:first-child { background: var(--c-acc); color: #fff; border: 0; }
-html.ui-console #mgr-root .cp-cup-podium span { color: inherit; }
-html.ui-console #mgr-root .wse-group { background: var(--c-item); border: 1px solid var(--c-line); border-radius: 2px; }
-html.ui-console #mgr-root .wse-group h5 { background: var(--c-bar); color: #fff; border-bottom: 0; text-transform: none; letter-spacing: .02em; font-weight: 500; }
-html.ui-console #mgr-root .wse-gl { background: rgba(0,0,0,.08); color: var(--c-ink3); }
-html.ui-console #mgr-root .cup-chip { background: var(--c-item); border: 1px solid var(--c-line); border-radius: 2px; text-transform: none; }
-html.ui-console #mgr-root .cup-chip.is-user { background: var(--c-acc); color: #fff; border-color: var(--c-acc); box-shadow: none; }
-html.ui-console #mgr-root .cup-cat { background: var(--c-bar); color: #fff; }
-html.ui-console #mgr-root .cup-pending p { color: var(--c-ink2); }
-html.ui-console #mgr-root .cup-when { color: var(--c-acc-ink); text-transform: none; letter-spacing: .04em; }
 
 /* selettore dei riquadri (schermi piccoli) e impaginazione */
-html.ui-console #mgr-root .cp-switch-label b { text-transform: none; font-weight: 600; }
-html.ui-console #mgr-root .cp-switch-label i { background: rgba(0,0,0,.2); }
-html.ui-console #mgr-root .cp-switch-label i.on { background: var(--c-acc); }
-html.ui-console :is(#mgr-root, .cp-overlay) .uk-pager { color: var(--c-ink2); }
-html.ui-console :is(#mgr-root, .cp-overlay) .uk-pg-btn { color: #fff; background: var(--c-bar); border: 0; border-radius: 2px; }
-html.ui-console :is(#mgr-root, .cp-overlay) .uk-pg-btn:hover:not(:disabled) { background: var(--c-acc); }
+html.ui-console .cp-overlay .uk-pager { color: var(--c-ink2); }
+html.ui-console .cp-overlay .uk-pg-btn { color: #fff; background: var(--c-bar); border: 0; border-radius: 2px; }
+html.ui-console .cp-overlay .uk-pg-btn:hover:not(:disabled) { background: var(--c-acc); }
 
 /* --- Hockey Manager --- */
-html.ui-console #mgr-root .mg-nav { gap: 1px; background: var(--c-panel); padding: 0; border-radius: 4px; box-shadow: var(--c-card); align-self: start; overflow: hidden; }
-html.ui-console #mgr-root .mg-nav-btn { color: var(--c-ink); background: transparent; border: 0; border-radius: 0; text-transform: none; letter-spacing: .01em; font-weight: 500; font-size: 15px; padding: 10px 14px; }
-html.ui-console #mgr-root .mg-nav-btn:hover { background: var(--c-item-h); color: var(--c-ink); }
-html.ui-console #mgr-root .mg-nav-btn.is-active { background: var(--c-acc); color: #fff; }
-html.ui-console #mgr-root .mg-nav-btn em { background: var(--c-pink); color: #fff; }
-html.ui-console #mgr-root .mg-nav-btn.is-active em { background: rgba(0,0,0,.3); }
-html.ui-console #mgr-root .mg-nav-btn em.is-open { background: transparent; color: var(--c-teal); }
-html.ui-console #mgr-root :is(.mg-fans-bar, .mg-inj-bar) { background: rgba(0,0,0,.12); }
-html.ui-console #mgr-root .cp-head .mg-fans-bar { background: rgba(255,255,255,.18); }
-html.ui-console #mgr-root :is(.mg-kpis > div, .mg-facts > div, .mg-avail > div, .mg-offer, .mg-sp) { background: var(--c-item); border: 1px solid var(--c-line); border-radius: 2px; }
-html.ui-console #mgr-root :is(.mg-kpis, .mg-facts, .mg-avail) small { text-transform: none; letter-spacing: .02em; }
-html.ui-console #mgr-root :is(.mg-kpis b, .mg-facts b) { color: var(--c-ink); }
-html.ui-console #mgr-root .mg-sp:first-child { border-color: var(--c-acc); background: var(--c-acc-soft); }
-html.ui-console #mgr-root .mg-sp-slot { color: var(--c-acc-ink); text-transform: none; letter-spacing: .04em; }
-html.ui-console #mgr-root .mg-sp-logo { border: 1px solid var(--c-line); border-radius: 2px; }
-html.ui-console #mgr-root .mg-avail > div.is-ok { border-color: rgba(63,154,140,.6); }
-html.ui-console #mgr-root .mg-avail > div.is-bad { border-color: rgba(192,86,106,.6); background: rgba(192,86,106,.1); }
-html.ui-console #mgr-root .mg-inj { background: rgba(192,86,106,.1); border-color: rgba(192,86,106,.4); border-radius: 2px; }
-html.ui-console #mgr-root .mg-form i.w { background: rgba(63,154,140,.2); color: #22685d; }
-html.ui-console #mgr-root .mg-form i.l { background: rgba(192,86,106,.2); color: #8e2f43; }
-html.ui-console #mgr-root .mg-alert { color: var(--c-ink); background: var(--c-item); border: 0; border-left: 3px solid var(--c-acc); border-radius: 2px; }
-html.ui-console #mgr-root .mg-alert.is-info { border-left-color: var(--c-blue); }
-html.ui-console #mgr-root .mg-alert.is-warn { border-left-color: var(--c-acc); background: var(--c-acc-soft); }
-html.ui-console #mgr-root .mg-alert.is-bad { border-left-color: var(--c-pink); background: rgba(192,86,106,.12); }
-html.ui-console #mgr-root .mg-alert:hover { filter: none; background: var(--c-item-h); }
-html.ui-console #mgr-root .mg-table tr.is-inj td { color: var(--c-neg); }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-ovr.is-elite { background: var(--c-acc); color: #fff; }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-ovr.is-good { background: rgba(63,154,140,.22); color: #22685d; }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-ovr.is-mid { background: rgba(93,127,184,.22); color: #3b5b91; }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-ovr.is-low { background: rgba(0,0,0,.08); color: var(--c-ink2); }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-tag { background: rgba(0,0,0,.08); color: var(--c-ink2); border-radius: 2px; }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-tag.is-bad { background: rgba(192,86,106,.18); color: #8e2f43; }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-tag.is-warn { background: var(--c-acc-soft); color: var(--c-acc-ink); }
-html.ui-console #mgr-root .mg-chip { color: var(--c-ink); background: var(--c-item); border: 1px solid var(--c-line); border-radius: 2px; }
-html.ui-console #mgr-root .mg-chip:hover { background: var(--c-item-h); }
-html.ui-console #mgr-root .mg-chip i { color: var(--c-acc-ink); }
-html.ui-console #mgr-root .mg-msg { color: var(--c-ink2); background: var(--c-item); border-radius: 2px; }
-html.ui-console #mgr-root .mg-msg:hover { background: var(--c-item-h); }
-html.ui-console #mgr-root .mg-msg.is-active { border-color: var(--c-acc); background: var(--c-acc-soft); }
-html.ui-console #mgr-root .mg-msg.is-unread { color: var(--c-ink); }
-html.ui-console #mgr-root .mg-msg.is-unread .ic::after { background: var(--c-acc); }
-html.ui-console #mgr-root .mg-chart .grid { stroke: rgba(0,0,0,.1); }
-html.ui-console #mgr-root .mg-chart .dot { stroke: #d9d9d9; }
-html.ui-console #mgr-root .mg-chart .cross { stroke: rgba(0,0,0,.3); }
-html.ui-console #mgr-root .mg-tip { background: #2e2e2e; color: #fff; border: 0; border-radius: 2px; }
-html.ui-console #mgr-root .mg-tip small { color: rgba(255,255,255,.65); }
-html.ui-console #mgr-root .mg-bar > div { background: rgba(0,0,0,.08); }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-stepper input { background: rgba(255,255,255,.6); color: var(--c-ink); border: 1px solid rgba(0,0,0,.3); border-radius: 2px; }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-warnbox { background: var(--c-acc-soft); border: 1px solid rgba(232,116,42,.5); border-radius: 2px; color: var(--c-ink); }
-html.ui-console :is(#mgr-root, .cp-overlay) .mg-dim { color: #808080; }
-html.ui-console #mgr-root :is(.mg-sub, .mg-move) { text-transform: none; letter-spacing: .02em; }
+html.ui-console .cp-overlay .mg-ovr.is-elite { background: var(--c-acc); color: #fff; }
+html.ui-console .cp-overlay .mg-ovr.is-good { background: rgba(63,154,140,.22); color: #22685d; }
+html.ui-console .cp-overlay .mg-ovr.is-mid { background: rgba(93,127,184,.22); color: #3b5b91; }
+html.ui-console .cp-overlay .mg-ovr.is-low { background: rgba(0,0,0,.08); color: var(--c-ink2); }
+html.ui-console .cp-overlay .mg-tag { background: rgba(0,0,0,.08); color: var(--c-ink2); border-radius: 2px; }
+html.ui-console .cp-overlay .mg-tag.is-bad { background: rgba(192,86,106,.18); color: #8e2f43; }
+html.ui-console .cp-overlay .mg-tag.is-warn { background: var(--c-acc-soft); color: var(--c-acc-ink); }
+html.ui-console .cp-overlay .mg-stepper input { background: rgba(255,255,255,.6); color: var(--c-ink); border: 1px solid rgba(0,0,0,.3); border-radius: 2px; }
+html.ui-console .cp-overlay .mg-warnbox { background: var(--c-acc-soft); border: 1px solid rgba(232,116,42,.5); border-radius: 2px; color: var(--c-ink); }
+html.ui-console .cp-overlay .mg-dim { color: #808080; }
 
 /* =====================================================================================================
    4. FINESTRE: dialoghi di Competizione/Manager, scelta del livello, crediti
@@ -335,29 +188,6 @@ html.ui-console .tc-svg { background: #2f3236; border-radius: 2px; }
 html.ui-console .tc-cpu { background: var(--c-item); border-color: var(--c-line); border-radius: 2px; }
 html.ui-console .tc-cpu h4 { color: var(--c-ink2); text-transform: none; letter-spacing: .02em; }
 html.ui-console .tc-cpu > small { color: var(--c-ink3); }
-
-/* statistiche di fine periodo / partita */
-html.ui-console #match-stats-modal.sx { background: rgba(60, 60, 60, .55); color: var(--c-ink); }
-html.ui-console .sx-card { background: var(--c-panel); border-radius: 4px; box-shadow: var(--c-card); }
-html.ui-console .sx-head { background: var(--c-bar); color: #fff; }
-html.ui-console .sx-head span:first-child { color: rgba(255,255,255,.6); text-transform: none; letter-spacing: .06em; font-weight: 500; }
-html.ui-console .sx-head h2 { text-transform: none; font-weight: 500; }
-html.ui-console .sx-name { text-transform: none; font-weight: 700; color: #fff; }
-html.ui-console .sx-nums { font-style: normal; background: #e6e6e6; }
-html.ui-console .sx-row-top { color: var(--c-ink); }
-html.ui-console .sx-row-top span:nth-child(2) { color: var(--c-ink3); text-transform: none; letter-spacing: .02em; }
-html.ui-console .sx-scorers { border-top-color: var(--c-line); }
-html.ui-console .sx-scorers h3 { color: var(--c-acc-ink); text-transform: none; letter-spacing: .04em; }
-html.ui-console .sx-scorer { background: var(--c-item); border-radius: 2px; color: var(--c-ink); }
-html.ui-console .sx-scorer .t { color: #fff; background: var(--c-bar); border-radius: 2px; }
-html.ui-console .sx-scorer .n { text-transform: none; }
-html.ui-console .sx-scorer .c, html.ui-console .sx-empty { color: var(--c-ink3); text-transform: none; letter-spacing: 0; }
-html.ui-console .sx-refs { color: var(--c-ink2); text-transform: none; letter-spacing: 0; }
-html.ui-console .sx-refs b { color: var(--c-acc-ink); letter-spacing: .04em; }
-html.ui-console .sx-btn { color: #fff; background: var(--c-bar); border: 0; border-radius: 2px; letter-spacing: .04em; font-weight: 600; }
-html.ui-console .sx-btn:hover { background: var(--c-charcoal-h); }
-html.ui-console .sx-btn.is-primary { background: var(--c-acc); color: #fff; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
-html.ui-console .sx-btn.is-primary:hover { background: var(--c-acc-h); transform: none; }
 
 /* presentazione della partita: la foto sfocata resta, rose e schemi nei riquadri grigi */
 html.ui-console .tc-chip { background: var(--c-item); border-color: var(--c-line); color: var(--c-ink); border-radius: 2px; }
