@@ -19,7 +19,7 @@
     }
     function start(s) {
         const F = A.frame(enemyGoal(s)), x = F.inX(s.mesh.position.x), vx = F.inX(s.velocity.x), side = Math.abs(vx) > 1 ? Math.sign(vx) : x > 0 ? -1 : 1;
-        const gk = skaters.find(o => o.team !== s.team && o.isGoalie) || null, p = S.michigan(S.CARRY);
+        const gk = skaters.find(o => o.team !== s.team && o.isGoalie && !o.pulled) || null, p = S.michigan(S.CARRY);
         const near = foes(s).map(o => [o, Math.hypot(o.mesh.position.x - s.mesh.position.x, o.mesh.position.z - s.mesh.position.z)]).filter(q => q[1] < 6).sort((a, b) => a[1] - b[1])[0];
         const skill = 0.5 * pEff(s, 'accuracy', 0.5) / (gk ? pEff(gk, 'reflexes', 0.3) : 1);
         const lead = Math.min(1, Math.max(0, Math.abs(x - side * p.x) - 0.8) / 4);   // da lontano arriva prima alla porta portando il disco

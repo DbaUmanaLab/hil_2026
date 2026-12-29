@@ -164,7 +164,8 @@
     function situation(team) {
         const allowed = G('allowedSkaters');
         if (typeof allowed !== 'function') return 'even';
-        const a = allowed(team), b = allowed(team === 'home' ? 'guest' : 'home');
+        // l'uomo in più al posto del portiere conta per chi attacca (si gioca come in superiorità), non per chi difende
+        const a = allowed(team), b = (G('teamStrength') || allowed)(team === 'home' ? 'guest' : 'home');
         return a > b ? 'pp' : a < b ? 'pk' : 'even';
     }
 
@@ -299,6 +300,7 @@
                 const u = now / 2.2;                                     // la rotazione avanza di un posto ogni 2,2 s
                 [0, 2, 4].forEach((o, k) => spots.push({ key: 'cyc' + k, r: k === 0 ? 'C' : k === 1 ? 'LW' : 'RW', v: cyclePoint(team, u + o), speed: 1.0 }));
             }
+            if (G('allowedSkaters')(team) > 4) spots.push({ key: 'fifth', r: 'X', v: attackPoint(team, 3.2, 4.8), speed: 1.0 });      // porta vuota: il quinto uomo davanti alla porta
             const fixed = [c];
             if (ctx.human && ctx.human !== c) fixed.push(ctx.human);
             const bots = ctx.bots.filter(b => b !== c);

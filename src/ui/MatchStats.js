@@ -24,7 +24,7 @@
         events() {
             const g = P.game(), run = { home: 0, guest: 0 }, row = (e, end, sub) => `<li><time>${esc(e.when)}</time><i>${crest(g[e.team].id)}</i><span><b translate="no">${esc(e.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><em>${esc(end)}</em></li>`;
             const list = (title, rows, none) => `<section><h3>${esc(title)}</h3>${rows.length ? `<ul>${rows.join('')}</ul>` : `<p>${esc(none)}</p>`}</section>`;
-            const goals = P.goals().map(e => { run[e.team]++; return row(e, `${run.home}-${run.guest}`, e.sit === 'PP' ? tr('In superiorità') : e.sit === 'PK' ? tr('In inferiorità') : ''); });
+            const goals = P.goals().map(e => { run[e.team]++; return row(e, `${run.home}-${run.guest}`, e.sit === 'PP' ? tr('In superiorità') : e.sit === 'PK' ? tr('In inferiorità') : e.sit === 'EN' ? tr('A porta vuota') : ''); });
             return `<div class="ms-events">${list(tr('Gol'), goals, tr('Nessun gol nei tempi di gioco'))}${list(tr('Penalità'), P.penalties().map(e => row(e, `${e.mins}'`, e.type)), tr('Nessuna penalità'))}</div>`;
         }
     };

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Colori del pubblico</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0c0e16; overflow: hidden; font-family: system-ui, 'Segoe UI', sans-serif; color: #fff; } *, *::before, *::after { box-sizing: border-box; }
+body { --u: min(1vw, 1.78vh); --gx: max(16px, 4vw); display: flex; flex-direction: column; }
+#campo { position: relative; flex: 1; min-height: 0; background: #05060a; } #campo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; } #campo img.on { visibility: visible; }
+#nota { margin: 0; padding: calc(var(--u) * .9) var(--gx) 0; display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: max(14px, calc(var(--u) * 1.25)); font-weight: 600; } #nota b { font-weight: 800; }
+#nota i { display: inline-block; width: .8em; height: .8em; margin-right: .45em; }
+footer { padding: calc(var(--u) * .9) max(var(--gx), env(safe-area-inset-right, 0px)) calc(var(--u) * 1.4 + env(safe-area-inset-bottom, 0px)) max(var(--gx), env(safe-area-inset-left, 0px)); display: grid; gap: 8px; }
+.riga { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+button { appearance: none; border: 0; min-height: max(52px, calc(var(--u) * 4.4)); padding: 8px 12px; background: #1c2030; color: #fff; font: 800 max(15px, calc(var(--u) * 1.35))/1.2 inherit; font-family: inherit; cursor: pointer; touch-action: manipulation; }
+button:hover { background: #2c3248; } button:focus-visible { outline: 3px solid #e8742a; outline-offset: 2px; } button.on { background: #eceef2; color: #14161c; } #quando button.on { background: #e8742a; color: #14161c; }
+@media (orientation: portrait) { #campo img { object-fit: contain; } }
+</style>
+</head>
+<body>
+<div id="campo"></div>
+<p id="nota"></p>
+<footer><div class="riga" id="quando"></div><div class="riga" id="dove"></div><div class="riga" id="vista"></div></footer>
+<script>
+const D = /*DATI*/, S = { quando: 'nuovo', dove: Object.keys(D)[0], vista: 'larga' }, $ = q => document.querySelector(q);
+const N = { quando: { oggi: 'Oggi', nuovo: 'Nuovo' }, dove: Object.fromEntries(Object.entries(D).map(([k, v]) => [k, v.nome])), vista: { larga: 'Tutta la tribuna', vicina: 'Da vicino' } };
+for (const k in D) for (const q of ['oggi', 'nuovo']) for (const v of ['larga', 'vicina']) { const i = new Image(); i.src = D[k][q][v]; i.alt = 'Pubblico, ' + D[k].nome; i.dataset.k = [k, q, v].join(); $('#campo').append(i); }
+for (const g in N) for (const k in N[g]) { const b = document.createElement('button'); b.textContent = N[g][k]; b.dataset.v = k; b.onclick = () => { S[g] = k; mostra(); }; $('#' + g).append(b); }
+function mostra() {
+    document.querySelectorAll('#campo img').forEach(i => i.classList.toggle('on', i.dataset.k === [S.dove, S.quando, S.vista].join()));
+    for (const g in N) document.querySelectorAll('#' + g + ' button').forEach(b => { b.classList.toggle('on', b.dataset.v === S[g]); b.setAttribute('aria-pressed', b.dataset.v === S[g]); });
+    const d = D[S.dove][S.quando], p = x => Math.round(x * 100) + '%';
+    $('#nota').innerHTML = `<span><i style="background:${D[S.dove].c1}"></i>Maglia di casa: <b>${p(d.casa)}</b></span><span><i style="background:${D[S.dove].c2}"></i>Maglia ospiti: <b>${p(d.ospiti)}</b></span><span><i style="background:#a3a9b2"></i>${S.quando === 'oggi' ? 'Tinte del palazzetto, quasi tutte di casa' : 'Vestiti di tutti i giorni'}: <b>${p(1 - d.casa - d.ospiti)}</b></span>`;
+}
+addEventListener('keydown', e => { if (e.key === ' ' && e.target.tagName !== 'BUTTON') { S.quando = S.quando === 'oggi' ? 'nuovo' : 'oggi'; mostra(); } });
+mostra();
+</script>
+</body>
+</html>

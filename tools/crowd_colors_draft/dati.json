@@ -1,0 +1,54 @@
+{
+ "cittadella": {
+  "nome": "Cittadella - Milano",
+  "c1": "#e0141c",
+  "c2": "#1d3fa8",
+  "oggi": {
+   "casa": 0.333,
+   "ospiti": 0.064
+  },
+  "nuovo": {
+   "casa": 0.211,
+   "ospiti": 0.117
+  }
+ },
+ "vicenza": {
+  "nome": "Vicenza - Asiago",
+  "c1": "#e0141c",
+  "c2": "#f97316",
+  "oggi": {
+   "casa": 0.436,
+   "ospiti": 0.05
+  },
+  "nuovo": {
+   "casa": 0.236,
+   "ospiti": 0.129
+  }
+ },
+ "metz": {
+  "nome": "Metz - Cittadella",
+  "c1": "#1fae4a",
+  "c2": "#e0141c",
+  "oggi": {
+   "casa": 0.393,
+   "ospiti": 0.08
+  },
+  "nuovo": {
+   "casa": 0.239,
+   "ospiti": 0.131
+  }
+ },
+ "roma": {
+  "nome": "Roma - Cittadella",
+  "c1": "#7a1420",
+  "c2": "#e0141c",
+  "oggi": {
+   "casa": 0.352,
+   "ospiti": 0.114
+  },
+  "nuovo": {
+   "casa": 0.222,
+   "ospiti": 0.136
+  }
+ }
+}

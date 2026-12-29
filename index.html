@@ -382,6 +382,16 @@
         #hud-menu .hm-lines { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; }
         #hud-toast { position: absolute; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 14px); font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: .14em; font-size: 14px; color: #fff; background: rgba(12,16,26,.75); padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); opacity: 0; transition: opacity .3s; pointer-events: none; }
         #hud-toast.is-on { opacity: 1; }
+        /* proposta di togliere il portiere (src/game/PullGoalie.js): sopra il tabellone, fra i comandi touch */
+        #pull-goalie-btn { position: absolute; z-index: 16; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(96px, 15vh, 150px)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 20px 8px 16px; border: 0; border-left: 5px solid #e8742a; border-radius: 3px; background: rgba(16,19,30,.94); color: #fff; text-align: left; cursor: pointer; pointer-events: auto; touch-action: manipulation; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-family: 'Oswald', sans-serif; animation: pullIn .3s ease-out; }
+        #pull-goalie-btn.hidden { display: none; }
+        #pull-goalie-btn:hover, #pull-goalie-btn:active { background: #e8742a; color: #14161c; }
+        #pull-goalie-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        #pull-goalie-btn b { display: block; font-size: clamp(18px, 2.6vh, 24px); font-weight: 700; line-height: 1.15; }
+        #pull-goalie-btn span { display: block; font-size: clamp(13px, 1.8vh, 16px); font-weight: 400; line-height: 1.25; opacity: .85; }
+        #pull-goalie-btn kbd { display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 8px; border-radius: 3px; background: #fff; color: #14161c; font: 700 18px 'Oswald', sans-serif; }
+        @keyframes pullIn { from { opacity: 0; transform: translate(-50%, 14px); } }
+        @media (pointer: coarse) { #pull-goalie-btn kbd { display: none; } }
         /* etichetta contestuale del tiro accanto al giocatore */
         #shot-power-wrap.hint-chip { position: absolute; left: 0; top: 0; transform: translate(14px, -50%); display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 6px; background: rgba(120,150,190,.35); border: 1px solid rgba(255,255,255,.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: .08em; font-size: 15px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); pointer-events: none; z-index: 12; white-space: nowrap; }
         #shot-power-wrap.hint-chip.hidden, #hud-scorebug.hidden, #hud-menu-btn.hidden, #hud-menu.hidden { display: none; }
@@ -459,6 +469,7 @@
             .fo-pill { margin-top: 58px; gap: 8px; padding: 6px 12px; }
             .fo-help { display: none; }
             #hud-toast { top: calc(env(safe-area-inset-top, 0px) + 64px); }
+            #pull-goalie-btn { bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(176px, 44vmin, 220px) + 28px); width: max-content; max-width: calc(100vw - 24px); }
             /* in verticale non c'è spazio ai lati: la targhetta va sotto il tabellone */
             .sb-carrier, .sb-carrier.is-guest { position: static; order: -1; margin: 4px 0 0; height: 28px; transform: none; flex-direction: row; padding: 0 10px 0 4px; }
             .sbc-logo { width: 20px; height: 20px; }
@@ -1021,6 +1032,7 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
         </button>
         <div id="hud-toast"></div>
+        <button type="button" id="pull-goalie-btn" class="hidden" tabindex="-1"><kbd>G</kbd><div><b>Togli il portiere</b><span>Entra un uomo di movimento in più</span></div></button>
         <div id="gfx-auto-toast" class="hidden absolute left-1/2 -translate-x-1/2 bg-amber-950/80 text-amber-200 text-[10px] font-bold px-3 py-1 rounded-full border border-amber-400/50" style="top:calc(env(safe-area-inset-top,0px) + 50px);">
             ⚡ Grafica ottimizzata
         </div>
@@ -1217,6 +1229,7 @@
     <script src="src/game/Helmets.js"></script>
     <script src="src/game/PlayerModels.js"></script>
     <script src="src/game/PlayerKit.js"></script>
+    <script src="src/game/CrowdColors.js"></script>
     <script src="src/game/People.js"></script>
     <script src="src/game/CoachGarmentModels.js"></script>
     <script src="src/game/CoachGarments.js"></script>
@@ -1235,6 +1248,7 @@
     <script src="src/game/PartyAnimator.js"></script>
     <script src="src/game/GoalieMovesData.js"></script>
     <script src="src/game/GoalieSkate.js"></script>
+    <script src="src/game/PullGoalie.js"></script>
     <script src="src/game/GoalieAnimator.js"></script>
     <script src="src/game/GoalieMask.js"></script>
     <script src="src/game/GoalieGloves.js"></script>
@@ -8847,6 +8861,7 @@
         // Spostamenti fuori dal gioco (cambi, ingressi, cerimonie): stessa pattinata della partita. stride: passo della
         // posa procedurale, per chi non ha l'animazione
         function poseSkating(s, speed, dt, stride) {
+            if (s.isGoalie && s.pulled) { window.HIL_PULL.pose(s, stride); return; }
             const A = window.HIL_SKATE_ANIM, st = A && A.motion && dt && !s.isGoalie && !s.isRef ? A.update(s, dt, { speed, accSm: 0, brake: 0, ahead: true }) : null;
             s.animLegs = st !== null;
             setSkaterHockeyReadyPose(s, st !== null ? st : stride, 0);
@@ -9431,6 +9446,7 @@
             skaters.forEach(s => scene.remove(s.mesh));
             skaters = [];
             ['home', 'guest'].forEach(t => { if (benchGoalies[t]) scene.remove(benchGoalies[t].mesh); benchGoalies[t] = null; pendingGoalieSwap[t] = false; });
+            if (window.HIL_PULL) window.HIL_PULL.reset();
             activeHomeLine = 0;
             activeGuestLine = 0;
             homeLineStamina = [100, 100, 100];
@@ -9563,6 +9579,12 @@
 
         function placeBenchSkatersImmediate() {
             reseatBenchGoalies();
+            skaters.forEach(s => {                       // portiere tolto per l'uomo in più: ultimo posto, che resta libero
+                if (!s.pulled) return;
+                s.benchSlot = 7; s.lineChangeState = 'none'; s.exitStage = null;
+                s.mesh.position.copy(getBenchSeatPosition(s.team, 7)); s.rotationY = Math.PI / 2; s.mesh.rotation.set(0, s.rotationY, 0);
+                setSkaterBenchPose(s, false);
+            });
             const homeBench = skaters.filter(s => s.team === 'home' && !s.isGoalie && !s.onIce && !s.penaltyBox && !s.waitInBox && !s.expelled);
             homeBench.forEach((s, idx) => {
                 s.benchSlot = idx;
@@ -9681,7 +9703,7 @@
                 const dz = tz - s.mesh.position.z;
                 const d = Math.hypot(dx, dz);
                 if (d < 0.08) return true;
-                const step = Math.min(d, speed * dt);
+                const step = Math.min(d, speed * (s.isGoalie ? 0.8 : 1) * dt);       // il portiere, con i gambali, è più lento
                 s.mesh.position.x += (dx / d) * step;
                 s.mesh.position.z += (dz / d) * step;
                 const desired = Math.atan2(-dx, -dz);
@@ -10955,7 +10977,7 @@
             const played = currentPeriod > TOTAL_PERIODS ? OVERTIME_DURATION_SECONDS - gameTime : PERIOD_DURATION_SECONDS - gameTime;
             const before = Math.min(currentPeriod - 1, TOTAL_PERIODS) * PERIOD_DURATION_SECONDS;
             document.getElementById('goal-min').textContent = Math.max(1, Math.ceil((before + played) / 60)) + "'";
-            const sitTxt = sit === 'PP' ? _t('In superiorità numerica') : (sit === 'PK' ? _t('In inferiorità numerica') : '');
+            const sitTxt = sit === 'PP' ? _t('In superiorità numerica') : (sit === 'PK' ? _t('In inferiorità numerica') : sit === 'EN' ? _t('A porta vuota') : '');
             document.getElementById('goal-sub').textContent = [club.name, _t('Rete del {0}-{1}', scoreHome, scoreGuest), sitTxt].filter(Boolean).join(' • ');
             document.getElementById('replay-logo').src = logoSrcOf(club.id);
             document.getElementById('replay-sub').textContent = _t('Rete di #{0} {1} • {2}', num, name, club.shortName || club.name);
@@ -10972,7 +10994,7 @@
             const sc = goalScorerSkater();
             if (!sc) return;
             const P = sc.mesh.position, D = 3.4;
-            const others = skaters.filter(s => s !== sc && (s.onIce || s.isGoalie) && !s.penaltyBox && !s.waitInBox && !s.expelled);
+            const others = skaters.filter(s => s !== sc && (s.onIce || s.isGoalie && !s.pulled) && !s.penaltyBox && !s.waitInBox && !s.expelled);
             const mates = others.filter(s => s.team === sc.team && !s.isGoalie);
             const inTheWay = others.filter(s => !mates.includes(s)).concat(referees);
             // direzione della telecamera: vicina a dove il marcatore guarda già, dentro la pista, senza porte o persone in mezzo
@@ -11708,6 +11730,7 @@
 
         function positionPlayersForFaceoff() {
             showWarmupHiddenSkaters();          // presentazione saltata: i titolari non restano nascosti
+            if (PULL()) PULL().restore();
             flushFlyingChanges();
             applyPendingGoalieSwaps();
             skaters.forEach(k => { k.mesh.rotation.z = 0; k.leanZ = 0; });
@@ -11940,7 +11963,10 @@
         // penalità in corso della squadra: corrono al massimo due alla volta, le altre aspettano
         function teamPenalties(team) { return penalties.filter(p => p.team === team); }
         function runningPenalties(team) { return teamPenalties(team).slice(0, 2); }
-        function allowedSkaters(team) { return 4 - Math.min(2, teamPenalties(team).length); }
+        function teamStrength(team) { return 4 - Math.min(2, teamPenalties(team).length); }      // senza contare chi sostituisce il portiere: power play, PP/PK
+        const PULL = () => window.HIL_PULL;
+        const emptyNet = team => !!PULL() && PULL().out(team);
+        function allowedSkaters(team) { return teamStrength(team) + (PULL() && PULL().on(team) ? 1 : 0); }
         function skaterAvailable(s) { return !s.isGoalie && !s.penaltyBox && !s.waitInBox && !s.expelled; }
         const fmtPenTime = sec => `${Math.floor(Math.max(0, sec) / 60)}:${String(Math.max(0, sec) % 60).padStart(2, '0')}`;
         function gameClockStr() { return `${String(Math.floor(gameTime / 60)).padStart(2, '0')}:${String(gameTime % 60).padStart(2, '0')}`; }
@@ -11955,7 +11981,8 @@
             pick.forEach(s => { s.fillRole = null; });
             if (pick.length < allowed) {
                 const stam = getLineStamina(team);
-                const others = pool.filter(s => !pick.includes(s)).sort((a, b) => (stam[b.lineIndex] || 0) - (stam[a.lineIndex] || 0));
+                const fifth = emptyNet(team) ? PULL().extra(team) : null;          // chi ha sostituito il portiere resta in pista
+                const others = pool.filter(s => !pick.includes(s)).sort((a, b) => (b === fifth) - (a === fifth) || (stam[b.lineIndex] || 0) - (stam[a.lineIndex] || 0));
                 const missing = ROLE_ORDER.filter(r => !pick.some(k => (k.fillRole || k.role) === r));
                 while (pick.length < allowed && others.length) {
                     const r = missing.shift();
@@ -11971,6 +11998,7 @@
                 const w = pick.find(k => k.role === 'LW' && !k.fillRole) || pick.find(k => k.role === 'RW' && !k.fillRole) || pick[0];
                 w.fillRole = 'C';
             }
+            if (PULL()) PULL().note(team, pick, lineIdx);
             return pick;
         }
 
@@ -12354,7 +12382,7 @@
         }
         // arbitro a figura intera: l'obiettivo sta dove lui già guarda, dentro la pista e senza nessuno in mezzo
         function penaltyRefShot(ref) {
-            const P = ref.mesh.position, D = 3.3, folk = skaters.filter(s => s.onIce || s.isGoalie || s === penaltyCall.s).concat(referees.filter(r => r !== ref));
+            const P = ref.mesh.position, D = 3.3, folk = skaters.filter(s => s.onIce || s.isGoalie && !s.pulled || s === penaltyCall.s).concat(referees.filter(r => r !== ref));
             let best = null, low = Infinity;
             for (let i = 0; i < 24; i++) {
                 const a = ref.rotationY + i * Math.PI / 12, dir = new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a));
@@ -12667,18 +12695,19 @@
             const strEl = document.getElementById('hud-strength');
             const wrap = document.getElementById('hud-pen');
             if (!strEl || !wrap) return;
-            const h = allowedSkaters('home'), g = allowedSkaters('guest');
+            const h = teamStrength('home'), g = teamStrength('guest'), H = allowedSkaters('home'), GU = allowedSkaters('guest');
             const abbrOf = team => CLUB_ABBR[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub] || _t(team === 'home' ? 'CASA' : 'OSP');
             const strip = strEl.parentElement;
             strip.classList.remove('is-pp-home', 'is-pp-guest');
             if (h !== g) {
                 const pp = h > g ? 'home' : 'guest', pk = pp === 'home' ? 'guest' : 'home';
                 const left = Math.min(...runningPenalties(pk).map(x => x.remaining));
-                strEl.textContent = `POWER PLAY ${abbrOf(pp)} • ${h} VS ${g} • ${fmtPenTime(left)}`;
+                strEl.textContent = `POWER PLAY ${abbrOf(pp)} • ${H} VS ${GU} • ${fmtPenTime(left)}`;
                 strip.classList.add(pp === 'home' ? 'is-pp-home' : 'is-pp-guest');
             } else {
-                strEl.textContent = `${h} VS ${g}`;
+                strEl.textContent = `${H} VS ${GU}`;
             }
+            ['home', 'guest'].forEach(t => { if (emptyNet(t)) strEl.textContent += ` • ${_t('PORTA VUOTA')} ${abbrOf(t)}`; });
             const col = getMatchTeamColors();
             const flash = penaltyHudFlash && performance.now() < penaltyHudFlash.until ? penaltyHudFlash : null;
             wrap.innerHTML = penalties.map((pn, i) => {
@@ -12711,7 +12740,7 @@
                 const goal = pendingScorerShot;
                 pendingScorerShot = null;
                 const pick = list => { const pool = list.filter(t => !goalShotRecent.includes(t)); return pool[Math.floor(Math.random() * pool.length)]; };
-                const types = [pick(GOAL_SHOT_PARTY), pick(GOAL_SHOT_REST)];
+                const types = [pick(GOAL_SHOT_PARTY), pick(goal.emptyNet ? GOAL_SHOT_REST.filter(t => t !== 'goal_beaten' && t !== 'goal_goalie') : GOAL_SHOT_REST)];
                 goalShotRecent = goalShotRecent.concat(types).slice(-6);
                 startCutaway(2, null, { goal, types });
             } else {
@@ -14126,6 +14155,8 @@
                     out.target.copy(getZoneTargetForSkater(s));
                 }
             }
+            // chi sostituisce il portiere ha lo stesso ruolo di un compagno: si tiene a qualche metro da lui
+            if (PULL() && plan.chaser !== s && PULL().isExtra(s)) out.target.x += out.target.x > 0 ? -5 : 5;
 
             aiClampToRink(out.target);
             return out;
@@ -14135,6 +14166,7 @@
             const tune = aiTune(s.team);
             const err = (1 - tune.shotAccuracy) * 2.4 / pEff(s, 'accuracy', 0.35);
             target.x = Math.max(-2.1, Math.min(2.1, target.x + (Math.random() - 0.5) * err));
+            if (distGoal > 19) target.x += (Math.random() - 0.5) * distGoal * 0.15;           // da lontano (porta vuota) si può sbagliare
             const dirV = new THREE.Vector3(target.x - puck.position.x, 0, target.z - puck.position.z).normalize();
             const speed = (21 + Math.min(9, distGoal * 0.4) + Math.random() * 3) * pEff(s, 'shotPower', 0.16);
             const lift = 0.9 + Math.random() * 2.1;
@@ -14199,15 +14231,16 @@
 
             // ogni tanto, chi ha mano buona porta il disco dietro la porta per il gol alla Michigan
             const MI = window.HIL_MICHIGAN, tNow = clock.getElapsed();
+            const goalie = skaters.find(k => k.team !== s.team && k.isGoalie && !k.pulled);
+            if (!goalie) s.behindUntil = 0;
             if (MI && s.behindUntil > tNow) {
                 if (MI.can(s) && MI.start(s)) { s.behindUntil = 0; return true; }
                 if (pressure < 1.3) s.behindUntil = 0; else return false;
-            } else if (MI && depth > 0.5 && depth < 11 && Math.abs(pos.x) > 1.2 && pressure > 1.7 && pStat(s, 'accuracy') >= 65 && Math.random() < 0.1) { s.behindUntil = tNow + 5; return false; }
+            } else if (MI && goalie && depth > 0.5 && depth < 11 && Math.abs(pos.x) > 1.2 && pressure > 1.7 && pStat(s, 'accuracy') >= 65 && Math.random() < 0.1) { s.behindUntil = tNow + 5; return false; }
 
             // Tiro sull'angolo lasciato scoperto dal portiere
-            const goalie = skaters.find(k => k.team !== s.team && k.isGoalie);
             const gx = goalie ? goalie.mesh.position.x : 0;
-            const shotTarget = new THREE.Vector3(gx >= 0 ? -1.4 : 1.4, 0, goalZ);
+            const shotTarget = new THREE.Vector3(!goalie ? 0 : gx >= 0 ? -1.4 : 1.4, 0, goalZ);
             const laneBlocked = aiLaneBlocked(puck.position, shotTarget, opps, 0.85);
             const angleOk = depth > 1.5 && Math.abs(pos.x) < 4 + depth * 0.6;
             let shootChance = 0;
@@ -14216,7 +14249,9 @@
                 else if (distGoal < 13) shootChance = laneBlocked ? 0.12 : 0.55;
                 else if (distGoal < 19) shootChance = laneBlocked ? 0.03 : 0.18;
             }
-            const tacShoot = window.HIL_TACTICS ? window.HIL_TACTICS.shootFactor(s, distGoal) : 1;
+            // porta vuota: si tira anche da lontano, appena la strada è libera; da molto lontano solo se pressati
+            if (!goalie && depth > 1.5 && !laneBlocked) shootChance = Math.max(shootChance, distGoal < 16 ? 0.95 : distGoal < 30 ? 0.35 : pressure < 3.5 ? 0.3 : 0.06);
+            const tacShoot = !goalie ? 1 : window.HIL_TACTICS ? window.HIL_TACTICS.shootFactor(s, distGoal) : 1;
             shootChance = Math.min(0.95, shootChance * (tune.shootBias || 1) * tacShoot);
             if (Math.random() < shootChance) {
                 aiShoot(s, stickTip, shotTarget, distGoal);
@@ -14546,6 +14581,7 @@
             if (autoSwitchCooldown > 0) autoSwitchCooldown = Math.max(0, autoSwitchCooldown - dt);
             if (gameState === 'playing') {
                 updateFlyingChanges(dt);
+                if (PULL()) PULL().update(dt);
                 autoSelectClosestTeammateToPuck();
                 updateAiTeamPlans(dt);
             }
@@ -14562,7 +14598,7 @@
                     s.mesh.rotation.z = 0;
                     s.leanZ = 0;
                     if (s.penaltyBox || s.waitInBox || s.expelled) { holdPenaltyBoxSkater(s); return; }
-                    if (!s.isGoalie && !s.onIce) {
+                    if ((!s.isGoalie || s.pulled) && !s.onIce) {
                         if (window.HIL_PARTY && s.body3D && s.team === replayGoalSide) { s.mesh.rotation.y = s.rotationY; return; }       // alla sponda: partyBench
                         const seatPos = getBenchSeatPosition(s.team, s.benchSlot);
                         s.mesh.position.copy(seatPos);
@@ -14637,7 +14673,7 @@
             skaters.forEach(s => {
                 if (s.penaltyBox || s.waitInBox || s.expelled) { holdPenaltyBoxSkater(s); return; }
                 if (window.HIL_MICHIGAN && window.HIL_MICHIGAN.active && window.HIL_MICHIGAN.skater(s, dt)) return;
-                if (!s.isGoalie && !s.onIce) {
+                if ((!s.isGoalie || s.pulled) && !s.onIce) {
                     const seatPos = getBenchSeatPosition(s.team, s.benchSlot);
                     if (s.lineChangeState === 'exiting') {
                         // prima il bersaglio alternava porta/posto appena ci si allontanava di 0,6 dalla porta:
@@ -15058,7 +15094,7 @@
 
             if (gameState === 'playing') aiDefensiveActions(dt);
 
-            const onIceSkaters = skaters.filter(s => s.onIce || s.isGoalie);
+            const onIceSkaters = skaters.filter(s => s.onIce || s.isGoalie && !s.pulled);
 
             onIceSkaters.forEach((s, i) => {
                 if (s.stunTimer > 0) return;
@@ -15242,9 +15278,9 @@
 
                 const atk = aiAttackDir(player.team);
                 if (player.mesh.position.z * atk > -4 && forward.z * atk > 0.2) {
-                    const oppGoalie = skaters.find(sk => sk.team !== player.team && sk.isGoalie);
+                    const oppGoalie = skaters.find(sk => sk.team !== player.team && sk.isGoalie && !sk.pulled);
                     const goalieX = oppGoalie ? oppGoalie.mesh.position.x : 0;
-                    const openCornerX = goalieX >= 0 ? -1.38 : 1.38;
+                    const openCornerX = !oppGoalie ? 0 : goalieX >= 0 ? -1.38 : 1.38;
                     const toCorner = new THREE.Vector3(openCornerX - stickTip.x, 0, atk * goalOffsetZ - stickTip.z).normalize();
                     shotDir.lerp(toCorner, Math.min(0.7, 0.48 * pEff(player, 'accuracy', 0.3))).normalize();
                 }
@@ -15696,7 +15732,7 @@
             if (currentPeriod > TOTAL_PERIODS) overtimeGoldenGoal = true;
             // situazione numerica: PP = gol in superiorità, PK = gol in inferiorità
             const otherTeam = scoringTeam === 'home' ? 'guest' : 'home';
-            const sit = allowedSkaters(scoringTeam) > allowedSkaters(otherTeam) ? 'PP' : (allowedSkaters(scoringTeam) < allowedSkaters(otherTeam) ? 'PK' : '');
+            const sit = teamStrength(scoringTeam) > teamStrength(otherTeam) ? 'PP' : (teamStrength(scoringTeam) < teamStrength(otherTeam) ? 'PK' : emptyNet(otherTeam) ? 'EN' : '');
 
             if (scoringTeam === 'home') {
                 scoreHome++;
@@ -15730,11 +15766,11 @@
                 currentPuckCarrier = scorer;
                 carrierHoldTimer = GOAL_WIDE_TIME + GOAL_CLOSE_TIME;
             }
-            pendingScorerShot = scorer ? { skater: scorer, team: scoringTeam, num: scorerNum, name: scorerName } : null;
+            pendingScorerShot = scorer ? { skater: scorer, team: scoringTeam, num: scorerNum, name: scorerName, emptyNet: emptyNet(otherTeam) } : null;
             updatePuckCarrierUI(0);
             updateScoreboardVisuals();
             renderGoalBanner(scoringTeam, scorerNum, scorerName, sit);
-            if (sit) document.getElementById('replay-sub').textContent += ` • ${sit}`;
+            if (sit) document.getElementById('replay-sub').textContent += ` • ${sit === 'EN' ? _t('A porta vuota') : sit}`;
             // gol in power play: finisce la penalità minore più vicina alla scadenza
             if (sit === 'PP') {
                 const minor = runningPenalties(otherTeam).filter(x => x.kind !== 'expulsion').sort((a, b) => a.remaining - b.remaining)[0];
@@ -15889,7 +15925,9 @@
                     const wave2 = Math.cos(time * 9.5 + fan.phase * 1.3);
                     // inquadrature dopo il gol: esultano solo i tifosi della squadra che ha segnato
                     const fanOf = crowdCheerTeam && fan.mesh.userData.fanOf;
-                    const intensity = fanOf && fanOf !== crowdCheerTeam ? 0 : cheerAll;
+                    // chi è neutro: sei su dieci si uniscono alla festa di casa, due su dieci a quella degli ospiti
+                    const still = crowdCheerTeam && fan.mesh.userData.neutral && Math.abs(fan.phase * 9.7) % 1 > (crowdCheerTeam === 'home' ? 0.6 : 0.2);
+                    const intensity = still || fanOf && fanOf !== crowdCheerTeam ? 0 : cheerAll;
 
                     const rig = !fan.standing && !fan.idleFn ? crowdSeatRig(fan) : null;
                     if (rig) {
@@ -15969,8 +16007,9 @@
         function blendAllPoses(dt) {
             if (!window.HIL_POSE || posesBlendedFrame === window.HIL_POSE.frame) return;
             posesBlendedFrame = window.HIL_POSE.frame;
+            if (PULL()) PULL().ui();
             // a gioco fermo i portieri continuano a muoversi, se in quel momento non fanno altro
-            if (!gamePaused && !cutaway && GOALIE_IDLE_STATES.has(gameState)) skaters.forEach(s => { if (s.isGoalie && s.body3D && s.mesh.visible && s.clipFrame !== posesBlendedFrame) setSkaterHockeyReadyPose(s, 0, 0); });
+            if (!gamePaused && !cutaway && GOALIE_IDLE_STATES.has(gameState)) skaters.forEach(s => { if (s.isGoalie && !s.pulled && s.body3D && s.mesh.visible && s.clipFrame !== posesBlendedFrame) setSkaterHockeyReadyPose(s, 0, 0); });
             const list = referees && referees.length ? Array.from(new Set(skaters.concat(referees))) : skaters;
             window.HIL_POSE.blendAll(window.HIL_PARTY ? list.concat(window.HIL_PARTY.guests()) : list, dt, updateSkaterStickPose);
             // caricando il tiro il disco si vede sulla pala (la fisica lo tiene davanti al giocatore)
@@ -16504,7 +16543,7 @@
                 return;
             }
             // pausa tra i periodi e festa finale restano in pista (src/game/Ceremony.js)
-            if (isFinal) matchTransition(() => window.Ceremony.startPostMatch());
+            if (isFinal) matchTransition(() => { if (PULL()) PULL().restore(true); window.Ceremony.startPostMatch(); });
             else matchTransition(() => window.Ceremony.startPeriodBreak());
         }
 
@@ -16648,6 +16687,7 @@
             { id: 'line2', label: 'Linea 2', def: 'Digit2' },
             { id: 'line3', label: 'Linea 3', def: 'Digit3' },
             { id: 'lineNext', label: 'Linea successiva', def: 'KeyL' },
+            { id: 'pull', label: 'Togli il portiere', def: 'KeyG' },
             { id: 'pause', label: 'Pausa', def: 'KeyP' }
         ];
         // "Avanti", "Indietro" e "Carica" hanno altre traduzioni nei menu: qui l'inglese è nell'azione (campo en)
@@ -16662,6 +16702,7 @@
             try {
                 const saved = JSON.parse(localStorage.getItem(KEYBIND_STORAGE) || '{}');
                 Object.keys(b).forEach(k => { if (typeof saved[k] === 'string' && saved[k] && saved[k] !== 'Escape') b[k] = saved[k]; });
+                if (!saved.pull && Object.keys(b).some(k => k !== 'pull' && b[k] === b.pull)) b.pull = '';      // tasto già scelto per altro
             } catch (e) {}
             return b;
         }
@@ -16967,7 +17008,7 @@
             game() {
                 const col = getMatchTeamColors(), user = getUserTeam(), th = ROSTER_THEMES[user === 'home' ? matchConfig.homeClub : matchConfig.guestClub] || { primary: '#1e293b', secondary: '#0b1020' };
                 const side = (id, score, color) => ({ id, name: CLUB_ROSTERS[id].name, abbr: CLUB_ABBR[id] || CLUB_ROSTERS[id].name.slice(0, 3), score, color });
-                const h = allowedSkaters('home'), g = allowedSkaters('guest'), pk = h > g ? 'guest' : 'home';
+                const h = teamStrength('home'), g = teamStrength('guest'), pk = h > g ? 'guest' : 'home';
                 const pp = h === g ? '' : ` • Power play ${CLUB_ABBR[h > g ? matchConfig.homeClub : matchConfig.guestClub] || ''} ${fmtPenTime(Math.min(...runningPenalties(pk).map(x => x.remaining)))}`;
                 return { user, home: side(matchConfig.homeClub, scoreHome, col.home), guest: side(matchConfig.guestClub, scoreGuest, col.guestBar), me: [th.primary, th.secondary],
                     when: `${currentPeriod > TOTAL_PERIODS ? 'OT' : _t('{0}° P', currentPeriod)} • ${hudTimerEl ? hudTimerEl.textContent : ''}${pp}`, scorers: matchStats.scorers.map(s => ({ team: s.team, name: s.name, when: goalTime(s) })) };
@@ -17486,6 +17527,7 @@
                     case 'pass': e.preventDefault(); performSmartPass(); break;
                     case 'check': performBodycheck(); break;
                     case 'camera': if (!e.repeat) cycleCameraMode(); break;
+                    case 'pull': if (!e.repeat && window.HIL_PULL) window.HIL_PULL.pull(getUserTeam()); break;
                     case 'line1': if (inMatch) requestLineChange(getUserTeam(), 0); break;
                     case 'line2': if (inMatch) requestLineChange(getUserTeam(), 1); break;
                     case 'line3': if (inMatch) requestLineChange(getUserTeam(), 2); break;

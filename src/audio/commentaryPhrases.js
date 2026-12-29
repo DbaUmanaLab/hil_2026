@@ -528,6 +528,15 @@
             'Clamorosa rimonta di {t}: {score}!',
             'Era sotto, ora {t} è avanti! {score}!'
         ],
+        'goalie.pulled': [
+            '{t} toglie il portiere: porta vuota e un uomo di movimento in più!',
+            'Fuori il portiere di {t}! Si gioca il tutto per tutto.',
+            '{t} rischia tutto: porta sguarnita, cinque uomini all\'attacco.'
+        ],
+        'goal.en': [
+            'A porta vuota!',
+            'Il portiere non c\'era più: porta vuota!'
+        ],
         'goal.pp': [
             'Gol in superiorità numerica!',
             'Power play sfruttato alla perfezione!',
@@ -1159,6 +1168,15 @@
         'goal.comeback': [
             'Comeback complete! {t} lead {score}!',
             'What a comeback from {t}: {score}!'
+        ],
+        'goalie.pulled': [
+            '{t} pull the goalie: empty net and an extra attacker!',
+            'The goalie is off for {t}. It\'s all or nothing now.',
+            '{t} risk everything: the net is empty.'
+        ],
+        'goal.en': [
+            'Into the empty net!',
+            'An empty-net goal!'
         ],
         'goal.pp': [
             'A power play goal!',

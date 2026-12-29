@@ -24,7 +24,7 @@
         const G = goalOf(team), F = frame(G), who = new Map();
         const list = skaters.filter(s => s.team === team && s.onIce && !s.isGoalie && !s.penaltyBox && !s.waitInBox && !s.expelled)
             .sort((a, b) => Math.hypot(a.mesh.position.x, a.mesh.position.z - G) - Math.hypot(b.mesh.position.x, b.mesh.position.z - G));
-        const gk = skaters.find(s => s.team === team && s.isGoalie), rest = [1, 2, 3, 4].sort(() => Math.random() - 0.5);
+        const gk = skaters.find(s => s.team === team && s.isGoalie && !s.pulled), rest = [1, 2, 3, 4].sort(() => Math.random() - 0.5);
         list.forEach((s, i) => {
             const far = Math.hypot(s.mesh.position.x, s.mesh.position.z - G), goes = gk && gk.body3D && far < 15 && (i === 0 || i === 1 && Math.random() < 0.4);
             who.set(s, { t: -0.35 * Math.random(), kind: goes ? (i === 0 ? 0 : 5) : rest[i % 4], side: F.inX(s.mesh.position.x) < 0 ? -1 : 1, near: goes, there: false });
@@ -69,7 +69,7 @@
         P.addScaledVector(s.velocity, dt);
         // non uno dentro l'altro
         skaters.forEach(o => {
-            if (o === s || !o.onIce && !o.isGoalie || o.penaltyBox) return;
+            if (o === s || !o.onIce && (!o.isGoalie || o.pulled) || o.penaltyBox) return;
             const x = P.x - o.mesh.position.x, z = P.z - o.mesh.position.z, d = Math.hypot(x, z), min = o === gk && r.near ? 0.8 : 0.95;
             if (d > 0.01 && d < min) { const k = Math.min(min - d, 3 * dt) / d; P.x += x * k; P.z += z * k; }
         });

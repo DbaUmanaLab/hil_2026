@@ -1691,6 +1691,7 @@
         const left = arms.find(a => a.position.z < 0), right = arms.find(a => a.position.z > 0);
         if (!left || !right) return false;
         C3.dress({ mesh: root, bodyPivot: headGroup.parent, headGroup, leftArmPivot: left, rightArmPivot: right }, look);
+        if (mix && !mix.side) root.userData.neutral = true;
         if (theme) {
             root.userData.fanOf = guest ? 'guest' : 'home';
             if (r() < (guest ? 0.38 : mix ? 0.34 : 0.24)) root.userData.flagPivot = addGadget(right, clubId, r() < (isChild ? 0.35 : 0.55) ? 'flag' : 'hand', isChild);
@@ -1762,7 +1763,7 @@
             root.userData.outfit = outfit.top[0];
         }
         // tifo: casa, ospiti o nessuno (src/game/CrowdColors.js)
-        if (mix && !mix.side) return;
+        if (mix && !mix.side) { root.userData.neutral = true; return; }
         const guest = mix ? mix.side === 'guest' : r() < GUEST_FAN_RATIO;
         const clubId = guest ? matchConfig.guestClub : matchConfig.homeClub;
         if (!clubId || !TEAM_DATA.rosterThemes[clubId]) return;

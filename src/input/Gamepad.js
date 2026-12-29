@@ -75,7 +75,9 @@
                 case 'x': return binding('pass');
                 case 'b': return binding('check');
                 case 'y': case 'rb': return binding('lineNext');
-                case 'lb': case 'select': return binding('camera');
+                case 'select': if (window.HIL_PULL && (G('keyBindings') || {}).pull && window.HIL_PULL.can(G('getUserTeam')())) return binding('pull');      // la proposta è a schermo
+                // falls through
+                case 'lb': return binding('camera');
                 case 'start': case 'pause': return { key: 'Escape', code: 'Escape' };
             }
             return null;

@@ -717,6 +717,10 @@
                 enqueue(phrase('lineChange', { t: teamName(d.team), line: (T.line || [])[d.line] || d.line + 1 }), { prio: 0, ttl: 2, tag: 'line', mood: 'calm' });
                 break;
             }
+            case 'goaliePulled': {
+                enqueue(phrase('goalie.pulled', { t: teamName(d.team) }), { prio: 2, ttl: 4, tag: 'pulled', mood: 'hot' });
+                break;
+            }
             case 'warmupPlayer': {
                 // primo piano nel riscaldamento: lo presenta subito dopo la frase in corso, e la stessa
                 // presentazione non si ripete più avanti nell'intro
@@ -789,6 +793,7 @@
             } else parts.push(phrase('goal.closer', v));
             if (d.sit === 'PP') parts.push(phrase('goal.pp', v));
             else if (d.sit === 'PK') parts.push(phrase('goal.pk', v));
+            else if (d.sit === 'EN') parts.push(phrase('goal.en', v));
             if (k === 2) parts.push(phrase('goal.brace', v));
             else if (k === 3) parts.push(phrase('goal.hattrick', v));
             const gt = G('gameTime') || 999, per = G('currentPeriod') || 1, tot = G('TOTAL_PERIODS') || 2;
