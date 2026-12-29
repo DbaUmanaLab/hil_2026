@@ -1234,6 +1234,7 @@
     <script src="src/game/CoachGarmentModels.js"></script>
     <script src="src/game/CoachGarments.js"></script>
     <script src="src/game/Tactics.js"></script>
+    <script src="src/game/Defence.js"></script>
     <script src="src/game/LightsUp.js"></script>
     <script src="src/game/PoseContact.js"></script>
     <script src="src/game/MotionClipsData.js"></script>
@@ -14014,6 +14015,7 @@
                 }
                 // schemi di gioco (src/game/Tactics.js): posti della formazione, pressing e marcature
                 if (window.HIL_TACTICS) window.HIL_TACTICS.annotate(team, plan, { bots, human, opps, carrier });
+                if (window.HIL_DEFENCE) window.HIL_DEFENCE.annotate(team, plan, { bots, human, opps, carrier });      // si arretra davanti al portatore (src/game/Defence.js)
                 aiPlan[team] = plan;
             });
         }
@@ -14087,6 +14089,7 @@
             if (tacSpot && plan.chaser !== s) {
                 out.target.copy(tacSpot.v);
                 out.speed = tacSpot.speed;
+                out.back = !!tacSpot.back;
                 aiClampToRink(out.target);
                 return out;
             }
@@ -14468,15 +14471,16 @@
                 s.pushRamp += (throttle - s.pushRamp) * Math.min(1, dt * (throttle > s.pushRamp ? 2.6 : 6));
                 const backwards = !!o.face && f.dot(dir) < -0.2;
                 const steer = o.steer != null ? o.steer : 0.25;      // quota della spinta nella direzione voluta
-                const pushDir = backwards ? _skP.copy(dir) : _skP.copy(f).multiplyScalar(1 - steer).addScaledVector(dir, steer).normalize();
-                const cap = backwards ? (o.backMax || 6) : vmax;
+                const pushDir = backwards || o.pivot ? _skP.copy(dir) : _skP.copy(f).multiplyScalar(1 - steer).addScaledVector(dir, steer).normalize();
+                const cap = backwards || o.pivot ? (o.backMax || 6) : vmax;
                 const along = v.dot(pushDir);
                 const taper = Math.max(0, 1 - Math.pow(Math.max(0, along) / cap, 2));
-                v.addScaledVector(pushDir, (o.accel || 12) * (backwards ? 0.6 : 1) * s.pushRamp * taper * dt);
+                v.addScaledVector(pushDir, (o.accel || 12) * (o.pivot ? 0.9 : backwards ? 0.6 : 1) * s.pushRamp * taper * dt);
                 // filo dei pattini: via la velocità di traverso, in parte restituita lungo i pattini
                 const vf = v.dot(f);
                 const lat = _skL.copy(v).addScaledVector(f, -vf);
-                const lose = 1 - Math.exp(-(o.grip || 4.2) * dt);
+                // perno (o.pivot): ci si gira verso il disco senza perdere lo slancio; i pattini tengono solo a giro finito
+                const lose = 1 - Math.exp(-(o.grip || 4.2) * (o.pivot ? Math.pow(Math.abs(vf) / Math.max(speed, 0.1), 4) : 1) * dt);
                 const latMag = lat.length();
                 v.addScaledVector(lat, -lose);
                 v.addScaledVector(f, (vf >= 0 ? 1 : -1) * latMag * lose * 0.6);
@@ -14874,22 +14878,29 @@
                         const desired = new THREE.Vector3(dx / distTarget, 0, dz / distTarget);
                         const lineStam = s.team === 'home' ? homeLineStamina[activeHomeLine] : guestLineStamina[activeGuestLine];
                         const stamFactor = 0.8 + (lineStam / 100) * 0.25;
-                        const speedFactor = distTarget < 3.0 ? Math.max(0.45, distTarget / 3.0) : 1.0;
+                        const speedFactor = distTarget < 3.0 ? Math.max(botPlan.back ? 0.7 : 0.45, distTarget / 3.0) : 1.0;
                         // difensore che arretra con l'azione davanti: resta rivolto al disco e pattina all'indietro
                         let face = null;
-                        if ((s.fillRole || s.role) === 'D' && currentPuckCarrier !== s && distTarget < 10) {
+                        let pivot = false;
+                        if ((botPlan.back || (s.fillRole || s.role) === 'D') && currentPuckCarrier !== s && distTarget < 10) {
                             const tp = new THREE.Vector3(puck.position.x - s.mesh.position.x, 0, puck.position.z - s.mesh.position.z);
                             const dp = tp.length();
-                            if (dp > 1.5 && dp < 16) { tp.divideScalar(dp); if (tp.dot(desired) < -0.3) face = tp; }
+                            if (botPlan.back) {
+                                // arretra rivolto al disco; col posto troppo lontano si gira e corre in avanti, come un difensore saltato
+                                const u = dp > 0.01 ? tp.dot(desired) / dp : 1;
+                                s.backing = dp < 32 && (s.backing ? distTarget < 14 && u < 0.25 : distTarget < 10 && u < -0.25);
+                                if (s.backing) { face = tp.divideScalar(dp || 1); pivot = true; }
+                            } else if (dp > 1.5 && dp < 16) { tp.divideScalar(dp); if (tp.dot(desired) < -0.3) face = tp; }
                         }
                         // velocità vicina a quella del giocatore umano (14,2): prima era 12,2 x 0,72 = 8,8 m/s, un terzo
                         // più lenti, e si saltavano senza fatica. Chi pressa (piano x1,12) a "normale" arriva a ~15 m/s
                         // come l'umano lanciato; il portatore del disco va un po' più piano (CARRY_SPEED_K)
                         const carrying = currentPuckCarrier === s && carrierHoldTimer > 0;
                         const maxBotSpd = BOT_BASE_SPEED * stamFactor * speedFactor * aiSpeed * (carrying ? CARRY_SPEED_K : 1);
-                        skateStep(s, desired, speedFactor, maxBotSpd, dt, { accel: 14 * stamFactor * aiSpeed, face, backMax: 6.0, turnLow: 16, turnHigh: 7, grip: 7.2, steer: 0.42 });
+                        skateStep(s, desired, speedFactor, maxBotSpd, dt, { accel: 14 * stamFactor * aiSpeed, face, pivot, backMax: pivot ? maxBotSpd * 0.84 : 6.0, turnLow: 16, turnHigh: 7, grip: 7.2, steer: 0.42 });
                     } else {
-                        skateCoast(s, dt, 3.2);
+                        s.backing = false;
+                        skateCoast(s, dt, botPlan.back ? 1 : 3.2);
                         // fermo: si gira verso il disco senza scatti
                         const lookPuck = Math.atan2(-(puck.position.x - s.mesh.position.x), -(puck.position.z - s.mesh.position.z));
                         let dl = lookPuck - s.rotationY;
@@ -15377,13 +15388,19 @@
             }
         }
 
+        // una carica alla volta, e lo slancio non porta mai oltre CHECK_TOP_SPEED (prima le spinte si sommavano)
+        const CHECK_PUSH = 11.5, CHECK_TOP_SPEED = 18, CHECK_COOLDOWN = 0.8;
+        let lastCheckAt = -1e9;
         function performBodycheck() {
             if (!player || gameState !== 'playing') return;
+            const checkNow = clock.getElapsed();
+            if (checkNow >= lastCheckAt && checkNow - lastCheckAt < CHECK_COOLDOWN) return;
+            lastCheckAt = checkNow;
             if (window.gameAudio) window.gameAudio.playBodycheck();
             const forward = new THREE.Vector3(-Math.sin(player.rotationY), 0, -Math.cos(player.rotationY));
             const checkerSpeed = player.velocity.length();          // velocità prima della spinta: conta per la carica
             const carrierBefore = carrierHoldTimer > 0 ? currentPuckCarrier : null;
-            player.velocity.addScaledVector(forward, 11.5);
+            player.velocity.addScaledVector(forward, Math.max(0, Math.min(CHECK_PUSH, CHECK_TOP_SPEED - player.velocity.dot(forward))));
             // senza corpo modellato, o se il contrasto diventa un colpo di bastone, resta il gesto breve della stecca
             const clash = window.HIL_CLASH && player.body3D ? window.HIL_CLASH : null;
             if (!clash) player.shootAnim = 0.65;
@@ -17530,8 +17547,8 @@
                         }
                         keys.s = true;
                         break;
-                    case 'pass': e.preventDefault(); performSmartPass(); break;
-                    case 'check': performBodycheck(); break;
+                    case 'pass': e.preventDefault(); if (!e.repeat) performSmartPass(); break;
+                    case 'check': if (!e.repeat) performBodycheck(); break;
                     case 'camera': if (!e.repeat) cycleCameraMode(); break;
                     case 'pull': if (!e.repeat && window.HIL_PULL) window.HIL_PULL.pull(getUserTeam()); break;
                     case 'line1': if (inMatch) requestLineChange(getUserTeam(), 0); break;
