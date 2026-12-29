@@ -90,6 +90,7 @@
         const sun = (c, k, x, y, z) => { const l = new THREE.DirectionalLight(c, k * direct); l.position.set(x, y, z); scene.add(l); return l; };
         scene.add(new THREE.HemisphereLight(0xeaf0ff, 0x30343c, 0.55 * soft));
         const key = sun(0xfff4e6, 2.5, -2.4, 7, 4.2), rimL = sun(0xffffff, 3.2, -4.2, 3.4, -4), rimR = sun(0xffffff, 4.2, 4.4, 3.2, -3.4);
+        if (o.bareHead && Q.id === 'low') sun(0xfff1e4, 0.85, 0.6, 2.4, 6);              // con la grafica Bassa il viso senza casco resta scuro: luce davanti
         key.castShadow = Q.shadows; key.shadow.mapSize.set(Q.shadowMapSize, Q.shadowMapSize); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012;
         Object.assign(key.shadow.camera, { left: -1.8, right: 1.8, top: 2.2, bottom: -1.6, near: 1, far: 14 });
         const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: 0.42 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
@@ -105,7 +106,7 @@
             scene.add(s.mesh); s.mesh.visible = false; s.mesh.rotation.order = 'YXZ';
             if (s.contactShadow) s.contactShadow.visible = false;                    // qui la macchia sotto i pattini è blob
             if (s.body3D && s.body3D.setLod) s.body3D.setLod(Q.id === 'low' ? 'lo' : 'hi');      // come PEOPLE_LOD.bodies di index.html
-            return (men[side] = { s, ids: CLIPS[side], n: 0, t: 0 });
+            return (men[side] = { s, ids: CLIPS[side.split('|')[0]], n: 0, t: 0 });
         }
         function pose(m, dt) {
             const L = window.HIL_LINEUP_MOVES, s = m.s; if (!L || !window.HIL_CLIPS || s.isGoalie) return;

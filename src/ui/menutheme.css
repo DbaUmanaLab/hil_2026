@@ -105,13 +105,13 @@ html.ui-console #back-to-splash-btn:hover { background: #4a4a4a !important; }
 html.ui-console #back-to-splash-btn span:last-child { color: #e6e6e6 !important; font-weight: 600 !important; letter-spacing: .02em !important; }
 
 /* pulsanti: arancione pieno per andare avanti (come AVANTI), antracite per gli altri */
-html.ui-console #to-step2-btn, html.ui-console .ks-btn.is-primary {
+html.ui-console #to-step2-btn {
     background: var(--c-acc) !important; color: #fff !important; border: 0 !important; border-radius: 2px !important;
     box-shadow: none !important; font-weight: 700 !important; letter-spacing: .04em !important; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
-html.ui-console #to-step2-btn:hover, html.ui-console .ks-btn.is-primary:hover { background: var(--c-acc-h) !important; transform: none !important; }
-html.ui-console #swap-teams-btn, html.ui-console .ks-btn:not(.is-primary), html.ui-console #prematch-step-1.is-single[data-pick="guest"] .s1-back-btn {
+html.ui-console #to-step2-btn:hover { background: var(--c-acc-h) !important; transform: none !important; }
+html.ui-console #swap-teams-btn, html.ui-console #prematch-step-1.is-single[data-pick="guest"] .s1-back-btn {
     background: var(--c-bar) !important; color: #fff !important; border: 0 !important; border-radius: 2px !important; font-weight: 600 !important; letter-spacing: .04em !important; }
-html.ui-console #swap-teams-btn:hover, html.ui-console .ks-btn:not(.is-primary):hover { background: var(--c-charcoal-h) !important; }
+html.ui-console #swap-teams-btn:hover { background: var(--c-charcoal-h) !important; }
 
 /* step 1 */
 html.ui-console #prematch-step-1 { background: var(--c-bg); }
@@ -141,35 +141,6 @@ html.ui-console .s1-other-chip { background: var(--c-panel) !important; color: v
 html.ui-console #prematch-step-1.is-single .s1-pick-step { color: var(--c-acc-ink); }
 html.ui-console #prematch-step-1 > .absolute.bottom-0 { background: var(--c-panel) !important; border-top: 1px solid rgba(0,0,0,.3) !important; backdrop-filter: none !important; }
 html.ui-console #prematch-step-1 > .absolute.bottom-0 .text-white\/60 { color: var(--c-ink3) !important; text-transform: none; letter-spacing: 0; font-weight: 400; }
-
-/* step 2: maglie in due riquadri grigi con la barra antracite del club */
-html.ui-console #prematch-step-2.ks-stage { background: var(--c-bg); color: var(--c-ink); }
-html.ui-console .ks-row { gap: clamp(10px, 1.4vw, 18px); padding: clamp(10px, 1.6vh, 18px) clamp(10px, 1.4vw, 18px) 0; }
-html.ui-console .ks-side { background: var(--c-panel); border: 0 !important; border-radius: 4px; box-shadow: var(--c-card); padding-top: 0; }
-html.ui-console .ks-side::before { background: radial-gradient(ellipse 60% 48% at 50% 52%, color-mix(in srgb, var(--c1) 16%, transparent) 0%, transparent 72%); }
-html.ui-console .ks-side::after { display: none; }
-html.ui-console .ks-watermark { opacity: .05; filter: grayscale(1) brightness(.2); }
-html.ui-console .ks-head { background: var(--c-bar); margin: 0 calc(-1 * clamp(10px, 2vw, 28px)) clamp(6px, 1vh, 12px); padding: 8px 14px; justify-content: flex-start; }
-html.ui-console .ks-logo { border-color: #fff; box-shadow: none; }
-html.ui-console .ks-chip { background: var(--c-acc); color: #fff; border-radius: 2px; letter-spacing: .06em; font-weight: 600; }
-html.ui-console .ks-club { color: #fff; text-shadow: none; font-weight: 500; letter-spacing: .01em; }
-html.ui-console .ks-spot { background: radial-gradient(ellipse 50% 46% at 50% 50%, rgba(255,255,255,.75), transparent 70%); }
-html.ui-console .ks-floor { background: radial-gradient(ellipse at center, rgba(0,0,0,.3), transparent 70%); }
-html.ui-console .ks-jersey { filter: drop-shadow(0 18px 20px rgba(0,0,0,.3)); -webkit-box-reflect: unset; }
-html.ui-console .ks-arrow { color: #fff; background: var(--c-bar); border: 0; border-radius: 2px; backdrop-filter: none; }
-html.ui-console .ks-arrow:hover { background: var(--c-acc); color: #fff; }
-html.ui-console .ks-kitname { color: var(--c-ink); font-weight: 600; letter-spacing: .04em; }
-html.ui-console .ks-thumb { background: var(--c-item); border: 2px solid rgba(0,0,0,.15); border-radius: 2px; }
-html.ui-console .ks-thumb:hover { background: var(--c-item-h); border-color: var(--c-ink3); }
-html.ui-console .ks-thumb.is-active { border-color: var(--c-acc); background: var(--c-item-h); box-shadow: 0 0 0 1px var(--c-acc); }
-html.ui-console .ks-vs { color: #fff; background: var(--c-dark); border: 2px solid #fff; box-shadow: var(--c-soft); font-style: normal; font-weight: 600; }
-html.ui-console .ks-clash { background: var(--c-pink); border: 0; border-radius: 2px; }
-html.ui-console .ks-foot { background: var(--c-panel); border-top: 1px solid rgba(0,0,0,.3); margin-top: clamp(10px, 1.6vh, 18px); }
-html.ui-console .ks-hint { color: var(--c-ink3); }
-html.ui-console .ks-step { color: var(--c-acc-ink); }
-html.ui-console .ks-loader::before { background: conic-gradient(from 0deg, transparent 0 45%, rgba(232,116,42,.25) 60%, var(--c-acc) 92%, #fff 100%); }
-html.ui-console .ks-loader-badge { box-shadow: var(--c-card); }
-@media (max-width: 640px) { html.ui-console .ks-row { padding: 8px 8px 0; } }
 
 /* step 3 (scelta del palazzetto): ha già il suo riquadro scuro in index.html, nello stile del tema */
 

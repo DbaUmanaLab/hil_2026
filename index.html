@@ -519,7 +519,7 @@
             #prematch-step-1 .nhl-vs-badge { font-size: 26px; }
             #prematch-step-1 .nhl-crest-disc { width: clamp(120px, 34vw, 170px) !important; height: clamp(120px, 34vw, 170px) !important; }
         }
-        /* schermi piccoli: una squadra (e una maglia) per volta, a tutta grandezza (applyPrematchPick) */
+        /* schermi piccoli: una squadra per volta, a tutta grandezza (applyPrematchPick) */
         .s1-pick-step, .s1-other-chip, .s1-back-btn { display: none; }
         #prematch-step-1.is-single { min-height: 0 !important; }
         #prematch-step-1.is-single .s1-body { min-height: max(250px, calc(100dvh - 118px)) !important; padding: 46px 12px 60px !important; flex-direction: row !important; }
@@ -544,103 +544,12 @@
             #prematch-step-1.is-single .s1-col > :nth-child(5) { grid-column: 2; grid-row: 3; align-self: start; }
             #prematch-step-1.is-single .nhl-crest-disc { width: min(52vh, 34vw, 300px) !important; height: min(52vh, 34vw, 300px) !important; }
         }
-        /* step 2 */
-        #prematch-step-2.is-single .ks-wrap { min-height: 0; }
-        #prematch-step-2.is-single .ks-row { grid-template-columns: minmax(0, 1fr); min-height: max(240px, calc(100dvh - 160px)); }
-        #prematch-step-2.is-single .ks-vs, #prematch-step-2.is-single .ks-hint { display: none; }
-        #prematch-step-2.is-single[data-pick="home"] .ks-side.is-guest,
-        #prematch-step-2.is-single[data-pick="guest"] .ks-side.is-home { display: none; }
-        #prematch-step-2.is-single .ks-side { border: 0; animation: s1PickIn .28s ease both; }
-        #prematch-step-2.is-single .ks-club { max-width: 70vw; }
-        /* avviso divise simili: sopra la maglia, sotto la barra del club (prima stava in cima e spingeva giù la barra) */
-        #prematch-step-2.is-single .ks-clash { top: 70px; }
-        #prematch-step-2.is-single .ks-show { min-height: 34vh; }
-        #prematch-step-2.is-single .ks-jersey { height: min(40vh, 360px); }
-        #prematch-step-2.is-single .ks-step { display: inline-block; }
-        .ks-step { display: none; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #f6b511; font-weight: 600; }
-        @media (orientation: landscape) {
-            #prematch-step-2.is-single .ks-side { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 3vw; align-items: center; justify-items: center; }
-            #prematch-step-2.is-single[data-pick="home"] .ks-side.is-guest,
-            #prematch-step-2.is-single[data-pick="guest"] .ks-side.is-home { display: none; }
-            #prematch-step-2.is-single .ks-head { grid-column: 2; grid-row: 1; align-self: end; }
-            #prematch-step-2.is-single .ks-show { grid-column: 1; grid-row: 1 / span 4; min-height: 0; height: 100%; }
-            #prematch-step-2.is-single .ks-kitname { grid-column: 2; grid-row: 2; }
-            #prematch-step-2.is-single .ks-thumbs { grid-column: 2; grid-row: 3; align-self: start; flex-wrap: wrap; justify-content: center; }
-            #prematch-step-2.is-single .ks-jersey { height: min(56vh, 340px); -webkit-box-reflect: unset; }
-        }
-        @media (prefers-reduced-motion: reduce) { #prematch-step-1.is-single .s1-col, #prematch-step-2.is-single .ks-side { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { #prematch-step-1.is-single .s1-col { animation: none; } }
         @keyframes nhlCrestIn {
             from { opacity: 0; transform: scale(0.78); }
             to   { opacity: 1; transform: scale(1); }
         }
         .nhl-crest-anim { animation: nhlCrestIn .22s ease-out both; }
-
-        /* --- STEP 2: SCELTA DIVISE (maglie PNG con sfondo trasparente) --- */
-        #prematch-step-2.ks-stage { background: #06143a; font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; color: #fff; }
-        .ks-wrap { position: relative; display: flex; flex-direction: column; min-height: clamp(460px, 72vh, 700px); }
-        .ks-row { position: relative; flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
-        .ks-side { --c1: #c8102e; --c2: #14235a; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: clamp(12px, 2.4vh, 24px) clamp(10px, 2vw, 28px) clamp(10px, 2vh, 18px); isolation: isolate; }
-        .ks-side::before { content: ''; position: absolute; inset: 0; z-index: -2; transition: background .6s ease;
-            background: radial-gradient(ellipse 70% 55% at 50% 46%, color-mix(in srgb, var(--c1) 55%, transparent) 0%, transparent 72%),
-                        linear-gradient(180deg, color-mix(in srgb, var(--c2) 85%, #000) 0%, #061033 70%, #030817 100%); }
-        .ks-side::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .08;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 14l4.7 9.5 10.5 1.5-7.6 7.4 1.8 10.4L30 37.9l-9.4 4.9 1.8-10.4-7.6-7.4 10.5-1.5z'/%3E%3Cpath d='M86 78l20 34h10M118 78l-20 34H88'/%3E%3C/g%3E%3C/svg%3E"); background-size: 140px 140px; }
-        .ks-side.is-home { border-right: 1px solid rgba(255,255,255,.08); }
-        .ks-watermark { position: absolute; z-index: -1; width: 78%; max-width: 420px; aspect-ratio: 1; top: 50%; left: 50%; transform: translate(-50%, -54%); opacity: .07; filter: grayscale(1) brightness(3); object-fit: contain; pointer-events: none; }
-        .ks-head { display: flex; align-items: center; gap: 10px; align-self: stretch; justify-content: center; }
-        .ks-logo { width: clamp(38px, 5.6vh, 52px); height: clamp(38px, 5.6vh, 52px); border-radius: 50%; background: #fff; display: grid; place-items: center; border: 3px solid #f6b511; box-shadow: 0 4px 12px rgba(0,0,0,.4); flex: 0 0 auto; }
-        .ks-logo img { width: 80%; height: 80%; object-fit: contain; }
-        .ks-chip { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #111827; background: #f6b511; padding: 3px 9px; border-radius: 999px; display: inline-block; }
-        .ks-club { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; text-transform: uppercase; font-size: clamp(16px, min(2vw, 3.4vh), 28px); line-height: 1; margin-top: 4px; text-shadow: 0 2px 0 rgba(0,0,0,.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
-        .ks-show { position: relative; flex: 1 1 auto; width: 100%; min-height: clamp(220px, 40vh, 420px); display: grid; place-items: center; }
-        .ks-spot { position: absolute; left: 50%; top: 4%; width: 70%; height: 92%; transform: translateX(-50%); pointer-events: none; background: radial-gradient(ellipse 50% 46% at 50% 50%, rgba(255,255,255,.16), transparent 70%); }
-        .ks-floor { position: absolute; left: 50%; bottom: 4%; width: 62%; height: 9%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.55), transparent 70%); pointer-events: none; }
-        .ks-jersey { position: relative; height: clamp(200px, 38vh, 400px); width: auto; max-width: 86%; object-fit: contain; filter: drop-shadow(0 18px 26px rgba(0,0,0,.55)); transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .25s; animation: ksFloat 5.5s ease-in-out infinite; -webkit-box-reflect: below 2px linear-gradient(transparent 72%, rgba(255,255,255,.16)); }
-        .ks-jersey.is-out-l { opacity: 0; transform: translateX(-40%) rotate(-8deg) scale(.9); animation: none; }
-        .ks-jersey.is-out-r { opacity: 0; transform: translateX(40%) rotate(8deg) scale(.9); animation: none; }
-        @keyframes ksFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
-        .ks-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: clamp(38px, 3.2vw, 50px); height: clamp(54px, 7vh, 72px); border-radius: 14px; display: grid; place-items: center; font-size: 20px; color: #f6b511; background: rgba(2,8,28,.6); border: 2px solid rgba(246,181,17,.5); backdrop-filter: blur(4px); transition: transform .2s, background .2s; }
-        .ks-arrow:hover { background: rgba(2,8,28,.85); transform: translateY(-50%) scale(1.06); }
-        .ks-arrow.is-prev { left: 4%; } .ks-arrow.is-next { right: 4%; }
-        .ks-kitname { margin-top: 2px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: clamp(13px, 2vh, 17px); color: #f6b511; text-align: center; }
-        .ks-thumbs { display: flex; gap: 10px; margin-top: 8px; }
-        .ks-thumb { width: clamp(58px, 8vh, 78px); aspect-ratio: 1; border-radius: 12px; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14); display: grid; place-items: center; padding: 5px; transition: border-color .2s, background .2s, transform .2s; }
-        .ks-thumb:hover { background: rgba(255,255,255,.14); transform: translateY(-2px); }
-        .ks-thumb.is-active { border-color: #f6b511; background: rgba(246,181,17,.16); box-shadow: 0 0 16px rgba(246,181,17,.3); }
-        .ks-thumb img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-        .ks-vs { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 4; width: clamp(54px, 7vh, 74px); height: clamp(54px, 7vh, 74px); border-radius: 50%; display: grid; place-items: center; font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; font-size: clamp(18px, 2.6vh, 24px); color: #111827; background: linear-gradient(180deg, #ffd34d, #f6b511 50%, #c98a00); border: 3px solid #06143a; box-shadow: 0 6px 20px rgba(0,0,0,.5); pointer-events: none; }
-        .ks-clash { position: absolute; left: 50%; top: calc(46% + clamp(40px, 5vh, 52px)); transform: translateX(-50%); z-index: 4; font-weight: 600; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #fff; background: rgba(185,28,28,.88); border: 1px solid #fca5a5; padding: 4px 10px; border-radius: 999px; pointer-events: none; }
-        .ks-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: clamp(8px, 1.4vh, 14px) clamp(12px, 2vw, 24px); background: rgba(2,8,28,.7); border-top: 2px solid #f6b511; }
-        .ks-btn { display: inline-flex; align-items: center; gap: .5em; font-family: 'Oswald', sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: clamp(12px, 1.8vh, 15px); color: #e2e8f0; padding: .5em 1.1em; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); transition: background .2s, transform .2s; white-space: nowrap; }
-        .ks-btn:hover { background: rgba(255,255,255,.14); }
-        .ks-btn.is-primary { color: #111827; background: #f6b511; border-color: #f6b511; }
-        .ks-btn.is-primary:hover { background: #ffd34d; transform: scale(1.03); }
-        .ks-hint { font-size: 12px; letter-spacing: .06em; color: rgba(191,219,254,.8); }
-        @media (max-width: 640px) {
-            .ks-row { grid-template-columns: 1fr; }
-            .ks-side.is-home { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.1); }
-            .ks-show { min-height: 30vh; }
-            .ks-jersey { height: 28vh; -webkit-box-reflect: unset; }
-            .ks-vs { display: none; }
-            .ks-clash { top: 70px; }
-            #prematch-step-2.is-single .ks-step { flex: 1 1 0; min-width: 0; text-align: center; font-size: 10px; line-height: 1.25; letter-spacing: .04em; }
-            .ks-club { max-width: 60vw; }
-            .ks-hint { display: none; }
-        }
-        /* loader col badge del gioco mentre la maglia viene scaricata/ritagliata */
-        .ks-loader { position: absolute; left: 50%; top: 50%; z-index: 2; width: clamp(90px, 13vh, 130px); aspect-ratio: 1; display: grid; place-items: center; pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(.8); transition: opacity .25s ease, transform .3s cubic-bezier(.2,1.3,.4,1); }
-        .ks-loader::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 45%, rgba(246,181,17,.25) 60%, #f6b511 92%, #fff 100%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); animation: ksSpin .9s linear infinite; }
-        .ks-loader::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 0 rgba(246,181,17,.5); animation: ksRipple 1.6s ease-out infinite; }
-        .ks-loader-badge { width: 100%; height: 100%; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 10px 26px rgba(0,0,0,.55); animation: ksBadgeBeat 1.6s ease-in-out infinite; }
-        .ks-loader-badge img { width: 86%; height: 86%; object-fit: contain; }
-        .ks-show.is-loading .ks-loader { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-        .ks-show.is-loading .ks-jersey { opacity: 0; }
-        .ks-thumb { position: relative; }
-        .ks-thumb:has(img:not([src]))::after { content: ''; position: absolute; inset: 22%; border-radius: 50%; background: #fff url("assets/logos/game%20badge.png") center / 86% no-repeat; animation: ksBadgeBeat 1.6s ease-in-out infinite; opacity: .85; }
-        @keyframes ksSpin { to { transform: rotate(360deg); } }
-        @keyframes ksBadgeBeat { 0%, 100% { transform: scale(1) rotate(0deg); } 20% { transform: scale(1.07) rotate(-6deg); } 40% { transform: scale(.97) rotate(4deg); } 60% { transform: scale(1.02) rotate(0deg); } }
-        @keyframes ksRipple { 0% { box-shadow: 0 0 0 0 rgba(246,181,17,.45); } 100% { box-shadow: 0 0 0 22px rgba(246,181,17,0); } }
-        @media (prefers-reduced-motion: reduce) { .ks-jersey { animation: none; transition: none; } .ks-loader::after, .ks-loader-badge, .ks-thumb::after { animation: none !important; } .ks-loader::before { animation-duration: 2.4s; } }
 
         /* --- PACCHETTO GRAFICO BROADCAST (sovrimpressioni in partita) --- */
         :root { --bx-gold: #f6b511; --bx-ink: #0b1020; --bx-panel: rgba(10,14,26,.9); }
@@ -1633,6 +1542,7 @@
     <link rel="stylesheet" href="src/ui/menutheme.css">
     <link rel="stylesheet" href="src/ui/matchscreen.css">
     <link rel="stylesheet" href="src/ui/arenapick.css">
+    <link rel="stylesheet" href="src/ui/kitpick.css">
     <link rel="preload" href="assets/backgrounds/inline_tiles.jpg" as="image">
 </head>
 <body>
@@ -1962,7 +1872,7 @@
         </div>
     </div>
 
-    <!-- SCHERMATA PRE-PARTITA A 3 STEP (Step 1: Squadre & Leghe | Step 2: Maglie 3D | Step 3: Palazzetto, src/ui/ArenaPick.js) -->
+    <!-- SCHERMATA PRE-PARTITA A 3 STEP (Step 1: Squadre & Leghe | Step 2: Maglie, src/ui/KitPick.js | Step 3: Palazzetto, src/ui/ArenaPick.js) -->
     <div id="start-screen" class="hidden fixed inset-0 bg-slate-950 flex items-start sm:items-center justify-center pointer-events-auto z-50 p-2 sm:p-5 overflow-hidden transition-colors duration-300">
         <div id="prematch-modal-box" data-fit="0" class="w-full max-w-5xl rounded-2xl overflow-hidden border-2 border-slate-600 shadow-[0_0_50px_rgba(0,0,0,0.85)] my-auto glass-obsidian">
             
@@ -2136,62 +2046,7 @@
                 </div>
             </div>
 
-            <!-- STEP 2: SELEZIONE MAGLIE CON GIOCATORI 3D SEMPRE VISIBILI AI LATI -->
-            <div id="prematch-step-2" class="hidden ks-stage relative overflow-hidden">
-                <div class="ks-wrap">
-                    <div class="ks-row">
-                    <section id="ks-side-home" class="ks-side is-home">
-                        <img id="ks-wm-home" class="ks-watermark" alt="" draggable="false">
-                        <div class="ks-head">
-                            <div id="ks-logo-home" class="ks-logo"></div>
-                            <div class="min-w-0">
-                                <span class="ks-chip">Casa</span>
-                                <div id="step2-home-club" class="ks-club">SQUADRA</div>
-                            </div>
-                        </div>
-                        <div class="ks-show is-loading">
-                            <div class="ks-spot"></div>
-                            <div class="ks-floor"></div>
-                            <div class="ks-loader" aria-hidden="true"><span class="ks-loader-badge"><img src="assets/logos/game%20badge.png" alt="" draggable="false"></span></div>
-                            <img id="kit-img-home" class="ks-jersey" alt="Maglia" draggable="false">
-                            <button type="button" data-kit-side="home" data-dir="-1" class="cycle-kit-btn ks-arrow is-prev" aria-label="Divisa precedente">◀</button>
-                            <button type="button" data-kit-side="home" data-dir="1" class="cycle-kit-btn ks-arrow is-next" aria-label="Divisa successiva">▶</button>
-                        </div>
-                        <div id="step2-home-kit-label" class="ks-kitname">Divisa</div>
-                        <div id="ks-thumbs-home" class="ks-thumbs"></div>
-                    </section>
-                    <section id="ks-side-guest" class="ks-side is-guest">
-                        <img id="ks-wm-guest" class="ks-watermark" alt="" draggable="false">
-                        <div class="ks-head">
-                            <div id="ks-logo-guest" class="ks-logo"></div>
-                            <div class="min-w-0">
-                                <span class="ks-chip">Ospiti</span>
-                                <div id="step2-guest-club" class="ks-club">SQUADRA</div>
-                            </div>
-                        </div>
-                        <div class="ks-show is-loading">
-                            <div class="ks-spot"></div>
-                            <div class="ks-floor"></div>
-                            <div class="ks-loader" aria-hidden="true"><span class="ks-loader-badge"><img src="assets/logos/game%20badge.png" alt="" draggable="false"></span></div>
-                            <img id="kit-img-guest" class="ks-jersey" alt="Maglia" draggable="false">
-                            <button type="button" data-kit-side="guest" data-dir="-1" class="cycle-kit-btn ks-arrow is-prev" aria-label="Divisa precedente">◀</button>
-                            <button type="button" data-kit-side="guest" data-dir="1" class="cycle-kit-btn ks-arrow is-next" aria-label="Divisa successiva">▶</button>
-                        </div>
-                        <div id="step2-guest-kit-label" class="ks-kitname">Divisa</div>
-                        <div id="ks-thumbs-guest" class="ks-thumbs"></div>
-                    </section>
-                        <div class="ks-vs">VS</div>
-                        <div id="ks-clash" class="ks-clash hidden">⚠ Divise troppo simili</div>
-                    </div>
-                    <div class="ks-foot">
-                        <button type="button" id="back-to-step1-btn" data-keyback class="ks-btn">◀ Squadre</button>
-                        <span class="ks-hint">Scegli la divisa con le frecce o con le miniature</span>
-                        <span id="ks-step" class="ks-step"></span>
-                        <button type="button" id="to-step3-btn" data-focus class="ks-btn is-primary">Avanti: Palazzetto ▶</button>
-                    </div>
-                </div>
-            </div>
-
+            <!-- Passo 2, scelta delle maglie: src/ui/KitPick.js -->
             <!-- Passo 3, scelta del palazzetto: src/ui/ArenaPick.js -->
         </div>
     </div>
@@ -3537,11 +3392,11 @@
         // --- SUONI DEI MENU ---
         // frecce = tic acuto ('move'); pulsanti che portano a un'altra sezione = colpo pieno ('confirm');
         // indietro/chiudi = colpo che scende ('back'); gli altri pulsanti = clic medio ('select').
-        const UI_SND_ARROW = '[data-dir], [data-pg], .uk-pg-btn, .cycle-team-btn, .cycle-league-btn, .cycle-kit-btn, .nhl-arrow-btn, '
-            + '.as-arrow, .ks-arrow, .cp-arrow, .cp-mini-arrow, [data-ap-step], #replay-prev-btn, #replay-next-btn';
+        const UI_SND_ARROW = '[data-dir], [data-pg], .uk-pg-btn, .cycle-team-btn, .cycle-league-btn, .nhl-arrow-btn, '
+            + '.as-arrow, .cp-arrow, .cp-mini-arrow, [data-ap-step], [data-kp-step], #replay-prev-btn, #replay-next-btn';
         const UI_SND_BACK = '[data-keyback], [data-pz-close], [data-act="back"], #replay-exit-btn, #stats-menu-btn';
         const UI_SND_NAV = '#splash-options-btn, .splash-tile, [data-splash-action], .is-primary, .is-go, [data-goto-step], .step-tab-btn, .cp-tab, .mg-nav-btn, '
-            + '.pz-item, [data-pz], #pz-quit-confirm, #to-step2-btn, #to-step3-btn, #start-next-period-btn, '
+            + '.pz-item, [data-pz], #pz-quit-confirm, #to-step2-btn, #start-next-period-btn, '
             + '#stats-rematch-btn, #stats-comp-btn, [id^="skip-"], .bx-skip, [data-act="start"], [data-act="pick"], [data-act="pick-btn"]';
         function uiSoundKind(el) {
             if (el.matches(UI_SND_ARROW)) return 'move';
@@ -5107,21 +4962,7 @@
         let isDraggingOrbit = false;
         let lastPointerX = 0, lastPointerY = 0;
 
-        // Stato Anteprime 3D Pre-Partita
         let currentPreMatchStep = 1;
-        const kitPreview3D = {
-            scene: null,
-            camera: null,
-            renderer: null,
-            homeModel: null,
-            guestModel: null,
-            homePedestal: null,
-            guestPedestal: null,
-            rotY: Math.PI,
-            dragging: false,
-            lastX: 0
-        };
-
         // Tabellone e Cronometro
         let scoreboardCtx = null, scoreboardTex = null;
         let gameTime = 1200;
@@ -5873,7 +5714,6 @@
         // Le PNG hanno margini trasparenti diversi: le ritaglio sul contenuto così tutte le maglie
         // appaiono della stessa grandezza, e calcolo il colore medio per avvisare se le divise si somigliano.
         const jerseyTrimCache = {};
-        const jerseyTrimDone = {};   // src già pronti → niente loader
         function loadTrimmedJersey(src) {
             if (jerseyTrimCache[src]) return jerseyTrimCache[src];
             jerseyTrimCache[src] = new Promise(resolve => {
@@ -5909,7 +5749,6 @@
                 img.onerror = () => resolve(src === JERSEY_FALLBACK ? { url: src, color: null } : loadTrimmedJersey(JERSEY_FALLBACK));
                 img.src = src;
             });
-            jerseyTrimCache[src].then(() => { jerseyTrimDone[src] = true; });
             return jerseyTrimCache[src];
         }
 
@@ -17428,31 +17267,21 @@
         }
 
         // --- GESTIONE UI PRE-PARTITA A 3 STEP ---
-        // Schermi piccoli: squadre e maglie si scelgono una per volta (prima la casa, poi gli ospiti)
+        // Schermi piccoli: le squadre si scelgono una per volta (prima la casa, poi gli ospiti)
         const prematchCompactMq = window.matchMedia('(max-width: 900px), (max-height: 560px)');
         let prematchPick = 'home';
         function isPrematchSingle() { return prematchCompactMq.matches; }
         function applyPrematchPick(dir = 0) {
             const single = isPrematchSingle();
             const s1 = document.getElementById('prematch-step-1');
-            const s2 = document.getElementById('prematch-step-2');
-            [s1, s2].forEach(el => {
-                if (!el) return;
-                el.classList.toggle('is-single', single);
-                el.dataset.pick = prematchPick;
-                el.style.setProperty('--s1-in', (dir < 0 ? -24 : 24) + 'px');
-            });
+            s1.classList.toggle('is-single', single);
+            s1.dataset.pick = prematchPick;
+            s1.style.setProperty('--s1-in', (dir < 0 ? -24 : 24) + 'px');
             const home = prematchPick === 'home';
             const t2 = document.getElementById('to-step2-btn');
             if (t2) t2.textContent = single && home ? 'Ospiti ▶' : 'Maglie ▶';
-            const t3 = document.getElementById('to-step3-btn');
-            if (t3) t3.textContent = single && home ? 'Avanti: Ospiti ▶' : 'Avanti: Palazzetto ▶';
-            const b1 = document.getElementById('back-to-step1-btn');
-            if (b1) b1.textContent = single && !home ? '◀ Casa' : '◀ Squadre';
             const ps = document.getElementById('s1-pick-step');
             if (ps) ps.textContent = home ? 'Squadra di casa • 1 di 2' : 'Squadra ospite • 2 di 2';
-            const ks = document.getElementById('ks-step');
-            if (ks) ks.textContent = home ? 'Divisa di casa • 1 di 2' : 'Divisa ospite • 2 di 2';
             const chip = document.getElementById('s1-other-chip');
             if (chip) {
                 const hc = CLUB_ROSTERS[matchConfig.homeClub];
@@ -17469,13 +17298,13 @@
             const dir = side === 'guest' ? 1 : -1;
             prematchPick = side;
             applyPrematchPick(dir);
-            const scope = document.getElementById(currentPreMatchStep === 2 ? 'prematch-step-2' : 'prematch-step-1');
-            const f = scope && scope.querySelector(currentPreMatchStep === 2 ? '#to-step3-btn' : '#to-step2-btn');
+            const f = document.getElementById('to-step2-btn');
             if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
         }
         prematchCompactMq.addEventListener('change', () => { applyPrematchPick(); if (currentPreMatchStep === 1) renderStep1Teams(); });
 
         function setPreMatchStep(stepNum, pick = 'home') {
+            if (stepNum !== 2 && window.KitPick) window.KitPick.close();
             if (stepNum !== 3 && window.ArenaPick) window.ArenaPick.close();
             currentPreMatchStep = stepNum;
             prematchPick = pick;
@@ -17484,12 +17313,10 @@
             // compariva per un attimo nelle dissolvenze verso partita rapida, competizioni e manager.
             const startWasHidden = startScreen.classList.contains('hidden');
             const step1 = document.getElementById('prematch-step-1');
-            const step2 = document.getElementById('prematch-step-2');
             const badge = document.getElementById('prematch-step-badge');
             const sub = document.getElementById('prematch-subtitle');
 
             step1.classList.add('hidden');
-            step2.classList.add('hidden');
 
             document.querySelectorAll('.step-tab-btn').forEach(btn => {
                 const s = parseInt(btn.dataset.gotoStep, 10);
@@ -17505,18 +17332,14 @@
                 badge.textContent = 'Step 1 di 3';
                 sub.textContent = 'Selezione Squadre e Leghe';
                 renderStep1Teams();
-            } else if (stepNum === 2) {
-                startScreen.className = 'fixed inset-0 bg-slate-950 flex items-start sm:items-center justify-center pointer-events-auto z-50 p-2 sm:p-5 overflow-hidden transition-colors duration-300';
-                prematchModalBox.className = 'w-full max-w-6xl rounded-2xl overflow-hidden border-2 border-slate-600 shadow-[0_0_50px_rgba(0,0,0,0.85)] my-auto glass-obsidian';
-                step2.classList.remove('hidden');
-                badge.textContent = 'Step 2 di 3';
-                sub.textContent = 'Selezione Divise';
-                renderStep2Kits();
-            } else if (stepNum === 3) {
-                // schermata a sé sopra il pre-partita (src/ui/ArenaPick.js); sotto resta solo il fondo scuro
+            } else {
+                // maglie e palazzetto sono schermate a sé sopra il pre-partita (src/ui/KitPick.js, src/ui/ArenaPick.js);
+                // sotto resta solo il fondo scuro
                 startScreen.className = 'fixed inset-0 bg-slate-950 pointer-events-auto z-50 overflow-hidden';
                 prematchModalBox.className = 'hidden';
-                openArenaPick();
+                // cambiando squadra può restare la divisa di un altro club
+                ['home', 'guest'].forEach(s => { const l = Object.keys(CLUB_ROSTERS[matchConfig[s + 'Club']].kits); if (!l.includes(matchConfig[s + 'Kit'])) matchConfig[s + 'Kit'] = l[0]; });
+                if (stepNum === 2) openKitPick(pick); else openArenaPick();
             }
             if (startWasHidden) startScreen.classList.add('hidden');
             applyPrematchPick();
@@ -17641,190 +17464,6 @@
             });
         }
 
-        let step2RenderToken = 0;
-        let step2LastKits = { home: '', guest: '' };
-        function renderStep2Kits(changedSide = null, dir = 1) {
-            const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
-            const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
-
-            const homeKitKeys = Object.keys(homeClub.kits);
-            if (!homeKitKeys.includes(matchConfig.homeKit)) matchConfig.homeKit = homeKitKeys[0];
-            const guestKitKeys = Object.keys(guestClub.kits);
-            if (!guestKitKeys.includes(matchConfig.guestKit)) matchConfig.guestKit = guestKitKeys[0];
-
-            const token = ++step2RenderToken;
-            const colors = {};
-            const sides = [
-                { key: 'home', club: homeClub, keys: homeKitKeys, kit: matchConfig.homeKit },
-                { key: 'guest', club: guestClub, keys: guestKitKeys, kit: matchConfig.guestKit }
-            ];
-
-            sides.forEach(sd => {
-                const theme = ROSTER_THEMES[sd.club.id] || ROSTER_THEMES.cittadella;
-                const sideEl = document.getElementById('ks-side-' + sd.key);
-                sideEl.style.setProperty('--c1', theme.primary);
-                sideEl.style.setProperty('--c2', theme.secondary);
-                const logoSrc = (getClubLogoSVG(sd.club.id).match(/src="([^"]+)"/) || [])[1] || '';
-                document.getElementById('ks-logo-' + sd.key).innerHTML = `<img src="${logoSrc}" alt="" draggable="false">`;
-                document.getElementById('ks-wm-' + sd.key).src = logoSrc;
-                document.getElementById('step2-' + sd.key + '-club').textContent = sd.club.name;
-                document.getElementById('step2-' + sd.key + '-kit-label').textContent = sd.club.kits[sd.kit].label;
-
-                // miniature di tutte le divise del club
-                const thumbs = document.getElementById('ks-thumbs-' + sd.key);
-                const thumbKey = sd.club.id + '|' + sd.keys.join(',');
-                if (thumbs.dataset.club !== thumbKey) {
-                    thumbs.dataset.club = thumbKey;
-                    thumbs.innerHTML = sd.keys.map((k, i) =>
-                        `<button type="button" class="ks-thumb" data-side="${sd.key}" data-kit="${k}" title="${sd.club.kits[k].label}" aria-label="${sd.club.kits[k].label}"><img alt=""></button>`).join('');
-                    thumbs.querySelectorAll('.ks-thumb').forEach((b, i) => {
-                        loadTrimmedJersey(getJerseyImageSrc(sd.club.jerseyClubId, i)).then(r => { b.querySelector('img').src = r.url; });
-                        b.addEventListener('click', () => {
-                            const cur = b.dataset.side === 'home' ? matchConfig.homeKit : matchConfig.guestKit;
-                            if (cur === b.dataset.kit) return;
-                            const kl = Object.keys(CLUB_ROSTERS[b.dataset.side === 'home' ? matchConfig.homeClub : matchConfig.guestClub].kits);
-                            if (b.dataset.side === 'home') matchConfig.homeKit = b.dataset.kit; else matchConfig.guestKit = b.dataset.kit;
-                            renderStep2Kits(b.dataset.side, kl.indexOf(b.dataset.kit) > kl.indexOf(cur) ? 1 : -1);
-                        });
-                    });
-                }
-                thumbs.querySelectorAll('.ks-thumb').forEach(b => b.classList.toggle('is-active', b.dataset.kit === sd.kit));
-                sideEl.querySelectorAll('.cycle-kit-btn').forEach(b => { b.style.visibility = sd.keys.length > 1 ? '' : 'hidden'; });
-
-                // maglia grande: esce dal lato della freccia ed entra dall'altro
-                const imgEl = document.getElementById('kit-img-' + sd.key);
-                const stateKey = sd.club.id + '|' + sd.kit;
-                const animate = changedSide === sd.key && step2LastKits[sd.key] && step2LastKits[sd.key] !== stateKey;
-                step2LastKits[sd.key] = stateKey;
-                const src = getJerseyImageSrc(sd.club.jerseyClubId, sd.keys.indexOf(sd.kit));
-                const loaded = loadTrimmedJersey(src);
-                const showEl = imgEl.parentElement;
-                if (!jerseyTrimDone[src]) showEl.classList.add('is-loading');
-                if (animate) imgEl.classList.add(dir > 0 ? 'is-out-l' : 'is-out-r');
-                Promise.all([loaded, new Promise(r => setTimeout(r, animate ? 230 : 0))]).then(([res]) => {
-                    if (token !== step2RenderToken && changedSide !== sd.key) return;
-                    imgEl.alt = _t('Maglia {0} — {1}', sd.club.name, _t(sd.club.kits[sd.kit].label));
-                    showEl.classList.remove('is-loading');
-                    if (animate) {
-                        imgEl.classList.remove('is-out-l', 'is-out-r');
-                        imgEl.style.transition = 'none';
-                        imgEl.classList.add(dir > 0 ? 'is-out-r' : 'is-out-l');
-                        imgEl.src = res.url;
-                        void imgEl.offsetWidth;
-                        imgEl.style.transition = '';
-                        imgEl.classList.remove('is-out-l', 'is-out-r');
-                    } else {
-                        imgEl.src = res.url;
-                    }
-                });
-                loaded.then(res => { colors[sd.key] = res.color; });
-            });
-
-            // avviso se le due divise hanno colori medi troppo vicini
-            Promise.all(sides.map(sd => loadTrimmedJersey(getJerseyImageSrc(sd.club.jerseyClubId, sd.keys.indexOf(sd.kit))))).then(([h, g]) => {
-                if (token !== step2RenderToken) return;
-                const clash = h.color && g.color && Math.hypot(h.color[0] - g.color[0], h.color[1] - g.color[1], h.color[2] - g.color[2]) < 42;
-                document.getElementById('ks-clash').classList.toggle('hidden', !clash);
-            });
-        }
-
-        function computeKitPreviewSideX(stageW, stageH) {
-            if (window.innerWidth < 640) {
-                return 1.15;
-            }
-            const cardEl = document.getElementById('kit-selector-card');
-            const cardW = (cardEl && cardEl.offsetWidth) ? cardEl.offsetWidth : 320;
-            const halfH = 5.4 * Math.tan((42 * Math.PI) / 360);
-            const halfW = halfH * (stageW / stageH);
-            const ndcCenter = 0.5 * (1 + cardW / stageW);
-            return Math.max(2.05, ndcCenter * halfW);
-        }
-
-        function initOrResizeKitPreview3D() {
-            const stage = document.getElementById('kit-preview-stage');
-            const canvas = document.getElementById('kit-preview-canvas');
-            if (!stage || !canvas) return;
-
-            const w = Math.max(300, stage.clientWidth || 760);
-            const h = Math.max(220, stage.clientHeight || 450);
-
-            if (!kitPreview3D.renderer) {
-                const preset = getActiveQualityPreset();
-                kitPreview3D.scene = new THREE.Scene();
-                kitPreview3D.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 60);
-                kitPreview3D.camera.position.set(0, 1.32, 5.4);
-                kitPreview3D.camera.lookAt(0, 1.02, 0);
-
-                kitPreview3D.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: preset.antialias, alpha: true });
-                kitPreview3D.renderer.outputColorSpace = window.HIL_OUTPUT_COLORSPACE || THREE.LinearSRGBColorSpace;
-                kitPreview3D.renderer.setSize(w, h);
-                kitPreview3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatio));
-                const amb = new THREE.AmbientLight(0xffffff, 0.95 * LEGACY_LIGHT_SCALE);
-                const keyLight = new THREE.DirectionalLight(0xffffff, 0.9 * LEGACY_LIGHT_SCALE);
-                keyLight.position.set(3, 6, 5);
-                const rimLight = new THREE.PointLight(0x38bdf8, 1.3 * LEGACY_LIGHT_SCALE, 18, 1);
-                rimLight.position.set(0, 2.5, -3);
-                kitPreview3D.scene.add(amb, keyLight, rimLight);
-
-                function buildPedestal() {
-                    const grp = new THREE.Group();
-                    const disc = new THREE.Mesh(
-                        new THREE.CylinderGeometry(0.68, 0.78, 0.08, 32),
-                        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x2563eb, emissiveIntensity: 0.55, roughness: 0.25 })
-                    );
-                    disc.position.y = -0.04;
-                    const ring = new THREE.Mesh(
-                        new THREE.RingGeometry(0.7, 0.82, 32),
-                        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
-                    );
-                    ring.rotation.x = -Math.PI / 2;
-                    ring.position.y = 0.005;
-                    grp.add(disc, ring);
-                    return grp;
-                }
-
-                kitPreview3D.homePedestal = buildPedestal();
-                kitPreview3D.guestPedestal = buildPedestal();
-                kitPreview3D.scene.add(kitPreview3D.homePedestal, kitPreview3D.guestPedestal);
-            } else {
-                kitPreview3D.camera.aspect = w / h;
-                kitPreview3D.camera.updateProjectionMatrix();
-                kitPreview3D.renderer.setSize(w, h);
-            }
-        }
-
-        function rebuildKitPreviewModels() {
-            if (!kitPreview3D.scene) return;
-            if (kitPreview3D.homeModel) kitPreview3D.scene.remove(kitPreview3D.homeModel);
-            if (kitPreview3D.guestModel) kitPreview3D.scene.remove(kitPreview3D.guestModel);
-
-            const stage = document.getElementById('kit-preview-stage');
-            const w = Math.max(300, (stage && stage.clientWidth) ? stage.clientWidth : 760);
-            const h = Math.max(220, (stage && stage.clientHeight) ? stage.clientHeight : 450);
-            const sideX = computeKitPreviewSideX(w, h);
-
-            const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
-            const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
-            const hLead = homeClub.lines[0][0];
-            const gLead = guestClub.lines[0][0];
-
-            const homeSk = createSkater(homeClub.id, matchConfig.homeKit, 'home', 'C', 0, false, hLead.num, hLead.name);
-            const guestSk = createSkater(guestClub.id, matchConfig.guestKit, 'guest', 'C', 0, false, gLead.num, gLead.name);
-
-            homeSk.mesh.position.set(-sideX, 0, 0);
-            guestSk.mesh.position.set(sideX, 0, 0);
-            if (kitPreview3D.homePedestal) kitPreview3D.homePedestal.position.set(-sideX, 0, 0);
-            if (kitPreview3D.guestPedestal) kitPreview3D.guestPedestal.position.set(sideX, 0, 0);
-
-            homeSk.mesh.rotation.y = Math.PI + 0.25;
-            guestSk.mesh.rotation.y = Math.PI - 0.25;
-
-            kitPreview3D.homeModel = homeSk.mesh;
-            kitPreview3D.guestModel = guestSk.mesh;
-            kitPreview3D.rotY = Math.PI;
-            kitPreview3D.scene.add(homeSk.mesh, guestSk.mesh);
-        }
-
         // Squadre che giocano in casa in ciascun palazzetto (per i loghi nelle schede)
         function getArenaHomeClubs(arenaId) {
             return CLUB_IDS.filter(id => (HOME_CLUB_ARENAS[id] || id) === arenaId);
@@ -17835,6 +17474,15 @@
             if (!ARENA_CATALOG[arenaId] || DISABLED_ARENAS.has(arenaId) || matchConfig.arena === arenaId) return;
             matchConfig.arena = arenaId;
             preloadArenaModule(arenaId);
+        }
+        // passo 2 dell'amichevole; side: squadra mostrata per prima. "Indietro" torna alle squadre, "Avanti" passa al palazzetto
+        function openKitPick(side) {
+            window.KitPick.open({
+                side,
+                onKit: (s, kit) => { matchConfig[s + 'Kit'] = kit; },
+                onBack: () => setPreMatchStep(1, 'guest'),
+                onNext: () => setPreMatchStep(3)
+            });
         }
         // passo 3 dell'amichevole; "Indietro" torna alle maglie, "Scendi in pista" va alla presentazione della partita
         function openArenaPick() {
@@ -19572,32 +19220,7 @@
             const s1BackBtn = document.getElementById('s1-back-btn');
             if (s1BackBtn) s1BackBtn.addEventListener('click', () => setPrematchPick('home'));
 
-            document.querySelectorAll('.cycle-kit-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const side = btn.dataset.kitSide;
-                    const dir  = parseInt(btn.dataset.dir || '1', 10);
-                    const club = CLUB_ROSTERS[side === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
-                    const keysList = Object.keys(club.kits);
-                    const cur = side === 'home' ? matchConfig.homeKit : matchConfig.guestKit;
-                    const nextKey = keysList[(keysList.indexOf(cur) + dir + keysList.length) % keysList.length];
-                    if (side === 'home') matchConfig.homeKit = nextKey;
-                    else matchConfig.guestKit = nextKey;
-                    renderStep2Kits(side, dir);
-                });
-            });
-
-            const backToStep1Btn = document.getElementById('back-to-step1-btn');
-            if (backToStep1Btn) backToStep1Btn.addEventListener('click', () => {
-                if (isPrematchSingle() && prematchPick === 'guest') { setPrematchPick('home'); return; }
-                setPreMatchStep(1, 'guest');
-            });
-
-            const toStep3Btn = document.getElementById('to-step3-btn');
-            if (toStep3Btn) toStep3Btn.addEventListener('click', () => {
-                if (isPrematchSingle() && prematchPick === 'home') { setPrematchPick('guest'); return; }
-                setPreMatchStep(3);
-            });
-            // scorrimento col dito su stemma o maglia: squadra / divisa precedente o successiva
+            // scorrimento col dito sullo stemma: squadra precedente o successiva
             const swipeCycle = (area, btnSel) => {
                 if (!area) return;
                 let sx = null, sy = 0;
@@ -19608,15 +19231,14 @@
                     const target = document.elementFromPoint(sx, sy);
                     sx = null;
                     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || (target && target.closest('button'))) return;
-                    const colEl = target && target.closest('[data-col], .ks-side');
-                    const side = isPrematchSingle() ? prematchPick : (colEl ? (colEl.dataset.col || (colEl.classList.contains('is-guest') ? 'guest' : 'home')) : null);
+                    const colEl = target && target.closest('[data-col]');
+                    const side = isPrematchSingle() ? prematchPick : (colEl ? colEl.dataset.col : null);
                     if (!side) return;
                     const b = document.querySelector(btnSel(side, dx < 0 ? 1 : -1));
                     if (b) b.click();
                 }, { passive: true });
             };
             swipeCycle(document.querySelector('#prematch-step-1 .s1-body'), (side, d) => `.cycle-team-btn[data-side="${side}"][data-dir="${d}"]`);
-            swipeCycle(document.querySelector('#prematch-step-2 .ks-row'), (side, d) => `.cycle-kit-btn[data-kit-side="${side}"][data-dir="${d}"]`);
 
             const menuBackBtn = document.getElementById('menu-back-btn');
             if (menuBackBtn) {
@@ -20097,7 +19719,6 @@
             launchMatchFromCurrentConfig,
             setPreMatchStep,
             renderStep1Teams,
-            renderStep2Kits,
             selectArena,
             recordReplayFrame,
             applyReplayFrame,
@@ -20185,6 +19806,8 @@
     <script src="src/ui/uikit.js"></script>
     <script src="src/ui/PlayerStage.js"></script>
     <script src="src/ui/MatchIntro.js"></script>
+    <script src="src/ui/HairShells.js"></script>
+    <script src="src/ui/KitPick.js"></script>
     <script src="src/ui/ArenaPick.js"></script>
     <script src="src/input/Gamepad.js"></script>
     <script src="src/data/funFacts.js"></script>
