@@ -1,6 +1,7 @@
 // --- src/game/PullGoalie.js ---
 // Il portiere tolto per un uomo di movimento in più. Negli ultimi 3 minuti, sotto di 1, 2 o 3 gol, si propone al giocatore
 // con un pulsante (o col tasto "pull"). Il portiere pattina in panchina; quando ci arriva vicino entra il quinto uomo.
+// La CPU lo fa da sola, ma non sempre: vedi cpu().
 // A ogni interruzione il portiere è di nuovo in porta e l'uomo in più è uscito: restore() in positionPlayersForFaceoff.
 // Il portiere resta in `skaters` allo stesso posto (replay e ricerche non cambiano) con s.pulled = true e s.onIce = false.
 //   out(team)    porta vuota                       on(team)   il quinto uomo è entrato (allowedSkaters ne conta uno in più)
@@ -37,7 +38,8 @@
         g.velocity.set(0, 0, 0);
         if (window.gameAudio) window.gameAudio.playLineChange();
         commentaryEvent('goaliePulled', { team, skater: extra });
-        showHudToast(_t('PORTIERE FUORI: ENTRA #{0} {1}', extra.jerseyNum, extra.playerName));
+        showHudToast(team === getUserTeam() ? _t('PORTIERE FUORI: ENTRA #{0} {1}', extra.jerseyNum, extra.playerName)
+            : _t('{0} TOGLIE IL PORTIERE: PORTA VUOTA', CLUB_ABBR[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub] || ''));
         updatePenaltyHud(); ui();
         return true;
     }
@@ -53,7 +55,22 @@
         }
         updatePenaltyHud(); refreshLineUi();
     }
+    // La CPU decide una volta per ogni risultato: con che probabilità dipende dalle reti di svantaggio e dalla difficoltà, e
+    // anche il momento è a caso. Se ha deciso di sì aspetta di avere il disco fuori dalla propria zona; dopo un'interruzione riprova.
+    const CPU_CHANCE = { 1: 0.65, 2: 0.5, 3: 0.3 }, CPU_LEVEL = { easy: 0.7, normal: 1, hard: 1.2 }, CPU_FROM = 150, CPU_TO = 45;
+    let plan = null;                                     // { key: risultato, at: secondi alla fine da cui può farlo (0: non lo fa) }
+    function cpu() {
+        const team = getCpuTeam();
+        if (gameTime > WINDOW || gameTime < 20 || !can(team)) return;      // negli ultimi istanti il quinto uomo non farebbe in tempo a entrare
+        const key = scoreHome + '-' + scoreGuest;
+        if (!plan || plan.key !== key) {
+            const p = CPU_CHANCE[Math.abs(scoreHome - scoreGuest)] * (CPU_LEVEL[matchConfig.difficulty] || 1);
+            plan = { key, at: Math.random() < p ? CPU_TO + Math.random() * (CPU_FROM - CPU_TO) : 0 };
+        }
+        if (gameTime <= plan.at && aiPossessionTeam() === team && puck.position.z * aiAttackDir(team) > -8) pull(team);
+    }
     function update(dt) {
+        cpu();
         ['home', 'guest'].forEach(team => {
             const s = st[team];
             if (!s || s.on) return;
@@ -120,6 +137,6 @@
     window.HIL_PULL = {
         out: team => !!st[team], on: team => !!(st[team] && st[team].on), isExtra: s => !!(st[s.team] && st[s.team].on && st[s.team].extra === s),
         extra: team => (st[team] ? st[team].extra : null), can, pull, restore, update, note, pose, ui,
-        reset() { st.home = st.guest = null; ui(); }
+        reset() { st.home = st.guest = plan = null; ui(); }
     };
 })();

@@ -233,6 +233,7 @@ I18N.add('en', {
     'Togli il portiere': 'Pull the goalie',
     'Entra un uomo di movimento in più': 'An extra skater comes on',
     'PORTIERE FUORI: ENTRA #{0} {1}': 'GOALIE OUT: #{0} {1} COMES ON',
+    '{0} TOGLIE IL PORTIERE: PORTA VUOTA': '{0} PULL THE GOALIE: EMPTY NET',
     'IL PORTIERE TORNA IN PORTA': 'THE GOALIE IS BACK IN NET',
     'PORTA VUOTA': 'EMPTY NET',
     'A porta vuota': 'Empty net',
