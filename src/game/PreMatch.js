@@ -3,6 +3,7 @@
 // da dove si guarda. Quando cominciano e che cosa scrivono a schermo lo decide index.html.
 //   refs    seconda presentazione degli arbitri, ripresa anche dal casco:  start(coppia), update(t, camera), end()
 //   goalie  il portiere si scalda prima della partita:                     start(portieri), pose(portiere, t), view(portiere, t)
+//   net     un arbitro controlla la rete, visto da dietro la porta:        start(arbitri, lato, metri), update(t, dt, camera), end()
 //   shake   seconda stretta di mano, una squadra ferma e l'altra che passa: start(ferma, passa), update(t, camera)
 (function () {
     const M = window.HIL_MATCH_MOVES, C = window.HIL_CLIPS, W = window.HIL_WIN_MOVES, P = window.HIL_WIN_PARTY;
@@ -107,5 +108,35 @@
         },
         end() { if (hs) hs.line.concat(hs.pass).forEach(s => { if (s.stickGroup) s.stickGroup.visible = true; }); hs = null; }
     };
-    window.HIL_PREMATCH = { refs: refApi, goalie: warmApi, shake: shakeApi };
+
+    // ---------------------------------------------------------------- controllo della rete
+    // dalla finale vera (9:02): dietro la porta la camera fissa guarda un arbitro chinarsi su un palo, passare dietro e controllare la rete
+    let nc = null;
+    const WALK = [[3, 2.05, 0.05], [3.7, 2.1, 1.25], [5, 0.35, 1.95]];         // t, di lato, oltre la linea di porta
+    const netApi = {
+        d: 9.4,
+        able: list => !!(window.HIL_GOAL_AFTER && window.HIL_PLAYS && window.HIL_PLAYS.ref && list.length > 1 && list.slice(0, 2).every(r => r.body3D)),
+        start(list, side, goalZ) {
+            nc = { list: list.slice(0, 2), back: remember(list.slice(0, 2)), vis: list.slice(0, 2).map(r => r.mesh.visible), s: side, z: goalZ, flip: Math.random() < 0.5 ? -1 : 1, was: null };
+            nc.list.forEach(r => { r.mesh.visible = true; reset(r); });
+        },
+        update(t, dt, camera) {
+            const n = nc, s = n.s, f = n.flip, [a, b] = n.list, X = x => x * f * s, Z = d => s * (n.z + d), A = window.HIL_GOAL_AFTER;
+            const at = (r, x, d, tx, td, id, u) => { r.velocity.set(0, 0, 0); r.leanZ = 0; r.mesh.position.set(X(x), 0, Z(d)); r.rotationY = Math.atan2(-(X(tx) - X(x)), -(Z(td) - Z(d))); r.mesh.rotation.set(0, r.rotationY, 0); A.play(r, id, u); };
+            if (t < WALK[0][0]) at(a, 2.05, 0.05, 1.5, 0.4, 'piegato', t + 0.6);
+            else if (t < WALK[2][0]) {
+                const i = t < WALK[1][0] ? 0 : 1, p = WALK[i], q = WALK[i + 1], k = (t - p[0]) / (q[0] - p[0]), x = X(mix(p[1], q[1], k)), z = Z(mix(p[2], q[2], k)), dx = X(q[1]) - X(p[1]), dz = Z(q[2]) - Z(p[2]), T = q[0] - p[0];
+                if (!n.was) { reset(a); n.was = 1; }
+                a.mesh.position.set(x, 0, z); a.velocity.set(dx / T, 0, dz / T); let e = Math.atan2(-dx, -dz) - a.rotationY; e = Math.atan2(Math.sin(e), Math.cos(e)); a.rotationY += Math.max(-6 * dt, Math.min(6 * dt, e)); a.mesh.rotation.set(0, a.rotationY, 0);
+                window.HIL_PLAYS.ref.move(a, dt, x + dx, z + dz);
+            } else if (t < 7.9) at(a, 0.35, 1.95, 0.1, 0.9, 'piegato', t - WALK[2][0]);
+            else at(a, 0.35, 1.95, 1.6, -2, 'afianchi', t - 7.9);
+            at(b, -2.15, -0.35, -0.6, 0.5, 'afianchi', t);
+            const k = t / netApi.d;
+            camera.position.set(X(-0.5 + 0.3 * k), 1.95, Z(4.45)); camera.lookAt(X(0.15), 0.75, Z(-1.5)); camera.fov = 60; camera.updateProjectionMatrix();
+            return { focus: [a.mesh.position.x, 1, a.mesh.position.z] };
+        },
+        end() { if (!nc) return; nc.list.forEach((r, i) => { reset(r); r.mesh.visible = nc.vis[i]; }); restore(nc.back); nc.list.forEach(r => setSkaterHockeyReadyPose(r, 0, 0)); nc = null; }
+    };
+    window.HIL_PREMATCH = { refs: refApi, goalie: warmApi, shake: shakeApi, net: netApi };
 })();

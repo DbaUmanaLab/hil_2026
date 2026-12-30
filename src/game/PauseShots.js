@@ -8,7 +8,7 @@
 (function () {
     const AF = window.HIL_GOAL_AFTER; if (!AF) return;
     const V = (x, y, z) => new THREE.Vector3(x, y, z), clubId = t => (t === 'home' ? matchConfig.homeClub : matchConfig.guestClub), clubName = t => (CLUB_ROSTERS[clubId(t)] || {}).name || '';
-    const done = { home: false, guest: false };
+    const done = { home: false, guest: false }, any = l => l[Math.floor(Math.random() * l.length)];
     const men = team => skaters.filter(s => s.team === team && s.onIce && !s.isGoalie && !s.penaltyBox && !s.waitInBox && !s.expelled && s.body3D).slice(0, 4);
     const keeper = team => skaters.find(s => s.team === team && s.isGoalie && !s.pulled && s.body3D);
     const face = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
@@ -64,7 +64,9 @@
             }
         };
     }
-    function shot(type) { return type === 'time_home' ? timeout('home') : type === 'time_guest' ? timeout('guest') : type === 'circle' ? circle() : type === 'ref_talk' ? refTalk() : null; }
+    const NEW = () => window.HIL_PAUSE_SCENES;             // scene nuove dalla finale, con le telecamere della diretta
+    let ctx = null;
+    function shot(type) { if (type.startsWith('tv_')) return NEW().shot(type, ctx); return type === 'time_home' ? timeout('home') : type === 'time_guest' ? timeout('guest') : type === 'circle' ? circle() : type === 'ref_talk' ? refTalk() : null; }
     let coachAt = -1;
     const clockAt = () => (currentPeriod - 1) * 1200 + 1200 - gameTime;
     // di solito quello di chi è sotto
@@ -72,6 +74,7 @@
     // quali sono adatte adesso: il time-out lo chiama chi è sotto, o chiunque nel finale
     function pool() {
         const last = currentPeriod >= TOTAL_PERIODS, out = ['circle', 'ref_talk'], at = clockAt();
+        if (NEW()) out.push(...new Set(NEW().why('any')));
         // l'allenatore con un giocatore o con la panchina: una ogni tanto, mai due di fila
         if (window.HIL_COACH_SCENES && (coachAt < 0 || at - coachAt > 260)) out.push(coachType());
         if (!done.home && (scoreHome < scoreGuest || last)) out.push('time_home');
@@ -80,12 +83,15 @@
     }
     // durante una pausa: quale inquadratura, o null. Mai due ravvicinate (almeno 3 minuti di cronometro)
     function pick(why, team) {
-        const at = clockAt(); if (lastAt >= 0 && Math.abs(at - lastAt) < 180) return null;
+        const at = clockAt(); if (lastAt >= 0 && Math.abs(at - lastAt) < 130) return null;
+        const L = window.HIL_LIFE && HIL_LIFE.plan; ctx = { team, vic: why === 'foul' && L ? L.vic : null, gk: why === 'freeze' && L && L.g ? L.g.team : null };
         const p = pool(), late = at > 900, time = p.find(k => k.startsWith('time_')); let type = null;
         if (late && time && Math.random() < 0.35) type = time;
         else if (window.HIL_COACH_SCENES && (coachAt < 0 || at - coachAt > 260) && Math.random() < 0.22) type = coachType(why === 'foul' ? team : null);
         else if (why === 'foul' ? Math.random() < 0.4 : Math.random() < 0.2) type = why === 'foul' ? 'ref_talk' : 'circle';
+        // quasi metà delle volte una delle scene nuove al posto di niente o di quelle di sempre (mai al posto del time-out)
+        if (NEW() && !(type && /^(time|coach)_/.test(type)) && Math.random() < (why === 'foul' ? 0.6 : 0.42)) type = any(NEW().why(why));
         asker = type === 'ref_talk' ? team : null; if (type) lastAt = at; return type;
     }
-    window.HIL_PAUSE_SHOTS = { shot, pool, pick, shown(type) { if (type.startsWith('coach_')) coachAt = lastAt = clockAt(); }, begin() { coachAt = -1; done.home = done.guest = false; asker = null; lastAt = -1; }, types: ['time_home', 'time_guest', 'circle', 'ref_talk'] };
+    window.HIL_PAUSE_SHOTS = { shot, pool, pick, shown(type) { ctx = null; if (NEW() && type.startsWith('tv_')) NEW().shown(type); if (type.startsWith('coach_')) coachAt = lastAt = clockAt(); }, begin() { coachAt = -1; done.home = done.guest = false; asker = null; lastAt = -1; }, types: ['time_home', 'time_guest', 'circle', 'ref_talk'].concat(window.HIL_PAUSE_SCENES ? HIL_PAUSE_SCENES.types : []) };
 })();

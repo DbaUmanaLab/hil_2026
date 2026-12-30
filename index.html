@@ -1243,6 +1243,7 @@
     <script src="src/game/PoseBlend.js"></script>
     <!-- tiri, passaggi, ingaggio e gesti dell'arbitro dai video -->
     <script src="src/game/PlayMotionsData.js"></script>
+    <script src="src/game/FinalMovesData.js"></script>
     <script src="src/game/PlayAnimator.js"></script>
     <script src="src/game/PuckStick.js"></script>
     <!-- cariche, cadute e festa dopo il gol dai video -->
@@ -1309,6 +1310,11 @@
     <script src="src/game/GoalAftermath.js"></script>
     <script src="src/game/CoachMoves.js"></script>
     <script src="src/game/CoachScenes.js"></script>
+    <script src="src/game/PauseLife.js"></script>
+    <script src="src/game/LaneBlock.js"></script>
+    <script src="src/game/GoaliePlay.js"></script>
+    <script src="src/game/TvCamera.js"></script>
+    <script src="src/game/PauseScenes.js"></script>
     <script src="src/game/PauseShots.js"></script>
     <script src="src/game/Michigan.js"></script>
     <script src="src/graphics/Seats3DModel.js"></script>
@@ -1966,7 +1972,10 @@
             { id: 'saltello', name: 'Salto su una gamba', glide: 0.35, match: true },
             { id: 'indica', name: 'Indica chi gli ha dato il disco', glide: 0.55, match: true },
             // src/game/GoalMovesData.js
-            { id: 'tende', name: 'Braccio teso ai tifosi', glide: 0.6, goal: true }
+            { id: 'tende', name: 'Braccio teso ai tifosi', glide: 0.6, goal: true },
+            // dalla finale di Coppa Italia (src/game/FinalMovesData.js)
+            { id: 'steccaalta1', name: 'Stecca al cielo', glide: 0.55, fin: true },
+            { id: 'bracciaaperte', name: 'Braccia aperte ai compagni', glide: 0.5, fin: true }
         ];
         let currentGoalCelebration = GOAL_CELEBRATIONS[0];
         let celebrationHistory = [];
@@ -9156,7 +9165,7 @@
         function applyGoalCelebrationPose(s, t, isScorer) {
             if (!s) return;
             resetLegHeight(s);
-            const clip = isScorer && !s.isGoalie && window.HIL_CLIPS && currentGoalCelebration ? (currentGoalCelebration.goal ? window.HIL_GOAL_MOVES : currentGoalCelebration.match ? window.HIL_MATCH_MOVES : window.HIL_VIDEO_MOVES.cel)[currentGoalCelebration.id] : null;
+            const clip = isScorer && !s.isGoalie && window.HIL_CLIPS && currentGoalCelebration ? (currentGoalCelebration.fin ? window.HIL_FINAL_MOVES : currentGoalCelebration.goal ? window.HIL_GOAL_MOVES : currentGoalCelebration.match ? window.HIL_MATCH_MOVES : window.HIL_VIDEO_MOVES.cel)[currentGoalCelebration.id] : null;
 
             if (clip) {
                 // il gesto parte dal suo inizio: t è l'orologio di chi chiama (la pausa non lo fa ripartire)
@@ -10284,6 +10293,7 @@
             refereeSigns(dt);
             const RA = window.HIL_PLAYS && window.HIL_PLAYS.ref;
             referees.forEach(ref => {
+                if (gameState === 'goalie_freeze' && window.HIL_LIFE && HIL_LIFE.ref(ref, dt)) return;
                 if (gameState === 'goal_celebration') {
                     const targetX = -rinkWidth / 2 + 1.15;
                     const targetZ = ref.side * 0.95;
@@ -10645,7 +10655,30 @@
             list.forEach(s => { s.mesh.visible = true; s.hiddenForWarmup = false; });
             G.pose(null, 0, 0);
         }
+        // al suo posto, una volta su due: gli arbitri controllano la rete (HIL_PREMATCH.net)
+        let netCheck = null;            // { t }
+        function startNetCheckShot() {
+            const N = window.HIL_PREMATCH && window.HIL_PREMATCH.net;
+            if (!N || !N.able(referees)) return false;
+            netCheck = { t: 0 };
+            N.start(referees, Math.random() < 0.5 ? 1 : -1, goalOffsetZ);
+            document.getElementById('tour-arena-tag').textContent = 'PRIMA DELLA PARTITA';
+            tourArenaTitle.textContent = _t('Gli arbitri controllano le porte');
+            tourArenaLoc.textContent = referees.slice(0, 2).map(r => r.fullName).filter(Boolean).join(' • ');
+            restartAnim(arenaTourOverlay.querySelector('.bx-l3'));
+            restorePuckCamFov();
+            puckCamSavedFov = camera.fov;
+            updateNetCheckShot(0);
+            return true;
+        }
+        function updateNetCheckShot(dt) {
+            const N = window.HIL_PREMATCH.net; netCheck.t += dt;
+            focusCameraOn(...N.update(netCheck.t, dt, camera).focus);
+            if (window.HIL_WARMUP && window.HIL_WARMUP.clear) window.HIL_WARMUP.clear(camera.position, 6.5);
+            if (netCheck.t >= N.d) finishArenaTour();
+        }
         function startGoalieWarmupShot() {
+            if (Math.random() < 0.5 && startNetCheckShot()) return true;
             const G = window.HIL_PREMATCH && window.HIL_PREMATCH.goalie, list = skaters.filter(s => s.isGoalie);
             if (!G || !G.on) return false;
             const s = list[Math.floor(Math.random() * list.length)], club = CLUB_ROSTERS[s.clubId];
@@ -10741,6 +10774,7 @@
             if (window.HIL_WARMUP) window.HIL_WARMUP.update(dt);
             if (window.HIL_PREMATCH) window.HIL_PREMATCH.goalie.pose(goalieWarmup && goalieWarmup.s, goalieWarmup ? goalieWarmup.t : 0, goalieWarmupClock += dt);
             if (goalieWarmup) { updateGoalieWarmupShot(dt); return; }
+            if (netCheck) { updateNetCheckShot(dt); return; }
             if (crowdShot) { updateCrowdShot(dt); return; }
             if (warmupShot) { updateWarmupShot(dt); return; }
             if (mascotShot) { updateMascotShot(dt); return; }
@@ -10764,6 +10798,7 @@
         function finishArenaTour() {
             if (window.HIL_LIGHTSUP) window.HIL_LIGHTSUP.finish();     // panoramica saltata: luci piene subito
             warmupShot = null;
+            if (netCheck) { netCheck = null; window.HIL_PREMATCH.net.end(); restorePuckCamFov(); if (window.HIL_WARMUP && window.HIL_WARMUP.clear) window.HIL_WARMUP.clear(null); }
             if (goalieWarmup) { goalieWarmup = null; restorePuckCamFov(); if (window.HIL_WARMUP && window.HIL_WARMUP.clear) window.HIL_WARMUP.clear(null); }
             crowdShot = null;              // "salta" durante i primi piani: si passa oltre
             // la mascotte viene sempre inquadrata, anche se la panoramica è stata saltata
@@ -11879,6 +11914,7 @@
             if (lateral > 0.5) p *= 0.75;                  // disco di lato: preso col bastone o col gambale, lontano dal corpo
             if (puck.position.y > 0.75) p *= 0.85;         // alto: presa col guantone più difficile
             if (g.velocity.length() > 5) p *= 0.8;         // portiere in spostamento rapido
+            if (window.HIL_GOALIE_PLAY) p *= window.HIL_GOALIE_PLAY.need(g);      // senza nessuno intorno non chiede il fischio: gioca il disco (src/game/GoaliePlay.js)
             return p;
         }
 
@@ -11886,7 +11922,8 @@
         const GOALIE_FREEZE_LEAD = 0.25;                   // il tempo di voltarsi verso il campo, poi parte il gesto
         const _freezeQ = new THREE.Quaternion(), _freezeN = new THREE.Vector3(), _freezeUp = new THREE.Vector3(0, 1, 0);
         // dopo la presa: gesti dal video (src/game/SaveMovesData.js), a caso ma mai lo stesso due volte di fila
-        const GOALIE_FREEZE_VARIANTS = Object.keys(window.HIL_SAVE_MOVES);
+        const GOALIE_FREEZE_CLIPS = Object.assign({}, window.HIL_SAVE_MOVES, window.HIL_LIFE ? { gkconsegna: Object.assign({}, window.HIL_FINAL_MOVES.gkconsegna, { rate: 1.45 }) } : null);      // gkconsegna: si rialza e dà il disco all'arbitro
+        const GOALIE_FREEZE_VARIANTS = Object.keys(GOALIE_FREEZE_CLIPS);
         let lastGoalieFreezeVariant = null;
         let goalieFreeze = null;
         function startGoalieFreeze(g) {
@@ -11895,10 +11932,11 @@
             const vOpts = GOALIE_FREEZE_VARIANTS.filter(v => v !== lastGoalieFreezeVariant);
             const variant = lastGoalieFreezeVariant = vOpts[Math.floor(Math.random() * vOpts.length)];
             goalieFreeze = {
-                g, t: 0, variant, clip: window.HIL_SAVE_MOVES[variant],
+                g, t: 0, variant, clip: GOALIE_FREEZE_CLIPS[variant],
                 spot: { x: side * FACEOFF_DOT_X, z: Math.sign(ownGoalZ) * FACEOFF_DOT_Z },
                 face: g.team === 'home' ? 0 : Math.PI          // verso il centro pista
             };
+            if (window.HIL_LIFE) HIL_LIFE.begin('freeze', { g, consegna: variant === 'gkconsegna' });      // che cosa fanno gli altri (src/game/PauseLife.js)
             gameState = 'goalie_freeze';
             currentPuckCarrier = null;
             carrierHoldTimer = 0;
@@ -11926,8 +11964,8 @@
             if (!f) return;
             f.t += dt;
             const g = f.g, t = clock.getElapsed();
-            // gli altri giocatori rallentano fino a fermarsi
-            skaters.forEach(s => {
+            // gli altri: contrasti davanti alla porta, parole, sguardi (PauseLife.js); senza, rallentano fino a fermarsi
+            if (window.HIL_LIFE) HIL_LIFE.update(dt); else skaters.forEach(s => {
                 if (s === g || s.isGoalie || !s.onIce) return;
                 s.velocity.multiplyScalar(Math.pow(0.12, dt));
                 s.mesh.position.addScaledVector(s.velocity, dt);
@@ -11951,6 +11989,7 @@
             // primo piano dal davanti: segue la testa, che scende e risale col gesto
             const fwd = new THREE.Vector3(-Math.sin(f.face), 0, -Math.cos(f.face));
             const sideV = new THREE.Vector3(fwd.z, 0, -fwd.x);
+            if (window.HIL_LIFE && HIL_LIFE.plan && sideV.x * HIL_LIFE.plan.side > 0) sideV.negate();      // dalla parte libera
             const gp = g.mesh.position;
             const eye = Math.max(0.6, g.headGroup.getWorldPosition(_freezeN).y - 0.45);
             f.look = f.look == null ? eye : f.look + (eye - f.look) * (1 - Math.exp(-5 * dt));
@@ -11960,7 +11999,18 @@
             else { camera.position.copy(camTarget); f.cut = true; }       // stacco netto: il gesto più bello è nel primo mezzo secondo
             camera.lookAt(gp.x, f.look, gp.z);
 
-            if (f.t >= Math.max(GOALIE_FREEZE_TIME, dur + GOALIE_FREEZE_LEAD)) finishGoalieFreeze();
+            // finito il gesto, spesso uno stacco su chi sta intorno
+            const first = Math.max(GOALIE_FREEZE_TIME, dur + GOALIE_FREEZE_LEAD);
+            if (f.shot === undefined && f.t >= (f.variant === 'gkconsegna' ? first : Math.min(first, 3.1))) {
+                f.shot = window.HIL_LIFE && Math.random() < 0.7 ? HIL_LIFE.shot(f) : null; f.shotAt = f.t;
+                if (f.shot) penaltyCut();
+            }
+            if (f.shot) {
+                const [eyeAt, to, fov] = f.shot.cam(f.t - f.shotAt);
+                if (window.HIL_TV) HIL_TV.apply([eyeAt, to, fov]); else { camera.position.copy(eyeAt); camera.lookAt(to); }
+                if (f.shot.kind !== 'rete') focusCameraOn(to.x, to.y, to.z);
+            }
+            if (f.t >= (f.shot ? f.shotAt + f.shot.dur : first)) finishGoalieFreeze();
         }
 
         // disco nel guantone: steso sul palmo, al centro della tasca (asse del disco lungo la normale del palmo, che nel
@@ -11968,6 +12018,10 @@
         function placeFrozenPuck(f) {
             const g = f && f.g;
             if (!g || !g.leftHandAnchor) return;
+            const L = window.HIL_LIFE && HIL_LIFE.plan, took = L && L.ref;
+            if (took && f.clip.disco && Math.max(0, f.t - GOALIE_FREEZE_LEAD) * (f.clip.rate || 1) > f.clip.disco + 0.15) {      // ormai ce l'ha l'arbitro
+                took.r.rightHandAnchor.getWorldPosition(puck.position); puck.rotation.set(0, 0, 0); return;
+            }
             const a = g.leftHandAnchor;
             a.getWorldPosition(puck.position);
             if (g.modelTrapper) {
@@ -11984,6 +12038,7 @@
         function finishGoalieFreeze() {
             const f = goalieFreeze;
             goalieFreeze = null;
+            if (window.HIL_TV) HIL_TV.free();
             document.getElementById('cut-overlay').classList.add('hidden');
             if (f) {
                 f.g.mesh.position.y = 0;
@@ -12493,6 +12548,12 @@
 
         // gli altri giocatori rallentano fino a fermarsi (gioco fermo)
         function glideOthersToStop(except, dt) {
+            if (window.HIL_LIFE) {                      // protestano, si parlano, si allontanano (src/game/PauseLife.js)
+                const c = penaltyCall, S = c && c.scene;
+                if (c && c.life !== HIL_LIFE.plan) c.life = HIL_LIFE.begin('foul', { off: c.s, vic: c.victim || (S && S.vic) });
+                HIL_LIFE.update(dt, new Set([except, S && S.vicOn ? S.vic : null]));
+                return;
+            }
             const t = clock.getElapsed();
             skaters.forEach(k => {
                 if (k === except || k.isGoalie || !k.onIce) return;
@@ -13257,10 +13318,10 @@
         function applyCutCamera(sh, k) {
             const e = smooth01(Math.min(1, k));
             if (sh.cam) {
-                const [pos, look] = sh.cam(Math.min(1, k));
-                camera.position.copy(pos);
-                camera.lookAt(look);
-                if (CUT_FOCUS_TYPES.includes(sh.type)) focusCameraOn(look.x, look.y, look.z);
+                const [pos, look, fov] = sh.cam(Math.min(1, k));
+                if (window.HIL_TV) HIL_TV.apply([pos, look, fov]);           // fov: teleobiettivo della diretta (src/game/TvCamera.js)
+                else { camera.position.copy(pos); camera.lookAt(look); }
+                if (sh.type.startsWith('tv_') || CUT_FOCUS_TYPES.includes(sh.type)) focusCameraOn(look.x, look.y, look.z);
                 return;
             }
             if (sh.orbit) {
@@ -13286,6 +13347,7 @@
             if (!sh) return;
             const shotDur = sh.duration || CUT_SHOT_DURATION;
             if (sh.update) sh.update(c.t, Math.min(1, c.t / shotDur), dt);
+            if (window.HIL_LIFE && !sh.resetPlayers) HIL_LIFE.stand(dt, [sh.scorer, sh.scorerSkater]);      // chi aspetta l'ingaggio non è una statua
             applyCutCamera(sh, c.t / shotDur);
             const t = clock.getElapsed();
             if (sh.scorer) {
@@ -13319,6 +13381,7 @@
         function endCutShot(sh) {
             if (!sh || sh.ended) return;
             sh.ended = true;
+            if (window.HIL_TV) HIL_TV.free();
             if (sh.onEnd) sh.onEnd();
         }
         function finishCutaway() {
@@ -14246,17 +14309,20 @@
             return out;
         }
 
+        // velocità dei tiri misurata nella finale: dal punto alla porta (12-13 m) in circa tre decimi, quasi cinque volte chi pattina lanciato
+        const SHOT_K = 1.14;
         function aiShoot(s, stickTip, target, distGoal) {
             const tune = aiTune(s.team);
             const err = (1 - tune.shotAccuracy) * 2.6 / pEff(s, 'accuracy', 0.35);
             target.x = Math.max(-2.3, Math.min(2.3, target.x + (Math.random() - 0.5) * err));
             if (distGoal > 19) target.x += (Math.random() - 0.5) * distGoal * 0.15;           // da lontano (porta vuota) si può sbagliare
             const dirV = new THREE.Vector3(target.x - puck.position.x, 0, target.z - puck.position.z).normalize();
-            const speed = (21 + Math.min(9, distGoal * 0.4) + Math.random() * 3) * pEff(s, 'shotPower', 0.16);
+            const speed = (21 + Math.min(9, distGoal * 0.4) + Math.random() * 3) * SHOT_K * pEff(s, 'shotPower', 0.16);
             const height = shotHeight(s, tune.shotAccuracy);
             const first = isOneTimer(s);
             s.shootAnim = 1.0;
-            s.playNext = { kind: 'shot', power: (speed - 21) / 11, oneTimer: first, dist: distGoal, x: dirV.x, z: dirV.z };
+            s.playNext = { kind: 'shot', power: (speed / SHOT_K - 21) / 11, oneTimer: first, dist: distGoal, x: dirV.x, z: dirV.z };
+            if (window.HIL_BLOCK) window.HIL_BLOCK.shot(s, target.x, target.z);
             // il disco parte quando la stecca lo colpisce, dal punto in cui si trova (src/game/PuckStick.js)
             window.HIL_PUCK.release(s, from => {
                 dirV.set(target.x - from.x, 0, target.z - from.z).normalize();
@@ -14270,7 +14336,7 @@
                 else matchStats.guestShots++;
                 if (window.gameAudio) window.gameAudio.playPuckHit(oneTimer ? 1 : 0.75);
                 spawnSparkParticles(puck.position, (speed > 27 || oneTimer) ? 0xf97316 : 0x38bdf8, oneTimer ? 12 : 8, 4.5, false);
-                commentaryEvent('shot', { shooter: s, power: Math.max(0, Math.min(1, (speed - 21) / 11)), oneTimer, dist: distGoal });
+                commentaryEvent('shot', { shooter: s, power: Math.max(0, Math.min(1, (speed / SHOT_K - 21) / 11)), oneTimer, dist: distGoal });
             });
         }
 
@@ -14816,6 +14882,7 @@
                     }
                 }
 
+                if (s.block && window.HIL_BLOCK.step(s, dt, dt / gamePace)) return;      // a terra per murare un tiro (src/game/LaneBlock.js)
                 if (s.stunTimer > 0) {
                     s.stunTimer = Math.max(0, s.stunTimer - dt);
                     s.velocity.multiplyScalar(0.9);
@@ -14902,7 +14969,7 @@
                     s.goalieTargetX = want.x;
                     let targetZ = want.z;
                     // si scende in fretta e ci si rialza più piano
-                    const bfTarget = gameState === 'playing' && currentPuckCarrier !== s ? want.down : 0;
+                    const bfTarget = gameState === 'playing' && currentPuckCarrier !== s && !s.gkPlay ? want.down : 0;
                     s.butterfly = s.butterfly || 0;
                     s.butterfly += (bfTarget - s.butterfly) * Math.min(1, dt * (bfTarget > s.butterfly ? 14 : 5));
                     // disco libero e lento davanti alla porta, nessun avversario vicino: il portiere esce a coprirlo
@@ -14913,10 +14980,13 @@
                         targetZ = puck.position.z - outDir * 0.35;
                     }
 
+                    const meet = window.HIL_GOALIE_PLAY && window.HIL_GOALIE_PLAY.fetch(s);       // liberazione avversaria e nessuno vicino: le va incontro
+                    if (meet) { s.goalieTargetX = meet.x; targetZ = meet.z; }
+                    if (s.gkPlay) { s.goalieTargetX = s.gkPlay.x; targetZ = s.mesh.position.z; }        // ha il disco: resta dov'è e guarda a chi darlo
                     const dx = s.goalieTargetX - s.mesh.position.x;
                     const dz = targetZ - s.mesh.position.z;
                     const lateralGain = gT.lateral;
-                    const maxGoalieSpd = gT.maxSpeed * (1 - 0.5 * (s.butterfly || 0));   // in ginocchio scivola più piano
+                    const maxGoalieSpd = gT.maxSpeed * (1 - (want.slide ? 0.32 : 0.5) * (s.butterfly || 0));   // in ginocchio scivola più piano, se non si è dato la spinta
                     s.velocity.set(dx * lateralGain, 0, dz * 5.0);
                     if (s.velocity.length() > maxGoalieSpd) s.velocity.setLength(maxGoalieSpd);
                     // disco e azione lontani: si sposta a passi interi, come nel video; vicino resta la velocità di sempre
@@ -14932,7 +15002,11 @@
                     } else { s.gkNear = undefined; s.gkStep = null; }
 
                     s.mesh.position.addScaledVector(s.velocity, dt);
-                    s.rotationY = Math.atan2(-(puck.position.x - s.mesh.position.x), -(puck.position.z - s.mesh.position.z));
+                    if (s.gkPlay && s.gkPlay.phase) {
+                        const m = s.gkPlay.how === 'pass' ? s.gkPlay.to.mesh.position : null;
+                        const want = m ? Math.atan2(-(m.x - s.mesh.position.x), -(m.z - s.mesh.position.z)) : outDir < 0 ? 0 : Math.PI, d = Math.atan2(Math.sin(want - s.rotationY), Math.cos(want - s.rotationY));
+                        s.rotationY += Math.max(-6 * dt, Math.min(6 * dt, d));
+                    } else s.rotationY = Math.atan2(-(puck.position.x - s.mesh.position.x), -(puck.position.z - s.mesh.position.z));
                     s.mesh.rotation.y = s.rotationY;
                 } else {
                     const targetGoalZ = s.team === 'home' ? -goalOffsetZ : goalOffsetZ;
@@ -15186,6 +15260,7 @@
 
             window.HIL_PUCK.update(dt / (gamePace || 1));          // tiri e passaggi già comandati: partono quando la stecca colpisce
             if (gameState === 'playing') aiDefensiveActions(dt);
+            if (window.HIL_BLOCK) window.HIL_BLOCK.update(dt);     // chi si butta a murare tiri e passaggi
 
             const onIceSkaters = skaters.filter(s => s.onIce || s.isGoalie && !s.pulled);
             onIceSkaters.forEach(s => { if (s.lostPuckT > 0) s.lostPuckT -= dt; });
@@ -15219,6 +15294,7 @@
                 const distBody = Math.hypot(puck.position.x - s.mesh.position.x, puck.position.z - s.mesh.position.z);
 
                 if (s.isGoalie) {
+                    if (s.gkPlay && window.HIL_GOALIE_PLAY.update(s, stickTip, dt)) return;      // ha il disco e lo sta giocando
                     const puckSpeed = puckPhysics.velocity.length();
                     const maxSaveHeight = 1.5 - 0.35 * Math.min(1, s.butterfly || 0);      // in piedi arriva più in alto che in ginocchio
                     // Controllo "spazzato": tratto dal punto in cui il disco era alla fine del fotogramma
@@ -15266,17 +15342,21 @@
                         return;
                     }
                     // un passaggio appena partito dal bastone di un compagno non è un tiro da parare
-                    const ownFreshPass = puckReleaseCooldown > 0 && lastScoringSkater && lastScoringSkater.team === s.team && !lastScoringSkater.isGoalie;
+                    // e nemmeno il disco sul bastone di un compagno che passa davanti alla porta
+                    const ownFreshPass = (puckReleaseCooldown > 0 && lastScoringSkater && lastScoringSkater.team === s.team && !lastScoringSkater.isGoalie) || (pc && pc !== s && pc.team === s.team && carrierHoldTimer > 0);
                     if (s.saveCooldown <= 0 && !ownFreshPass && (bodyHit || butterflyHit) && !window.HIL_GOALIE_BRAIN.beaten(s, goalieTune(s.team, s))) {
-                        if (s.team === 'home') matchStats.homeSaves++;
-                        else matchStats.guestSaves++;
-                        if (window.gameAudio) window.gameAudio.playSave();
-                        commentaryEvent('save', { goalie: s, speed: puckSpeed });
+                        if (puckSpeed > 5) {                       // un disco lento raccolto non è una parata
+                            if (s.team === 'home') matchStats.homeSaves++;
+                            else matchStats.guestSaves++;
+                            if (window.gameAudio) window.gameAudio.playSave();
+                            commentaryEvent('save', { goalie: s, speed: puckSpeed });
+                        }
                         // situazione comoda: il portiere blocca il disco e si va all'ingaggio in zona
                         if (gameState === 'playing' && Math.random() < goalieFreezeChance(s, puckSpeed, Math.abs(puck.position.x - s.mesh.position.x))) {
                             startGoalieFreeze(s);
                             return;
                         }
+                        if (window.HIL_GOALIE_PLAY && window.HIL_GOALIE_PLAY.take(s, puckSpeed)) return;      // è solo: tiene il disco e lo gioca
 
                         currentPuckCarrier = s;
                         carrierHoldTimer = 0.45;
@@ -15326,7 +15406,7 @@
                     }
                 } else {
                     // a chi lo sta portando un compagno non lo toglie: se lo rubavano a vicenda e il passaggio già comandato si annullava
-                    const mates = oc && oc !== s && !oc.isGoalie && oc.team === s.team && carrierHoldTimer > 0;
+                    const mates = oc && oc !== s && (!oc.isGoalie || oc.gkPlay) && oc.team === s.team && carrierHoldTimer > 0;
                     if (distPuck < 0.95 && puck.position.y < 0.75 && winsContest && !mates) {
                         lastScoringSkater = s;
                         currentPuckCarrier = s;
@@ -15394,8 +15474,9 @@
                 };
                 const height = shotHeight(shooter, power), first = isOneTimer(shooter), dist = Math.abs(atk * goalOffsetZ - shooter.mesh.position.z), d0 = aim(puck.position);
                 shooter.playNext = { kind: 'shot', power, oneTimer: first, dist, x: d0.x, z: d0.z };
+                if (window.HIL_BLOCK) window.HIL_BLOCK.shot(shooter, puck.position.x + d0.x / (d0.z || 1e-6) * (atk * goalOffsetZ - puck.position.z), atk * goalOffsetZ);
                 window.HIL_PUCK.release(shooter, from => {
-                    const shotDir = aim(from), shotSpeed = (19 + power * 21) * pEff(shooter, 'shotPower', 0.16);
+                    const shotDir = aim(from), shotSpeed = (19 + power * 21) * (1 + (SHOT_K - 1) * (0.5 + 0.5 * power)) * pEff(shooter, 'shotPower', 0.16);
                     puck.position.x = from.x;
                     puck.position.z = from.z;
                     puckPhysics.velocity.set(
@@ -15416,6 +15497,7 @@
 
         function performSmartPass() {
             if (!player || gameState !== 'playing' || (window.HIL_MICHIGAN && window.HIL_MICHIGAN.active)) return;
+            if (window.HIL_GOALIE_PLAY && window.HIL_GOALIE_PLAY.call()) return;      // il disco ce l'ha il suo portiere: lo dà subito
             if (window.HIL_PUCK.pending(player)) return;
             window.HIL_PUCK.hide(puck);
 
@@ -15491,6 +15573,7 @@
             const checkNow = clock.getElapsed();
             if (checkNow >= lastCheckAt && checkNow - lastCheckAt < CHECK_COOLDOWN) return;
             lastCheckAt = checkNow;
+            if (window.HIL_BLOCK && window.HIL_BLOCK.user()) return;         // davanti alla propria porta, portatore lontano: scivolata sulla linea del tiro
             if (window.gameAudio) window.gameAudio.playBodycheck();
             const forward = new THREE.Vector3(-Math.sin(player.rotationY), 0, -Math.cos(player.rotationY));
             const checkerSpeed = player.velocity.length();          // velocità prima della spinta: conta per la carica

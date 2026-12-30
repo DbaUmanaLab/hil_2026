@@ -13,6 +13,7 @@
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sig = x => 1 / (1 + Math.exp(-x)), P = s => s.mesh.position, now = () => clock.getElapsed();
     const dirOf = team => (team === 'home' ? -1 : 1), other = team => (team === 'home' ? 'guest' : 'home');
     const own = (team, z) => (z + dirOf(team) * goalOffsetZ) * dirOf(team), Zof = (team, d) => dirOf(team) * (d - goalOffsetZ);
+    const K = { mine: 0.65, near: 0.62, mid: 0.7, when: 1.6, room: 0.3, help: 0.06, fresh: 1.6 };          // quanto dev'essere sicuro un passaggio, secondo quanto è vicina la pressione (s): prima si gioca, meno si rilancia
     const RUN = 9.2, PASS = 18, STICK = 1.15, FOE = 11.2, END = 20;
 
     // ---------- gli schemi. path: strada del portatore; mates: [x, d] dei tre compagni, o funzione dei secondi trascorsi;
@@ -26,6 +27,7 @@
         { id: 'fondo', k: 0.8, name: 'Disco dietro la rete per l\'ala opposta', at: '21:32', w: 0.01, path: [[-0.4, -3], [1, -3]], mates: [[14, 6.5], [2, 15], [-10, 22]], to: [0], from: 0, ok: c => Math.abs(c.x) < 7 },
         { id: 'difensori', name: 'Passaggio fra i due difensori', at: '16:50', w: 0.02, path: [[-3.4, -2.3], [-4.6, -1]], mates: [[4.8, -1.4], [12.8, 13], [-11, 19]], to: [0], from: 0, ok: c => c.time > 0.5 },
         { id: 'attesa', name: 'Aspetta dietro la porta che si aprano', at: '26:52', w: 0.05, hold: true, path: [[0.5, -2.7]], mates: [[12.5, 15], [-12, 18], [0, 27]], to: [], ok: c => c.time > 1.35 && c.deep > 0 && Math.abs(c.x) < 7 && !c.waited },
+        { id: 'cambiolato', name: 'Aspetta dietro la porta, il compagno cambia lato', at: '84:06', w: 0.07, hold: true, path: [[-0.4, -2.7]], mates: [t => [8.5 - 17 * clamp((t - 0.7) / 2.6, 0, 1), 5 + 1.5 * Math.sin(Math.PI * clamp((t - 0.7) / 2.6, 0, 1))], t => [12.8, t < 2.5 ? 17 : 11], [-12, 20]], to: [], ok: c => c.time > 1.35 && c.deep > 0 && Math.abs(c.x) < 7 && !c.waited },
         { id: 'lancio', name: 'Lancio lungo in verticale', at: '19:39', w: 0.0, path: [[3.3, -1.7], [5.2, 2.2]], mates: [[-3, 23], [11.5, 21], [-12, 12]], to: [0, 1], from: 0 },
         { id: 'diagonale', name: 'Diagonale sul lato debole', at: '26:36', w: 0.02, path: [[3.5, -1.7], [5.6, 1.8]], mates: [[-8.5, 13], [12.5, 18], [0, 25]], to: [0], from: 0 },
         { id: 'rimorchio', name: 'Porta lungo la sponda, scarico a chi segue', at: '21:35', w: 0.01, path: [[4.6, -1.6], [10.8, 4], [12.8, 13]], mates: [[6, 3.2], [1, 17], [-10, 22]], to: [0, 1], from: 1 },
@@ -196,7 +198,8 @@
         const px = puck.position.x, pd = own(team, puck.position.z), th = threat(team, s, foes), pl = m.play && m.play.c === s ? m.play : null, t = now();
         // chi ha il corpo fra il disco e l'avversario lo protegge e continua a pattinare: si libera del disco solo se glielo stanno per toccare
         const open = foes.some(o => { const ox = P(o).x - q.x, oz = P(o).z - q.z, L = Math.hypot(ox, oz), bx = puck.position.x - q.x, bz = puck.position.z - q.z; return L < 3.4 && (ox * bx + oz * bz) / (L * Math.hypot(bx, bz) || 1) > -0.15 && !netHit(q.x, d, P(o).x, own(team, P(o).z)); });
-        const dead = th < (open ? 0.22 : 0.1); let best = null, bu = 0;
+        // appena ricevuto, lontano dalla porta: prima si gira e protegge il disco, non lo butta via al primo contatto
+        const fresh = d > 6 && s.brain && t - s.brain.since < K.fresh, dead = th < (fresh ? (open ? 0.1 : 0.03) : open ? 0.22 : 0.1); let best = null, bu = 0;
         aiOnIce(team).forEach(o => {
             if (o === s || o.lineChangeState === 'exiting') return; const L = Math.hypot(P(o).x - px, own(team, P(o).z) - pd); if (L < 2.6 || L > 34) return;
             const lt = Math.min(0.9, L / PASS), x = P(o).x + o.velocity.x * lt, od = own(team, P(o).z) + o.velocity.z * D * lt; if (Math.abs(x) > 17 || od < -4 || (d > 3 && od < Math.max(3, d - 3))) return;        // mai all'indietro verso la porta
@@ -205,10 +208,10 @@
             const mine = pl && pl.def.to.some(i => { const [mx, md] = spotAt(pl.def, i, t - pl.t0); return Math.hypot(mx * pl.s - x, md - od) < 4.5; }) && pl.i >= Math.min(pl.def.from || 0, pl.def.path.length - 1);
             if (L < 5.5 && (ok < 0.88 || room < 0.5)) return;                                      // corto solo a chi è davvero solo
             const u = ok * (0.45 + 0.4 * room + 0.15 * clamp(od / 25, -0.4, 1)) + (mine ? 0.16 : 0) + (m.give && m.give.s === o ? 0.15 : back ? -0.2 : 0);
-            if (ok > (dead ? 0.62 : mine ? 0.8 : th < 0.6 ? 0.78 : 0.85) && (dead || room > 0.25) && u > bu) { bu = u; best = { act: 'pass', mate: o, mine, ok, room, od, lob: up }; }
+            if (ok > (dead ? 0.55 : mine ? K.mine : th < 0.6 ? K.near : th < 1.1 ? K.mid : 0.85) && (dead || room > 0.2) && u > bu) { bu = u; best = { act: 'pass', mate: o, mine, ok, room, od, lob: up }; }
         });
         if (best && (best.mine || dead)) return best;
-        if (best && th < 1.15 && best.od > d + 2 && best.room > 0.45) return best;             // si passa prima che arrivi la pressione, non dopo
+        if (best && th < K.when && best.od > d + 1 && best.room > K.room) return best;             // si passa prima che arrivi la pressione, non dopo
         // strada libera davanti: si va avanti; altrimenti si serve chi è solo
         const pts = pl && !pl.def.hold ? pl.def.path.slice(pl.i).map(([x, e]) => [x * pl.s, e]) : [[q.x + Math.sign(q.x || 1), d + 4]];
         const r = route(team, q.x, d, s.velocity, pts.slice(0, 2), foes);
@@ -236,5 +239,5 @@
         const c = currentPuckCarrier; if (!c || c.team !== team) return false; const foes = aiOnIce(other(team)), d = own(team, P(c).z);
         return d < 16 && threat(team, c, foes) > 1.35 && foes.filter(o => own(team, P(o).z) < d + 9).length === 0;
     }
-    window.HIL_EXITS = { PLAYS, plan, spots, target, decide, hurry, calm, threat, used, seen, reset() { recent.home = []; recent.guest = []; }, est: { netHit, lane, route, reach } };
+    window.HIL_EXITS = { PLAYS, K, plan, spots, target, decide, hurry, calm, threat, used, seen, reset() { recent.home = []; recent.guest = []; }, est: { netHit, lane, route, reach } };
 })();

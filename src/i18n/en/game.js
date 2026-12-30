@@ -347,5 +347,22 @@ I18N.add('en', {
     "Porta": "Net",
     "Riscaldamento": "Warm-up",
     "Salto su una gamba": "One-legged hop",
-    "Indica chi gli ha dato il disco": "Points to the passer"
+    "Indica chi gli ha dato il disco": "Points to the passer",
+    "AL TAVOLO": "AT THE TABLE",
+    "Gli arbitri al tavolo": "Officials at the scorers’ table",
+    "I capitani {0} e {1} chiedono spiegazioni": "Captains {0} and {1} want an explanation",
+    "SI RIALZA": "BACK ON HIS FEET",
+    "Un colpo duro, poi torna in piedi": "A hard hit, but he gets back up",
+    "Avversari, ma due parole ci stanno sempre": "Opponents, but always time for a word",
+    "DALLA PANCHINA": "FROM THE BENCH",
+    "Due parole con la panchina": "A quick word with the bench",
+    "IN PRIMO PIANO": "CLOSE-UP",
+    "{0} • {1} reti oggi": "{0} • {1} goals today",
+    "Porta il disco al punto di ingaggio": "Taking the puck to the face-off spot",
+    "DALLA PORTA": "FROM THE NET",
+    "Si rimette in posizione": "Getting set again",
+    "Stecca al cielo": "Stick to the sky",
+    "Braccia aperte ai compagni": "Arms wide open to his teammates",
+    "PRIMA DELLA PARTITA": "BEFORE THE GAME",
+    "Gli arbitri controllano le porte": "The officials check the nets"
 });

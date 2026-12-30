@@ -8,6 +8,7 @@ main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:28px 24px 140px}
 .tag{padding:3px 12px;border-radius:99px;background:#1d3355;color:#cfe0fb;font-weight:600}.tag.fatto{background:#14532d;color:#bbf7d0}.tag.corso{background:#713f12;color:#fde68a}
 h1{font-size:32px;line-height:1.2;margin-bottom:18px;text-wrap:balance}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:30px;align-items:start}
+h2{font-size:18px;color:#9fb2cf;margin:18px 0 10px}.grid>div:last-child>h2:first-child{margin-top:0}
 ul{padding-left:20px}li{margin:0 0 9px}
 .pd{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.pd div{background:#13233d;border-radius:10px;padding:14px}.pd b{display:block;font-size:14px;color:#9fb2cf;margin-bottom:4px}.pd .d{background:#123524}
 figure{margin:0 0 14px}img{width:100%;border-radius:10px;display:block}figcaption{color:#9fb2cf;font-size:14px;margin-top:4px}
@@ -23,9 +24,11 @@ select{flex:0 1 560px;min-width:0;background:#182c4d}
 <nav><button id="p">Indietro</button><select id="s" aria-label="Miglioramento"></select><button id="n">Avanti</button></nav>
 <script>
 const D=/*DATI*/null,$=i=>document.getElementById(i),E=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));let i=Math.max(0,D.voci.findIndex(v=>'#'+v.id===location.hash)),raf=0;
-$('s').innerHTML=D.voci.map((v,k)=>`<option value="${k}">${k+1}. ${E(v.titolo)}</option>`).join('');
+const opts=D.voci.map((v,k)=>`<option value="${k}">${k+1}. ${E(v.titolo)}</option>`).join('');
+$('s').innerHTML=opts;
+const fig=f=>`<figure><img src="${f.src}" alt="${E(f.cap).replace(/"/g,'&quot;')}"><figcaption>${E(f.cap)}</figcaption></figure>`;
 function show(k){i=Math.max(0,Math.min(D.voci.length-1,k));const v=D.voci[i];cancelAnimationFrame(raf);history.replaceState(null,'','#'+v.id);$('s').value=i;$('p').disabled=!i;$('n').disabled=i===D.voci.length-1;
- $('m').innerHTML=`<div class="top"><span>${E(v.area)}</span><span class="tag ${v.stato==='fatto'?'fatto':v.stato==='in corso'?'corso':''}">${E(v.stato)}</span><span>${i+1} di ${D.voci.length}</span></div><h1>${E(v.titolo)}</h1><div class="grid"><div><ul>${(v.punti||[]).map(p=>`<li>${E(p)}</li>`).join('')}</ul>${v.prima||v.dopo?`<div class="pd"><div><b>Prima</b>${E(v.prima||'')}</div><div class="d"><b>Dopo</b>${E(v.dopo||'')}</div></div>`:''}${v.file?`<p class="file">File: ${v.file.map(E).join(', ')}</p>`:''}</div><div>${v.scena?'<figure><canvas id="c"></canvas><figcaption id="cc"></figcaption></figure>':''}<div class="ph">${v.foto.map(f=>`<figure><img src="${f.src}" alt=""><figcaption>${E(f.cap)}</figcaption></figure>`).join('')}</div></div></div>`;
+ $('m').innerHTML=`<div class="top"><span>${E(v.area)}</span><span class="tag ${v.stato==='fatto'?'fatto':v.stato==='in corso'?'corso':''}">${E(v.stato)}</span><span>${i+1} di ${D.voci.length}</span></div><h1>${E(v.titolo)}</h1><div class="grid"><div><ul>${(v.punti||[]).map(p=>`<li${/^\d+\. /.test(p)?' style="list-style:none;margin-left:-20px"':''}>${E(p)}</li>`).join('')}</ul>${v.prima||v.dopo?`<div class="pd"><div><b>Prima</b>${E(v.prima||'')}</div><div class="d"><b>Dopo</b>${E(v.dopo||'')}</div></div>`:''}${v.clip.length?`<h2>Nel video</h2><div class="ph">${v.clip.map(fig).join('')}</div>`:''}${v.file?`<p class="file">File: ${v.file.map(E).join(', ')}</p>`:''}</div><div>${v.scena?'<figure><canvas id="c"></canvas><figcaption id="cc"></figcaption></figure>':''}${v.anim.length?`<h2>Nel gioco</h2><div class="ph">${v.anim.map(fig).join('')}</div>`:''}<div class="ph">${v.foto.map(fig).join('')}</div></div></div>`;
  if(v.scena)play(v.scena);scrollTo(0,0)}
 // scena registrata dal gioco, vista dall'alto. f: [xDisco,zDisco, (x,z,verso,squadra 0/1,portiere)*]
 function play(S){const c=$('c'),g=c.getContext('2d'),K=12,z0=S.z0,z1=S.z1;c.width=(z1-z0)*K;c.height=36*K;$('cc').textContent=S.didascalia||'';const t0=performance.now(),X=z=>(z-z0)*K,Y=x=>(x+18)*K;

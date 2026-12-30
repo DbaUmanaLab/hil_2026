@@ -10,20 +10,22 @@
 //   ready(s, dt, k)   centro all'ingaggio (k: velocità con cui si mette in posizione)
 //   ref               arbitro: move, gesture, faceoff
 (function () {
-    const D = window.HIL_PLAY_MOVES, C = window.HIL_CLIPS;
+    const N = window.HIL_FINAL_MOVES || {}, D = window.HIL_PLAY_MOVES && Object.assign({}, window.HIL_PLAY_MOVES, N.secco && { secco: N.secco, largo: N.largo }), C = window.HIL_CLIPS;      // secco, largo: dalla finale
     if (!D || !C || typeof THREE === 'undefined') return;
     const at = (c, f) => (f - c.f0) / c.sfps, end = c => (c.n - 1) / c.fps;
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
     // [fotogramma da cui parte il gesto, secondi per arrivare al colpo]
     const HITS = { schiaffo: [15, 0.12], polso: [1190, 0.1], trascinato: [235, 0.1], finta: [180, 0.12], prima: [272, 0.1], incorsa: [309, 0.1], ingaggio: [84, 0.12], ingaggiodietro: [259, 0.12] };
+    if (D.secco) Object.assign(HITS, { secco: [D.secco.f0 + 4, 0.1], largo: [D.largo.f0 + 11, 0.13] });
     const SLAP = 0.55, LOAD = [-24, 3];                    // da questa carica in su il tiro diventa uno schiaffo
 
     function pick(s, n, i) {
         if (n.kind === 'pass') return i.speed > 4.5 ? 'incorsa' : 'prima';
         if (n.kind === 'faceoff') return n.won ? 'ingaggiodietro' : 'ingaggio';
+        if (n.oneTimer && D.secco && n.dist > 7 && s.play.id !== 'carica' && Math.random() < 0.6) return 'secco';      // al volo dal punto, senza caricare
         if (n.oneTimer || n.power >= SLAP) return 'schiaffo';
         if (n.power >= 0.4) return null;                   // via di mezzo: tiro di forza (src/game/ShotAnimator.js)
-        if (n.dist < 6 && Math.random() < 0.35) return 'finta';
+        if (n.dist < 6 && Math.random() < 0.35) return D.largo && Math.random() < 0.5 ? 'largo' : 'finta';
         return i.speed > 5 ? 'trascinato' : 'polso';
     }
     function start(s, p, id, from, hitIn) {

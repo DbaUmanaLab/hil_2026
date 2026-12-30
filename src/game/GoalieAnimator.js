@@ -26,12 +26,16 @@
     // spostamenti di lato e attesa sulle gambe larghe (GoalieMovesData.js)
     const K = window.HIL_GOALIE_MOVES || {};
     for (const k in K) MOVES[k] = Object.assign(Object.create(K[k]), { a: 0, b: (K[k].n - 1) / K[k].fps, rate: 1, end: k === 'attesa' ? 'loop' : 'step' });
+    // gioca il disco con la stecca (FinalMovesData.js, GoaliePlay.js)
+    const Z = window.HIL_FINAL_MOVES && window.HIL_FINAL_MOVES.gkgioca;
+    if (Z) MOVES.gioca = Object.assign(Object.create(Z), { a: 0, b: (Z.n - 1) / Z.fps, rate: 1.5, end: 'gioca' });
     const LOW = new Set(['drop', 'pad', 'paddle']);
     const q = new THREE.Quaternion(), h = new THREE.Quaternion(), e = new THREE.Euler(), X = new THREE.Vector3(1, 0, 0);
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
     function choose(s, g, i) {
         const now = g.id, down = (s.butterfly || 0) > 0.35;
+        if (s.gkPlay) return s.gkPlay.phase === 'swing' && MOVES.gioca ? 'gioca' : LOW.has(now) && g.t < 0.3 ? now : LOW.has(now) || (now === 'up' && !g.done) ? 'up' : 'ready';
         const post = i.side > (now === 'post' ? 0.8 : 1.2) && i.depth < (now === 'post' ? 2 : 1.4) && i.dist < 7;
         if (down) {
             if (LOW.has(now) && (g.t < 0.5 || now !== 'drop')) return now;      // una mossa a terra non si cambia a metà

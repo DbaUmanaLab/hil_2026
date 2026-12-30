@@ -101,7 +101,9 @@
         const crash = aiOnIce(team).some(m => m !== s && Math.hypot(P(m).x, LEN() - own(team, P(m).z)) < 4.5);
         // un tiro vale il gol, la ribattuta (di più con un compagno davanti alla porta) e l'ingaggio in zona, meno il disco lasciato
         const su = sx * 1.25 + (dist < 17 ? (crash ? 0.03 : 0.012) : -0.03) - (pp && sx < 0.1 ? 0.035 : 0) + gauss() * k.noise;
-        if (dist < 21 || (sx > 0.3)) if (su > res.u) { res.act = 'shot'; res.u = su; }
+        // disco arrivato dal basso o dall'altro lato: tiro di prima, la difesa è ancora voltata (43:15 della finale)
+        const cross = lp && dist < 17 && held < 0.4 && (LEN() - own(team, P(lp).z) < 6 || Math.abs(P(lp).x - px) > 6) ? 0.03 + 0.02 * pp : 0;
+        if (dist < 21 || (sx > 0.3)) if (su + cross > res.u) { res.act = 'shot'; res.u = su + cross; }
         // in fondo alla propria zona solo giocate sicure: o quella dello schema di uscita, o si tiene il disco
         const EX = window.HIL_EXITS; if (EX && own(team, p.z) <= 16) return Object.assign(res, { act: 'carry' }, EX.decide(s, mem[team]) || {}, { u: 1 });
         for (const m of aiOnIce(team)) {
@@ -113,7 +115,11 @@
             const gain = Math.max(xg(team, x, z, foes, px) * 1.2 + 0.01, worth(team, x, z) * (0.55 + 0.5 * room));
             const mid = loss(team, (x + px) / 2, (z + pz) / 2);
             const bonus = (TA ? TA.passBonus(s, m, q) * 0.006 : 0) - (lp === m ? 0.02 : 0) - (held < 0.35 && !(xg(team, x, z, foes, px) > 0.12) ? 0.015 : 0);
-            const u = ok * gain - (1 - ok) * mid * (pp ? 1.7 : 1.3) + bonus + gauss() * k.noise * 0.8;
+            // dal fondo al punto (superiorità, difesa schiacciata) e scarico al compagno che arriva da dietro quando l'ingresso è chiuso
+            const md = LEN() - own(team, z), cdep = LEN() - own(team, p.z);
+            const low = cdep < 6 && md > 8.5 && md < 15 && Math.abs(x) < 7 && soonest(foes, x, z) > 0.45 ? 0.014 + 0.012 * pp : 0;
+            const drop = cdep > 13 && cdep < 25 && near < 3.6 && md > cdep + 2.5 && d0 < 9 && -m.velocity.z * -dirOf(team) > 2 ? 0.014 : 0;
+            const u = low + drop + ok * gain - (1 - ok) * mid * (pp ? 1.7 : 1.3) + bonus + gauss() * k.noise * 0.8;
             if (ok > 0.45 && u > res.u) { res.act = 'pass'; res.u = u; res.mate = m; }
         }
         // chiuso in fondo alla propria zona e nessuna linea buona: rilancio lungo la sponda o alto al centro, lontano dalla porta
@@ -175,14 +181,24 @@
             if (human) { let bi = 0, bd = 1e9; spots.forEach((q, i) => { const d = flat(q.v, P(human)); if (d < bd) { bd = d; bi = i; } }); spots.splice(bi, 1); }
             assign(spots, bots, out);
         }
+        // disco largo in zona: per qualche secondo un compagno taglia sul secondo palo e un altro resta alto per lo scarico (40:00, 74:28)
+        if (cd > LEN() - 17 && cd < LEN() - 1 && Math.abs(cp.x) > 4) {
+            if (m.bd == null || t - m.bd > 6) { m.bd = t; m.bdOn = Math.random() < (strength(team) > 0 ? 0.85 : 0.6); }
+            if (m.bdOn && t - m.bd < 3) {
+                const L = [...out.entries()].filter(([b, q]) => !q.hold), far = at(team, -sg * 2.5, LEN() - 2.3), pt = at(team, -sg * 1.5, LEN() - 11.5);
+                const a = L.sort((x, y) => flat(P(x[0]), far) - flat(P(y[0]), far))[0]; if (a) { a[1].v = far; a[1].speed = 1.12; a[1].hold = true; }
+                const b = L.slice(1).sort((x, y) => flat(P(x[0]), pt) - flat(P(y[0]), pt))[0]; if (b && L.length > 1) b[1].v = pt;
+            }
+        }
         // chi resta più indietro protegge la porta; gli altri cercano spazio attorno al loro posto
         const last = [...out.entries()].sort((a, b) => own(team, a[1].v.z) - own(team, b[1].v.z))[0], safe = last && (mood(team) < 0.25) ? last[0] : null;
+        const help = cd < 18 && window.HIL_EXITS ? HIL_EXITS.K.help : 0;          // in uscita ci si fa trovare liberi subito, non quando il portatore è già chiuso
         out.forEach((q, b) => {
-            if (q.hold || (b === safe && cd > 21)) return;
+            if (q.hold && !help || (b === safe && cd > 21)) return;
             const bp = P(b); let bu = -9, bv = q.v;
             for (const [ox, oz] of OFF) {
                 const x = clamp(q.v.x + ox, -16, 16), z = clamp(q.v.z + oz, -33.6, 33.6); if (nearNet(x, z)) continue;
-                const ok = pass(cp.x, cp.z, x, z, foes), space = clamp(soonest(foes, x, z), 0, 1); let u = ok * (worth(team, x, z) + 0.6 * xg(team, x, z, foes, cp.x)) + 0.03 * ok + 0.02 * space;
+                const ok = pass(cp.x, cp.z, x, z, foes), space = clamp(soonest(foes, x, z), 0, 1); let u = ok * (worth(team, x, z) + 0.6 * xg(team, x, z, foes, cp.x)) + 0.03 * ok + 0.02 * space + help * ok * Math.min(1, space * 1.6);
                 u -= Math.hypot(ox, oz) * 0.0022 + flat({ x, z }, bp) * 0.0006 + (b.brainOff && Math.hypot(b.brainOff[0] - ox, b.brainOff[1] - oz) < 0.1 ? -0.008 : 0);
                 out.forEach((r, o) => { if (o !== b) { const d = Math.hypot(r.v.x - x, r.v.z - z); if (d < 5) u -= (5 - d) * 0.008; } });
                 const dc = Math.hypot(cp.x - x, cp.z - z); if (dc < 5) u -= (5 - dc) * 0.012;
@@ -227,10 +243,12 @@
         m.t = m.c === c ? (m.t || 0) + dt : 0; m.c = c;
         m.still = cs < 3.2 || vc < 1.5 ? (m.still || 0) + dt : Math.max(0, (m.still || 0) - dt * 1.5);
         const trapped = toward < -0.2 || Math.abs(cp.x) > 12.5, gapF = flat(P(f1), cp), wait = k.wait * (short ? 2 : 1);
+        // portatore fermo dietro la sua porta: a volte si va a stanarlo, più spesso si aspetta alti fra gli 8 e i 14 metri (84:06)
+        if (!behindNet) m.hunt = null; else if (m.hunt == null) m.hunt = Math.random() < clamp((id === 'forecheck_high' ? 0.7 : id === 'man_to_man' ? 0.45 : id === 'forecheck_neutral' ? 0.25 : 0.12) + (grit - 0.9) * 0.5 + (mood(team) > 0.2 ? 0.2 : 0), 0.05, 0.9);
         let go; if (!behindNet) m.round = 0;
         if (!goalSide(f1)) go = cd < limit + 10;                            // preso alle spalle: lo si rincorre
         else if (cd > limit) go = m.still > wait * 2;                        // fuori dalla zona di pressing: si aspetta, ma non per sempre
-        else if (behindNet) go = m.still > 1 + wait * 2.2;                   // fermo dietro la sua porta: prima lo si contiene, poi si gira attorno alla rete
+        else if (behindNet) go = m.still > (m.hunt ? 1 + wait * 2.2 : 7 + wait * 2);                   // fermo dietro la sua porta: prima lo si contiene, poi si gira attorno alla rete
         else if (vc > 6.5) go = gapF < 3 && (behindUs > 0 || cd < 20);       // arriva lanciato: si accompagna e si entra quando è a tiro
         else go = trapped || behindUs > 0 || m.still > wait * 0.5 || grit > 1.05;
         if (odd && cd < 30 && behindUs === 0) go = false;                    // due contro uno: il passaggio è dell'ultimo uomo
@@ -241,7 +259,7 @@
         if (go && netBetween && !f1.isHuman && !humanOn) { const sg = m.still > 0 && m.round ? m.round : (m.round = fp.x >= cp.x ? 1 : -1); put(f1, at(team, sg * 3.1, own(team, fp.z) < LEN() - 1.5 && Math.abs(fp.x) < 2.6 ? LEN() - 1 : LEN() + 1.6), 1.14); }
         else if (go && !f1.isHuman && !humanOn) plan.chaser = f1;
         else if (!f1.isHuman) {
-            const vf = Math.max(0, -f1.velocity.z * D), gap = behindNet ? 6 : clamp(mix(2.2, 5.2, (cd - 14) / 32), 2.2, 5.2) - (grit - 0.9) * 1.5;
+            const vf = Math.max(0, -f1.velocity.z * D), gap = behindNet ? (m.hunt ? 6 : 10.5) : clamp(mix(2.2, 5.2, (cd - 14) / 32), 2.2, 5.2) - (grit - 0.9) * 1.5;
             let fd = Math.min(cd - gap - Math.max(0, vc - vf) * 0.8, limit), fx = cp.x * mix(0.72, 0.9, clamp((40 - cd) / 27, 0, 1)) + cv.x * 0.2;
             if (behindNet) fx = (Math.sign(cv.x) || Math.sign(cp.x) || 1) * 2.2;
             if (vc > 3) fd = Math.min(fd, own(team, P(f1).z) - vc * 0.12);
@@ -321,8 +339,25 @@
         plan.tac = { kind: 'loose', spots: assign(spots, rest, new Map()) };
     }
 
+    // ---------- il disco ce l'ha un portiere (src/game/GoaliePlay.js): i suoi si aprono ai lati, uno avversario va a disturbare
+    function keeper(team, plan, ctx, g) {
+        const bots = ctx.bots, mine = g.team === team, spots = [], D = P(g).x >= 0 ? 1 : -1;
+        plan.chaser = null; plan.marks = new Map();
+        if (mine) spots.push({ key: 'g1', v: at(team, -D * 9.5, 7), speed: 1.08 }, { key: 'g2', v: at(team, D * 10.5, 9), speed: 1.08 }, { key: 'g3', v: at(team, -D * 3, 17), speed: 1.05, role: 'C' }, { key: 'g4', v: at(team, D * 9, 24), speed: 1.05 }, { key: 'g5', v: at(team, 0, 26), speed: 1 });
+        else {
+            let bd = 15; bots.forEach(b => { const d = flat(P(b), puck.position); if (d < bd) { bd = d; plan.chaser = b; } });
+            if (ctx.human && flat(P(ctx.human), puck.position) < bd) plan.chaser = null;
+            const L = LEN();
+            spots.push({ key: 'k1', v: at(team, 6, L - 15), speed: 1.05 }, { key: 'k2', v: at(team, -6, L - 17), speed: 1.05 }, { key: 'k3', v: at(team, 0, L - 26), speed: 1.05, role: 'D', back: true }, { key: 'k4', v: at(team, 0, L - 19), speed: 1.05 });
+        }
+        if (ctx.human) { let bi = 0, bd = 1e9; spots.forEach((q, i) => { const d = flat(q.v, P(ctx.human)); if (d < bd) { bd = d; bi = i; } }); spots.splice(bi, 1); }
+        plan.tac = { kind: 'loose', spots: assign(spots, bots.filter(b => b !== plan.chaser), new Map()) };
+    }
+
     function annotate(team, plan, ctx) {
         if (!plan) return;
+        const kc = currentPuckCarrier, kg = plan.mode === 'loose' && kc && kc.gkPlay && kc.gkPlay.phase && !kc.gkPlay.gone ? kc : null;
+        if (kg) return keeper(team, plan, ctx, kg);
         if (plan.mode === 'attack' && plan.carrier) { mem[team].still = 0; attack(team, plan, ctx); }
         else if (plan.mode === 'defend' && plan.carrier) { mem[team].play = null; defend(team, plan, ctx); }
         else if (plan.mode === 'loose') loose(team, plan, ctx);
