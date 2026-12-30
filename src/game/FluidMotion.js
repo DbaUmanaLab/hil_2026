@@ -9,14 +9,14 @@
 //   camera(c, k, v, w, dt)      punto della telecamera che accelera e frena
 // Raccordo a inerzia: la posa scritta dal gioco si segue alla lettera finché è continua (la falcata non si impasta). Quando salta a un
 // altro gesto, la differenza di posa e di velocità diventa uno scarto che si scioglie da solo: l'arto lanciato prosegue e poi entra
-// nel gesto nuovo. Interruttore: ?fluido=1 / ?fluido=0 nell'indirizzo (resta memorizzato), o HIL_FLUID.on.
+// nel gesto nuovo. Acceso per tutti; ?fluido=0 / ?fluido=1 nell'indirizzo lo spegne e riaccende (resta memorizzato), come HIL_FLUID.on.
 (function () {
     if (typeof THREE === 'undefined') return;
-    let on = false;
+    let on = true;
     try {
         const m = /[?&]fluido=([01])/.exec(location.search);
-        if (m) localStorage.setItem('hil_fluido', m[1]);
-        on = localStorage.getItem('hil_fluido') === '1';
+        if (m) localStorage.setItem('hil_movimento', m[1]);
+        on = localStorage.getItem('hil_movimento') !== '0';
     } catch (e) { /* senza memoria del browser resta com'è */ }
 
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -103,6 +103,7 @@
         flowV(st, 'rootP', at.set(x, 0, z), dt, 13, 1.2);
         flow(st, 'rootY', yq.setFromAxisAngle(UP, y), dt, window.HIL_POSE && s.clipFast === window.HIL_POSE.frame ? 30 : 15);
         m.position.x = at.x; m.position.z = at.z; m.rotation.y = y + wrap(2 * Math.atan2(yq.y, yq.w) - y);
+        s.flBehind = Math.abs(wrap(m.rotation.y - y));                  // quanto il corpo che si vede è indietro rispetto a quello vero
         shown.push([s, x, z, y, m.position.x, m.position.z, m.rotation.y]);
     }
     function hide() {
