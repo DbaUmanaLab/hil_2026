@@ -126,6 +126,7 @@
                 tag: "L'ALLENATORE", title: name || _t('Allenatore'), sub: _t('Non ha gradito • {0}', clubName(other)), duration: 5.2,
                 from: [V(c.x - 2.1, 1.72, c.z + .8), head], to: [V(c.x - 1.6, 1.64, c.z + .3), head],
                 onStart: () => {
+                    if (window.HIL_COACH) HIL_COACH.release(st);
                     st.override = { id: 'battuto', pose: (t, rest) => ({ rx: rest.rx, rz: rest.rz || 0, lx: rest.lx, lz: rest.lz || 0, body: 0, head: 0 }) };
                     // per questa inquadratura il corpo segue i perni del gesto e non le braccia dello staff
                     was = Object.keys(P).map(k => [P[k], P[k].quaternion.clone()]); upd = p.skeleton.update;

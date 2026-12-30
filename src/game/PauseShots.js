@@ -21,16 +21,20 @@
         if (done[team] || !st || list.length < 3) return null;
         const c = st.mesh.position, all = gk ? list.concat(gk) : list, n = all.length, bx = rinkWidth / 2;
         // mezzo cerchio davanti all'allenatore, il portiere all'esterno
-        const seat = all.map((s, i) => { const a = (i - (n - 1) / 2) * 0.95, z = c.z + a * 1.02, x = bx - 0.95 - 0.5 * (1 - Math.min(1, Math.abs(a) / 1.6)); return { x, z, yaw: face(x, z, c.x, c.z) }; });
+        const seat = all.map((s, i) => { const a = (i - (n - 1) / 2 + (window.HIL_COACH_SCENES && n % 2 ? 0.5 : 0)) * 0.95, z = c.z + a * 1.02, x = bx - 0.95 - 0.5 * (1 - Math.min(1, Math.abs(a) / 1.6)); return { x, z, yaw: face(x, z, c.x, c.z) }; });
         const clip = ['lento', 'attesa', 'rginocchia', 'riposo'];
         const step = t => all.forEach((s, i) => put(s, seat[i].x, seat[i].z, seat[i].yaw, s.isGoalie ? 'gkrialza' : clip[i % 4], s.isGoalie ? 9 : t + i * 0.8, i % 2 === 1));
+        const own = window.HIL_COACH_SCENES && HIL_COACH_SCENES.timeout(team, all);       // allenatore, vice e riprese: src/game/CoachScenes.js
         const data = CLUB_COACHES[clubId(team)], name = data ? `${data.first || ''} ${data.last || ''}`.trim() : '';
-        return {
+        const base = {
             tag: 'TIME-OUT', title: clubName(team), sub: name ? _t("{0} parla alla squadra", name) : _t("L'allenatore parla alla squadra"), duration: 5.2, resetPlayers: true,
             from: [V(bx - 6.4, 2.5, c.z - 2.6), V(bx, 1.25, c.z)], to: [V(bx - 4.9, 2.15, c.z + 1.1), V(bx + 0.3, 1.35, c.z)],
             onStart: () => { done[team] = true; st.override = { id: 'point', pose: (t, rest) => STAFF_INTRO_ANIMS[Math.floor(t / 2.4) % 2 ? 'pump' : 'point'](t, rest) }; fresh(all); step(0); },
             update: step, onEnd: () => { st.override = null; end(all); }
         };
+        if (!own) return base;
+        delete base.from; delete base.to;
+        return Object.assign(base, { duration: own.duration, cam: own.cam, onStart: () => { done[team] = true; fresh(all); step(0); own.onStart(); }, update: t => { step(t); own.update(t); }, onEnd: () => { own.onEnd(); end(all); } });
     }
     function circle() {
         const team = Math.random() < 0.5 ? 'home' : 'guest', gk = keeper(team), list = men(team); if (!gk || list.length < 3) return null;
@@ -61,20 +65,27 @@
         };
     }
     function shot(type) { return type === 'time_home' ? timeout('home') : type === 'time_guest' ? timeout('guest') : type === 'circle' ? circle() : type === 'ref_talk' ? refTalk() : null; }
+    let coachAt = -1;
+    const clockAt = () => (currentPeriod - 1) * 1200 + 1200 - gameTime;
+    // di solito quello di chi è sotto
+    function coachType(team) { const t = team || (scoreHome !== scoreGuest && Math.random() < 0.65 ? (scoreHome < scoreGuest ? 'home' : 'guest') : Math.random() < 0.5 ? 'home' : 'guest'); return (Math.random() < 0.6 ? 'coach_player_' : 'coach_team_') + t; }
     // quali sono adatte adesso: il time-out lo chiama chi è sotto, o chiunque nel finale
     function pool() {
-        const last = currentPeriod >= TOTAL_PERIODS, out = ['circle', 'ref_talk'];
+        const last = currentPeriod >= TOTAL_PERIODS, out = ['circle', 'ref_talk'], at = clockAt();
+        // l'allenatore con un giocatore o con la panchina: una ogni tanto, mai due di fila
+        if (window.HIL_COACH_SCENES && (coachAt < 0 || at - coachAt > 260)) out.push(coachType());
         if (!done.home && (scoreHome < scoreGuest || last)) out.push('time_home');
         if (!done.guest && (scoreGuest < scoreHome || last)) out.push('time_guest');
         return out;
     }
     // durante una pausa: quale inquadratura, o null. Mai due ravvicinate (almeno 3 minuti di cronometro)
     function pick(why, team) {
-        const at = (currentPeriod - 1) * 1200 + 1200 - gameTime; if (lastAt >= 0 && Math.abs(at - lastAt) < 180) return null;
+        const at = clockAt(); if (lastAt >= 0 && Math.abs(at - lastAt) < 180) return null;
         const p = pool(), late = at > 900, time = p.find(k => k.startsWith('time_')); let type = null;
         if (late && time && Math.random() < 0.35) type = time;
+        else if (window.HIL_COACH_SCENES && (coachAt < 0 || at - coachAt > 260) && Math.random() < 0.22) type = coachType(why === 'foul' ? team : null);
         else if (why === 'foul' ? Math.random() < 0.4 : Math.random() < 0.2) type = why === 'foul' ? 'ref_talk' : 'circle';
         asker = type === 'ref_talk' ? team : null; if (type) lastAt = at; return type;
     }
-    window.HIL_PAUSE_SHOTS = { shot, pool, pick, begin() { done.home = done.guest = false; asker = null; lastAt = -1; }, types: ['time_home', 'time_guest', 'circle', 'ref_talk'] };
+    window.HIL_PAUSE_SHOTS = { shot, pool, pick, shown(type) { if (type.startsWith('coach_')) coachAt = lastAt = clockAt(); }, begin() { coachAt = -1; done.home = done.guest = false; asker = null; lastAt = -1; }, types: ['time_home', 'time_guest', 'circle', 'ref_talk'] };
 })();

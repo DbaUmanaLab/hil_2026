@@ -1235,6 +1235,7 @@
     <script src="src/game/CoachGarments.js"></script>
     <script src="src/game/Tactics.js"></script>
     <script src="src/game/TeamBrain.js"></script>
+    <script src="src/game/Breakouts.js"></script>
     <script src="src/game/LightsUp.js"></script>
     <script src="src/game/PoseContact.js"></script>
     <script src="src/game/MotionClipsData.js"></script>
@@ -1306,6 +1307,8 @@
     <script src="src/game/GoalMovesData.js"></script>
     <script src="src/game/GoalScenes.js"></script>
     <script src="src/game/GoalAftermath.js"></script>
+    <script src="src/game/CoachMoves.js"></script>
+    <script src="src/game/CoachScenes.js"></script>
     <script src="src/game/PauseShots.js"></script>
     <script src="src/game/Michigan.js"></script>
     <script src="src/graphics/Seats3DModel.js"></script>
@@ -4540,7 +4543,7 @@
                 ctx.font = '900 34px Arial, sans-serif';
                 ctx.fillText(title, 256, 48);
                 ctx.font = 'bold 18px Arial, sans-serif';
-                ctx.fillText(subtitle, 256, 90);
+                ctx.fillText(subtitle, 256, title ? 90 : 66);
             } else {
                 ctx.font = '900 38px Arial, sans-serif';
                 ctx.fillText(title, 256, 66);
@@ -6099,7 +6102,7 @@
             tkGroup.add(tableTop);
 
             const frontPanelTex = createBannerTexture(
-                _t('TAVOLO CRONOMETRISTI'),
+                '',
                 _t('F.I.S.R. • UFFICIALI DI GARA & SEGNAPUNTI'),
                 '#0f172a',
                 '#facc15'
@@ -9392,13 +9395,26 @@
             };
         }
 
+        // cosa sta succedendo per chi è in panchina: da qui sceglie la posa (src/game/CoachMoves.js)
+        function staffMoment(st) {
+            const goal = gameState === 'goal_celebration' || gameState === 'postgame', mine = st.team === 'home' ? scoreHome - scoreGuest : scoreGuest - scoreHome;
+            return {
+                intro: gameState === 'intro', scored: goal ? replayGoalSide : null, diff: mine,
+                still: gameState !== 'playing' && gameState !== 'intro',
+                deep: gameState === 'playing' && !!puck && Math.abs(puck.position.z) > 20      // azione vicino a una delle porte
+            };
+        }
         function updateBenchStaff(dt) {
             if (!benchStaff.length) return;
             const t = clock.getElapsed();
             const kSmooth = 1 - Math.exp(-(dt || 0.016) * 9);    // avvicinamento morbido alla posa voluta
             const inIntro = gameState === 'intro';
             benchStaff.forEach(st => {
-                if (st.isProp || st.inPhoto) return;          // inPhoto: nella foto dei campioni (Ceremony.js)
+                if (st.isProp) return;
+                const CM = window.HIL_COACH;                  // corpo intero, gesti e abitudini dalla partita vera (src/game/CoachMoves.js)
+                if (st.inPhoto) { if (CM) CM.release(st); return; }          // nella foto dei campioni (Ceremony.js)
+                if (CM && st.override) CM.release(st);
+                else if (CM && CM.update(st, dt, staffMoment(st))) return;
                 const rest = staffRestPose(st, t);
                 const baseY = Math.PI / 2;
                 // sguardo verso il disco (avanti = -Z locale), limitato a quanto si gira una persona in panchina
@@ -10003,7 +10019,8 @@
                 if (!fc) return;
                 fc.t += dt;
                 if (fc.phase === 'wait') {
-                    if (teamHasPuckInDefense(team)) startFlyingChange(team, fc);
+                    // la CPU cambia solo con il disco al sicuro, come nella partita vera (24:00)
+                    if (teamHasPuckInDefense(team) && (team === getUserTeam() || !window.HIL_EXITS || HIL_EXITS.calm(team))) startFlyingChange(team, fc);
                     return;
                 }
                 const h = fc.holder;
@@ -10030,7 +10047,10 @@
                 }
                 if (fc.phase === 'B' || holderGone) {
                     const c = aiPossessionTeam() === team ? currentPuckCarrier : null;
-                    if (holderGone || (c && c !== h) || fc.t > FLYING_CHANGE_TIMEOUT) finishFlyingChange(team, fc);
+                    // chi ha ancora il disco non lo abbandona per andare in panchina: prima lo gioca
+                    const keeps = c && c === h && !holderGone && team !== getUserTeam();
+                    if (keeps && fc.t > FLYING_CHANGE_TIMEOUT) h.lcHold = false;
+                    if (holderGone || (c && c !== h) || (fc.t > FLYING_CHANGE_TIMEOUT && !keeps)) finishFlyingChange(team, fc);
                 }
             });
         }
@@ -10963,6 +10983,8 @@
             if (timekeeperTodd) timekeeperTodd.member.waving = false;
             introOverlay.classList.add('hidden');
             document.getElementById('spot-card').classList.add('hidden');
+            const spotNow = playerSpotlight && playerSpotlight.list[playerSpotlight.idx];
+            if (spotNow && spotNow.isCoach && spotNow.cuts) HIL_COACH_SCENES.intro.end(spotNow);      // saltata durante l'allenatore
             playerSpotlight = null;
             if (window.HIL_PREMATCH) { window.HIL_PREMATCH.refs.end(); window.HIL_PREMATCH.shake.end(); }
             if (handshake) handshake = null;
@@ -11384,6 +11406,7 @@
                 const staff = benchStaff.find(st => st.staffRole === 'coach' && st.team === team);
                 if (coach && staff) list.push({ isCoach: true, team, clubId, coach, staff, mesh: staff.mesh });
             });
+            if (window.HIL_COACH_SCENES) HIL_COACH_SCENES.intro.pick(list.filter(it => it.isCoach));
             // poi le squadre si danno la mano
             if (handshakeRows()) list.push({ isHandshake: true });
             // dopo i giocatori chiave vengono presentati i due arbitri della partita,
@@ -11504,7 +11527,7 @@
             document.getElementById('spot-logo').src = logoSrcOf('cittadella');
             // icona cronometro
             document.getElementById('spot-num').innerHTML = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>';
-            document.getElementById('spot-kicker').textContent = 'Ufficiali di gara • Tavolo cronometristi';
+            document.getElementById('spot-kicker').textContent = 'Ufficiali di gara';
             document.getElementById('spot-name').innerHTML = 'TODD';
             document.getElementById('spot-team').innerHTML = 'PalaHockey Cittadella • <b>Cronometrista</b>';
             card.classList.remove('hidden', 'is-in');
@@ -11551,7 +11574,7 @@
             const sk = sp.list[sp.idx];
             introLineupData.forEach(it => poseInLine(it, dt));
             const announce = refAnnounce(sk);
-            const dur = announce ? (announce.n - 1) / announce.fps : sk.isRefScene ? window.HIL_PREMATCH.refs.d : sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : SPOTLIGHT_DURATION;
+            const dur = announce ? (announce.n - 1) / announce.fps : sk.isRefScene ? window.HIL_PREMATCH.refs.d : sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : sk.isCoach && sk.cuts ? HIL_COACH_SCENES.intro.d : SPOTLIGHT_DURATION;
             const k = Math.min(1, sp.t / dur);
             if (sk.isRefScene) updateRefScene(sk, Math.min(sp.t, dur), dt);
             else if (sk.isRefFans) {
@@ -11607,6 +11630,10 @@
                 camera.position.lerp(camTarget, sp.t < 0.8 ? 0.07 : 0.12);
                 camera.lookAt(head.x, head.y - 0.12, head.z);
                 focusCameraOn(head.x, head.y - 0.12, head.z);
+            } else if (sk.isCoach && sk.cuts) {
+                // da vicino, con i gesti della partita vera (src/game/CoachScenes.js)
+                const look = HIL_COACH_SCENES.intro.update(sk, Math.min(sp.t, dur - 0.001), dt);
+                focusCameraOn(look.x, look.y, look.z);
             } else if (sk.isCoach) {
                 // camera bassa dal lato pista, davanti alla panchina: l'allenatore saluta il pubblico
                 const p = sk.mesh.position;
@@ -11639,6 +11666,7 @@
                 if (sk.isRefFans) { endFans(); sk.ref.mesh.position.set(12.0, 0, referees.indexOf(sk.ref) === 0 ? -1.3 : 1.3); }
                 if (sk.isRefScene) { window.HIL_PREMATCH.refs.end(); puck.visible = true; }
                 if (sk.isPuckCam || sk.isRefScene) restorePuckCamFov();
+                if (sk.isCoach && sk.cuts) HIL_COACH_SCENES.intro.end(sk);
                 nextSpotlight();
             }
         }
@@ -12794,6 +12822,7 @@
         function buildCutShot(type, goalCtx = null) {
             if (type.startsWith('goal_')) return buildGoalShot(type, goalCtx);
             if (window.HIL_PAUSE_SHOTS && HIL_PAUSE_SHOTS.types.includes(type)) return HIL_PAUSE_SHOTS.shot(type);
+            if (window.HIL_COACH_SCENES && HIL_COACH_SCENES.types.includes(type)) return HIL_COACH_SCENES.shot(type);
             const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
             const guestClub = CLUB_ROSTERS[matchConfig.guestClub];
             const arena = ARENA_CATALOG[matchConfig.arena];
@@ -12873,7 +12902,7 @@
                 }
                 case 'timekeepers':
                     { const sx = matchConfig.arena === 'forli' ? -1 : 1;
-                    return { title: 'Tavolo cronometristi', sub: periodTxt, from: [V(-15.6 * sx, 2.7, -3.4), V(-19.3 * sx, 0.95, -0.9)], to: [V(-15.6 * sx, 2.55, 3.4), V(-19.3 * sx, 0.95, 0.9)] }; }
+                    return { title: scoreTxt, sub: periodTxt, from: [V(-15.6 * sx, 2.7, -3.4), V(-19.3 * sx, 0.95, -0.9)], to: [V(-15.6 * sx, 2.55, 3.4), V(-19.3 * sx, 0.95, 0.9)] }; }
             }
             return null;
         }
@@ -13078,6 +13107,8 @@
                     const head = V(cp.x, 1.6, cp.z);
                     const cdata = CLUB_COACHES[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
                     const coachName = cdata ? `${cdata.first || ''} ${cdata.last || ''}`.trim() : '';
+                    const own = window.HIL_COACH_SCENES && HIL_COACH_SCENES.goal(team);
+                    if (own) return Object.assign(own, { tag: "L'ALLENATORE", title: coachName || _t('Allenatore'), sub: _t('Applaude #{0} {1}', g.num, g.name) });
                     return {
                         tag: "L'ALLENATORE", title: coachName || _t('Allenatore'), sub: _t('Applaude #{0} {1}', g.num, g.name), duration: 3.0,
                         from: [V(cp.x - 2.6, 1.75, cp.z - 1.5), head], to: [V(cp.x - 2.0, 1.7, cp.z + 0.4), head],
@@ -13171,6 +13202,7 @@
                 if (sh) { sh.type = t; shots.push(sh); }
             }
             cutRecent = cutRecent.concat(shots.map(x => x.type).filter(t => t !== 'scorer')).slice(-4);
+            if (window.HIL_PAUSE_SHOTS) shots.forEach(x => HIL_PAUSE_SHOTS.shown(x.type));
             if (!shots.length) { startFaceoffNow(); return; }
             cutaway = { shots, idx: -1, t: 0 };
             gameState = 'cutaway';
@@ -13244,7 +13276,7 @@
             if (CUT_FOCUS_TYPES.includes(sh.type)) focusCameraOn(look.x, look.y, look.z);
         }
         // stacchi ravvicinati su persone (fuoco sul soggetto, sfondo sfocato)
-        const CUT_FOCUS_TYPES = ['scorer', 'goalie', 'referee', 'bench_home', 'bench_guest', 'goal_bench', 'goal_under_fans', 'goal_coach', 'goal_goalie', 'goal_ref', 'goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait', 'time_home', 'time_guest', 'circle', 'ref_talk'];
+        const CUT_FOCUS_TYPES = ['scorer', 'goalie', 'referee', 'bench_home', 'bench_guest', 'goal_bench', 'goal_under_fans', 'goal_coach', 'goal_goalie', 'goal_ref', 'goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait', 'coach_player_home', 'coach_player_guest', 'coach_team_home', 'coach_team_guest', 'time_home', 'time_guest', 'circle', 'ref_talk'];
 
         function updateCutaway(dt) {
             const c = cutaway;
@@ -14002,6 +14034,28 @@
             return best;
         }
 
+        // la porta è un ostacolo: se la linea fra il giocatore e la meta la attraversa si passa attorno al palo più comodo. Senza, un disco
+        // fermo dietro la rete lasciava tutti a spingere contro la porta
+        function aiAroundNet(s, target) {
+            const p = s.mesh.position, side = Math.sign(Math.abs(target.z) > 27 ? target.z : p.z) || 1, W = GOAL_HALF_W + 0.55, F = -0.45, B = GOAL_D + 0.55;
+            const pu = p.z * side - goalOffsetZ, tu = target.z * side - goalOffsetZ;
+            let t0 = 0, t1 = 1;                              // tratto del percorso dentro l'ingombro della porta
+            for (const [a, b, lo, hi] of [[p.x, target.x, -W, W], [pu, tu, F, B]]) {
+                const d = b - a;
+                if (Math.abs(d) < 1e-6) { if (a <= lo || a >= hi) { s.netSide = 0; return; } continue; }
+                const u = (lo - a) / d, v = (hi - a) / d;
+                t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
+            }
+            if (t1 - t0 < 0.02) { s.netSide = 0; return; }
+            if (Math.abs(target.x) < W && tu > F && tu < B) return;                 // meta attaccata alla porta: ci si va diritti
+            const len = k => Math.hypot(k * W - p.x, 0) + Math.hypot(k * W - target.x, 0);
+            if (!s.netSide) s.netSide = Math.abs(len(1) - len(-1)) < 0.3 ? ((s.jerseyNum | 0) % 2 ? 1 : -1) : len(1) < len(-1) ? 1 : -1;
+            const k = s.netSide, beside = Math.abs(p.x) >= W - 0.05 && Math.sign(p.x) === k, out = W + 0.45;
+            target.x = k * out;
+            target.z = side * (goalOffsetZ + (beside ? (tu > pu ? B + 0.5 : F - 0.5) : clampNum(pu, F - 0.2, B + 0.4)));
+        }
+        const clampNum = (v, a, b) => Math.max(a, Math.min(b, v));
+
         // Piano tattico ricalcolato ~7 volte al secondo per entrambe le squadre
         function updateAiTeamPlans(dt) {
             aiPlan.timer -= dt;
@@ -14220,7 +14274,7 @@
             });
         }
 
-        function aiPass(s, stickTip, mate) {
+        function aiPass(s, stickTip, mate, lob) {           // lob: alzato, passa sopra le stecche e scende sul compagno
             const spread = pSpread(s, 'passing', 0.07), power = pEff(s, 'passing', 0.1);
             const aim = passAim(puck.position, mate, power, spread);
             s.shootAnim = 0.75;
@@ -14230,6 +14284,11 @@
                 puck.position.z = from.z;
                 const a = passAim(from, mate, power, spread);
                 puckPhysics.velocity.set(a.dir.x * a.speed, 0.4, a.dir.z * a.speed);
+                if (lob) {
+                    const mp = mate.mesh.position, mv = mate.velocity, L = Math.hypot(mp.x - from.x, mp.z - from.z), T = Math.max(0.42, Math.min(0.9, (L - 3) / 23));
+                    const lx = mp.x + mv.x * (T + 0.14) - from.x, lz = mp.z + mv.z * (T + 0.14) - from.z, l = Math.hypot(lx, lz) || 1, v = Math.max(8, (l - 3) / T);
+                    puckPhysics.velocity.set(lx / l * v, -puckPhysics.gravity * T / 2, lz / l * v);          // scende tre metri prima e arriva radente
+                }
                 puckReleaseCooldown = 0.22;
                 lastScoringSkater = s;
                 notePass(s, mate);
@@ -14253,6 +14312,8 @@
 
         // Decisione del portatore AI: tiro, passaggio o conduzione. Restituisce true se ha rilasciato il disco.
         function aiCarrierDecision(s, stickTip, dt) {
+            // chi è pressato non aspetta la fine del cambio: gioca il disco come sempre
+            if (s.lcHold && window.HIL_EXITS && HIL_EXITS.threat(s.team, s, aiOnIce(aiOtherTeam(s.team))) < 1.1) s.lcHold = false;
             // cambio volante: niente tiri né giocate, solo il passaggio al compagno della nuova linea quando è pronto
             if (s.lcHold) {
                 const fc = flyingChange[s.team];
@@ -14265,6 +14326,7 @@
                 return false;
             }
             s.aiDecisionTimer = (s.aiDecisionTimer || 0) - dt;
+            if (s.aiDecisionTimer > 0.02 && window.HIL_EXITS && HIL_EXITS.hurry(s)) s.aiDecisionTimer = 0;      // avversario a un passo, in fondo alla propria zona
             if (s.aiDecisionTimer > 0) return false;
             const tune = aiTune(s.team);
             s.aiDecisionTimer = tune.reaction * (0.8 + Math.random() * 0.4);
@@ -14300,7 +14362,7 @@
                 return true;
             }
             if (pick.act === 'pass') {
-                aiPass(s, stickTip, pick.mate);
+                aiPass(s, stickTip, pick.mate, pick.lob);
                 return true;
             }
             if (pick.act === 'clear') { aiClear(s, pick.to); return true; }
@@ -14314,7 +14376,7 @@
                 puck.position.x = from.x;
                 puck.position.z = from.z;
                 const d = rotY(new THREE.Vector3(to.x - from.x, 0, to.z - from.z).normalize(), pSpread(s, 'passing', 0.12));
-                puckPhysics.velocity.set(d.x * 21, 3.4, d.z * 21);
+                puckPhysics.velocity.set(d.x * (to.speed || 21), to.lift || 3.4, d.z * (to.speed || 21));      // to.lift: alto sopra le stecche
                 puckReleaseCooldown = 0.25;
                 lastScoringSkater = s;
                 lastPassInfo = null;
@@ -14877,6 +14939,7 @@
                     const distToPuck = s.mesh.position.distanceTo(puck.position);
 
                     const botPlan = getBotMovePlan(s);
+                    aiAroundNet(s, botPlan.target);
                     const moveTarget = botPlan.target;
                     const aiSpeed = botPlan.speed * aiTune(s.team).speed * pEff(s, 'speed', 0.14);
 
@@ -15262,7 +15325,9 @@
                         puckPhysics.velocity.z = s.velocity.z * 1.05 + forward.z * 2.0;
                     }
                 } else {
-                    if (distPuck < 0.95 && puck.position.y < 0.75 && winsContest) {
+                    // a chi lo sta portando un compagno non lo toglie: se lo rubavano a vicenda e il passaggio già comandato si annullava
+                    const mates = oc && oc !== s && !oc.isGoalie && oc.team === s.team && carrierHoldTimer > 0;
+                    if (distPuck < 0.95 && puck.position.y < 0.75 && winsContest && !mates) {
                         lastScoringSkater = s;
                         currentPuckCarrier = s;
                         carrierHoldTimer = 0.45;

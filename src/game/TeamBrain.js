@@ -102,7 +102,8 @@
         // un tiro vale il gol, la ribattuta (di più con un compagno davanti alla porta) e l'ingaggio in zona, meno il disco lasciato
         const su = sx * 1.25 + (dist < 17 ? (crash ? 0.03 : 0.012) : -0.03) - (pp && sx < 0.1 ? 0.035 : 0) + gauss() * k.noise;
         if (dist < 21 || (sx > 0.3)) if (su > res.u) { res.act = 'shot'; res.u = su; }
-        const set = mem[team].exit && mem[team].exit.s === s;
+        // in fondo alla propria zona solo giocate sicure: o quella dello schema di uscita, o si tiene il disco
+        const EX = window.HIL_EXITS; if (EX && own(team, p.z) <= 16) return Object.assign(res, { act: 'carry' }, EX.decide(s, mem[team]) || {}, { u: 1 });
         for (const m of aiOnIce(team)) {
             if (m === s) continue;
             const q = P(m), d0 = flat(q, p); if (d0 < 2.6 || d0 > 30) continue;
@@ -111,13 +112,13 @@
             const ok = pass(px, pz, x, z, foes) * pEff(s, 'passing', 0.12), room = clamp(soonest(foes, x, z) * 1.6, 0.25, 1);
             const gain = Math.max(xg(team, x, z, foes, px) * 1.2 + 0.01, worth(team, x, z) * (0.55 + 0.5 * room));
             const mid = loss(team, (x + px) / 2, (z + pz) / 2);
-            const bonus = (TA ? TA.passBonus(s, m, q) * 0.006 : 0) - (lp === m ? 0.02 : 0) - (held < 0.35 && !(xg(team, x, z, foes, px) > 0.12) ? 0.015 : 0) + (set ? 0.01 : 0);
+            const bonus = (TA ? TA.passBonus(s, m, q) * 0.006 : 0) - (lp === m ? 0.02 : 0) - (held < 0.35 && !(xg(team, x, z, foes, px) > 0.12) ? 0.015 : 0);
             const u = ok * gain - (1 - ok) * mid * (pp ? 1.7 : 1.3) + bonus + gauss() * k.noise * 0.8;
             if (ok > 0.45 && u > res.u) { res.act = 'pass'; res.u = u; res.mate = m; }
         }
         // chiuso in fondo alla propria zona e nessuna linea buona: rilancio lungo la sponda o alto al centro, lontano dalla porta
         const od = own(team, p.z);
-        if (od < 17 && near < 2.6 && !(mem[team].exit && !mem[team].exit.go)) {
+        if (od < 17 && near < 2.6) {
             const mates = aiOnIce(team).filter(m => m !== s);
             for (const x of [-15.2, -8, 0, 8, 15.2]) for (const d of [30, 39]) {
                 const z = dirOf(team) * (d - goalOffsetZ), hx = mix(px, x, 0.4), hz = mix(pz, z, 0.4); if (nearNet(mix(px, x, 0.15), mix(pz, z, 0.15))) continue;
@@ -125,7 +126,7 @@
                 for (const o of foes) { const q = P(o), h = clamp(((q.x - px) * (x - px) + (q.z - pz) * (z - pz)) / (L * L), 0, 1); if (h * L < 9 && h > 0) block = Math.min(block, sig((Math.hypot(q.x - px - (x - px) * h, q.z - pz - (z - pz) * h) - 1.3) * 5)); }
                 const mine = sig((soonest(foes, x, z) - soonest(mates, x, z)) * 4);
                 const u = block * (mine * worth(team, x, z) - (1 - mine) * loss(team, x, z) * 0.55) - (1 - block) * loss(team, hx, hz) - 0.006 + gauss() * k.noise * 0.5;
-                if (u > res.u) { res.act = 'clear'; res.u = u; res.to = { x, z }; }
+                if (u > res.u) { res.act = 'clear'; res.u = u; res.to = { x, z, lift: 9, speed: 23 }; }
             }
         }
         return res;
@@ -133,48 +134,31 @@
     // dove porta il disco il portatore (chiamata a ogni frame da getBotMovePlan)
     function carrierTarget(s) {
         const m = mem[s.team], b = s.brain || (s.brain = {}), t = now();
-        const e = m.exit;
-        if (e && e.s === s) {
-            const p = P(s), dgo = own(s.team, p.z);
-            // dietro la porta si aspetta che i compagni si liberino; quando il primo avversario arriva si esce dall'altra parte
-            if (t < e.until && !e.go) {
-                const foes = aiOnIce(other(s.team)); let n = null, nd = 99; foes.forEach(o => { const d = flat(P(o), p); if (d < nd) { nd = d; n = o; } });
-                if (nd < 4.6 && n) { e.go = true; e.side = P(n).x > p.x ? -1 : 1; e.until = t + 1.6; }
-                else return { v: at(s.team, Math.abs(p.x) > 3.4 && dgo > 0 ? Math.sign(p.x) * 3.2 : e.x0 + Math.sin(t * 1.3) * 0.5, -2.3), speed: dgo > -1.2 ? 0.8 : 0.3 };
-            }
-            if (e.go || t < e.until + 1.2) { if (!e.go) { e.go = true; e.side = freeSide(s.team); e.until = t + 1.6; } if (dgo < 2.5 && t < e.until) return { v: at(s.team, e.side * 7.5, dgo < -0.6 || Math.abs(p.x) < 3 ? 0.2 : 7), speed: 1.05 }; }
-            m.exit = null;
-        }
+        const go = !s.isHuman && window.HIL_EXITS && window.HIL_EXITS.target(s, m); if (go) return go;      // uscita dalla zona: src/game/Breakouts.js
         if (b.tc == null || t - b.tc > 0.12) { b.tc = t; carry(s, aiOnIce(other(s.team))); }
         if (b.dx == null) return null;
         const p = P(s); return { v: new THREE.Vector3(p.x + b.dx * 7, 0, p.z + b.dz * 7), speed: 1 };
     }
-    const freeSide = team => { let l = 0; aiOnIce(other(team)).forEach(o => { if (own(team, P(o).z) < 22) l += Math.sign(P(o).x) / (1 + Math.abs(P(o).x) * 0.1); }); return l > 0 ? -1 : 1; };
 
     // ---------- assegna i posti ai giocatori: distanza, ruolo, e chi l'aveva prima
     function assign(spots, bots, out) {
         const pairs = [], used = new Set();
         bots.forEach(b => spots.forEach(sp => pairs.push([flat(P(b), sp.v) - (b.brainKey === sp.key ? 2.5 : 0) - (sp.role && (b.fillRole || b.role) === sp.role ? 2 : 0) - (sp.first || 0), b, sp])));
         pairs.sort((a, b) => a[0] - b[0]);
-        pairs.forEach(([, b, sp]) => { if (out.has(b) || used.has(sp)) return; used.add(sp); b.brainKey = sp.key; out.set(b, { v: sp.v, speed: sp.speed || 1.05, back: !!sp.back, key: sp.key, hold: sp.hold }); });
+        pairs.forEach(([, b, sp]) => { if (out.has(b) || used.has(sp)) return; used.add(sp); b.brainKey = sp.key; out.set(b, { v: sp.v, speed: sp.speed || 1.05, back: !!sp.back, key: sp.key, hold: sp.hold || sp.fixed }); });
         return out;
     }
 
     // ---------- attacco senza il disco
     function attack(team, plan, ctx) {
         const c = plan.carrier, cp = P(c), cd = own(team, cp.z), foes = ctx.opps, m = mem[team], t = now(), bots = ctx.bots.filter(b => b !== c), D = dirOf(team);
-        const human = ctx.human && ctx.human !== c ? ctx.human : null, short = strength(team) < 0, sg = Math.sign(cp.x) || 1;
-        // disco in fondo alla propria zona, avversari davanti e nessuno addosso: ci si ferma dietro la porta e si organizza l'uscita
-        const nd = foes.reduce((q, o) => Math.min(q, flat(P(o), cp)), 99), deepFoes = foes.filter(o => own(team, P(o).z) < 34).length;
-        if (!m.exit && !c.isHuman && cd < 7 && nd > 6.5 && deepFoes >= 2 && t > (m.exitAt || 0)) {
-            m.exitAt = t + 14;
-            if (Math.random() < (short ? 0.75 : 0.5)) m.exit = { s: c, until: t + 1.6 + Math.random() * 2.6, x0: sg * 0.6, side: 0 };
-        }
-        if (m.exit && (m.exit.s !== c || cd > 12)) m.exit = null;
+        const human = ctx.human && ctx.human !== c ? ctx.human : null, sg = Math.sign(cp.x) || 1;
+        const out0 = window.HIL_EXITS && window.HIL_EXITS.plan(team, c, foes, bots, m);
         let spots;
-        if (cd < 21) {                                                     // uscita: due sponde e il centro che si propone
+        if (out0) spots = window.HIL_EXITS.spots(team, m);                 // uno degli schemi di uscita (src/game/Breakouts.js)
+        else if (cd < 21) {                                                     // uscita: due sponde e il centro che si propone
             // sponda dalla parte del disco poco più avanti, centro che taglia davanti, l'altra ala già alta dietro la prima linea
-            const d = clamp(cd + 8, 10, 20), w = m.exit ? 12.5 : 13.2;
+            const d = clamp(cd + 8, 10, 20), w = 13.2;
             spots = [{ key: 'u1', v: at(team, sg * w, d) }, { key: 'u2', v: at(team, -sg * 10.5, d + 11) }, { key: 'uc', v: at(team, -cp.x * 0.2 + Math.sin(t * 0.9) * 4, d + 4), role: 'C' }];
             if (bots.length > 3) spots.push({ key: 'uf', v: at(team, 0, d + 18), role: 'C' });
         } else if (cd < LEN() - 23 || !plan.tac) {                         // corsie: larga, centrale davanti, e uno dietro come appoggio
@@ -340,7 +324,7 @@
     function annotate(team, plan, ctx) {
         if (!plan) return;
         if (plan.mode === 'attack' && plan.carrier) { mem[team].still = 0; attack(team, plan, ctx); }
-        else if (plan.mode === 'defend' && plan.carrier) { mem[team].exit = null; defend(team, plan, ctx); }
+        else if (plan.mode === 'defend' && plan.carrier) { mem[team].play = null; defend(team, plan, ctx); }
         else if (plan.mode === 'loose') loose(team, plan, ctx);
     }
     window.HIL_BRAIN = { annotate, decide, carrierTarget, skill, mood, est: { reach, pass, xg, worth }, own, reset() { mem.home = {}; mem.guest = {}; }, mem };

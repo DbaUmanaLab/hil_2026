@@ -47,6 +47,7 @@ I18N.add('en', {
     'La sua stecca a un piccolo tifoso': 'Giving his stick to a young fan',
     'Applaude #{0} {1}': 'Applauds #{0} {1}',
     "Un sorso d'acqua dopo la rete": 'A sip of water after the goal',
+    'Parla con #{0} {1}': 'Talking to #{0} {1}',
     '{0} parla alla squadra': '{0} talks to the team',
     "L'allenatore parla alla squadra": 'The coach talks to the team',
     'Due parole attorno al portiere': 'A quick word around the goalie',
@@ -69,7 +70,6 @@ I18N.add('en', {
     '(o Chrome) dal Play Store e riapri il gioco.': '(or Chrome) from the Play Store and reopen the game.',
 
     // cartelli e tabelloni disegnati nel palazzetto
-    'TAVOLO CRONOMETRISTI': 'TIMEKEEPERS\' TABLE',
     'F.I.S.R. • UFFICIALI DI GARA & SEGNAPUNTI': 'F.I.S.R. • GAME OFFICIALS & SCOREKEEPERS',
     'FISR LIVE REFERTO 3D': 'FISR LIVE SCORESHEET 3D',
     'CASA': 'HOME',
@@ -135,7 +135,7 @@ I18N.add('en', {
     'In panchina': 'On the bench',
     'Allenatrice': 'Coach',
     'Primo allenatore': 'Head coach',
-    'Ufficiali di gara • Tavolo cronometristi': 'Game officials • Timekeepers\' table',
+    'Ufficiali di gara': 'Game officials',
     'Cronometrista': 'Timekeeper',
     'Ufficiali di gara • Arbitro {0} di {1}': 'Game officials • Referee {0} of {1}',
     'Arbitro': 'Referee',
@@ -175,7 +175,6 @@ I18N.add('en', {
     'Arbitro {0}': '{0} referee',
     ' • con {0}': ' • with {0}',
     'Portiere • {0}': 'Goalie • {0}',
-    'Tavolo cronometristi': 'Timekeepers\' table',
     'PRIMA DELL\'INGAGGIO': 'BEFORE THE FACEOFF',
 
     // scelta di squadre, divise e palazzetto

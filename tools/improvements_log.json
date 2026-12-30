@@ -381,6 +381,240 @@
      "90:48 - intervista nel filmato"
     ]
    ]
+  },
+  {
+   "id": "allenatore_analisi",
+   "area": "Allenatore",
+   "stato": "visto",
+   "titolo": "Come si comporta davvero l'allenatore in panchina",
+   "punti": [
+    "Prima della partita (14:26): fermo dietro la balaustra, mani dietro la schiena o in tasca, guarda in basso o attorno. Non saluta il pubblico.",
+    "Durante il gioco (17:44, 24:54, 30:30): in piedi fra i giocatori, mani sui fianchi, braccia conserte o in tasca; segue l'azione con la testa, non con le braccia.",
+    "Dopo il gol subito (18:52-18:58): uno resta immobile con le mani sui fianchi, il collega si china per circa 4 secondi su un giocatore seduto, gli parla e si rialza.",
+    "La panchina che ha segnato: l'allenatore resta composto, esultano i giocatori.",
+    "Primo time-out (35:05): si appoggia basso alla balaustra fra le teste dei giocatori, guarda giù per qualche secondo, poi alza gli occhi e passa da un viso all'altro. Il vice tiene la mano sulla bocca, si gratta il collo, poi parla con il numero 26 quasi testa contro testa.",
+    "Secondo time-out (69:49): braccio teso a indicare da una parte per circa 2 secondi, poi dall'altra; gomito piegato e mano che scandisce; mano sulla fronte; si china a spiegare; alla fine si rialza e osserva."
+   ],
+   "prima": "Applauso, saluto e pugno alzato in ciclo continuo, con le braccia di un pezzo solo.",
+   "dopo": "Un elenco di gesti veri, ognuno con il suo tempo, da rifare nel gioco.",
+   "file": [],
+   "foto": [
+    [
+     "game.mp4",
+     1132,
+     "18:52, si china sul giocatore seduto"
+    ],
+    [
+     "game.mp4",
+     2113,
+     "35:13, appoggiato alla balaustra"
+    ],
+    [
+     "game.mp4",
+     4193,
+     "69:53, indica con il braccio teso"
+    ],
+    [
+     "game.mp4",
+     4204,
+     "70:04, mano sulla fronte"
+    ]
+   ]
+  },
+  {
+   "id": "allenatore_gesti",
+   "area": "Allenatore",
+   "stato": "fatto",
+   "titolo": "Gesti e comportamento nuovi in panchina",
+   "punti": [
+    "Si muove tutto il corpo: busto, gomiti, ginocchia e testa. Le mani arrivano davvero a mento, fronte, collo, fianchi, tasche e balaustra; quando si sposta fa passi veri, con i piedi piantati.",
+    "20 gesti: 11 pose e modi di parlare (mani in tasca, sui fianchi, dietro la schiena, braccia conserte, mano sul mento, appoggiato alla balaustra, chinato su un giocatore e altri) e gesti brevi (indica a destra o a sinistra, scandisce, si gratta il collo, mano sulla fronte).",
+    "Sceglie in base alla partita: vicino alle porte si appoggia o indica; se è sotto tiene più spesso mani sui fianchi e mano sul mento; nelle pause va a parlare con un giocatore seduto.",
+    "Dopo un gol subito resta fermo, abbassa la testa, poi si china su un giocatore, come a 18:52. Dopo un gol fatto un gesto breve o pochi applausi, niente braccia al cielo.",
+    "Vale anche per gli attrezzisti, che fanno da vice."
+   ],
+   "file": [
+    "src/game/CoachMoves.js",
+    "index.html"
+   ],
+   "prima": "Applauso, saluto e pugno in ciclo; durante il gioco braccia ferme e busto che ruota verso il disco.",
+   "dopo": "Pose lunghe interrotte ogni tanto da un gesto, diverse per ogni panchina.",
+   "foto": [
+    [
+     "allenatore_mento.jpg",
+     null,
+     "Mano sul mento"
+    ],
+    [
+     "allenatore_balaustra.jpg",
+     null,
+     "Appoggiato alla balaustra"
+    ],
+    [
+     "game.mp4",
+     2113,
+     "35:13, il riferimento"
+    ]
+   ]
+  },
+  {
+   "id": "allenatore_intro",
+   "area": "Allenatore",
+   "stato": "fatto",
+   "titolo": "Presentazione iniziale: primi piani al posto dei saluti",
+   "punti": [
+    "Tolto il saluto al pubblico e la vecchia ripresa larga.",
+    "Due primi piani per allenatore, scelti ogni volta fra sei: mano sul mento, appoggiato alla balaustra, braccio teso ripreso da dietro la spalla, mani dietro la schiena, mano sul collo, chinato a parlare con un giocatore.",
+    "Le due squadre non hanno mai la stessa ripresa."
+   ],
+   "prima": "Camera a tre metri e allenatore che saluta.",
+   "dopo": "Focale stretta e gesti presi dai time-out.",
+   "file": [
+    "src/game/CoachScenes.js"
+   ],
+   "foto": [
+    [
+     "allenatore_indica.jpg",
+     null,
+     "Indica la pista"
+    ],
+    [
+     "allenatore_chinato.jpg",
+     null,
+     "Parla con un giocatore"
+    ]
+   ]
+  },
+  {
+   "id": "allenatore_scene",
+   "area": "Allenatore",
+   "stato": "fatto",
+   "titolo": "Scene nuove durante la partita",
+   "punti": [
+    "L'allenatore parla con un giocatore seduto: di profilo lungo la panchina, poi il suo viso, poi chi ascolta.",
+    "L'allenatore parla a tutta la panchina: da dietro le teste dei giocatori, poi da vicino.",
+    "Time-out rifatto: allenatore chinato sulla balaustra che spiega, primo piano, braccio che indica; il vice accanto con la mano sul mento.",
+    "Le prime due compaiono nelle pause, con almeno 260 secondi di cronometro fra una e l'altra; più spesso per chi è sotto nel punteggio."
+   ],
+   "prima": "Solo il time-out, con l'allenatore che alternava due gesti.",
+   "dopo": "Tre scene, ognuna montata con tre riprese.",
+   "file": [
+    "src/game/CoachScenes.js",
+    "src/game/PauseShots.js"
+   ],
+   "foto": [
+    [
+     "allenatore_giocatore.jpg",
+     null,
+     "Con un giocatore"
+    ],
+    [
+     "allenatore_squadra.jpg",
+     null,
+     "Con la panchina"
+    ],
+    [
+     "allenatore_timeout1.jpg",
+     null,
+     "Time-out, da vicino"
+    ],
+    [
+     "allenatore_timeout2.jpg",
+     null,
+     "Time-out, indica"
+    ]
+   ]
+  },
+  {
+   "id": "uscite_analisi",
+   "area": "Uscite da dietro la porta",
+   "stato": "visto",
+   "titolo": "Riguardate le uscite di zona della partita: 14 modi diversi",
+   "punti": [
+    "24:00 esce da solo dal palo; 20:08 giro della rete e via dal lato opposto; 24:02 il compagno torna e incrocia",
+    "20:10 il centro torna incontro; 21:34 ala alla balaustra vicina; 21:32 disco dietro la rete per l'ala opposta; 16:50 passaggio fra i due difensori",
+    "26:52 attesa dietro la porta; 19:39 lancio lungo; 26:36 diagonale sul lato debole; 21:35 porta lungo la sponda e scarica a chi segue",
+    "25:53 in coppia per il centro; 26:05 uno-due con l'ala; 26:02 dall'angolo all'uomo libero davanti alla porta",
+    "23:36 quando sono chiusi non rischiano: disco fuori, forte"
+   ],
+   "file": [],
+   "foto": [
+    [
+     "game.mp4",
+     1441,
+     "24:01 uscita dal palo"
+    ],
+    [
+     "game.mp4",
+     1208,
+     "20:08 giro della rete"
+    ],
+    [
+     "game.mp4",
+     1294,
+     "21:34 ala alla balaustra"
+    ],
+    [
+     "game.mp4",
+     1565,
+     "26:05 uno-due"
+    ]
+   ]
+  },
+  {
+   "id": "uscite_schemi",
+   "area": "Uscite da dietro la porta",
+   "stato": "fatto",
+   "titolo": "La CPU sceglie fra 14 uscite, secondo la situazione",
+   "punti": [
+    "Per ogni schema e per i due lati stima se gli avversari arrivano prima, contando la rete in mezzo; sceglie fra quelli possibili, con precedenza ai meno usati",
+    "Se la strada si chiude mentre esegue, ne sceglie subito un altro",
+    "Nuovo passaggio alzato sopra le stecche; nell'uno-due chi ha passato scatta al centro per il ritorno",
+    "Chi riceve il primo passaggio riparte subito: prima si fermava anche più di un secondo",
+    "Se è chiusa rilancia alto e forte, dove può arrivare un compagno"
+   ],
+   "prima": "Un solo modo di uscire",
+   "dopo": "14 schemi più il rilancio di sicurezza",
+   "file": [
+    "src/game/Breakouts.js",
+    "src/game/TeamBrain.js",
+    "index.html"
+   ]
+  },
+  {
+   "id": "uscite_errori",
+   "area": "Uscite da dietro la porta",
+   "stato": "fatto",
+   "titolo": "Tolti gli errori che facevano perdere il disco dietro la porta",
+   "punti": [
+    "Durante il cambio di linea il portatore ondeggiava dietro la porta anche se aggredito: ora gioca il disco, e la CPU cambia solo con il disco al sicuro",
+    "A cambio scaduto non abbandona più il disco per andare in panchina",
+    "Disco fermo dietro la rete: tutti spingevano contro la porta. Ora le girano attorno (vale per entrambe le squadre)",
+    "Due compagni vicini non si tolgono più il disco a vicenda"
+   ],
+   "prima": "Disco fermo dietro la rete: nel 49% delle prove nessuno lo prendeva in 10 secondi",
+   "dopo": "Preso sempre, di solito in 1,9 secondi",
+   "file": [
+    "index.html",
+    "src/game/Breakouts.js"
+   ]
+  },
+  {
+   "id": "uscite_misure",
+   "area": "Uscite da dietro la porta",
+   "stato": "fatto",
+   "titolo": "Misure: disco perso in zona molto più di rado",
+   "punti": [
+    "Situazioni costruite con la CPU dietro la porta e avversari messi in tutti i modi, livello normale",
+    "Disco rubato o passaggio sbagliato: da 26% a circa 10%",
+    "Rilancio intercettato in zona: da 31% a circa 20%",
+    "Resta da migliorare: molto spesso si libera del disco con un rilancio invece di uscire giocando"
+   ],
+   "prima": "58% di dischi persi in zona (505 prove)",
+   "dopo": "Circa 30% (148 prove con la versione finale)",
+   "file": [
+    "src/game/Breakouts.js"
+   ]
   }
  ]
 }
