@@ -528,6 +528,16 @@
             'Clamorosa rimonta di {t}: {score}!',
             'Era sotto, ora {t} è avanti! {score}!'
         ],
+        'goalie.swap': [
+            'Cambio tra i pali per {t}: fuori {out}, dentro {g}.',
+            '{t} cambia portiere: tocca a {g}.',
+            'In porta adesso c\'è {g}, al posto di {out}.'
+        ],
+        'goalie.back': [
+            'Torna in porta {g} per {t}.',
+            '{t} ci ripensa: di nuovo {g} tra i pali.',
+            'Altro cambio per {t}: rientra {g}.'
+        ],
         'goalie.pulled': [
             '{t} toglie il portiere: porta vuota e un uomo di movimento in più!',
             'Fuori il portiere di {t}! Si gioca il tutto per tutto.',
@@ -1173,6 +1183,16 @@
         'goal.comeback': [
             'Comeback complete! {t} lead {score}!',
             'What a comeback from {t}: {score}!'
+        ],
+        'goalie.swap': [
+            'Goalie change for {t}: {out} comes out, {g} goes in.',
+            '{t} change their goalie. It\'s {g} now.',
+            '{g} takes over in net from {out}.'
+        ],
+        'goalie.back': [
+            '{g} is back in net for {t}.',
+            '{t} change their mind: {g} returns.',
+            'Another goalie change for {t}: {g} goes back in.'
         ],
         'goalie.pulled': [
             '{t} pull the goalie: empty net and an extra attacker!',

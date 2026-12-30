@@ -86,7 +86,7 @@
         // parata: guantone o palo, il disco torna in gioco
         puck.position.copy(onPath(HIT)); puckPrevPos.copy(puck.position); m.out = true; puckReleaseCooldown = 0.15;
         puckPhysics.velocity.set(F.x(side * (2 + Math.random() * 3)), 1.2, F.z(5 + Math.random() * 3) - F.z(0));
-        if (m.gk) { m.gk.saveCooldown = 0.5; if (m.gk.team === 'home') matchStats.homeSaves++; else matchStats.guestSaves++; }
+        if (m.gk) { m.gk.saveCooldown = 0.5; HIL_GOALIE_SWAP.save(m.gk); if (m.gk.team === 'home') matchStats.homeSaves++; else matchStats.guestSaves++; }
         if (window.gameAudio) { if (Math.random() < 0.5 && window.gameAudio.playSave) window.gameAudio.playSave(); else window.gameAudio.playPuckHit(0.8); }
         return true;
     }

@@ -32,6 +32,7 @@
         const ceilGroup = new THREE.Group();
         targetGroup.add(ceilGroup);
         arenaCeilingHide = { group: ceilGroup, y: 14.2 };
+        arenaCameraRoof = (x, z) => 13 - Math.max(0, Math.abs(z) - 32) * 0.3;      // alle testate il telo scende
 
         // ---------- 1. telo color crema, un po' più scuro e sporco vicino a terra
         const NR = lowQ ? 20 : 34, NP = lowQ ? 64 : 112;

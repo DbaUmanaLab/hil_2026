@@ -368,5 +368,16 @@ I18N.add('en', {
     "Stecca al cielo": "Stick to the sky",
     "Braccia aperte ai compagni": "Arms wide open to his teammates",
     "PRIMA DELLA PARTITA": "BEFORE THE GAME",
-    "Gli arbitri controllano le porte": "The officials check the nets"
+    "Gli arbitri controllano le porte": "The officials check the nets",
+    "IL PORTIERE": "THE GOALIE",
+    "CAMBIO PORTIERE": "GOALIE CHANGE",
+    "IN PORTA": "IN NET",
+    "TORNA IN PORTA": "BACK IN NET",
+    "Entra": "In",
+    "Esce": "Out",
+    "Dalla panchina": "Off the bench",
+    "Nessun tiro subito": "No shots faced",
+    "{0} parate su {1}": "{0} saves on {1} shots",
+    "Portieri: parate su tiri": "Goalies: saves on shots",
+    "Gol, penalità, portieri": "Goals, penalties, goalies"
 });

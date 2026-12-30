@@ -81,6 +81,7 @@
         return v;
     }
     function goalieOf(side) { const S = G('skaters') || []; return S.find(s => s.team === side && s.isGoalie) || null; }
+    function savesOf(g) { return window.HIL_GOALIE_SWAP ? window.HIL_GOALIE_SWAP.line(g).sv : 0; }       // le sue, non quelle della squadra
     function scoreVars() {
         const T = P().terms[settings.lang] || {};
         const h = G('scoreHome') || 0, g = G('scoreGuest') || 0;
@@ -469,8 +470,7 @@
             opts.push(['fact.shots', { t: teamName(side), opp: teamName(other(side)), a: Math.max(sh, sg), b: Math.min(sh, sg) }]);
         }
         ['home', 'guest'].forEach(side => {
-            const k = side === 'home' ? st.homeSaves : st.guestSaves;
-            const g = goalieOf(side);
+            const g = goalieOf(side), k = g ? savesOf(g) : 0;
             if (g && k >= 5) opts.push(['fact.saves', Object.assign(playerVars(g), { g: nice(g.playerName), k })]);
         });
         const fh = st.homeFaceoffs || 0, fg = st.guestFaceoffs || 0;
@@ -672,8 +672,7 @@
                 if (!ready('save', 1.0)) return;
                 enqueue(phrase(big ? 'save.big' : 'save.generic', v), { prio: 2, ttl: 2.2, tag: 'save', mood: big ? 'hot' : '' });
                 // dopo la parata: il conto delle parate a 5, 10, 15, 20, oppure una reazione sull'occasione o sul portiere
-                const st2 = G('matchStats') || {};
-                const saves = (g.team === 'home' ? st2.homeSaves : st2.guestSaves) || 0;
+                const saves = savesOf(g);
                 const ms = [5, 10, 15, 20].filter(k => saves >= k).pop();
                 if (ms && saveMilestone[g.team] !== ms && settings.chatter >= 1) {
                     saveMilestone[g.team] = ms;
@@ -719,6 +718,12 @@
             }
             case 'goaliePulled': {
                 enqueue(phrase('goalie.pulled', { t: teamName(d.team) }), { prio: 2, ttl: 4, tag: 'pulled', mood: 'hot' });
+                break;
+            }
+            case 'goalieSwap': {
+                if (!d.goalie || !d.out) return;
+                saveMilestone[d.team] = 0;                             // il conto delle parate riparte col portiere nuovo
+                enqueue(phrase(d.back ? 'goalie.back' : 'goalie.swap', { g: nice(d.goalie.playerName), out: nice(d.out.playerName), t: teamName(d.team) }), { prio: 2, ttl: 6, tag: 'swap' });
                 break;
             }
             case 'warmupPlayer': {

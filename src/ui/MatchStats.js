@@ -25,7 +25,8 @@
             const g = P.game(), run = { home: 0, guest: 0 }, row = (e, end, sub) => `<li><time>${esc(e.when)}</time><i>${crest(g[e.team].id)}</i><span><b translate="no">${esc(e.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><em>${esc(end)}</em></li>`;
             const list = (title, rows, none) => `<section><h3>${esc(title)}</h3>${rows.length ? `<ul>${rows.join('')}</ul>` : `<p>${esc(none)}</p>`}</section>`;
             const goals = P.goals().map(e => { run[e.team]++; return row(e, `${run.home}-${run.guest}`, e.sit === 'PP' ? tr('In superiorità') : e.sit === 'PK' ? tr('In inferiorità') : e.sit === 'EN' ? tr('A porta vuota') : ''); });
-            return `<div class="ms-events">${list(tr('Gol'), goals, tr('Nessun gol nei tempi di gioco'))}${list(tr('Penalità'), P.penalties().map(e => row(e, `${e.mins}'`, e.type)), tr('Nessuna penalità'))}</div>`;
+            const gk = (P.goalies ? P.goalies() : []).map(k => row({ when: '#' + k.num, team: k.team, name: k.name }, `${k.sv}/${k.of}`, ''));
+            return `<div class="ms-events">${list(tr('Gol'), goals, tr('Nessun gol nei tempi di gioco'))}${list(tr('Penalità'), P.penalties().map(e => row(e, `${e.mins}'`, e.type)), tr('Nessuna penalità'))}${gk.length ? list(tr('Portieri: parate su tiri'), gk, '') : ''}</div>`;
         }
     };
     function body(v) {
@@ -61,7 +62,7 @@
             <section class="mx-panel ms-panel">${score()}<div class="ms-body"></div></section>
             <div class="mx-stand"></div><canvas class="mx-3d"></canvas>
             ${m ? `<div class="mx-star"><em>${esc(tr('Migliore in campo'))}</em><b>${esc(m.num)}</b><span translate="no">${esc(m.name)}</span><em>${esc(m.line)}</em></div>` : ''}
-            <footer class="mx-tiles ms-tiles${out ? '' : ' no-exit'}">${out ? tile('is-back', 'data-ms-exit data-keyback', 'exit', tr('Esci'), out.to()) : ''}${tile('', 'data-ms="stats"', 'stats', tr('Statistiche'), tr('Le due squadre a confronto'))}${tile('', 'data-ms="events"', 'events', tr('Gol e penalità'), tr('Minuto per minuto'))}${tile('is-go', 'data-ms-go data-focus', 'go', P.next.label(), P.next.to())}</footer>`;
+            <footer class="mx-tiles ms-tiles${out ? '' : ' no-exit'}">${out ? tile('is-back', 'data-ms-exit data-keyback', 'exit', tr('Esci'), out.to()) : ''}${tile('', 'data-ms="stats"', 'stats', tr('Statistiche'), tr('Le due squadre a confronto'))}${tile('', 'data-ms="events"', 'events', tr('Gol, penalità, portieri'), tr('Minuto per minuto'))}${tile('is-go', 'data-ms-go data-focus', 'go', P.next.label(), P.next.to())}</footer>`;
         document.body.appendChild(el);
         window.HIL_PLAYER_STAGE.paint($('.mx-bg'), W);
         el.querySelectorAll('[data-ms]').forEach(b => { b.onclick = () => body(b.dataset.ms); });

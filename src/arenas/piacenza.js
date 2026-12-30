@@ -20,6 +20,11 @@
         const HM = 22, E = 19;                                                // metà del corpo a botte, profondità delle absidi
         const V = (x, y, z) => new THREE.Vector3(x, y, z);
         const tmpM = new THREE.Matrix4();
+        // la telecamera di gioco segue la cupola, che nelle absidi scende: sempre un metro abbondante sotto il telo
+        arenaCameraRoof = (x, z) => {
+            const nx = (x - CX) / A, nz = Math.max(0, Math.abs(z) - HM) / E;
+            return WH + B * Math.sqrt(Math.max(0, 1 - nx * nx - nz * nz)) - 1.2;
+        };
 
         // Superficie: punto della volta per angolo trasversale th (0 = fianco +x, π = fianco -x) e "stazione"
         // longitudinale st = { z, k, cap }: nel corpo k = 1; nelle absidi k = cos ψ e z = ±(HM + E sin ψ).

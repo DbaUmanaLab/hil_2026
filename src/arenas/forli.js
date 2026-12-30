@@ -17,6 +17,7 @@
         const XW = -27.6, XE = 24.5, HL = 40;   // XE: parete ufficiale (panchine e cronometristi), XW: dietro la tribuna
         const CXH = (XW + XE) / 2;
         const LOW_H = 3.6, BAND_H = 1.2, WALL_TOP = 12.6, CHORD = 12.9, ROOF = 15.0;
+        arenaCameraRoof = () => CHORD - 0.8;        // la telecamera resta sotto le capriate
         const tmpM = new THREE.Matrix4();
         const greenSteel = new THREE.MeshStandardMaterial({ color: 0x1f4a33, roughness: 0.5, metalness: 0.45 });
         const darkSteel = new THREE.MeshStandardMaterial({ color: 0x222a26, roughness: 0.55, metalness: 0.45 });

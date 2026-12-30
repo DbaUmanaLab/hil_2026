@@ -87,16 +87,17 @@
                     line: (p.goals === 1 ? _t('1 gol') : _t('{0} gol', p.goals)) + (p.gwg ? ' • ' + _t('rete decisiva') : '')
                 });
             });
-            const gk = skaters.find(s => s.team === side && s.isGoalie);
-            if (gk) {
-                const saves = side === 'home' ? matchStats.homeSaves : matchStats.guestSaves;
-                const against = side === 'home' ? scoreGuest : scoreHome;
+            // ogni portiere che ha giocato, con le sue parate e i suoi gol presi
+            const total = side === 'home' ? scoreGuest : scoreHome, two = benchGoalies[side] && window.HIL_GOALIE_SWAP.lines(side).length > 1;
+            [skaters.find(s => s.team === side && s.isGoalie), two ? benchGoalies[side] : null].filter(Boolean).forEach(gk => {
+                const saves = two ? window.HIL_GOALIE_SWAP.line(gk).sv : side === 'home' ? matchStats.homeSaves : matchStats.guestSaves;
+                const against = two ? window.HIL_GOALIE_SWAP.line(gk).ga : total;
                 cands.push({
                     side, skater: gk, num: gk.jerseyNum, name: skaterFullName(gk), isGoalie: true,
-                    score: saves * 0.3 - against * 0.8 + (against === 0 ? 3 : 0),
-                    line: `${saves === 1 ? _t('1 parata') : _t('{0} parate', saves)} • ${against === 0 ? _t('porta inviolata') : (against === 1 ? _t('1 gol subito') : _t('{0} gol subiti', against))}`
+                    score: saves * 0.3 - against * 0.8 + (total === 0 ? 3 : 0),
+                    line: `${saves === 1 ? _t('1 parata') : _t('{0} parate', saves)} • ${total === 0 ? _t('porta inviolata') : (against === 1 ? _t('1 gol subito') : _t('{0} gol subiti', against))}`
                 });
-            }
+            });
         });
         cands.sort((a, b) => b.score - a.score);
         return cands[0] || null;

@@ -54,6 +54,7 @@
         const ceilGroup = new THREE.Group();
         targetGroup.add(ceilGroup);
         arenaCeilingHide = { group: ceilGroup, y: Y1 - 0.6 };
+        arenaCameraRoof = () => 12.2;                                           // sotto le travi
 
         // ---------- 1. soffitto curvo in pannelli OSB
         const NX = lowQ ? 24 : 48;

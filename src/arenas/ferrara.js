@@ -23,6 +23,7 @@
         const ellPoint = th => V(CX + A * Math.cos(th), WH + B * Math.sin(th), 0);
         const ellNormal = th => V(Math.cos(th) / A, Math.sin(th) / B, 0).normalize();
         const insetPoint = (th, d) => ellPoint(th).addScaledVector(ellNormal(th), -d);
+        arenaCameraRoof = () => 11.7;               // la telecamera resta sotto gli archi reticolari
         const vaultY = x => WH + B * Math.sqrt(Math.max(0, 1 - Math.pow((x - CX) / A, 2)));
 
         const steelMat = new THREE.MeshStandardMaterial({ color: 0x2e3436, roughness: 0.55, metalness: 0.45 });

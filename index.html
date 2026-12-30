@@ -327,6 +327,15 @@
             .fo-help { display: none; }
         }
 
+        /* cambio di portiere: chi entra e chi esce */
+        .bx-swap { display: none; grid-template-columns: auto auto auto auto; align-items: center; column-gap: clamp(8px, 1.4vw, 18px); padding-right: clamp(12px, 1.8vw, 26px); background: #fff; color: var(--bx-ink); animation: bxWipe .55s .12s cubic-bezier(.2,.8,.2,1) both; }
+        .bx-l3.is-swap .bx-swap { display: grid; }
+        .bx-l3.is-swap .bx-l3-main, .bx-l3.is-swap .bx-l3-sub { display: none; }
+        .bx-swap i { align-self: stretch; display: flex; align-items: center; padding: 0 clamp(8px, 1.1vw, 16px); font-style: normal; font-weight: 700; font-size: clamp(12px, 1.9vh, 17px); letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+        .bx-swap .is-in { background: #15803d; } .bx-swap .is-out { background: #b91c1c; }
+        .bx-swap b, .bx-swap strong { font: 900 clamp(17px, 3.4vh, 36px)/1 'Montserrat', 'Arial Black', sans-serif; text-transform: uppercase; padding: clamp(6px, 1.1vh, 12px) 0; } .bx-swap b { text-align: right; }
+        .bx-swap span { font-weight: 500; font-size: clamp(12px, 2vh, 19px); color: #334155; white-space: nowrap; }
+
         /* intermezzi prima dell'ingaggio */
         #cut-overlay .bx-l3 { bottom: clamp(70px, 14vh, 130px); }
         #hud-scorebug { z-index: 15; }
@@ -1102,6 +1111,7 @@
                 <div id="cut-tag" class="bx-l3-tag"><b></b>PRIMA DELL'INGAGGIO</div>
                 <div id="cut-title" class="bx-l3-main bx-display">IL PUBBLICO</div>
                 <div id="cut-sub" class="bx-l3-sub">PalaHockey Cittadella</div>
+                <div id="cut-swap" class="bx-swap"></div>
             </div>
         </div>
 
@@ -1312,6 +1322,8 @@
     <script src="src/game/TvCamera.js"></script>
     <script src="src/game/PauseScenes.js"></script>
     <script src="src/game/PauseShots.js"></script>
+    <script src="src/game/GoalieSwapData.js"></script>
+    <script src="src/game/GoalieSwap.js"></script>
     <script src="src/game/Michigan.js"></script>
     <script src="src/graphics/Seats3DModel.js"></script>
     <script src="src/graphics/Seats3D.js"></script>
@@ -5533,6 +5545,7 @@
             arenaSwayItems = [];
             arenaMascot = null;
             arenaCeilingHide = null;
+            arenaCameraRoof = null;
             penaltyDoors = {};
             benchDoors = [];
             const fileArena = ARENA_FILE_TEX[arenaId] || null;
@@ -6315,6 +6328,15 @@
         const CIT_TV_TOWER_Z = 1.25;   // torre delle riprese TV al centro della tribuna (file 3 e 4 senza pubblico lì)
         let arenaSwayItems = [];
         let arenaMascot = null;        // mascotte a bordo pista registrata dal modulo dell'arena (es. Rino a Milano): { mesh, headGroup, waving, update(t, dt) }
+        // (x, z) => altezza massima della telecamera di gioco: i palazzetti col tetto basso (cupole, tensostrutture) la tengono
+        // sotto il telo, che altrimenti coprirebbe la pista. null: nessun limite
+        let arenaCameraRoof = null;
+        function underRoof(p) {
+            if (!arenaCameraRoof) return p;
+            for (let i = 0; i < 20 && arenaCameraRoof(p.x, p.z) < 6; i++) { p.x *= 0.96; p.z *= 0.96; }     // fuori dalla cupola: rientra
+            p.y = Math.min(p.y, arenaCameraRoof(p.x, p.z));
+            return p;
+        }
         let arenaCeilingHide = null;   // { group, y }: soffitto basso nascosto quando la camera sta sopra
         const fileTexCache = {};
 
@@ -9526,6 +9548,7 @@
             skaters = [];
             ['home', 'guest'].forEach(t => { if (benchGoalies[t]) scene.remove(benchGoalies[t].mesh); benchGoalies[t] = null; pendingGoalieSwap[t] = false; });
             if (window.HIL_PULL) window.HIL_PULL.reset();
+            window.HIL_GOALIE_SWAP.reset();
             if (window.HIL_PAUSE_SHOTS) window.HIL_PAUSE_SHOTS.begin();
             activeHomeLine = 0;
             activeGuestLine = 0;
@@ -9699,7 +9722,7 @@
         // --- SECONDO PORTIERE ---
         // Il portiere di riserva non sta in `skaters` (tutto il gioco cerca "il" portiere della squadra lì dentro):
         // siede in fondo alla panchina e, col cambio, prende il posto del titolare nello stesso indice dell'array.
-        // In gioco il cambio aspetta la prossima interruzione (positionPlayersForFaceoff).
+        // Il cambio aspetta la prossima interruzione, che ne mostra le scene (startCutaway, src/game/GoalieSwap.js).
         const benchGoalies = { home: null, guest: null };
         const pendingGoalieSwap = { home: false, guest: false };
         function reseatBenchGoalies() {                  // finita la festa alla sponda tornano a sedere
@@ -9721,7 +9744,7 @@
             const backup = benchGoalies[team];
             const idx = skaters.findIndex(s => s.team === team && s.isGoalie);
             if (!backup || idx < 0) return;
-            const starter = skaters[idx];
+            const starter = skaters[idx], again = window.HIL_GOALIE_SWAP.swapped(starter, backup);
             if (currentPuckCarrier === starter) currentPuckCarrier = null;
             skaters[idx] = backup;
             benchGoalies[team] = starter;
@@ -9737,11 +9760,14 @@
             backup.rotationY = team === 'home' ? 0 : Math.PI;
             backup.mesh.rotation.set(0, backup.rotationY, 0);
             setSkaterHockeyReadyPose(backup, 0, 0);
-            if (team === getUserTeam()) showHudToast(_t('IN PORTA #{0} {1}', backup.jerseyNum, backup.playerName || ''));
+            if (window.HIL_POSE) window.HIL_POSE.reset(backup);
+            if (gameState === 'menu') return;
+            if (gameState !== 'cutaway') showHudToast(_t('IN PORTA #{0} {1}', backup.jerseyNum, backup.playerName || ''));      // senza la scena
+            commentaryEvent('goalieSwap', { team, goalie: backup, out: starter, back: again });
         }
         function requestGoalieSwap(team) {
             if (!benchGoalies[team]) return;
-            if (gameState === 'faceoff' || gameState === 'menu') { swapGoalies(team); return; }
+            if (gameState === 'menu') { swapGoalies(team); return; }
             pendingGoalieSwap[team] = !pendingGoalieSwap[team];          // seconda scelta: annulla il cambio
             if (team === getUserTeam() && pendingGoalieSwap[team]) showHudToast(_t('CAMBIO PORTIERE ALLA PROSSIMA INTERRUZIONE'));
         }
@@ -11853,7 +11879,6 @@
             showWarmupHiddenSkaters();          // presentazione saltata: i titolari non restano nascosti
             if (PULL()) PULL().restore();
             flushFlyingChanges();
-            applyPendingGoalieSwaps();
             skaters.forEach(k => { k.mesh.rotation.z = 0; k.leanZ = 0; });
             puck.position.set(faceoffSpot.x, puckPhysics.height / 2, faceoffSpot.z);
             puckPhysics.velocity.set(0, 0, 0);
@@ -12900,6 +12925,8 @@
 
         // dopo una presa del portiere o un fallo, ogni tanto un'inquadratura prima dell'ingaggio (src/game/PauseShots.js): true se è partita
         function pauseCut(why, team) {
+            if (window.HIL_GOALIE_SWAP.wanted().length) return false;          // c'è un cambio di portiere: la scena è quella (startFaceoffNow)
+            if (why === 'freeze' && Math.random() < 0.15 && window.HIL_GOALIE_SWAP.pausePost()) { startCutaway(1, 'swap_post'); return true; }
             const type = window.HIL_PAUSE_SHOTS && HIL_PAUSE_SHOTS.pick(why, team);
             if (!type) return false;
             startCutaway(1, type);
@@ -12910,6 +12937,7 @@
 
         function buildCutShot(type, goalCtx = null) {
             if (type.startsWith('goal_')) return buildGoalShot(type, goalCtx);
+            if (type === 'swap_post') return window.HIL_GOALIE_SWAP.pausePost();
             if (window.HIL_PAUSE_SHOTS && HIL_PAUSE_SHOTS.types.includes(type)) return HIL_PAUSE_SHOTS.shot(type);
             if (window.HIL_COACH_SCENES && HIL_COACH_SCENES.types.includes(type)) return HIL_COACH_SCENES.shot(type);
             const homeClub = CLUB_ROSTERS[matchConfig.homeClub];
@@ -13275,6 +13303,9 @@
             const all = ['crowd', 'bench_home', 'bench_guest', 'referee', 'goalie', 'scoreboard', 'timekeepers'].concat(window.HIL_PAUSE_SHOTS ? HIL_PAUSE_SHOTS.pool() : []);      // time-out, cerchio, spiegazioni: src/game/PauseShots.js
             const pool = all.filter(t => !cutRecent.includes(t));
             const shots = [];
+            // cambio di portiere: dopo la festa di un gol, o da solo; prende il posto delle altre inquadrature
+            const swaps = [].concat(...window.HIL_GOALIE_SWAP.wanted().map(t => window.HIL_GOALIE_SWAP.shots(t)));
+            if (swaps.length) { document.getElementById('hud-toast').classList.remove('is-on'); count = 0; if (goalPlan) goalPlan.types = goalPlan.types.slice(0, 1); }
             if (firstType) {
                 const sh = buildCutShot(firstType);
                 if (sh) { sh.type = firstType; shots.push(sh); }
@@ -13290,10 +13321,11 @@
                 const sh = buildCutShot(t);
                 if (sh) { sh.type = t; shots.push(sh); }
             }
+            shots.push(...swaps);
             cutRecent = cutRecent.concat(shots.map(x => x.type).filter(t => t !== 'scorer')).slice(-4);
             if (window.HIL_PAUSE_SHOTS) shots.forEach(x => HIL_PAUSE_SHOTS.shown(x.type));
-            if (!shots.length) { startFaceoffNow(); return; }
-            cutaway = { shots, idx: -1, t: 0 };
+            if (!shots.length) { applyPendingGoalieSwaps(); startFaceoffNow(); return; }
+            cutaway = { shots, idx: -1, t: 0, swaps: swaps.length > 0 };
             gameState = 'cutaway';
             document.getElementById('cut-overlay').classList.remove('hidden');
             if (window.gameAudio && Math.random() < 0.45) window.gameAudio.playStinger('charge', 0.4);
@@ -13331,6 +13363,7 @@
             if (prev && (prev.scorer || prev.resetPlayers)) positionPlayersForFaceoff();
             if (sh.onStart) sh.onStart();
             clearRefsFromShot(sh);
+            setSwapCard(sh.swap);
             document.getElementById('cut-tag').innerHTML = '<b></b>' + (sh.tag || "PRIMA DELL'INGAGGIO");
             const shotSk = sh.goalie || sh.scorer || sh.scorerSkater || sh.goalieSkater;
             if (shotSk) document.getElementById('cut-title').innerHTML = skaterTitleHTML(shotSk);
@@ -13341,6 +13374,13 @@
             fade.classList.add('is-on');
             applyCutCamera(sh, 0);
             requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.remove('is-on')));
+        }
+
+        // grafica del cambio di portiere: chi entra e chi esce, con le parate di oggi
+        function setSwapCard(w) {
+            const card = document.getElementById('cut-swap'), row = (cls, tag, s, txt) => `<i class="${cls}">${_t(tag)}</i><b>#${rosterEsc(s.jerseyNum)}</b><strong translate="no">${rosterEsc(s.playerName)}</strong><span>${rosterEsc(txt)}</span>`;
+            document.getElementById('cut-l3').classList.toggle('is-swap', !!w);
+            card.innerHTML = w ? row('is-in', 'Entra', w.on, w.onTxt) + row('is-out', 'Esce', w.off, w.offTxt) : '';
         }
 
         function applyCutCamera(sh, k) {
@@ -13365,7 +13405,7 @@
             if (CUT_FOCUS_TYPES.includes(sh.type)) focusCameraOn(look.x, look.y, look.z);
         }
         // stacchi ravvicinati su persone (fuoco sul soggetto, sfondo sfocato)
-        const CUT_FOCUS_TYPES = ['scorer', 'goalie', 'referee', 'bench_home', 'bench_guest', 'goal_bench', 'goal_under_fans', 'goal_coach', 'goal_goalie', 'goal_ref', 'goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait', 'coach_player_home', 'coach_player_guest', 'coach_team_home', 'coach_team_guest', 'time_home', 'time_guest', 'circle', 'ref_talk'];
+        const CUT_FOCUS_TYPES = ['scorer', 'goalie', 'referee', 'bench_home', 'bench_guest', 'goal_bench', 'goal_under_fans', 'goal_coach', 'goal_goalie', 'goal_ref', 'goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait', 'coach_player_home', 'coach_player_guest', 'coach_team_home', 'coach_team_guest', 'time_home', 'time_guest', 'circle', 'ref_talk', 'swap_pass', 'swap_crease', 'swap_post'];
 
         function updateCutaway(dt) {
             const c = cutaway;
@@ -13413,18 +13453,21 @@
             if (sh.onEnd) sh.onEnd();
         }
         function finishCutaway() {
+            setSwapCard(null);
             if (cutaway) {
                 const moved = cutaway.shots.some(sh => !sh.ended && (sh.scorer || sh.resetPlayers));
                 cutaway.shots.forEach(endCutShot);
                 if (moved) positionPlayersForFaceoff();
             }
             if (cutaway) cutaway.shots.forEach(sh => { if (sh.ref) setSkaterHockeyReadyPose(sh.ref, 0, 0); if (sh.goalie) setSkaterHockeyReadyPose(sh.goalie, 0, 0); });
+            if (cutaway && cutaway.swaps) applyPendingGoalieSwaps();         // scena saltata prima del cambio
             cutaway = null;
             document.getElementById('cut-overlay').classList.add('hidden');
             startFaceoffNow();
         }
 
         function startFaceoffNow() {
+            if (window.HIL_GOALIE_SWAP.wanted().length) { startCutaway(0); return; }       // prima si vede il cambio del portiere
             positionPlayersForFaceoff();
             if (window.HIL_BRAIN) HIL_BRAIN.reset();
             if (window.HIL_PUCK) HIL_PUCK.reset();
@@ -15374,6 +15417,7 @@
                     const ownFreshPass = (puckReleaseCooldown > 0 && lastScoringSkater && lastScoringSkater.team === s.team && !lastScoringSkater.isGoalie) || (pc && pc !== s && pc.team === s.team && carrierHoldTimer > 0);
                     if (s.saveCooldown <= 0 && !ownFreshPass && (bodyHit || butterflyHit) && !window.HIL_GOALIE_BRAIN.beaten(s, goalieTune(s.team, s))) {
                         if (puckSpeed > 5) {                       // un disco lento raccolto non è una parata
+                            window.HIL_GOALIE_SWAP.save(s);
                             if (s.team === 'home') matchStats.homeSaves++;
                             else matchStats.guestSaves++;
                             if (window.gameAudio) window.gameAudio.playSave();
@@ -15963,6 +16007,7 @@
             const otherTeam = scoringTeam === 'home' ? 'guest' : 'home';
             const sit = teamStrength(scoringTeam) > teamStrength(otherTeam) ? 'PP' : (teamStrength(scoringTeam) < teamStrength(otherTeam) ? 'PK' : emptyNet(otherTeam) ? 'EN' : '');
 
+            window.HIL_GOALIE_SWAP.goal(otherTeam);
             if (scoringTeam === 'home') {
                 scoreHome++;
                 scoreHomeEl.textContent = scoreHome;
@@ -16028,19 +16073,19 @@
                 // Laterale: dalla tribuna opposta alle panchine, segue il disco
                 const sideX = (isPortrait ? -17.5 : -15.5) * sgn;
                 const heightY = isPortrait ? 10.5 : 8.5;
-                const desiredPos = new THREE.Vector3(sideX, heightY, aim.z + 3.2 * sgn);
+                const desiredPos = underRoof(new THREE.Vector3(sideX, heightY, aim.z + 3.2 * sgn));
                 camera.position.lerp(desiredPos, 0.14);
                 camera.lookAt(aim.x * 0.7, 0.7, aim.z - 1.2 * sgn);
             } else if (cameraMode === 'close' && player) {
                 // Ravvicinata: bassa alle spalle del giocatore controllato, sempre orientata verso la porta avversaria
                 const p = scorer ? player.mesh.position.clone().lerp(scorer.mesh.position, celebK) : player.mesh.position;
                 const back = isPortrait ? 9.5 : 7.4;
-                const idealPos = new THREE.Vector3(p.x * 0.85, isPortrait ? 5.4 : 4.4, Math.max(-38, Math.min(38, p.z + back * sgn)));
+                const idealPos = underRoof(new THREE.Vector3(p.x * 0.85, isPortrait ? 5.4 : 4.4, Math.max(-38, Math.min(38, p.z + back * sgn))));
                 camera.position.lerp(idealPos, 0.12);
                 camera.lookAt(p.x * 0.9 + aim.x * 0.1, 0.9, p.z - 4.5 * sgn);
             } else if (cameraMode === 'top') {
                 // Dall'alto: vista tattica quasi zenitale
-                const idealPos = new THREE.Vector3(focus.x * 0.35, isPortrait ? 15 : 13.2, focus.z + (isPortrait ? 7.5 : 5.2) * sgn);
+                const idealPos = underRoof(new THREE.Vector3(focus.x * 0.35, isPortrait ? 15 : 13.2, focus.z + (isPortrait ? 7.5 : 5.2) * sgn));
                 camera.position.lerp(idealPos, 0.09);
                 camera.lookAt(focus.x * 0.35, 0, focus.z - 1.2 * sgn);
             } else {
@@ -16057,7 +16102,7 @@
                 // stessa inquadratura su tutta la pista (anche davanti alla propria porta: niente vista dall'alto)
                 const back = isPortrait ? 15.5 : 10.5;
                 const ahead = isPortrait ? 1.5 : 3.4;
-                const idealPos = new THREE.Vector3(f.x * 0.55, 11.6, Math.max(-38, Math.min(38, f.z + back * sgn)));
+                const idealPos = underRoof(new THREE.Vector3(f.x * 0.55, 11.6, Math.max(-38, Math.min(38, f.z + back * sgn))));
                 const idealLook = new THREE.Vector3(f.x * 0.8, 0, f.z - ahead * sgn);
                 if (!broadcastCam || gap > 0.25) {
                     // dopo un intermezzo, una pausa o un cambio di telecamera: subito al posto giusto
@@ -17108,6 +17153,7 @@
             // linea cambiata durante l'ingaggio: i nuovi giocatori vanno subito ai loro punti
             const linesChanged = pauseLineSnapshot && (pauseLineSnapshot[0] !== activeHomeLine || pauseLineSnapshot[1] !== activeGuestLine);
             if (linesChanged && (gameState === 'faceoff' || gameState === 'cutaway')) positionPlayersForFaceoff();
+            if (gameState === 'faceoff' && pendingGoalieSwap[getUserTeam()]) startFaceoffNow();      // portiere cambiato all'ingaggio: subito la scena
             snapGameplayCamera();
             const ufc = flyingChange[getUserTeam()];
             if (ufc && ufc.phase === 'wait' && gameState === 'playing') showHudToast(_t('CAMBIO IN LINEA {0}: SERVE IL DISCO IN DIFESA', ufc.newLine + 1));
@@ -17287,6 +17333,7 @@
                 return { user: g.user, home: g.home, guest: g.guest, winner: so ? so.winner : scoreHome === scoreGuest ? null : scoreHome > scoreGuest ? 'home' : 'guest',
                     note: type === 'SO' ? _t('Ai rigori {0}-{1}', so.home, so.guest) : type === 'OT' ? _t('Dopo il supplementare') : '' };
             },
+            goalies: () => ['home', 'guest'].flatMap(t => window.HIL_GOALIE_SWAP.lines(t)).map(k => ({ team: k.team, num: k.num, name: k.name, sv: k.sv, of: k.sv + k.ga })),
             goals: () => matchStats.scorers.map(s => ({ team: s.team, name: s.name, when: goalTime(s), sit: s.sit })),
             penalties: () => (matchStats.penalties || []).map(p => ({ team: p.team, name: p.name, when: goalTime(p), type: penaltyName(p.type) + (window.HIL_RULES.out(p.kind) ? ' • ' + _t('Espulso') : ''), mins: p.mins.toLocaleString(I18N.locale || I18N.lang) })),
             referees: () => referees.filter(r => r.fullName).map(r => refereeFlagHTML(r, '0.95em') + rosterEsc(r.fullName)).join(' • '),
