@@ -330,7 +330,7 @@
         },
         {
           "id": "grigoletto-marco",
-          "num": "4",
+          "num": "19",
           "first": "Marco",
           "name": "GRIGOLETTO",
           "pos": "D",
@@ -605,7 +605,7 @@
         "role": "Head Coach",
         "note": "Confermato alla guida del Vicenza"
       },
-      "coachModel": "coach_6",
+      "coachModel": "coach_7",
       "players": [
         {
           "id": "pierobon-andrea",
@@ -27429,9 +27429,9 @@
         "assets/jerseys/czech_2.png"
       ],
       "ratings": {
-        "off": 80,
-        "def": 79,
-        "goa": 79
+        "off": 79,
+        "def": 76,
+        "goa": 76
       },
       "colors": {
         "primary": "#2f5bb7",
@@ -27850,9 +27850,9 @@
         "assets/jerseys/canada_2.png"
       ],
       "ratings": {
-        "off": 81,
-        "def": 80,
-        "goa": 81
+        "off": 83,
+        "def": 81,
+        "goa": 77
       },
       "colors": {
         "primary": "#1a1a1a",
@@ -28231,9 +28231,9 @@
         "assets/jerseys/slovakia_2.png"
       ],
       "ratings": {
-        "off": 79,
-        "def": 79,
-        "goa": 80
+        "off": 81,
+        "def": 81,
+        "goa": 81
       },
       "colors": {
         "primary": "#0b4ea2",
@@ -28630,9 +28630,9 @@
         "assets/jerseys/france_2.png"
       ],
       "ratings": {
-        "off": 80,
-        "def": 79,
-        "goa": 80
+        "off": 78,
+        "def": 81,
+        "goa": 81
       },
       "colors": {
         "primary": "#1b2a5e",
@@ -29061,9 +29061,9 @@
         "assets/jerseys/switzerland_2.png"
       ],
       "ratings": {
-        "off": 79,
-        "def": 79,
-        "goa": 80
+        "off": 81,
+        "def": 81,
+        "goa": 84
       },
       "colors": {
         "primary": "#d52b1e",
@@ -29491,9 +29491,9 @@
         "assets/jerseys/namibia_2.png"
       ],
       "ratings": {
-        "off": 72,
-        "def": 71,
-        "goa": 72
+        "off": 74,
+        "def": 74,
+        "goa": 70
       },
       "colors": {
         "primary": "#1f4fbf",
