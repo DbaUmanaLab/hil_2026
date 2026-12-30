@@ -1241,6 +1241,7 @@
     <script src="src/game/PoseContact.js"></script>
     <script src="src/game/MotionClipsData.js"></script>
     <script src="src/game/MotionClips.js"></script>
+    <script src="src/game/FluidMotion.js"></script>
     <script src="src/game/PoseBlend.js"></script>
     <!-- tiri, passaggi, ingaggio e gesti dell'arbitro dai video -->
     <script src="src/game/PlayMotionsData.js"></script>
@@ -9012,7 +9013,8 @@
 
             const yawRate = dYaw / dt;
             const targetLean = s.isGoalie ? 0 : Math.max(-0.3, Math.min(0.3, yawRate * speed * 0.02));
-            s.leanZ = (s.leanZ || 0) + (targetLean - (s.leanZ || 0)) * Math.min(1, dt * 7);
+            if (FLUID() && !s.isGoalie) HIL_FLUID.lean(s, speed, yawRate, dt);
+            else s.leanZ = (s.leanZ || 0) + (targetLean - (s.leanZ || 0)) * Math.min(1, dt * 7);
             // frenando di traverso ci si inclina via dalla direzione di corsa
             const brakeRoll = window.HIL_POSE && s.poseFrame === window.HIL_POSE.frame ? (s.brakeAmt || 0) * 0.22 * (s.stopSide || 1) : 0;
             s.mesh.rotation.z = s.leanZ + brakeRoll;
@@ -9033,7 +9035,8 @@
                 while (rel > Math.PI) rel -= Math.PI * 2;
                 while (rel < -Math.PI) rel += Math.PI * 2;
                 const targetHead = Math.max(-0.9, Math.min(0.9, rel)) * 0.8;
-                s.headYaw = (s.headYaw || 0) + (targetHead - (s.headYaw || 0)) * Math.min(1, dt * 9);
+                if (FLUID() && !s.isGoalie) HIL_FLUID.look(s, targetHead, dt);
+                else s.headYaw = (s.headYaw || 0) + (targetHead - (s.headYaw || 0)) * Math.min(1, dt * 9);
                 if (s.skateMixer && window.HIL_SKATE_ANIM.motion) window.HIL_SKATE_ANIM.head(s, s.headYaw);
                 else s.headGroup.rotation.y = s.headYaw;
             }
@@ -14680,6 +14683,7 @@
         const _skF = new THREE.Vector3(), _skP = new THREE.Vector3(), _skL = new THREE.Vector3();
         // velocità di base dei giocatori della CPU (l'umano ha 14,2) e frenata di chi porta il disco (umano e CPU)
         const BOT_BASE_SPEED = 12.4, CARRY_SPEED_K = 0.93;
+        const FLUID = () => !!window.HIL_FLUID && HIL_FLUID.on;            // movimento con il peso del corpo (src/game/FluidMotion.js)
         function skateStep(s, dir, throttle, vmax, dt, o = {}) {
             const v = s.velocity;
             const speed = v.length();
@@ -14689,7 +14693,7 @@
             let diff = Math.atan2(-faceDir.x, -faceDir.z) - s.rotationY;
             while (diff > Math.PI) diff -= Math.PI * 2;
             while (diff < -Math.PI) diff += Math.PI * 2;
-            s.rotationY += Math.max(-yawMax * dt, Math.min(yawMax * dt, diff));
+            s.rotationY += FLUID() ? HIL_FLUID.heading(s, diff, yawMax, dt) : Math.max(-yawMax * dt, Math.min(yawMax * dt, diff));
             const f = _skF.set(-Math.sin(s.rotationY), 0, -Math.cos(s.rotationY));
             if (s.pushRamp === undefined) s.pushRamp = 0;
             // inversione netta (oltre ~125°) da lanciati: hockey stop; cambi minori si fanno in curva
@@ -15124,7 +15128,7 @@
                         let dl = lookPuck - s.rotationY;
                         while (dl > Math.PI) dl -= Math.PI * 2;
                         while (dl < -Math.PI) dl += Math.PI * 2;
-                        s.rotationY += Math.sign(dl) * Math.min(Math.abs(dl), dt * 6);
+                        s.rotationY += FLUID() ? HIL_FLUID.heading(s, dl, 6, dt) : Math.sign(dl) * Math.min(Math.abs(dl), dt * 6);
                     }
 
                     s.mesh.position.addScaledVector(s.velocity, dt);
@@ -16069,6 +16073,7 @@
                 focus.lerp(player.mesh.position, 0.25 * (scorer ? 1 - celebK : 1));
             }
 
+            if (FLUID()) { fluidCamera(aim, focus, scorer, celebK, isPortrait, sgn); return; }
             if (cameraMode === 'arena') {
                 // Laterale: dalla tribuna opposta alle panchine, segue il disco
                 const sideX = (isPortrait ? -17.5 : -15.5) * sgn;
@@ -16115,6 +16120,26 @@
                 }
                 camera.lookAt(broadcastCam.look);
             }
+        }
+        // le stesse quattro inquadrature, con una telecamera che ha peso: accelera e frena, e il ritmo non dipende dai fotogrammi al secondo
+        let fluidCam = null;
+        function fluidCamera(aim, focus, scorer, celebK, tall, sgn) {
+            const t = clock.getElapsed(), gap = fluidCam ? t - fluidCam.t : Infinity, dt = Math.max(0, Math.min(0.05, gap));
+            const V3 = (x, y, z) => new THREE.Vector3(x, y, z), far = z => Math.max(-38, Math.min(38, z));
+            if (!fluidCam || gap > 0.25 || fluidCam.mode !== cameraMode || fluidCam.sgn !== sgn || !broadcastCam) fluidCam = { mode: cameraMode, sgn };
+            fluidCam.t = t; broadcastCam = broadcastCam || { look: V3(0, 0, 0), t: 0 };
+            let pos, look, wp = 5.2, wl = 7;
+            if (cameraMode === 'arena') { pos = V3((tall ? -17.5 : -15.5) * sgn, tall ? 10.5 : 8.5, aim.z + 3.2 * sgn); look = V3(aim.x * 0.7, 0.7, aim.z - 1.2 * sgn); wp = 7; wl = 9; }
+            else if (cameraMode === 'close' && player) {
+                const p = scorer ? player.mesh.position.clone().lerp(scorer.mesh.position, celebK) : player.mesh.position;
+                pos = V3(p.x * 0.85, tall ? 5.4 : 4.4, far(p.z + (tall ? 9.5 : 7.4) * sgn)); look = V3(p.x * 0.9 + aim.x * 0.1, 0.9, p.z - 4.5 * sgn); wp = 9; wl = 12;
+            } else if (cameraMode === 'top') { pos = V3(focus.x * 0.35, tall ? 15 : 13.2, focus.z + (tall ? 7.5 : 5.2) * sgn); look = V3(focus.x * 0.35, 0, focus.z - 1.2 * sgn); wp = 6; wl = 8; }
+            else {
+                const lead = V3(puckPhysics.velocity.x, 0, puckPhysics.velocity.z).multiplyScalar(0.42 * (scorer ? 1 - celebK : 1)); if (lead.length() > 6) lead.setLength(6);
+                const f = focus.clone().add(lead); pos = V3(f.x * 0.55, 11.6, far(f.z + (tall ? 15.5 : 10.5) * sgn)); look = V3(f.x * 0.8, 0, f.z - (tall ? 1.5 : 3.4) * sgn);
+            }
+            camera.position.copy(underRoof(HIL_FLUID.camera(fluidCam, 'pos', underRoof(pos), wp, dt).clone()));
+            camera.lookAt(HIL_FLUID.camera(fluidCam, 'look', look, wl, dt));
         }
         let broadcastCam = null;      // stato smorzato della telecamera broadcast (punto guardato e ora)
 
@@ -16293,13 +16318,14 @@
             }
         }
 
-        function animate() {
+        function animate(now) {
             requestAnimationFrame(animate);
             if (!clock || !renderer || !scene || !camera) return;
-            clock.update();
+            // l'ora del fotogramma, non quella in cui il codice arriva qui: a velocità costante i passi sono tutti uguali
+            if (FLUID() && now > 0) clock.update(now); else clock.update();
             // in pausa i giocatori sono fermi: i gesti contano i frame, e alla ripresa continuano da dove erano
             if (window.HIL_POSE && !gamePaused) window.HIL_POSE.tick();
-            const dt = Math.min(clock.getDelta(), 0.05);
+            const dt = Math.max(0, Math.min(clock.getDelta(), 0.05));
             syncGamePace();
             syncBroadcastHud();
             syncGameAudio(dt);
@@ -16326,6 +16352,7 @@
             }
 
             window.HIL_PUCK.hide(puck);
+            if (window.HIL_FLUID) HIL_FLUID.hide();
             if (gameState === 'menu') {
                 updateCrowd(dt);
                 const t = clock.getElapsed() * 0.18;

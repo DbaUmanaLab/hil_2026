@@ -113,6 +113,7 @@
         // primo frame, o dopo un salto (replay, pausa, oggetto rimesso in scena), o gesto rapido che non va
         // smussato (tiro: s.poseSnap nel frame): si parte dalla posa attuale
         if (st.lift && s.mesh.position.y === st.liftY) s.mesh.position.y -= st.lift;      // la posa non ha riscritto l'altezza
+        if (window.HIL_FLUID && window.HIL_FLUID.on) { fluid(s, st, dt, updateStick); return; }
         if (st.frame == null || frame - st.frame > 2 || !s.mesh.visible || s.poseSnap === frame) {
             // gesto breve (contrasto, colpo di stecca) sopra un'altra mossa: rapido, ma senza salti
             if (api.smooth && s.poseSnap === frame && st.frame === frame - 1 && st.j && !s.isGoalie) {
@@ -204,6 +205,43 @@
         }
     }
 
+    // raccordi a inerzia (src/game/FluidMotion.js). Ogni parte del corpo ha la sua prontezza: le gambe reggono il peso, le braccia
+    // e la testa arrivano dopo. Nei colpi (tiro, contrasto) si entra in fretta, perché il disco non aspetta
+    const QUICK = 36, PACE = { bodyPivot: 11, leftArmPivot: 12, leftElbowPivot: 14, rightArmPivot: 12, rightElbowPivot: 14 }, LEG = 14, yv = q0 && V();
+    function fluid(s, st, dt, updateStick) {
+        const F = window.HIL_FLUID, clip = s.clipFrame === frame, snap = s.poseSnap === frame, skating = s.skateMixer && s.moFrame === frame && !clip;
+        if (st.frame == null || frame - st.frame > 2 || !s.mesh.visible || !st.fl) {
+            st.fl = {}; st.shownQ = null; st.mode = undefined; st.dq = null; snapshot(s, st);
+        }
+        const fl = st.fl, hit = snap || (clip && s.clipFast === frame), own = s.stickGroup && s.rightHandAnchor;
+        // appena finito un colpo la prontezza torna a quella di sempre un po' alla volta
+        fl.k = hit ? 1 : Math.max(0, (fl.k || 0) - dt / 0.25);
+        const pace = n => { const w = PACE[n] || LEG; return w + (QUICK - w) * (hit ? 1 : fl.k * fl.k * 0.5); };
+        st.frame = frame;
+        const swung = snap && s.shW > 0, follows = s._stickFrame === frame && !!updateStick && !swung;      // tiro di forza: la stecca è quella del gesto
+        if (own && !follows) { handAt(s); gripOf(s, st.raw || (st.raw = V())); if (swung) s.stickMode = 'tiro'; }
+        F.root(s, fl, dt);
+        JOINTS.forEach(n => { if (s[n]) F.flow(fl, n, s[n].quaternion, dt, pace(n)); });
+        if (s.hipGroup) {
+            if ((s.skateMixer || s.clipFrame != null) && !skating && !clip) { sideways(s).forEach(([o, k, rest]) => { o.position[k] = rest; }); s.hipGroup.quaternion.identity(); }
+            F.flow(fl, 'hip', s.hipGroup.quaternion, dt, pace('hip')); F.flowV(fl, 'hipP', s.hipGroup.position, dt, pace('hip'));
+        }
+        if (s.leftLegPivot) F.flowV(fl, 'legLP', s.leftLegPivot.position, dt, pace('hip'));
+        if (s.rightLegPivot) F.flowV(fl, 'legRP', s.rightLegPivot.position, dt, pace('hip'));
+        if (s.headGroup) {
+            const h = s.headGroup.quaternion;
+            if (fl.clip && !clip && fl.head && Math.abs(fl.head.o.dot(h)) > 1 - 1e-10) h.identity();        // finito il gesto nessuno la muove: torna dritta
+            F.flow(fl, 'head', h, dt, hit ? 18 : 10);
+        }
+        fl.clip = clip || (fl.clip && !(s.headGroup && fl.head && fl.head.x.lengthSq() < 1e-6));
+        yv.set(s.mesh.rotation.x, s.mesh.position.y, s.mesh.rotation.z); F.flowV(fl, 'body', yv, dt, 13);
+        s.mesh.rotation.x = yv.x; s.mesh.position.y = yv.y; s.mesh.rotation.z = yv.z;
+        if (skating && s.body3D && window.HIL_SKATE_ANIM) window.HIL_SKATE_ANIM.ground(s);      // ruote a terra anche a metà di un raccordo
+        contact(s, st, dt);
+        if (own) blendStick(s, st, dt, follows, updateStick, st.raw);
+        else if (s.stickGroup && s._stickFrame === frame && updateStick) updateStick(s);
+    }
+
     const api = window.HIL_POSE = {
         smooth: true,                                    // stecca senza scatti, corpo appoggiato a terra nelle esultanze
         get frame() { return frame; },
@@ -215,6 +253,6 @@
             list.forEach(s => blendSkater(s, dt, updateStick));
         },
         // la prossima posa si applica senza raccordo (teletrasporti, cambi di scena)
-        reset(s) { if (s && s._pb) s._pb.frame = s._pb.shownQ = s._pb.hdq = null; }
+        reset(s) { if (s && s._pb) s._pb.frame = s._pb.shownQ = s._pb.hdq = s._pb.fl = null; }
     };
 })();

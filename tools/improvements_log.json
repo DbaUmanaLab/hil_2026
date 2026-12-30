@@ -1,153 +1,119 @@
 {
- "stato": "Completato: è già nel gioco.",
- "video": "goalie swap.mp4",
+ "stato": "Da approvare: è già pronto nel gioco ma spento. Si accende con ?fluido=1 nell’indirizzo.",
+ "video": "nhl.mp4",
  "voci": [
   {
-   "id": "cambio",
-   "area": "Nel gioco",
-   "stato": "fatto",
-   "titolo": "Il cambio portiere, prima e adesso",
+   "id": "corsa",
+   "area": "Prima e adesso",
+   "stato": "da approvare",
+   "titolo": "Stesso percorso, velocità normale",
    "punti": [
-    "Prima inquadratura, dalla tribuna di fronte alle panchine: chi entra pattina lungo la balaustra, tocca il guantone di chi esce e accelera verso la porta.",
-    "Seconda inquadratura, davanti alla porta: guarda in alto, abbassa la testa e si concentra, mentre lo zoom si stringe sul casco.",
-    "Dura 8 secondi, parte all’interruzione in cui avviene il cambio e si può saltare."
+    "Slalom, curva stretta e inversione, con gli stessi comandi nelle due versioni.",
+    "Il corpo entra ed esce dalle curve gradualmente e si piega dalla parte giusta.",
+    "La testa guarda dove si sta per andare, poi segue il busto."
    ],
-   "prima": "Il portiere nuovo compare di colpo in porta. Unico segnale, una scritta: «IN PORTA #30».",
-   "dopo": "Si vede chi esce, chi entra e perché, con le riprese della diretta.",
+   "prima": "La rotazione parte e si blocca di colpo, circa 6 volte al secondo.",
+   "dopo": "La rotazione accelera e frena, come un corpo che ha un peso.",
    "cine": {
-    "src": "cambio_portiere",
-    "cap": "Registrato con i modelli del gioco. I numeri nella grafica sono di esempio.",
-    "l3": [
-     {
-      "da": 0.35,
-      "a": 4.35,
-      "tag": "CAMBIO PORTIERE",
-      "cambio": [
-       [
-        "ENTRA",
-        "30",
-        "Frattini",
-        "Dalla panchina"
-       ],
-       [
-        "ESCE",
-        "1",
-        "Bortoli",
-        "8 parate su 11"
-       ]
-      ]
-     },
-     {
-      "da": 4.9,
-      "a": 7.8,
-      "tag": "IN PORTA",
-      "titolo": "#30 Tommaso Frattini",
-      "sub": "Cittadella HP • 0-3"
-     }
-    ]
+    "src": "fluido_corsa",
+    "cap": "Registrato nel gioco. A sinistra com’è oggi, a destra la versione nuova.",
+    "l3": []
    }
   },
   {
-   "id": "ritorno",
-   "area": "Nel gioco",
-   "stato": "fatto",
-   "titolo": "Il titolare torna in porta",
+   "id": "lenta",
+   "area": "Prima e adesso",
+   "stato": "da approvare",
+   "titolo": "Lo stesso percorso, tre volte più lento",
    "punti": [
-    "È appoggiato alla traversa, di spalle, con la stecca in piedi accanto.",
-    "Si gira, riprende la stecca a due mani e si sistema il guantone, mentre lo zoom passa dalla figura intera al primo piano.",
-    "Si vede quando rientra il portiere tolto prima. Ogni tanto anche in una pausa, se ha preso almeno 3 gol."
+    "Qui si vedono bene i passaggi da un movimento all’altro.",
+    "Da guardare: l’inversione verso i 14 secondi, con la frenata, la piega e la ripartenza."
    ],
-   "prima": "Lo stesso portiere rientra come se non fosse mai uscito.",
-   "dopo": "Il ritorno ha la sua scena e la sua scritta.",
+   "prima": "Ogni cambio di movimento riparte da fermo.",
+   "dopo": "Braccia e gambe proseguono lo slancio e si sciolgono nel movimento nuovo.",
    "cine": {
-    "src": "traversa",
-    "cap": "Registrato con i modelli del gioco.",
-    "l3": [
-     {
-      "da": 0.4,
-      "a": 4.6,
-      "tag": "TORNA IN PORTA",
-      "titolo": "#1 Stefano Bortoli",
-      "sub": "Cittadella HP"
-     }
-    ]
+    "src": "fluido_lenta",
+    "cap": "Registrato nel gioco, rallentato tre volte.",
+    "l3": []
    }
+  },
+  {
+   "id": "partita",
+   "area": "Prima e adesso",
+   "stato": "da approvare",
+   "titolo": "In partita",
+   "punti": [
+    "Telecamera ravvicinata, con tutti i giocatori mossi dal gioco.",
+    "Le due azioni sono diverse, perché ogni partita si sviluppa a modo suo.",
+    "La telecamera ora accelera e frena anche lei."
+   ],
+   "cine": {
+    "src": "fluido_partita",
+    "cap": "Registrato nel gioco.",
+    "l3": []
+   }
+  },
+  {
+   "id": "misure",
+   "area": "Perché era scattoso",
+   "stato": "misurato",
+   "titolo": "Le tre cause trovate e quanto pesano",
+   "punti": [
+    "1. Rotazione del corpo: passava da ferma al massimo in un fotogramma. Scatti al minuto per giocatore: da 339 a 20.",
+    "2. Raccordi fra i gesti: il gesto nuovo ignorava la velocità di quello prima. Scatti della testa: da 636 a 158 al minuto. Scatti delle mani: da circa 170 a 8.",
+    "3. Tempo dei fotogrammi: i passi erano irregolari, dagli 11 millisecondi in su. Ora sono quasi tutti di 16-17.",
+    "Il costo per il computer non cambia. Pattini a terra e mani sulla stecca restano come prima."
+   ],
+   "prima": "Misurato in circa 10 minuti di gioco sommando i giocatori, stessa partita di partenza.",
+   "dopo": "Restano gli scatti dovuti agli urti veri, che è giusto che si sentano."
   },
   {
    "id": "video",
    "area": "Il video",
    "stato": "visto",
-   "titolo": "Che cosa si vede nel filmato",
+   "titolo": "Che cosa fa sembrare vero il gioco del filmato",
    "punti": [
-    "0-8 s: i tre gol che portano al cambio, col punteggio sempre in alto.",
-    "8-10 s: il passaggio di consegne alla balaustra. Teleobiettivo dalla tribuna, segue chi entra; due compagni passano davanti all’obiettivo.",
-    "10-13 s: primo piano di chi entra, davanti alla porta. Zoom lento, dal busto al casco.",
-    "13-21 s: altri cinque gol, sul secondo portiere.",
-    "21-26 s: il primo portiere è di nuovo in porta. Aspetta di spalle appoggiato alla traversa, poi si gira.",
-    "Per questo il titolo parla di doppio cambio: esce il titolare, entra la riserva, poi torna il titolare."
+    "Nessuno parte o si ferma in un istante: il peso si sposta prima del movimento.",
+    "Dopo un tiro o un passaggio la stecca completa il giro mentre le gambe già ripartono.",
+    "Chi viene urtato perde l’equilibrio nella direzione della spinta.",
+    "La telecamera segue l’azione con dolcezza, senza correggersi di continuo."
    ],
    "clip": [
     [
      [
-      7.75,
-      2.5,
-      0,
-      430,
-      1080,
-      1240
+      763,
+      2.7,
+      340,
+      60,
+      1130,
+      600
      ],
-     "7,7 s: il passaggio di consegne"
+     "12:43: conduzione, cambio di peso e tiro"
     ],
     [
      [
-      10.35,
-      3.1,
-      0,
-      430,
-      1080,
-      1240
+      106.3,
+      2.2,
+      640,
+      240,
+      1280,
+      720
      ],
-     "10,3 s: il primo piano"
-    ],
-    [
-     [
-      21.15,
-      4.4,
-      0,
-      430,
-      1080,
-      1240
-     ],
-     "21,1 s: alla traversa, poi si gira"
-    ],
-    [
-     [
-      3.6,
-      1.6,
-      0,
-      430,
-      1080,
-      1240
-     ],
-     "3,6 s: uno dei gol che precedono il cambio"
+     "1:46: il contrasto alla balaustra"
     ]
    ]
   },
   {
-   "id": "regole",
-   "area": "Nel gioco",
-   "stato": "fatto",
-   "titolo": "Scritte, telecronaca e quando succede",
+   "id": "dopo",
+   "area": "Prossimo passo",
+   "stato": "proposta",
+   "titolo": "Che cosa manca ancora rispetto a NHL",
    "punti": [
-    "Grafica del cambio con i due portieri: chi entra, chi esce, parate e tiri ricevuti.",
-    "Le parate si contano per ciascun portiere. Nel riepilogo finale ognuno ha la sua riga, in «Gol, penalità, portieri».",
-    "Telecronaca: frasi nuove, per esempio «Cambio tra i pali: fuori Bortoli, dentro Frattini» e «Torna in porta Bortoli».",
-    "Tu lo chiedi dalla pausa: Cambio linea, poi Portiere.",
-    "La CPU lo cambia da sola quando il titolare prende almeno 4 gol e para meno di due tiri su tre. Una volta a partita, più l’eventuale ritorno.",
-    "Solo per le squadre che hanno il secondo portiere in rosa."
-   ],
-   "prima": "Nessuna grafica, nessuna frase, la CPU tiene sempre lo stesso portiere.",
-   "dopo": "Il cambio si vede, si sente e resta nelle statistiche."
+    "La fluidità ora è alla base di tutto. La differenza che resta è la varietà: quel gioco ha migliaia di movimenti registrati su giocatori veri.",
+    "Primo: contrasti a due, con chi urta e chi subisce che si muovono insieme, anche alla balaustra.",
+    "Secondo: più modi di portare il disco e di proteggerlo col corpo.",
+    "Terzo: partenze, frenate e giri diversi secondo la velocità."
+   ]
   }
  ]
 }
