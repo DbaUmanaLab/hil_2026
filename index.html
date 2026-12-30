@@ -746,13 +746,12 @@
             <div class="li-puck"><img src="assets/logos/game%20badge.png" alt="" draggable="false"><span class="li-shine"></span></div>
         </div>
         <div class="li-tag"><span class="li-line"></span><em>The unofficial hockey in line game</em><span class="li-line"></span></div>
-        <div class="li-hint">Tocca lo schermo o premi un tasto</div>
         <div class="li-load"></div>
     </div>
     <script>
         // Intro del logo. La musica parte subito nelle app (autoplay consentito da MainActivity / GameViewController);
-        // nel browser, se l'audio automatico è bloccato, il logo aspetta un tocco o un tasto e poi parte con la musica.
-        // Con la musica spenta nelle opzioni parte subito, in silenzio. Alla fine: evento 'hil:logo-intro-done'
+        // nel browser, se l'audio automatico è bloccato, il logo parte lo stesso, in silenzio: non aspetta mai un tasto.
+        // Alla fine: evento 'hil:logo-intro-done'
         // (l'avviso iniziale comincia il suo conto da lì) e la musica dei menu riprende (syncGameAudio).
         (function () {
             const el = document.getElementById('logo-intro-screen');
@@ -797,8 +796,6 @@
             const run = () => {
                 if (started) return;
                 started = true;
-                el.classList.remove('is-waiting');
-                void el.offsetWidth;
                 el.classList.add('is-play');
                 setTimeout(() => fadeAudio(1200), FADE_AT);
                 setTimeout(handOff, HANDOFF_AT);
@@ -814,14 +811,10 @@
             };
             function onInput(e) {
                 if (finished) return;
-                if (!started && !el.classList.contains('is-waiting')) return;   // ancora in caricamento
+                if (!started) return;   // ancora in caricamento
                 e.stopImmediatePropagation();
                 if (e.cancelable) e.preventDefault();
-                if (!started) {
-                    // primo gesto: ora il browser lascia partire l'audio
-                    if (audio) { try { audio.currentTime = 0; } catch (err) {} audio.play().catch(() => {}); }
-                    run();
-                } else skip();
+                skip();
             }
             window.addEventListener('keydown', onInput, true);
             el.addEventListener('pointerdown', onInput);
@@ -832,12 +825,10 @@
             }
             const begin = () => {
                 if (!audio) { run(); return; }
-                const wait = () => { if (!started) el.classList.add('is-waiting'); };
-                const guard = setTimeout(wait, 1500);      // play() che non risponde: come se fosse bloccato
+                setTimeout(run, 500);      // play() che non risponde: il logo parte comunque
                 let p;
                 try { p = audio.play(); } catch (e) { p = null; }
-                if (p && p.then) p.then(() => { clearTimeout(guard); run(); }).catch(() => { clearTimeout(guard); wait(); });
-                else { clearTimeout(guard); run(); }
+                if (p && p.then) p.then(run, run); else run();      // audio bloccato dal browser: stessa animazione, in silenzio
             };
             // Il caricamento del gioco (script principale, Three.js, palazzetto) tiene occupato il browser per
             // qualche secondo: lo schermo resta bianco e l'animazione con la musica parte a pagina caricata, quando
@@ -5931,7 +5922,7 @@
         function preloadArenaModule(arenaId) { loadArenaModule(arenaId).catch(() => {}); }
 
         // --- TAVOLO CRONOMETRISTI SUL LATO OPPOSTO ALLE PANCHINE CON 3 CRONOMETRISTI E LAPTOP ---
-        let timekeeperTodd = null;   // { mesh, headGroup, member } solo al PalaHockey di Cittadella
+        let timekeeperDesk = null;   // i cronometristi al tavolo [{ mesh, headGroup, member }], solo al PalaHockey di Cittadella
         // --- CONSOLE DI COMANDO DEL TABELLONE (tavolo cronometristi) ---
         // Chi la usa sta verso -X e guarda +X: il pannello sale verso +X, la sua sinistra è -Z.
         function drawTimekeeperConsolePanel() {
@@ -6082,7 +6073,7 @@
         }
 
         function buildTimekeepersTable(targetGroup) {
-            timekeeperTodd = null;
+            timekeeperDesk = null;
             const tkGroup = new THREE.Group();
             // al Pattinodromo di Forlì il tavolo sta sul lato delle panchine, nello spazio tra le due
             const tkOnBenchSide = matchConfig.arena === 'forli';
@@ -6230,8 +6221,8 @@
                 const headGroup = new THREE.Group();
                 headGroup.position.set(0, 0.68, 0);
                 // teste modellate come il pubblico, una diversa per ciascuno (mani e collo dello stesso
-                // tono del volto); a Cittadella al centro siede Todd, con barba e baffi
-                const isTodd = idx === 1 && matchConfig.arena === 'cittadella';
+                // tono del volto); a Cittadella ci sono Todd (al centro) e Isabella, coi loro modelli
+                const own = matchConfig.arena === 'cittadella' ? [null, { model: 'todd', height: 1.8, name: 'TODD', spare: 'uomo_1' }, { model: 'isabella', height: 1.66, name: 'ISABELLA', spare: 'donna_1' }][idx] : null;
                 const skinMat = handMat.clone();
                 const head = new THREE.Mesh(window.HIL_PEOPLE.makeHeadGeometry(0.145, false), skinMat);
                 head.userData.skinMat = skinMat;
@@ -6243,7 +6234,7 @@
                 hairCap.rotation.z = 0.16;
                 headGroup.add(head, hairCap);
                 bodyPivot.add(headGroup);
-                window.HIL_PEOPLE.applyHead(head, isTodd
+                window.HIL_PEOPLE.applyHead(head, own && own.model === 'todd'
                     ? { variant: window.HIL_HEADS.findVariant('m_cau_m2'), facial: 'full', hair: 0x2a1d14 }
                     : { female: false, age: 'adult', facial: Math.random() < 0.35 ? 'stubble' : 'none', hair: 0x181210 });
                 window.HIL_PEOPLE.fitToSkull(head, [hairCap]);
@@ -6264,13 +6255,15 @@
                 const leftArmPivot = buildTypingArm(-0.22);
                 const rightArmPivot = buildTypingArm(0.22);
                 // corpo modellato con il cartellino al collo e le mani sulla tastiera (src/game/Crowd3D.js)
-                const C3 = window.HIL_CROWD3D, tkModel = isTodd ? 'uomo_1' : ['uomo_2', 'donna_1', 'uomo_1'][idx];
-                const tkBody = C3 && C3.dress({ mesh: official, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, {
-                    model: tkModel, height: tkModel === 'donna_1' ? 1.66 : 1.76, seated: true, shadow: true, type: [0.44, 0.87, 0.1],
-                    colors: { top: [0x1e3a8a, 0x334155, 0x1f2937][idx], pants: 0x111827, hair: isTodd ? 0x2a1d14 : [0x3b2a1c, 0x4a3222, 0x181210][idx] },
-                    badge: { role: 'CRONOMETRISTA', name: isTodd ? 'TODD' : '' }
-                });
-                if (!tkBody) window.HIL_PEOPLE.upgradeBody(official, bodyPivot, [leftArmPivot, rightArmPivot], { skinMat });
+                const C3 = window.HIL_CROWD3D, tkModel = ['uomo_2', 'donna_1', 'uomo_1'][idx], tkRig = { mesh: official, bodyPivot, headGroup, leftArmPivot, rightArmPivot };
+                const tkDress = model => C3 && C3.dress(tkRig, Object.assign({ model, height: model === 'donna_1' ? 1.66 : 1.76, seated: true, shadow: true, type: [0.44, 0.87, 0.1] },
+                    // Todd e Isabella hanno il loro modello, dalle foto: colori e tessera sono già nella texture
+                    own && model === own.model ? { height: own.height, lod: 'lo' } : {
+                        colors: { top: [0x1e3a8a, 0x334155, 0x1f2937][idx], pants: 0x111827, hair: [0x3b2a1c, 0x4a3222, 0x181210][idx] },
+                        badge: { role: 'CRONOMETRISTA', name: own ? own.name : '' }
+                    }));
+                const tkReady = ok => { if (!(ok && tkDress(own.model)) && !tkDress(own ? own.spare : tkModel)) window.HIL_PEOPLE.upgradeBody(official, bodyPivot, [leftArmPivot, rightArmPivot], { skinMat }); official.visible = true; };
+                if (own) { official.visible = false; loadPersonModel(own.model).then(tkReady); } else tkReady(false);
                 tkGroup.add(official);
 
                 const member = {
@@ -6285,7 +6278,7 @@
                     isTimekeeper: true
                 };
                 crowdMembers.push(member);
-                if (isTodd) timekeeperTodd = { mesh: official, headGroup, member };
+                if (matchConfig.arena === 'cittadella') (timekeeperDesk = timekeeperDesk || []).push({ mesh: official, headGroup, member });
             });
 
             targetGroup.add(tkGroup);
@@ -6297,6 +6290,21 @@
         // Texture in assets/textures/cittadella/ (generate da foto di riferimento).
         // =====================================================================
         const CIT_TEX = 'assets/textures/cittadella/';
+        // modelli che servono in un palazzetto solo (src/game/people3d/<nome>.js): si caricano quando servono; false se non ci sono
+        const personModels = {};
+        function loadPersonModel(name) {
+            const API = window.HIL_PEOPLE3D;
+            if (!API) return Promise.resolve(false);
+            if (API.data(name)) return Promise.resolve(true);
+            return personModels[name] || (personModels[name] = new Promise(done => {
+                const tag = document.createElement('script');
+                tag.src = `src/game/people3d/${name}.js`;
+                tag.onload = () => done(true);
+                tag.onerror = () => { console.warn('modello non caricato: ' + name); delete personModels[name]; done(false); };
+                document.head.appendChild(tag);
+            }));
+        }
+        const CIT_DOG_Z = 0.875;       // il labrador in prima fila, dietro Todd (src/arenas/cittadella.js)
         const CIT_TV_TOWER_Z = 1.25;   // torre delle riprese TV al centro della tribuna (file 3 e 4 senza pubblico lì)
         let arenaSwayItems = [];
         let arenaMascot = null;        // mascotte a bordo pista registrata dal modulo dell'arena (es. Rino a Milano): { mesh, headGroup, waving, update(t, dt) }
@@ -6764,11 +6772,12 @@
                 step.receiveShadow = true;
                 targetGroup.add(step);
 
+                const spots = [];
                 if (arenaId === 'cittadella') {
                     // Cittadella: seggiolini blu scuro al posto dell'asse (piano di seduta alla stessa altezza)
-                    const spots = [];
                     for (let z = tribuneCenterZ - tribuneLen / 2 + 0.45; z <= tribuneCenterZ + tribuneLen / 2 - 0.4; z += 0.525) {
                         if (row >= 2 && Math.abs(z - CIT_TV_TOWER_Z) < 1.35) continue;       // torre TV
+                        if (!row && Math.abs(z - CIT_DOG_Z) < 0.5) continue;                  // qui, sul gradino, sta il labrador
                         spots.push([rowX - 0.12, rowY, z]);
                     }
                     HIL_SEATS.add(targetGroup, spots, window.HIL_LINEAR ? 0x3558c4 : 0x182c70, { seatH: 0.38 });   // blu scuro: in resa lineare la stessa tinta sarebbe quasi nera
@@ -6791,8 +6800,17 @@
                 }
 
                 const zStartFans = arenaId === 'cittadella' ? -24.5 : -26;
+                const freeSeats = spots.slice();
                 for (let z = zStartFans; z <= 26; z += 1.45) {
                     if (Math.random() > crowdKeepRatio) continue;
+                    // coi seggiolini ognuno ne occupa uno, a caso fra quelli liberi lì attorno
+                    let seat = null;
+                    if (spots.length) {
+                        const near = freeSeats.filter(s => Math.abs(s[2] - z) < 0.8);
+                        if (!near.length) continue;
+                        seat = near[Math.floor(Math.random() * near.length)];
+                        freeSeats.splice(freeSeats.indexOf(seat), 1);
+                    }
                     if (arenaId === 'cittadella' && row >= 2 && Math.abs(z - CIT_TV_TOWER_Z) < 1.35) continue;   // torre TV
 
                     const style = outfitStyles[Math.floor(Math.random() * outfitStyles.length)];
@@ -6845,9 +6863,9 @@
                     const leftArmPivot = buildFanArm(-0.25);
                     const rightArmPivot = buildFanArm(0.25);
 
-                    const fanZ = z + (Math.random() - 0.5) * 0.3;
-                    fanRoot.position.set(rowX, rowY, fanZ);
-                    fanRoot.rotation.y = Math.atan2(-fanZ, 18) * 0.35;
+                    const fanZ = seat ? seat[2] : z + (Math.random() - 0.5) * 0.3;
+                    fanRoot.position.set(seat ? seat[0] + 0.02 : rowX, rowY, fanZ);
+                    fanRoot.rotation.y = Math.atan2(-fanZ, 18) * (seat ? 0.12 : 0.35);
                     const childLift = maybeMakeCrowdChild(fanRoot, headGroup, true);
                     targetGroup.add(fanRoot);
 
@@ -11015,7 +11033,7 @@
         }
 
         function finishIntro() {
-            if (timekeeperTodd) timekeeperTodd.member.waving = false;
+            if (timekeeperDesk) timekeeperDesk[1].member.waving = false;
             introOverlay.classList.add('hidden');
             document.getElementById('spot-card').classList.add('hidden');
             const spotNow = playerSpotlight && playerSpotlight.list[playerSpotlight.idx];
@@ -11409,6 +11427,7 @@
         // --- PRESENTAZIONE DI DUE GIOCATORI CON LE FORMAZIONI SCHIERATE ---
         const SPOTLIGHT_DURATION = 3.4;
         const MASK_SPOTLIGHT_DURATION = 4.8;              // primo piano della maschera del portiere: un po' più lungo
+        const DESK_SPOTLIGHT_DURATION = 5.6;              // il tavolo dei cronometristi, da un capo all'altro
         const PUCK_SPOTLIGHT_DURATION = 4.4;              // primo piano del disco a centro pista, prima dell'ingaggio
         const PUCK_CAM_FOV = 26;                          // obiettivo stretto: il disco (76 mm) riempie l'inquadratura
         let playerSpotlight = null;
@@ -11458,8 +11477,8 @@
                 if (scene) { if (!i) list.push({ isRefScene: true, ref, mesh: ref.mesh }); }
                 else list.push(i === atGlass && ref.body3D ? { isRefFans: true, ref, z: fanZ, mesh: ref.mesh } : ref);
             });
-            // al PalaHockey di Cittadella chiude le presentazioni Todd, il cronometrista
-            if (matchConfig.arena === 'cittadella' && timekeeperTodd) list.push({ isTodd: true, ...timekeeperTodd });
+            // al PalaHockey di Cittadella chiude le presentazioni il tavolo dei cronometristi, con Todd e Isabella
+            if (matchConfig.arena === 'cittadella' && timekeeperDesk) list.push({ isDesk: true, mesh: timekeeperDesk[1].mesh, crew: timekeeperDesk });
             // per ultimo, il disco della partita a centro pista: texture, bordo zigrinato e adesivo della squadra di casa
             if (puck) list.push({ isPuckCam: true });
             if (!list.length) { finishIntro(); return; }
@@ -11473,8 +11492,8 @@
         }
 
         function showSpotlightCard(sk) {
-            if (timekeeperTodd) timekeeperTodd.member.waving = !!sk.isTodd;
-            if (sk.isTodd) { showToddSpotlightCard(); return; }
+            if (timekeeperDesk) timekeeperDesk[1].member.waving = !!sk.isDesk;      // saluta Todd, gli altri due scrivono
+            if (sk.isDesk) { showDeskSpotlightCard(); return; }
             if (sk.isMaskCam) { showMaskSpotlightCard(sk); return; }
             if (sk.isPuckCam) { showPuckSpotlightCard(); return; }
             if (sk.isRef) { showRefereeSpotlightCard(sk); return; }
@@ -11556,15 +11575,15 @@
             if (window.gameAudio && window.gameAudio.playCrowdOoh) window.gameAudio.playCrowdOoh();
         }
 
-        function showToddSpotlightCard() {
+        function showDeskSpotlightCard() {
             const card = document.getElementById('spot-card');
             card.style.setProperty('--team', '#7f1d1d');
             document.getElementById('spot-logo').src = logoSrcOf('cittadella');
             // icona cronometro
             document.getElementById('spot-num').innerHTML = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>';
             document.getElementById('spot-kicker').textContent = 'Ufficiali di gara';
-            document.getElementById('spot-name').innerHTML = 'TODD';
-            document.getElementById('spot-team').innerHTML = 'PalaHockey Cittadella • <b>Cronometrista</b>';
+            document.getElementById('spot-name').textContent = _t('TODD E ISABELLA');
+            document.getElementById('spot-team').innerHTML = 'PalaHockey Cittadella • <b>' + _t('Cronometristi') + '</b>';
             card.classList.remove('hidden', 'is-in');
             void card.offsetWidth;
             card.classList.add('is-in');
@@ -11609,7 +11628,7 @@
             const sk = sp.list[sp.idx];
             introLineupData.forEach(it => poseInLine(it, dt));
             const announce = refAnnounce(sk);
-            const dur = announce ? (announce.n - 1) / announce.fps : sk.isRefScene ? window.HIL_PREMATCH.refs.d : sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : sk.isCoach && sk.cuts ? HIL_COACH_SCENES.intro.d : SPOTLIGHT_DURATION;
+            const dur = announce ? (announce.n - 1) / announce.fps : sk.isRefScene ? window.HIL_PREMATCH.refs.d : sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : sk.isDesk ? DESK_SPOTLIGHT_DURATION : sk.isCoach && sk.cuts ? HIL_COACH_SCENES.intro.d : SPOTLIGHT_DURATION;
             const k = Math.min(1, sp.t / dur);
             if (sk.isRefScene) updateRefScene(sk, Math.min(sp.t, dur), dt);
             else if (sk.isRefFans) {
@@ -11654,17 +11673,19 @@
                 camera.position.lerp(camTarget, 1 - Math.exp(-dt * (sp.t < 0.6 ? 5 : 10)));
                 camera.lookAt(head.x, head.y - 0.02, head.z);
                 focusCameraOn(head.x, head.y, head.z);
-            } else if (sk.isTodd) {
-                // dalla pista, appena sopra la balaustra: primo piano di Todd al tavolo che saluta
-                const head = new THREE.Vector3();
-                sk.headGroup.getWorldPosition(head);
-                const toRink = new THREE.Vector3(-head.x, 0, 0).normalize();   // il tavolo guarda verso il centro pista
-                const camTarget = head.clone().addScaledVector(toRink, 2.5 - k * 0.6);
-                camTarget.z += 0.9 - k * 0.5;
-                camTarget.y = head.y + 0.42 - k * 0.1;
-                camera.position.lerp(camTarget, sp.t < 0.8 ? 0.07 : 0.12);
-                camera.lookAt(head.x, head.y - 0.12, head.z);
-                focusCameraOn(head.x, head.y - 0.12, head.z);
+            } else if (sk.isDesk) {
+                // il tavolo dei cronometristi: Todd saluta, gli altri due scrivono. La camera sta dalla loro parte del vetro (x = ±18), sopra il tavolo:
+                // dalla pista si vedrebbero i riflessi. Parte da un capo, col tavolo d'infilata, e scorre fino a Todd e Isabella
+                // insieme (dietro, in mezzo, il labrador). Stacco netto, così non attraversa la balaustra
+                const [a, b, c] = sk.crew.map(q => q.headGroup.getWorldPosition(new THREE.Vector3()));
+                const rink = -Math.sign(b.x), e = Math.max(0, Math.min(1, (k - 0.12) / 0.6)), g = e * e * (3 - 2 * e), y = Math.max(b.y, c.y);
+                const pair = (b.z + c.z) / 2, end = a.z + (a.z - b.z) * 0.4;
+                camera.position.set(-rink * (rinkWidth / 2 + 0.16), y + 0.3 - g * 0.1, end + (pair - end) * g);
+                const look = new THREE.Vector3(b.x, y - 0.1, b.z + 0.3 + (pair - b.z - 0.3) * g);
+                camera.lookAt(look);
+                focusCameraOn(look.x, look.y, look.z);
+                const yaw = Math.atan2((b.z - camera.position.z) * rink, (camera.position.x - b.x) * rink);
+                sk.crew[1].member.lookYaw = Math.max(-0.75, Math.min(0.75, yaw));
             } else if (sk.isCoach && sk.cuts) {
                 // da vicino, con i gesti della partita vera (src/game/CoachScenes.js)
                 const look = HIL_COACH_SCENES.intro.update(sk, Math.min(sp.t, dur - 0.001), dt);
@@ -16110,7 +16131,7 @@
                         const w = Math.sin(time * 7.5);
                         fan.rightArmPivot.rotation.set(0.25 * w, 0, 2.55);
                         fan.leftArmPivot.rotation.set(0, 0, 0.62);
-                        fan.headGroup.rotation.y = 0.12;
+                        fan.headGroup.rotation.y = fan.lookYaw || 0;       // verso l'obiettivo
                         fan.bodyPivot.rotation.z = 0;
                         return;
                     }
@@ -16167,7 +16188,7 @@
                         const w = Math.sin(time * 7.5);
                         fan.rightArmPivot.rotation.set(0.25 * w, 0, 2.55);
                         fan.leftArmPivot.rotation.set(0, 0, 0.62);
-                        fan.headGroup.rotation.y = 0.12;
+                        fan.headGroup.rotation.y = fan.lookYaw || 0;       // verso l'obiettivo
                         fan.bodyPivot.rotation.z = 0;
                         return;
                     }

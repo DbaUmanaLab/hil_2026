@@ -70,7 +70,6 @@ I18N.add('en', {
     'Gioca qui in casa': 'Plays its home games here',
     '{0} di {1}': '{0} of {1}',
     // intro del logo
-    'Tocca lo schermo o premi un tasto': 'Tap the screen or press any key',
     // livelli (DIFFICULTY_LEVELS in index.html)
     'Livello di difficoltà': 'Difficulty level',
     'Squadra avversaria': 'Opposing team',

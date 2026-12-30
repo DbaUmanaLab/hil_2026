@@ -137,6 +137,8 @@ I18N.add('en', {
     'Primo allenatore': 'Head coach',
     'Ufficiali di gara': 'Game officials',
     'Cronometrista': 'Timekeeper',
+    'Cronometristi': 'Timekeepers',
+    'TODD E ISABELLA': 'TODD & ISABELLA',
     'Ufficiali di gara • Arbitro {0} di {1}': 'Game officials • Referee {0} of {1}',
     'Arbitro': 'Referee',
     'Arbitro internazionale': 'International referee',

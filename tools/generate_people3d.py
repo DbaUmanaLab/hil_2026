@@ -1,7 +1,7 @@
 """Persone modellate: pubblico, cronometristi, allenatori, attrezzista, giocatore in riscaldamento.
 
 Sorgenti:  models/NOME_tripo_textured.glb, generati con Tripo dalle foto
-Uscite, per ogni NOME (uomo_1, uomo_2, uomo_3, uomo_anziano_1, donna_1, bimbo_1, coach_1..5, mascot_1, panca_puniti, attrezzista, warmup):
+Uscite, per ogni NOME (uomo_1, uomo_2, uomo_3, uomo_anziano_1, donna_1, bimbo_1, coach_1..5, mascot_1, todd, isabella, panca_puniti, attrezzista, warmup):
   src/game/people3d/NOME.js            geometria con pelle sui perni, tre livelli di dettaglio (hi, lo, crowd)
   assets/people3d/NOME.jpg, NOME_mask.png        colori (2048) e zone ricolorabili; NOME_lo.jpg (1024) per lo e crowd
   models/NOME.glb, models/NOME.blend   modello completo, posa a T; nel .blend c'è anche l'originale di Tripo, spento
@@ -40,6 +40,8 @@ CFG = {
     'uomo_anziano_1': dict(tall=1.76, parts=dict(top=(0, 4, 5), pants=(1, 2), head=(3,), hand=(7, 9), shoe=(6, 8)), **SHOES),
     'warmup': dict(tall=2.01, parts=dict(top=(0,), pants=(3,), skin=(4, 5, 8, 9), trim=(6, 11), neck=(10,), shoe=(1, 2)), fist=True, helmet=7, **SKATES),
     'coach_5': dict(tall=1.80, parts=dict(top=(0, 3, 4, 5, 7), gear=(6,), pants=(1, 2), head=(11,), cap=(10,), hand=(12, 13), shoe=(8, 9)), fixed=True, more=1.4, **SHOES),
+    'todd': dict(tall=1.80, parts=dict(top=(0, 4, 5, 7, 8), trim=(6,), gear=(13, 14, 15), pants=(1, 2), head=(3,), hand=(10, 11), shoe=(9, 12)), fixed=True, more=1.6, **SHOES),
+    'isabella': dict(tall=1.66, parts=dict(top=(0, 4, 5, 7, 8), gear=(10, 13, 14), pants=(1, 2), head=(3,), hand=(11, 12), shoe=(6, 9)), fixed=True, more=1.6, **SHOES),
     'mascot_1': dict(tall=2.10, parts=dict(top=(0, 5, 6), pants=(3, 4), head=(1, 7, 11, 13, 14, 15, 16, 17), cap=(2,), hand=(10, 12), shoe=(8, 9)), fixed=True, more=1.8, cloth=1.4, knee=-.268, ankle=-.398,
                      fit=dict(sh=.112, el=.215, wr=.316, hip=-.135, neck=.232, armz=.07, y=(.085, .165), z=(.075, .16), out=(.138, .16), rigid=True)),
 }
