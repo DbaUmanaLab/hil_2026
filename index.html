@@ -14657,7 +14657,7 @@
         }
 
         // --- RITMO DI GIOCO ---
-        // Simulazione: in gioco corsa, disco, decisioni della CPU e cronometro vanno al 70% (un giocatore lanciato passa da ~51 a
+        // Stile Reale: in gioco corsa, disco, decisioni della CPU e cronometro vanno al 70% (un giocatore lanciato passa da ~51 a
         // ~36 km/h, come dal vero); i gesti restano alla loro velocità, quella dei video. Tutto rallenta insieme, quindi
         // l'equilibrio della partita e il numero di azioni restano gli stessi. Arcade: velocità piena.
         // Le velocità (s.velocity, disco) restano nelle unità di sempre: gamePace è il rapporto con quelle che si vedono.
@@ -16196,7 +16196,7 @@
                 updateCrowd(dt);
             } else if (gameState === 'playing') {
                 monitorRuntimeFPS(dt);
-                const gdt = dt * gamePace;                 // tempo di gioco (Simulazione o Arcade)
+                const gdt = dt * gamePace;                 // tempo di gioco (Reale o Arcade)
                 timerAccumulator += gdt;
                 if (timerAccumulator >= 0.15) {
                     timerAccumulator -= 0.15;
@@ -16875,7 +16875,7 @@
         }
         function toggleCameraMode() { cycleCameraMode(); }
         const PACE_MODES = [
-            { id: 'sim', label: 'Simulazione', desc: 'Velocità realistiche: si vedono i gesti e si ragiona. La partita dura di più.' },
+            { id: 'sim', label: 'Reale', desc: 'Velocità realistiche: si vedono i gesti e si ragiona. La partita dura di più.' },
             { id: 'arcade', label: 'Arcade', desc: 'Più veloce e immediato.' }
         ];
         const paceLabel = () => PACE_MODES.find(m => m.id === paceMode).label;

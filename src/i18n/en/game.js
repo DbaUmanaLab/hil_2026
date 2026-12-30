@@ -256,7 +256,7 @@ I18N.add('en', {
     // ritmo di gioco
     'Come vuoi giocare?': 'How do you want to play?',
     'Scegli il ritmo della partita.': 'Choose the pace of the game.',
-    'Simulazione': 'Simulation',
+    'Reale': 'Realistic',
     'Arcade': 'Arcade',
     'Velocità realistiche: si vedono i gesti e si ragiona. La partita dura di più.': 'Realistic speeds: you see every move and have time to think. Matches last longer.',
     'Più veloce e immediato.': 'Faster and more immediate.',
