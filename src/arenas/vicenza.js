@@ -186,28 +186,11 @@
         });
 
         // ---------- 5. porte, tabellone, stendardi e striscioni
-        const corridorMat = new THREE.MeshBasicMaterial({ color: 0x3a3f46 });
-        const corridorLitMat = new THREE.MeshBasicMaterial({ color: 0xf2efe6 });
-        const exitMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-        function addDoor(x, z, rotY, w = 3.2) {
-            const g = new THREE.Group();
-            const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 3.0, 0.18), darkSteel);
-            frame.position.y = 1.5;
-            const hole = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.8), corridorMat);
-            hole.position.set(0, 1.4, 0.1);
-            const back = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.4, 2.2), corridorLitMat);
-            back.position.set(w * 0.15, 1.2, 0.11);
-            const sign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.22, 0.06), exitMat);
-            sign.position.set(0, 3.25, 0.1);
-            g.add(frame, hole, back, sign);
-            g.position.set(x, 0, z);
-            g.rotation.y = rotY;
-            targetGroup.add(g);
-        }
-        addDoor(XE - 0.05, 0, -Math.PI / 2);
-        addDoor(XE - 0.05, 30, -Math.PI / 2, 1.6);
-        addDoor(-16, -HL + 0.05, 0, 1.6);
-        addDoor(14, HL - 0.05, Math.PI, 1.6);
+        const addDoor = (x, z, ry, w = 2.5) => HIL_DOORS.add(targetGroup, { x, z, ry, w });
+        addDoor(XE - 0.05, 3, -Math.PI / 2);
+        addDoor(XE - 0.05, 27, -Math.PI / 2, 1.6);
+        addDoor(-18, -HL + 0.05, 0, 1.6);
+        addDoor(12, HL - 0.05, Math.PI, 1.6);
 
         const bannerMats = {};
         function bMat(file) {

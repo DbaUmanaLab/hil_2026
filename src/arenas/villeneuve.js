@@ -105,12 +105,7 @@
         flat(LEN, 0.8, adsMat, XE - 0.03, 3.6, 0, -Math.PI / 2);
         flat(LEN, 7.0, winLit(tex('windows_day.jpg', [LEN / 8, 3.5]), 0.25), XE, 7.5, 0, -Math.PI / 2);   // finestroni alti
         flat(LEN, yt(XE) - 11.0 + 0.1, beige(LEN, yt(XE) - 11.0), XE, (11.0 + yt(XE) + 0.1) / 2, 0, -Math.PI / 2);
-        const doorMat = new THREE.MeshStandardMaterial({ color: 0xe9c21f, roughness: 0.5 });
-        [-30, -10, 10, 30].forEach(z => {
-            const d = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.2, 1.9), doorMat);
-            d.position.set(XE - 0.04, 1.1, z);
-            targetGroup.add(d);
-        });
+        [-30, -10, 10, 30].forEach(z => HIL_DOORS.add(targetGroup, { x: XE - 0.01, z, ry: -Math.PI / 2, w: 1.9, color: 0xe9c21f }));
 
         // ---------- 5. testate in pannelli beige (sagoma della copertura) con controventi
         const endShape = new THREE.Shape();

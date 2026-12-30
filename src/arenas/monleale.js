@@ -157,7 +157,7 @@
             targetGroup.add(g);
             // porte di servizio scure
             const dir = z < 0 ? 1 : -1;
-            [-13, 15].forEach(x => flat(2.0, 2.4, darkMat, x * dir, 1.2, z + dir * 0.03, ry));
+            [-17.6, 17.6].forEach(x => HIL_DOORS.add(targetGroup, { x: x * dir, z: z + dir * 0.02, ry, w: 2.0, color: 0x5a5f66 }));
             // montanti in acciaio della testata
             const posts = [];
             [-16, -8, 0, 8, 16].forEach(x => posts.push([V(x, EAVE, z + dir * 0.15), V(x, roofY(Math.abs(x) / HW) - 0.2, z + dir * 0.15), 0.22]));

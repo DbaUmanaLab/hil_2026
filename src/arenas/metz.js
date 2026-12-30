@@ -200,8 +200,7 @@
         flat(9.4, 2.0, lit(tex('banner_city.jpg')), XC + 12, 5.2, -ZL + 0.06, 0);
 
         // ---------- 6. lato est: club house nello zoccolo, tabellone, striscione verde, maglia, bandiera
-        const doorMat = new THREE.MeshStandardMaterial({ map: tex('door_green.jpg'), roughness: 0.6 });
-        [-32, -24, 24, 31].forEach(z => flat(1.2, 2.3, doorMat, XE - 0.04, 1.15, z, -Math.PI / 2));
+        [-32, -24, 24, 31].forEach(z => HIL_DOORS.add(targetGroup, { x: XE - 0.02, z, ry: -Math.PI / 2, w: 1.2, color: 0x299246 }));
         flat(4.2, 2.1, new THREE.MeshStandardMaterial({ map: tex('buvette.jpg'), roughness: 0.5 }), XE - 0.04, 1.45, -36.5, -Math.PI / 2);
         const glassDark = new THREE.MeshStandardMaterial({ color: 0x3c4650, roughness: 0.2, metalness: 0.3, emissive: 0x161c22 });
         [28, 34].forEach(z => flat(3.0, 1.4, glassDark, XE - 0.04, 1.7, z, -Math.PI / 2));

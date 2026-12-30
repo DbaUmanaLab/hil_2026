@@ -179,11 +179,7 @@
         banner('banner_coppa.jpg', 4.2, 1.65, 12, 2.8, ZN + 0.1, 0);
         banner('banner_ghosts.jpg', 5.6, 1.6, -9, 7.4, ZN + 0.1, 0);
         // porte d'uscita rosse sulle testate
-        const doorMat = std(0xb01c22, 0.5, { metalness: 0.3 });
-        [[-20, ZN + 0.06, 0], [20, ZN + 0.06, 0], [-24, ZS - 0.06, S], [18, ZS - 0.06, S]].forEach(([x, z, r]) => {
-            const d = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.4, 0.08), doorMat);
-            place(d, x, 1.2, z, r);
-        });
+        [[-20, ZN + 0.06, 0], [17, ZN + 0.06, 0], [-24, ZS - 0.06, S], [18, ZS - 0.06, S]].forEach(([x, z, ry]) => HIL_DOORS.add(targetGroup, { x, z, ry, w: 1.9, color: 0xb01c22 }));
 
         // ---------- 9. pubblico: seduto sui gradoni e in piedi sulla passerella
         const outfits = [0x161616, 0xc8102e, 0xf8fafc, 0x6b7280, 0x1e3a8a, 0x7c2d12, 0x374151, 0x5c1a24];

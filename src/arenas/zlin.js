@@ -218,7 +218,7 @@
         flat(64, GAL_Y, new THREE.MeshStandardMaterial({ map: tex('wall_yellow.jpg', [64 / 8, 1]), roughness: 0.85 }), GAL_X, GAL_Y / 2, 0, -Math.PI / 2);
         flat(1.6, 2.2, new THREE.MeshStandardMaterial({ map: tex('door_home.jpg'), roughness: 0.6 }), GAL_X - 0.03, 1.1, 9.5, -Math.PI / 2);
         flat(1.6, 2.2, new THREE.MeshStandardMaterial({ map: tex('door_away.jpg'), roughness: 0.6 }), GAL_X - 0.03, 1.1, -9.5, -Math.PI / 2);
-        [-24, 24].forEach(z => flat(1.4, 2.2, std(0x8a8d92, 0.6), GAL_X - 0.03, 1.1, z, -Math.PI / 2));
+        [-24, 24].forEach(z => HIL_DOORS.add(targetGroup, { x: GAL_X - 0.02, z, ry: -Math.PI / 2, w: 1.3, inside: true }));
         box(XE - GAL_X + 0.03, 0.3, 64, concrete, (GAL_X + XE) / 2 - 0.015, GAL_Y - 0.15, 0);         // solaio della galleria
         // ringhiere scure col vetro davanti alle tribune
         const rails = [];

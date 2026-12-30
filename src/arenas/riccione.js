@@ -166,15 +166,11 @@
         const gp = gableGeo.attributes.position, gu = gableGeo.attributes.uv;
         for (let i = 0; i < gp.count; i++) gu.setXY(i, gp.getX(i) / 4, gp.getY(i) / 4);
         const gableMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'wall_white.jpg', { wrap: true }), roughness: 0.85, side: THREE.DoubleSide });
-        const doorMat = std(0x8a9096, 0.4, { metalness: 0.5 }), doorGlass = std(0x5e6a74, 0.15, { metalness: 0.4 });
         [-ZL, ZL].forEach(z => {
             const g = new THREE.Mesh(gableGeo, gableMat); g.position.z = z; targetGroup.add(g);
             const dz = z < 0 ? 0.05 : -0.05, ry = z < 0 ? 0 : Math.PI;
             [XR - 13, XR + 13].forEach(x => flat(8.0, 1.6, winMat, x, 9.0, z + dz, ry));
-            // porta a due ante col sopraluce
-            box(2.4, 2.6, 0.12, doorMat, XR + 6, 1.3, z + dz);
-            [-0.55, 0.55].forEach(dx => box(0.8, 1.4, 0.14, doorGlass, XR + 6 + dx, 1.6, z + dz));
-            box(0.5, 0.18, 0.06, std(0x2f9e4a, 0.5, { emissive: 0x1f8a3a, emissiveIntensity: 0.6 }), XR + 6, 2.9, z + dz * 1.4);   // uscita di sicurezza
+            HIL_DOORS.add(targetGroup, { x: XR + 6, z: z + dz * 0.4, ry, w: 2.4, color: 0x8a9096 });
         });
         flat(4.0, 4.75, lit(tex('flag_corsari.jpg'), 0.1), XR, 6.4, -ZL + 0.08, 0);
         flat(6.0, 1.3, lit(tex('sign_city.jpg'), 0.12), XR - 8, 6.2, ZL - 0.08, Math.PI);

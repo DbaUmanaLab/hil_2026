@@ -125,19 +125,11 @@
         targetGroup.add(housings, discs);
 
         // ---------- 5. porte dai telai verdi e uscite di sicurezza
-        const exitMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-        const doorGlow = new THREE.MeshBasicMaterial({ color: 0xe8f2e4 });
-        const door = (x, z, rot, w = 2.2) => {
-            const g = new THREE.Group();
-            const fr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 2.8, 0.16), greenSteel); fr.position.y = 1.4;
-            const gl = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.6), doorGlow); gl.position.set(0, 1.3, 0.09);
-            const ex = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.22, 0.06), exitMat); ex.position.set(0, 3.05, 0.09);
-            g.add(fr, gl, ex); g.position.set(x, 0, z); g.rotation.y = rot; targetGroup.add(g);
-        };
-        door(XE - 0.05, -26, -Math.PI / 2);
-        door(XE - 0.05, 26, -Math.PI / 2);
-        door(XE - 0.05, 32.5, -Math.PI / 2);
-        door(XW + 0.05, -32, Math.PI / 2);
+        const door = (x, z, ry) => HIL_DOORS.add(targetGroup, { x, z, ry, color: 0x2a5b41, frame: 0x2c6146 });
+        door(XE - 0.05, -25, -Math.PI / 2);
+        door(XE - 0.05, 23, -Math.PI / 2);
+        door(XE - 0.05, 35, -Math.PI / 2);
+        door(XW + 0.05, -31, Math.PI / 2);
         door(12, -HL + 0.05, 0);
         door(-14, HL - 0.05, Math.PI);
 

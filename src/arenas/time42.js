@@ -241,7 +241,6 @@
         const endGeo = new THREE.ShapeGeometry(endShape, 16);
         const ep = endGeo.attributes.position, eu = endGeo.attributes.uv;
         for (let i = 0; i < ep.count; i++) eu.setXY(i, ep.getX(i) / 6, ep.getY(i) / 6);
-        const doorMat = new THREE.MeshStandardMaterial({ color: 0xd8dadc, roughness: 0.5, metalness: 0.2 });
         const bMats = {};
         const bMat = f => bMats[f] || (bMats[f] = (() => { const t = loadFileTexture(T + f); return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16, roughness: 0.85, side: THREE.DoubleSide }); })());
         const hang = (f, w, h, x, y, z, rotY) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bMat(f)); m.position.set(x, y, z); m.rotation.y = rotY || 0; targetGroup.add(m); };
@@ -249,11 +248,7 @@
             const wall = new THREE.Mesh(endGeo, wallMat);
             wall.position.z = dir * ZE;
             targetGroup.add(wall);
-            [-15, -6, 6, 15].forEach(x => {
-                const d = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.3, 0.08), doorMat);
-                d.position.set(x, 1.15, dir * (ZE - 0.05));
-                targetGroup.add(d);
-            });
+            [-15, -6, 6, 15].forEach(x => HIL_DOORS.add(targetGroup, { x, z: dir * (ZE - 0.02), ry: dir > 0 ? Math.PI : 0, w: 1.2, color: 0xd8dadc }));
         });
         hang('banner_time42.jpg', 8.0, 3.2, -6, 4.4, -ZE + 0.12);
         hang('banner_copamass.jpg', 2.6, 3.25, 7.5, 4.4, -ZE + 0.12);

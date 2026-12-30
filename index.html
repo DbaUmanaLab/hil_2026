@@ -1262,6 +1262,8 @@
     <script src="src/game/Player3D.js"></script>
     <script src="src/game/Player3D2Model.js"></script>
     <script src="src/game/Player3D2.js"></script>
+    <script src="src/game/Player3DWModel.js"></script>
+    <script src="src/game/Player3DW.js"></script>
     <script src="src/game/Goalie3D.js"></script>
     <script src="src/game/Referee3D.js"></script>
     <script src="src/game/Bodies3D.js"></script>
@@ -1310,6 +1312,7 @@
     <script src="src/game/Michigan.js"></script>
     <script src="src/graphics/Seats3DModel.js"></script>
     <script src="src/graphics/Seats3D.js"></script>
+    <script src="src/graphics/PanicDoors.js"></script>
     <script src="src/game/Gadgets3DModel.js"></script>
     <script src="src/game/Gadgets3D.js"></script>
     <script src="src/game/GoalieDrink.js"></script>
@@ -2643,6 +2646,7 @@
             ensureUltraLights(preset);
             if (arenaDaylight && arenaDaylight.apply) arenaDaylight.apply(day ? 'day' : 'night', { shadows: !!preset.shadows, quality: preset.id });
             if (arenaNightHook) arenaNightHook(!day, { quality: preset.id });
+            window.HIL_DOORS.sync({ day, sun: day ? arenaDaylight.sunDir : null, linear: !!window.HIL_LINEAR });      // porte antipanico
             if (preset.useEnvMap) scheduleArenaReflections();     // riflessi con le luci nuove
         }
 

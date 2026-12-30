@@ -199,13 +199,8 @@
             targetGroup.add(m);
         });
         // porte nel muro del corridoio e insegna di uscita
-        const doorMat = std(0x8b9097, 0.45, 0.6);
-        const exitMat = new THREE.MeshBasicMaterial({ color: 0x18c04a });
         [-17, 0, 17].forEach(z => {
-            plane(doorMat, 1.8, 2.15, XW + 0.01, 1.075, z, Math.PI / 2);
-            const ex = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.55), exitMat);
-            ex.position.set(XW + 0.05, 2.35, z);
-            targetGroup.add(ex);
+            HIL_DOORS.add(targetGroup, { x: XW + 0.01, z, ry: Math.PI / 2, w: 1.8, h: 2.1, color: 0x8b9097, inside: true });
         });
         // stendardi dei titoli e orologio sulla parete di fondo, sopra la tribuna
         [-21, -14, -7, 7, 14, 21].forEach((z, i) => panel(`pennant_${i % 4}.jpg`, 1.6, 3.2, XL + 0.12, Y_TOP + 2.6, z, Math.PI / 2));
@@ -241,7 +236,7 @@
         const fpoles = [];
         [0, 1, 2, 3].forEach(i => { const x = (LW0 + LW1) / 2 + 4.5 - i * 3; fpoles.push([V(x - 1.3, 9.62, ZE - 0.15), V(x + 1.3, 9.62, ZE - 0.15), 0.035]); });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(fpoles), dark));
-        plane(doorMat, 1.8, 2.15, 15, 1.075, ZE - 0.02, Math.PI);
+        HIL_DOORS.add(targetGroup, { x: 15, z: ZE - 0.01, ry: Math.PI, w: 1.8, color: 0x8b9097 });
         panel('ads_wall_0.jpg', 6.2, 3.1, 15, 5.0, ZE - 0.08, Math.PI, 0.5, 1);
 
         // ---------- 7. pavimento in cemento attorno alla pista

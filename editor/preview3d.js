@@ -99,7 +99,7 @@
         const isG = p.pos === 'G', kits = team.kits || {}, keys = Object.keys(kits), key = kits[kitKey] ? kitKey : keys[0], kit = kits[key] || {};
         const src = (team.jerseys || [])[keys.indexOf(key)], female = String(p.gender || '').toUpperCase() === 'F', sc = bodyScale(p.height, p.weight);
         const b = window.HIL_BODIES3D && window.HIL_BODIES3D.skater({
-            jersey: src, isGoalie: isG, number: p.num, name: p.name, club: team.id, lod: 'hi', helmet: p.helmet === 'cage' ? 'cage' : 'visor', model: window.HIL_PLAYER3D.modelFor(p),
+            jersey: src, isGoalie: isG, number: p.num, name: p.name, club: team.id, lod: 'hi', helmet: window.HIL_PLAYER3D.helmetFor(p), model: window.HIL_PLAYER3D.modelFor(p),
             colors: { pants: css(kit.pants), glove: css(kit.glove), helmet: css(kit.helmet), sock: css(kit.socks || kit.primary), accent: css(css(kit.primary) === '#ffffff' ? kit.pants : kit.primary), pantsStyle: kit.pantsStyle, pantsColors: kit.pantsColors },
             head: { face: H().variantInfo(Math.max(0, H().findVariant(p.face || ''))).id, facial: female || !FACIAL_OK[p.facialHair] ? 'none' : p.facialHair, hair: p.hairColor || '#2a1d14' }
         });
@@ -344,7 +344,7 @@
     let kitR = null;
     async function kitThumbnails(team, key, looks) {
         const API = window.HIL_PLAYER3D, keys = Object.keys(team.kits || {}), src = (team.jerseys || [])[keys.indexOf(key)], kit = window.HIL_BODIES3D && src && window.HIL_BODIES3D.kitOf(src);
-        const q = (team.players || []).find(p => p.pos !== 'G') || {};
+        const q = (team.players || []).find(p => p.pos !== 'G' && window.HIL_PLAYER3D.modelFor(p) !== 3) || {};
         if (!API || !kit || !window.HIL_BODIES3D.hasKit({ kit })) return {};
         if (!kitR) { kitR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); kitR.outputColorSpace = THREE.LinearSRGBColorSpace; }
         const p = API.create({ kit, colors: looks[0].colors, number: q.num, name: q.name, helmet: 'visor', lod: 'hi', head: { face: H().variantInfo(Math.max(0, H().findVariant(q.face || ''))).id, facial: 'none', hair: q.hairColor || '#2a1d14' } }), P = p.pivots;

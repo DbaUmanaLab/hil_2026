@@ -187,8 +187,7 @@
         boxGlass.position.set(XL + 3.4, 4.8, ZE - 2.42);
         boxGlass.rotation.y = Math.PI;
         targetGroup.add(boxGlass);
-        const doorMat = std(0x3a3f46, 0.6, 0.2);
-        [[-3, -ZE + 0.06, 0], [14, ZE - 0.06, Math.PI]].forEach(([x, z, ry]) => { const d = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), doorMat); d.position.set(x, 1.4, z); d.rotation.y = ry; targetGroup.add(d); });
+        [[1.5, -ZE + 0.06, 0], [14, ZE - 0.06, Math.PI]].forEach(([x, z, ry]) => HIL_DOORS.add(targetGroup, { x, z, ry, w: 2.5, color: 0x5d646d }));
 
         // ---------- 7. vetro dietro le porte (sopra le balaustre di fondo, nel tratto dritto)
         const glassMat = window.HIL_ARENA_MATS.plexiglass();

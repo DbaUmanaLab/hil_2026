@@ -136,18 +136,8 @@
         });
 
         // porte d'uscita con il cartello verde, estintori
-        const doorMat = new THREE.MeshStandardMaterial({ color: 0x2f5b45, roughness: 0.5, metalness: 0.3 });
-        const doorGlass = new THREE.MeshStandardMaterial({ color: 0xcfe3ee, emissive: 0xbcd8e8, emissiveIntensity: 0.4, roughness: 0.2 });
-        const exitMat = new THREE.MeshBasicMaterial({ map: loadFileTexture(T + 'exit_sign.jpg') });
         const redSign = new THREE.MeshBasicMaterial({ color: 0xd92b2b });
-        const door = (x, z, rotY, nx, nz) => {
-            plane(doorMat, 2.2, 2.5, x + nx * 0.02, 1.25, z + nz * 0.02, rotY);
-            plane(doorGlass, 1.8, 2.1, x + nx * 0.03, 1.2, z + nz * 0.03, rotY);
-            plane(exitMat, 0.5, 0.25, x + nx * 0.03, 2.8, z + nz * 0.03, rotY);
-        };
-        door(-6, -HL, 0, 0, 1);
-        door(9, HL, Math.PI, 0, -1);
-        door(XE, -28, -Math.PI / 2, -1, 0);
+        [[-1, -HL + 0.01, 0], [7, HL - 0.01, Math.PI], [XE - 0.01, -28, -Math.PI / 2]].forEach(([x, z, ry]) => HIL_DOORS.add(targetGroup, { x, z, ry, color: 0x2f5b45, frame: 0x4d7a63 }));
         [[-12, -HL, 0, 0, 1], [14, HL, Math.PI, 0, -1], [XE, 12, -Math.PI / 2, -1, 0]].forEach(([x, z, r, nx, nz]) => {
             plane(redSign, 0.3, 0.45, x + nx * 0.03, 2.1, z + nz * 0.03, r);
             const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 10), redSign);

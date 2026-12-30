@@ -32,7 +32,6 @@
         const greyMat = new THREE.MeshStandardMaterial({ color: 0x9a9ea4, roughness: 0.6, metalness: 0.4 });
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.6, metalness: 0.3 });
         const plywood = new THREE.MeshStandardMaterial({ color: 0xc8a26a, roughness: 0.8 });
-        const doorMat = new THREE.MeshStandardMaterial({ color: 0xd8c25a, roughness: 0.6 });
         const tex = (f, rep) => loadFileTexture(T + f, rep ? { repeat: rep } : {});
         const flat = (w, h, mat, x, y, z, ry, parent) => {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -136,7 +135,7 @@
         flat(LEN, WIN_B, greenWall(LEN, WIN_B), XE, WIN_B / 2, 0, -Math.PI / 2);
         winBand(XE, -Math.PI / 2, 0.5);
         flat(LEN, EAVE - WIN_T + 0.2, greenPaint, XE, (WIN_T + EAVE + 0.2) / 2, 0, -Math.PI / 2);
-        [-36, 36].forEach(z => flat(1.6, 2.4, doorMat, XE - 0.04, 1.2, z, -Math.PI / 2));
+        [-36, 36].forEach(z => HIL_DOORS.add(targetGroup, { x: XE - 0.02, z, ry: -Math.PI / 2, w: 1.8, color: 0xd8c25a }));
         // tende divisorie verdi raccolte ai pilastri
         const curtainMat = new THREE.MeshStandardMaterial({ map: tex('curtain.jpg', [2, 1]), roughness: 0.9 });
         [-16, 16].forEach(z => {
@@ -176,7 +175,7 @@
                 targetGroup.add(lk);
             }
         });
-        flat(3.2, 2.6, doorMat, 6.5, 1.3, ZL - 0.04, Math.PI);
+        HIL_DOORS.add(targetGroup, { x: 6.5, z: ZL - 0.02, ry: Math.PI, w: 2.5, color: 0xd8c25a });
         // testata sud: fila di stendardi bianchi del club; testata nord: striscione della città
         const pennMat = new THREE.MeshStandardMaterial({ map: tex('pennant.png'), transparent: true, alphaTest: 0.3, roughness: 0.85, side: THREE.DoubleSide });
         for (let k = 0; k < 7; k++) flat(1.0, 2.4, pennMat, -9 + k * 1.4, 7.0, ZL - 0.05, Math.PI);

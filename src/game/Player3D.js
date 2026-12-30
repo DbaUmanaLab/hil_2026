@@ -42,9 +42,9 @@
     const DIR = SPEC.dir;
 
     // ---------- geometrie: le parti che condividono il materiale sono unite (una chiamata di disegno ciascuna)
-    // tint: quale colore della squadra riceve la parte (0 pantaloni, 1 guanti, 2 casco, 3 nessuno, 4 calze, 5 pelle)
-    const TINT = { pants: 0, glove: 1, helmet: 2, gear: 3, sock: 4, skin: 5 };
-    const HARD = { steel: 0x26262a, pad: 0x141416, strap: 0xe4e4e2 };
+    // tint: quale colore della squadra riceve la parte (0 pantaloni, 1 guanti, 2 casco, 3 nessuno, 4 calze, 5 pelle, 6 capelli)
+    const TINT = { pants: 0, glove: 1, helmet: 2, gear: 3, sock: 4, skin: 5, hair: 6 };
+    const HARD = { steel: 0x26262a, pad: 0x141416, strap: 0xe4e4e2, chrome: 0x9a9da0 };
     const HEADGEAR = (P, n) => P.mat === 'helmet' || (P.mat === 'gear' && /^(Mask|Mask_Cage|Neck_Guard|Helmet|Liner)$/.test(n));
     const GROUPS = {
         body: P => P.mat === 'body',
@@ -84,7 +84,11 @@
             if (tinted) extra.fill(TINT[P.mat], o, o + P.n);
             else if (HARD[P.mat] !== undefined) {
                 c.setHex(HARD[P.mat]);
-                for (let i = 0; i < P.n; i++) c.toArray(extra, (o + i) * 3);
+                const own = P.col && decode(P.col, Uint8Array);         // colori della foto, uno per vertice (griglia della giocatrice)
+                for (let i = 0; i < P.n; i++) {
+                    if (own) c.setRGB(own[i * 3] / 255, own[i * 3 + 1] / 255, own[i * 3 + 2] / 255, THREE.ColorManagement.enabled ? THREE.SRGBColorSpace : undefined);
+                    c.toArray(extra, (o + i) * 3);
+                }
             }
             const ix = decode(P.index, Uint16Array), side = SPEC.apart ? sides : null;
             for (let i = 0; i < ix.length; i += 3) {
@@ -200,10 +204,12 @@
 
     // attrezzatura: la texture nelle zone della maschera è luminanza / 1,6 da moltiplicare per il colore della squadra
     // (calze: come i pantaloni se non indicate; avambracci nudi: DATA.tones, la carnagione del volto)
-    function gearMaterial(colors, face) {
+    // hair: colore della coda di cavallo (Player3DW)
+    function gearMaterial(colors, face, hair) {
         const c = ['pants', 'glove', 'helmet'].map(k => new THREE.Color(colors[k] || '#1a1a1d'));
         c.push(new THREE.Color(colors.sock || colors.pants || '#1a1a1d'));
         c.push(new THREE.Color((DATA.tones && (DATA.tones[HEADS.variants[headIndex(face)].id] || Object.values(DATA.tones)[0])) || '#c79a80'));
+        c.push(new THREE.Color(hair == null ? '#2a1d14' : hair));
         // stile dei pantaloni (src/game/PantsStyles.js): colors.pantsStyle e colors.pantsColors, i colori oltre al primo
         const style = SPEC.pants !== false && window.HIL_PANTS_STYLES && window.HIL_PANTS_STYLES[colors.pantsStyle] ? colors.pantsStyle : '';
         const more = style ? [0, 1, 2].map(i => new THREE.Color((colors.pantsColors || [])[i] || '#f2f2f2')) : [];
@@ -215,10 +221,10 @@
                 sh.uniforms.hilGain = { value: THREE.ColorManagement.enabled ? 1.6 : 1.24 };
                 sh.vertexShader = 'attribute float hilTint;\nvarying float vHilTint;\n' +
                     sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHilTint = hilTint;');
-                sh.fragmentShader = 'uniform sampler2D hilGearMask;\nuniform vec3 hilTeam[5];\nuniform float hilGain;\nvarying float vHilTint;\n' +
+                sh.fragmentShader = 'uniform sampler2D hilGearMask;\nuniform vec3 hilTeam[6];\nuniform float hilGain;\nvarying float vHilTint;\n' +
                     sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 {
-    vec3 team = vHilTint < 0.5 ? hilTeam[0] : vHilTint < 1.5 ? hilTeam[1] : vHilTint < 2.5 ? hilTeam[2] : vHilTint < 4.5 ? hilTeam[3] : hilTeam[4];
+    vec3 team = vHilTint < 0.5 ? hilTeam[0] : vHilTint < 1.5 ? hilTeam[1] : vHilTint < 2.5 ? hilTeam[2] : vHilTint < 4.5 ? hilTeam[3] : vHilTint < 5.5 ? hilTeam[4] : hilTeam[5];
     float k = vHilTint > 2.5 && vHilTint < 3.5 ? 0.0 : texture2D(hilGearMask, vMapUv).r;
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * team * hilGain, k);
 }`)
@@ -243,8 +249,9 @@
         });
     }
 
+    const TAIL = Object.values(DATA.lods.hi).some(P => P.mat === 'hair');
     // nome e numero: sovrapposizione per giocatore sulla metà destra (dietro) della texture condivisa della divisa
-    const gear = o => SPEC.gear ? SPEC.gear(o, lib) : gearMaterial(o.colors, DATA.tones && o.head.face);
+    const gear = o => SPEC.gear ? SPEC.gear(o, lib) : gearMaterial(o.colors, DATA.tones && o.head.face, TAIL ? o.head.hair : null);
     // divise senza una texture propria di questo corpo: quella del giocatore (src/game/Kits3D.js), riportata sulle
     // misure di questa stoffa (DATA.geo): [scala u, scala v, scarto v] per busto e maniche
     const BASE = window.HIL_PLAYER3D_DATA.geo, KITS = () => window.HIL_KITS3D || {};
@@ -554,6 +561,7 @@
     return { create, attach, createPivots, headPieces, hasKit, hands: HAND, rest: SPEC.rest, kits: Object.keys(DATA.kits), data: DATA };
     }
 
+    const isWoman = p => /^(f|female|donna|femmina)$/i.test(String((p && p.gender) || ''));
     window.HIL_PLAYER3D = Object.assign(define(window.HIL_PLAYER3D_DATA, {
         dir: 'assets/player3d/', prefix: 'player3d_', helmets: HELMETS, defaultHelmet: DEFAULT_HELMET,
         rest: { head: 0.72, shoulder: 0.265, elbow: 0.29, knee: 0.35, skate: 0.2825 }
@@ -561,10 +569,11 @@
         define, textures: () => Object.values(texCache),    // immagini già chieste: l'editor aspetta che ci siano tutte
         grip: window.HIL_PLAYER3D_DATA.grip,                // presa della stecca nel sistema dei gomiti (asta lungo Z)
         helmets: HELMETS, defaultHelmet: DEFAULT_HELMET,
-        // campo facoltativo "model" del giocatore: 2 = maniche arrotolate (src/game/Player3D2.js), altrimenti 1
-        modelFor: player => (player && +player.model === 2 ? 2 : 1),
-        // campo facoltativo "helmet" del giocatore in src/data/teams.json: 'visor' | 'cage'
-        helmetFor: player => (player && HELMETS.includes(player.helmet) ? player.helmet : DEFAULT_HELMET),
+        // corpo del giocatore: 3 = giocatrice (src/game/Player3DW.js, per tutte le donne), 2 = campo facoltativo "model",
+        // maniche arrotolate (src/game/Player3D2.js), altrimenti 1
+        modelFor: player => (isWoman(player) ? 3 : player && +player.model === 2 ? 2 : 1),
+        // campo facoltativo "helmet" del giocatore in src/data/teams.json: 'visor' | 'cage' (le donne giocano sempre con la griglia)
+        helmetFor: player => (isWoman(player) ? 'cage' : player && HELMETS.includes(player.helmet) ? player.helmet : DEFAULT_HELMET),
         // campo facoltativo "skating": 'one' = pattina con la stecca in una mano, altrimenti a due mani
         skatingFor: player => (player && player.skating === 'one' ? 'one' : 'two')
     });

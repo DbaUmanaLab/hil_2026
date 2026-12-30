@@ -130,7 +130,7 @@
             [5.2, 7.6, 10.0].forEach((y, k) => flat(36 - k * 4, 1.15, bandMat, XC + 2, y, z, ry));
         });
         // porte di servizio e uscite sulle testate
-        [-14, 16].forEach(x => { flat(2.2, 2.6, darkMat, x, 1.3, -ZL + 0.06, 0); flat(2.2, 2.6, darkMat, x, 1.3, ZL - 0.06, Math.PI); });
+        [-14, 16].forEach(x => { HIL_DOORS.add(targetGroup, { x, z: -ZL + 0.05, color: 0x6a6f76 }); HIL_DOORS.add(targetGroup, { x, z: ZL - 0.05, ry: Math.PI, color: 0x6a6f76 }); });
 
         // ---------- 5. cartelloni e striscione del club
         const ads = tex('wall_ads.png');

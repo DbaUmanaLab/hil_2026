@@ -131,7 +131,7 @@
         });
         // parete est: porte, striscioni dello sport municipale e del club (il tabellone lo mette index.html)
         const xS = XE - 0.04;
-        [-30, -18, 18, 30].forEach(z => flat(1.3, 2.3, darkMat, xS, 1.15, z, -Math.PI / 2));
+        [-30, -18, 18, 30].forEach(z => HIL_DOORS.add(targetGroup, { x: xS + 0.02, z, ry: -Math.PI / 2, w: 1.3 }));
         flat(1.1, 2.3, new THREE.MeshStandardMaterial({ color: 0xe0b9a8, roughness: 0.7 }), xS, 1.15, 0, -Math.PI / 2);
         const sportMat = lit(tex('banner_sport.jpg'), 0.12);
         [-9, 9].forEach(z => flat(2.2, 1.1, sportMat, xS - 0.01, 3.6, z, -Math.PI / 2));

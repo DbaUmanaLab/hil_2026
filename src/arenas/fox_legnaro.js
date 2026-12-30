@@ -174,7 +174,6 @@
         // ---------- 6. pareti basse laterali, bianche, con porte e finestre
         const winMat = new THREE.MeshStandardMaterial({ color: 0xbfe0f5, emissive: 0xd9eefb, emissiveIntensity: 0.6, roughness: 0.2 });
         winMat.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
-        const doorMat = new THREE.MeshStandardMaterial({ color: 0x8b95a0, roughness: 0.5, metalness: 0.4 });
         [CX - A + 1.0, CX + A - 1.0].forEach(x => {
             const s = x < 0 ? 1 : -1;
             const w = new THREE.Mesh(HIL_SURFACES.project(new THREE.PlaneGeometry(2 * HL, 3.2), 'plaster'), wallMat);
@@ -187,10 +186,7 @@
                 win.rotation.y = s * Math.PI / 2;
                 targetGroup.add(win);
             });
-            const door = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.2), doorMat);
-            door.position.set(x + s * 0.03, 1.1, x < 0 ? 31 : -33);
-            door.rotation.y = s * Math.PI / 2;
-            targetGroup.add(door);
+            HIL_DOORS.add(targetGroup, { x: x + s * 0.01, z: x < 0 ? 31 : -33, ry: s * Math.PI / 2, w: 1.8, color: 0x8b95a0 });
         });
 
         // ---------- 7. reti di protezione: alte dietro le porte, più basse negli angoli

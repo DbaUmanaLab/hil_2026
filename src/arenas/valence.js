@@ -129,13 +129,12 @@
         // ---------- 4. parete est (panchine) e testate: zoccolo bianco con le porte, doghe di legno fino al soffitto
         flat(LEN, BASE_H, plaster(LEN, BASE_H), XE, BASE_H / 2, 0, -Math.PI / 2);
         flat(LEN, CEIL - BASE_H, woodMat(LEN, CEIL - BASE_H), XE, (BASE_H + CEIL) / 2, 0, -Math.PI / 2);
-        const doorMat = new THREE.MeshStandardMaterial({ map: tex('door.jpg'), roughness: 0.6 });
-        [-34, -30, 30, 34].forEach(z => flat(1.1, 2.2, doorMat, XE - 0.04, 1.1, z, -Math.PI / 2));
+        [-34, -30, 30, 34].forEach(z => HIL_DOORS.add(targetGroup, { x: XE - 0.02, z, ry: -Math.PI / 2, w: 1.1, color: 0xabb1b4 }));
         [-1, 1].forEach(sgn => {
             const z = sgn * ZL, ry = sgn > 0 ? Math.PI : 0;
             flat(LX, BASE_H, plaster(LX, BASE_H), XC, BASE_H / 2, z, ry);
             flat(LX, CEIL - BASE_H, woodMat(LX, CEIL - BASE_H), XC, (BASE_H + CEIL) / 2, z, ry);
-            [-10, -6, 6, 10].forEach(x => flat(1.1, 2.2, doorMat, x, 1.1, z - sgn * 0.04, ry));
+            [-10, -6, 6, 10].forEach(x => HIL_DOORS.add(targetGroup, { x, z: z - sgn * 0.02, ry, w: 1.1, color: 0xabb1b4 }));
         });
         // canestri sulla parete di legno (tabellone bianco su mensola)
         const backboard = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.4, side: THREE.DoubleSide });

@@ -51,12 +51,11 @@
         // ---------- 2. pareti lunghe: fascia rossa con le porte blu, pannelli crema, fari
         const panelMat = (w, h) => new THREE.MeshStandardMaterial({ map: tex('wall_panels.jpg', [w / 4, h / 4]), roughness: 0.75, side: THREE.DoubleSide });
         const redMat = w => new THREE.MeshStandardMaterial({ map: tex('wall_red.jpg', [w / 4, RED_H / 2]), roughness: 0.9, side: THREE.DoubleSide });
-        const doorMat = new THREE.MeshStandardMaterial({ map: tex('door_blue.jpg'), roughness: 0.5 });
         [[XE, -Math.PI / 2, -1], [XW, Math.PI / 2, 1]].forEach(([x, ry, s]) => {
             flat(LEN, RED_H, redMat(LEN), x, RED_H / 2, 0, ry);
             flat(LEN, WALL - RED_H, panelMat(LEN, WALL - RED_H), x, (WALL + RED_H) / 2, 0, ry);
             box(0.12, 0.12, LEN, HIL_SURFACES.material('plaster', 0x8a3a2c), x + s * 0.06, RED_H, 0);           // bordo della fascia rossa
-            [-30, -6, 18, 34].forEach(z => flat(2.0, 2.4, doorMat, x + s * 0.03, 1.2, z, ry));
+            (s < 0 ? [-30, -6, 18, 34] : [-30, 18, 34]).forEach(z => HIL_DOORS.add(targetGroup, { x: x + s * 0.02, z, ry, w: 2.0, color: 0x2b6aa8 }));
         });
         // ---------- 3. testate: profilo con le volte, finestre alte, striscione VIA! (nord), bandiera del club (sud)
         const gable = new THREE.Shape();
@@ -75,7 +74,7 @@
             const dz = z < 0 ? 0.04 : -0.04, ry = z < 0 ? 0 : Math.PI;
             flat(LX, RED_H, redMat(LX), XR, RED_H / 2, z + dz, ry);
             flat(LX - 2 * VR - 2, 2.0, winMat, XR, WALL + 2.1, z + dz * 1.5, ry);        // fila di finestre in alto
-            [XR - 14, XR - 3, XR + 9].forEach(x => flat(2.0, 2.4, doorMat, x, 1.2, z + dz * 2, ry));
+            [XR - 14, XR - 3, XR + 9].forEach(x => HIL_DOORS.add(targetGroup, { x, z: z + dz * 1.5, ry, w: 2.0, color: 0x2b6aa8 }));
         });
         flat(11.2, 7.7, lit(tex('banner_via.jpg'), 0.16), XR, 6.9, -ZL + 0.1, 0);
         flat(4.4, 3.5, lit(tex('flag_club.jpg'), 0.12), XR, 9.6, ZL - 0.1, Math.PI);

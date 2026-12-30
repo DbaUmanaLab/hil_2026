@@ -72,8 +72,7 @@
         box(0.3, G_Y - 0.25, LZ, XW - 0.15, (G_Y - 0.25) / 2, 0, slats);         // fin sotto il solaio della galleria
         box(XW - 0.3 - XL, G_Y - 0.02, LZ, (XW - 0.3 + XL) / 2, G_Y / 2 - 0.01, 0, HIL_SURFACES.material('concrete', 0x8a8680));       // pieno sotto la galleria
         // aperture nella parete: porte blu e grigie, finestre dei locali (tavolo ufficiali al centro lo fa index.html)
-        const doorBlue = std(0x2f5fb0, 0.5, 0.2), doorGrey = std(0xd8d4cc, 0.6);
-        [[-24, doorBlue], [-16.5, doorGrey], [16.5, doorGrey], [24, doorBlue]].forEach(([z, m]) => plane(m, 1.1, 2.2, XW + 0.01, 1.1, z, Math.PI / 2));
+        [[-24, 0x2f5fb0], [-16.5, 0xd8d4cc], [16.5, 0xd8d4cc], [24, 0x2f5fb0]].forEach(([z, color]) => HIL_DOORS.add(targetGroup, { x: XW + 0.01, z, ry: Math.PI / 2, w: 1.1, color, inside: true, sign: false }));
         const roomMat = new THREE.MeshBasicMaterial({ color: 0x9a8a72 });
         [-30, -12, 12, 30].forEach(z => {
             plane(roomMat, 3.4, 1.4, XW + 0.01, 1.7, z, Math.PI / 2);
@@ -140,8 +139,7 @@
         // tabellone di testata (+z, campata destra): cornice gialla col display
         plane(new THREE.MeshBasicMaterial({ map: loadFileTexture(T + 'scoreboard_end.jpg'), color: 0xdedede }), 3.6, 3.0, 15, EB + 2.6, ZS - 0.05, Math.PI);
         // uscite di sicurezza
-        const exitMat = new THREE.MeshBasicMaterial({ map: loadFileTexture(T + 'sign_exit.jpg') });
-        [[-18, ZW + 0.04, 0], [18, ZW + 0.04, 0], [-18, ZS - 0.04, Math.PI], [18, ZS - 0.04, Math.PI]].forEach(([x, z, r]) => plane(exitMat, 1.0, 0.32, x, 2.9, z, r));
+        [[-18, ZW + 0.04, 0], [18, ZW + 0.04, 0], [-18, ZS - 0.04, Math.PI], [18, ZS - 0.04, Math.PI]].forEach(([x, z, ry]) => HIL_DOORS.add(targetGroup, { x, z, ry }));
 
         // ---------- 4. copertura: archi in legno lamellare ogni 6 m, travetti, soffitto a doghe
         const TZ = [];

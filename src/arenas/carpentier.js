@@ -62,7 +62,6 @@
         const PZ0 = 7.0, PZ1 = 13.0;
         const panelMat = new THREE.MeshBasicMaterial({ map: loadFileTexture(T + 'glass_wall.png', { wrap: true, repeat: [LX / 48, 1] }), color: 0xf2f4f6, side: THREE.DoubleSide });
         panelMat.userData.sunWindow = true;
-        const doorMat = std(0x55595f, 0.5, 0.4);
         [-1, 1].forEach(s => {
             const z = s * (ZS + 0.2);
             box(LX, PZ0, 0.4, CX, PZ0 / 2, z, darkWall(LX, PZ0));
@@ -70,8 +69,7 @@
             plane(panelMat, LX, PZ1 - PZ0, CX, (PZ0 + PZ1) / 2, s * (ZS + 0.05), s > 0 ? Math.PI : 0);
             // ingressi negli angoli, ai lati delle tribune di testata
             [-25, 27].forEach(x => {
-                box(3.2, 2.6, 0.1, x, 1.3, s * (ZS - 0.05), doorMat);
-                box(3.5, 0.15, 0.15, x, 2.7, s * (ZS - 0.1), std(0x8a8e94, 0.5, 0.5));
+                HIL_DOORS.add(targetGroup, { x, z: s * (ZS - 0.01), ry: s > 0 ? Math.PI : 0, w: 2.5, color: 0x6a6e74 });
             });
         });
 

@@ -151,8 +151,7 @@
             targetGroup.add(f, w);
         }
         // porte nella fascia bassa sotto la galleria
-        const doorMat = new THREE.MeshStandardMaterial({ color: 0x2a2320, roughness: 0.6 });
-        [-34, 34].forEach(z => { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.3), doorMat); d.position.set(-XW + 0.06, 1.15, z); d.rotation.y = Math.PI / 2; targetGroup.add(d); });
+        [-34, 34].forEach(z => HIL_DOORS.add(targetGroup, { x: -XW + 0.05, z, ry: Math.PI / 2, w: 1.8, color: 0x4a403a }));
 
         // ---------- 6. lato panchine (+x): corridoio con la parete blu scuro e il corrimano
         const navy = new THREE.MeshStandardMaterial({ color: 0x172554, roughness: 0.7 });

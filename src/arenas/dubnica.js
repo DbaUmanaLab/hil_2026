@@ -248,16 +248,15 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(poles), std(0x2a2c30, 0.5, 0.5)));
         const whiteWall = HIL_SURFACES.material('plaster', 0xe8e6e0);
         [[FL, -17.5], [17.5, FR]].forEach(([x0, x1]) => box(x1 - x0, END_H, END_FRONT - ZW, (x0 + x1) / 2, END_H / 2, (END_FRONT + ZW) / 2, whiteWall));
-        const door = std(0x5a5f66, 0.5, 0.4);
-        plane(door, 1.1, 2.1, (FL - 17.5) / 2, 1.05, END_FRONT + 0.02, 0);
+        HIL_DOORS.add(targetGroup, { x: (FL - 17.5) / 2, z: END_FRONT + 0.01, w: 1.1, h: 2.1, inside: true, sign: false });
         panel('sign_bufet.jpg', 2.8, 0.7, (FL - 17.5) / 2, 2.75, END_FRONT + 0.03, 0);
-        plane(door, 1.1, 2.1, (FR + 17.5) / 2, 1.05, END_FRONT + 0.02, 0);
+        HIL_DOORS.add(targetGroup, { x: (FR + 17.5) / 2, z: END_FRONT + 0.01, w: 1.1, h: 2.1, inside: true, sign: false });
 
         // ---------- 6. testata est: muro bianco col portone blu, sala VIP vetrata dal telaio blu, striscione della squadra
         const EZ = 39, VIP_Y0 = 3.2, VIP_Y1 = 6.4;
         box(FR - FL, VIP_Y0, 0.3, (FL + FR) / 2, VIP_Y0 / 2, EZ + 0.15, whiteWall);
         plane(std(0x23408e, 0.5, 0.3), 4.6, 3.0, 6, 1.5, EZ - 0.02, Math.PI);
-        plane(door, 1.1, 2.1, -12, 1.05, EZ - 0.02, Math.PI);
+        HIL_DOORS.add(targetGroup, { x: -12, z: EZ - 0.01, ry: Math.PI, w: 1.1, h: 2.1 });
         const vipGlass = new THREE.MeshBasicMaterial({ color: 0xb89a62 });
         plane(vipGlass, FR - FL - 0.4, VIP_Y1 - VIP_Y0 - 0.4, (FL + FR) / 2, (VIP_Y0 + VIP_Y1) / 2, EZ + 0.4, Math.PI);
         box(FR - FL, 0.4, ZS - EZ, (FL + FR) / 2, VIP_Y0 + 0.2, (EZ + ZS) / 2, std(0x23408e, 0.5, 0.3));

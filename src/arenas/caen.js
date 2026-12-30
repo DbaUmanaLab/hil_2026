@@ -122,7 +122,8 @@
         [[XE, -Math.PI / 2, -1], [XW, Math.PI / 2, 1]].forEach(([x, ry, inw]) => {
             flat(LEN, EAVE_TOP, whiteMat(LEN, EAVE_TOP), x, EAVE_TOP / 2, 0, ry);
             for (let z = -30; z <= 30.01; z += 7.5) flat(1.6, 1.3, winMat, x + inw * 0.03, 7.4, z, ry);
-            [-26, -12, 22].forEach(z => flat(1.4, 2.4, redDoor, x + inw * 0.03, 1.2, z, ry));
+            // lato della tribunetta: le porte danno sull'ultimo gradone
+            [-26, -12, 22].forEach(z => HIL_DOORS.add(targetGroup, Object.assign({ x: x + inw * 0.02, z, ry, w: 1.3, color: 0xc41e24 }, inw > 0 ? { y: 1.35, pool: false } : null)));
         });
         // testate: nord color pesca con le finestre ad arco, sud in blocchi bianchi; frontone fino alla copertura
         const gable = new THREE.Shape();
@@ -141,7 +142,7 @@
         archMat.userData.sunWindow = true;
         [-3.2, 3.2].forEach(x => flat(5.6, 4.2, archMat, x, 9.2, -ZL + 0.04, 0));
         flat(22, 1.8, lit(tex('banner_city.jpg'), 0.15), 0, 5.4, -ZL + 0.05, 0);
-        [-16, -12.5, 14].forEach(x => flat(1.6, 2.4, redDoor, x, 1.2, -ZL + 0.04, 0));
+        [-16, -12.5, 14].forEach(x => HIL_DOORS.add(targetGroup, { x, z: -ZL + 0.02, w: 1.8, color: 0xc41e24 }));
         // sud: grande porta rossa scorrevole e striscione del club
         flat(5.5, 4.2, redDoor, -6, 2.1, ZL - 0.04, Math.PI);
         flat(5.2, 1.95, lit(tex('banner_club.jpg'), 0.15), 10, 5.6, ZL - 0.05, Math.PI);

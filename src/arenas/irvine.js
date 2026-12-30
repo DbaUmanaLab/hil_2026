@@ -267,10 +267,8 @@
         block(SV0, SV1, 4.0);
         block(SH0, SH1, 4.0);
         const onFront = (mat, w, h, x, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, FZ - 0.02); m.rotation.y = Math.PI; targetGroup.add(m); return m; };
-        const doorDark = std(0x1b1c1f, 0.6, 0.2), doorSteel = std(0xaeb3b8, 0.35, 0.8);
-        onFront(doorDark, 1.0, 2.15, SV0 - 2.6, 1.075);           // porta scura
-        onFront(doorSteel, 1.0, 2.15, SV0 - 5.6, 1.075);          // porta in acciaio
-        onFront(doorDark, 1.0, 2.15, SV0 - 8.4, 1.075);           // porta scura
+        // porte dei locali di servizio: danno all'interno
+        [[2.6, 0x2b2d31], [5.6, 0xaeb3b8], [8.4, 0x2b2d31]].forEach(([d, color]) => HIL_DOORS.add(targetGroup, { x: SV0 - d, z: FZ - 0.01, ry: Math.PI, w: 1.1, color, inside: true, sign: false }));
         // sportello di servizio con la mensola, l'interno illuminato (tono sotto la soglia delle "lampade": acceso anche di giorno)
         const warm = new THREE.MeshBasicMaterial({ color: 0xf0d8b0 });
         onFront(warm, 1.7, 1.05, SV0 - 11.2, 1.85);
@@ -286,8 +284,6 @@
         const mull = [];
         for (let x = SH1 + 0.4; x <= SH0 - 0.4 + 0.01; x += 1.6) mull.push([V(x, 0.1, FZ - 0.05), V(x, 2.95, FZ - 0.05), 0.05]);
         mull.push([V(SH1 + 0.4, 2.95, FZ - 0.05), V(SH0 - 0.4, 2.95, FZ - 0.05), 0.06]);
-        // telai di porte e sportello
-        [[SV0 - 2.6], [SV0 - 5.6], [SV0 - 8.4]].forEach(([x]) => mull.push([V(x - 0.52, 0, FZ - 0.04), V(x - 0.52, 2.2, FZ - 0.04), 0.04], [V(x + 0.52, 0, FZ - 0.04), V(x + 0.52, 2.2, FZ - 0.04), 0.04], [V(x - 0.52, 2.2, FZ - 0.04), V(x + 0.52, 2.2, FZ - 0.04), 0.04]));
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(mull), std(0x9aa0a6, 0.4, 0.6)));
 
         // il grande drappo appeso alla copertura sopra l'edificio, con le pieghe

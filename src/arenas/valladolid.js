@@ -179,7 +179,7 @@
         flat(7.2, 2.7, lit(tex('banner_club.jpg'), 0.15), 12, 6.0, zF, 0);
         flat(2.7, 1.8, lit(tex('flag_spain.jpg'), 0.12), 19.5, 6.2, zF, 0);
         // porte di servizio scure ai lati della testata
-        [-14, 17].forEach(x => flat(2.2, 2.6, darkMat, x, 1.3, zF + 0.01, 0));
+        [-14, 17].forEach(x => HIL_DOORS.add(targetGroup, { x, z: zF, color: 0x6a6f76 }));
         // cartelloni sopra la balaustra sulle testate
         const endAds = tex('wall_ads.png', [LX / 30, 1]);
         const endAdsMat = new THREE.MeshStandardMaterial({ map: endAds, transparent: true, alphaTest: 0.1, roughness: 0.7, emissive: 0xffffff, emissiveMap: endAds, emissiveIntensity: 0.12, side: THREE.DoubleSide });

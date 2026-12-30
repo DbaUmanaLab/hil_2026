@@ -280,16 +280,13 @@
         archShape.moveTo(-1.5, 0); archShape.lineTo(-1.5, 1.8); archShape.absarc(0, 1.8, 1.5, Math.PI, 0, true); archShape.lineTo(1.5, 0); archShape.lineTo(-1.5, 0);
         const archGeo = new THREE.ShapeGeometry(archShape, 16);
         const archMat = new THREE.MeshBasicMaterial({ color: 0x2c2f34 });
-        const exitMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
         [-11, 11].forEach(x => {
             const z = capZ(x, 1.6) - 0.12;
             const arch = new THREE.Mesh(archGeo, archMat);
             arch.position.set(x, 0, z);
             arch.rotation.y = Math.PI;
-            const lightBox = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.22), exitMat);
-            lightBox.position.set(x, 2.3, z - 0.02);
-            lightBox.rotation.y = Math.PI;
-            targetGroup.add(arch, lightBox);
+            targetGroup.add(arch);
+            HIL_DOORS.add(targetGroup, { x, z: z - 0.01, ry: Math.PI, w: 2.4, sign: false });
         });
         // bandiere agli angoli della tribuna
         const hangFlag = (file, x, y, z, rotY) => {

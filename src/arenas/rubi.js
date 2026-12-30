@@ -165,7 +165,7 @@
             targetGroup.add(new THREE.Mesh(mergeBeamGeometry(fr), steelWhite));
         }));
         // testata nord: porta doppia e un cartellone del club
-        flat(2.6, 2.6, new THREE.MeshStandardMaterial({ color: 0xb8b6ae, roughness: 0.6, metalness: 0.3 }), -6, 1.3, -ZL + 0.03, 0);
+        HIL_DOORS.add(targetGroup, { x: -6, z: -ZL + 0.02, w: 2.5 });
         flat(5.2, 1.95, lit(tex('banner_club.jpg'), 0.14), 6, 3.6, -ZL + 0.04, 0);
 
         // ---------- 5. testata sud: spogliatoi a due piani in blocchi grigi, ballatoio con la ringhiera e i pilastri

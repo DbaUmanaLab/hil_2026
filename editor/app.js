@@ -314,10 +314,10 @@
                 <div class="field full"><span class="lbl">Barba e baffi</span>
                     <div class="seg" data-seg="facialHair">${FACIAL.map(([k, n]) => `<button type="button" data-v="${k}" class="${(p.facialHair || 'none') === k ? 'is-on' : ''}" ${female && k !== 'none' ? 'disabled' : ''}>${n}</button>`).join('')}</div>
                     ${p.pos === 'G' ? '<span class="help">Il portiere gioca con la maschera: in partita la barba non si vede.</span>' : ''}</div>
-                ${p.pos !== 'G' ? `<div class="field full"><span class="lbl">Tipo di giocatore</span>
+                ${p.pos !== 'G' ? `${female ? '<div class="field full"><span class="help">Le giocatrici hanno un loro modello, con coda di cavallo, e giocano sempre con la griglia.</span></div>' : `<div class="field full"><span class="lbl">Tipo di giocatore</span>
                     <div class="seg" data-seg="model"><button type="button" data-v="1" class="${+p.model !== 2 ? 'is-on' : ''}">1 · Maniche lunghe</button><button type="button" data-v="2" class="${+p.model === 2 ? 'is-on' : ''}">2 · Maniche arrotolate, nastro alle caviglie</button></div></div>
                 <div class="field full"><span class="lbl">Casco</span>
-                    <div class="seg" data-seg="helmet"><button type="button" data-v="visor" class="${p.helmet !== 'cage' ? 'is-on' : ''}">Con visiera</button><button type="button" data-v="cage" class="${p.helmet === 'cage' ? 'is-on' : ''}">Con griglia</button></div></div>
+                    <div class="seg" data-seg="helmet"><button type="button" data-v="visor" class="${p.helmet !== 'cage' ? 'is-on' : ''}">Con visiera</button><button type="button" data-v="cage" class="${p.helmet === 'cage' ? 'is-on' : ''}">Con griglia</button></div></div>`}
                 <div class="field full"><span class="lbl">Stecca in pattinata</span>
                     <div class="seg" data-seg="skating"><button type="button" data-v="two" class="${p.skating !== 'one' ? 'is-on' : ''}">A due mani</button><button type="button" data-v="one" class="${p.skating === 'one' ? 'is-on' : ''}">A una mano</button></div>
                     <span class="help">Vale quando corre senza disco: col disco, nel tiro e da fermo la tiene sempre a due mani.</span></div>` : ''}

@@ -162,20 +162,11 @@
             m.position.z = z;
             targetGroup.add(m);
         });
-        // porte con i vetri illuminati: in mezzo alle testate e lungo i fianchi
-        const doorFrame = std(0xd8dadc, 0.5, { metalness: 0.3 });
-        const doorGlass = new THREE.MeshBasicMaterial({ color: 0xf2e2a0 });
-        const door = (x, z, rotY) => {
-            const g = new THREE.Group();
-            const f = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.5, 0.12), doorFrame); f.position.y = 1.25;
-            const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.2), doorGlass); gl.position.set(0, 1.2, 0.07);
-            g.add(f, gl);
-            g.position.set(x, 0, z); g.rotation.y = rotY;
-            targetGroup.add(g);
-        };
+        // porte antipanico: in mezzo alle testate e lungo i fianchi
+        const door = (x, z, ry) => HIL_DOORS.add(targetGroup, { x, z, ry, w: 1.9 });
         door(0, -ZE + 0.08, 0);
         door(0, ZE - 0.08, Math.PI);
-        [-33, 33].forEach(z => { door(CX - xWall + 0.08, z, Math.PI / 2); door(CX + xWall - 0.08, z, -Math.PI / 2); });
+        [-35, 35].forEach(z => { door(CX - xWall + 0.08, z, Math.PI / 2); door(CX + xWall - 0.08, z, -Math.PI / 2); });
 
         // ---------- 7. pavimento attorno alla pista (stesso cemento)
         const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * ZE), std(0x6f7c7b, 0.85));

@@ -45,7 +45,6 @@
         });
         const steelMat = new THREE.MeshStandardMaterial({ color: 0x3f454e, metalness: 0.7, roughness: 0.35 });
         const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });       // LED a luce fredda
-        const corridorMat = new THREE.MeshBasicMaterial({ color: 0xfdf3dc });
 
         // ---------- 0. pavimento di servizio sotto tutto il capannone (fra balaustre, panchine, pareti e tribuna):
         // granata, un poco più chiaro del tendone (stesso colore di wall_maroon.jpg, mediana #721d21, ma rivolto alla luce), appena sotto la
@@ -198,25 +197,8 @@
             targetGroup.add(cap);
         });
 
-        // porte di servizio illuminate (con insegna USCITA) e finestre alte sul lato panchine
-        const exitMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-        function addDoor(x, z, facing) {
-            const g = new THREE.Group();
-            const frame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 0.2), steelMat);
-            frame.position.y = 1.3;
-            const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.35), corridorMat);
-            glow.position.set(0, 1.2, 0.11);
-            const sign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.22, 0.08), exitMat);
-            sign.position.set(0, 2.85, 0.12);
-            g.add(frame, glow, sign);
-            g.position.set(x, 0, z);
-            g.rotation.y = facing;
-            targetGroup.add(g);
-        }
-        addDoor(22.82, -27, -Math.PI / 2);
-        addDoor(22.82, 27, -Math.PI / 2);
-        addDoor(-14, -HL + 0.24, 0);
-        addDoor(9, HL - 0.24, Math.PI);
+        // porte antipanico (src/graphics/PanicDoors.js) e finestre alte sul lato panchine
+        [[22.82, -27, -Math.PI / 2], [22.82, 27, -Math.PI / 2], [-14, -HL + 0.33, 0], [9, HL - 0.33, Math.PI]].forEach(([x, z, ry]) => HIL_DOORS.add(targetGroup, { x, z, ry }));
         const winMat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff });
         for (let z = -35; z <= 35; z += 10) {
             const win = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), winMat);
