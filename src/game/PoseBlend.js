@@ -62,6 +62,7 @@
             st.dq = q2.copy(sg.quaternion).invert().premultiply(st.shownQ).clone(); if (st.dq.w < 0) st.dq.set(-st.dq.x, -st.dq.y, -st.dq.z, -st.dq.w);
             st.dg = (holder(s) === s.leftHandAnchor && st.shownL || st.shownG).clone().sub(grip); st.mt = 0;
             st.md = (0.22 + 0.14 * 2 * Math.acos(Math.min(1, st.dq.w))) * (s.clipFast === frame ? 0.4 : 1);
+            if (s.clipFast === frame && s.play && s.play.hitIn) st.md = Math.min(st.md, s.play.hitIn * 0.8);      // la stecca dev'essere arrivata quando colpisce
         }
         st.mode = mode;
         let moved = !follows;
@@ -216,7 +217,7 @@
         const fl = st.fl, hit = snap || (clip && s.clipFast === frame), own = s.stickGroup && s.rightHandAnchor;
         // appena finito un colpo la prontezza torna a quella di sempre un po' alla volta
         fl.k = hit ? 1 : Math.max(0, (fl.k || 0) - dt / 0.25);
-        const pace = n => { const w = PACE[n] || LEG; return w + (QUICK - w) * (hit ? 1 : fl.k * fl.k * 0.5); };
+        const pace = n => { const w = PACE[n] || LEG; return w + ((s.play && s.play.reach != null ? 55 : QUICK) - w) * (hit ? 1 : fl.k * fl.k * 0.5); };
         st.frame = frame;
         const swung = snap && s.shW > 0, follows = s._stickFrame === frame && !!updateStick && !swung;      // tiro di forza: la stecca è quella del gesto
         if (own && !follows) { handAt(s); gripOf(s, st.raw || (st.raw = V())); if (swung) s.stickMode = 'tiro'; }

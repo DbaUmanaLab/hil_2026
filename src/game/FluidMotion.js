@@ -101,7 +101,7 @@
     function root(s, st, dt) {
         const m = s.mesh, x = m.position.x, z = m.position.z, y = m.rotation.y;
         flowV(st, 'rootP', at.set(x, 0, z), dt, 13, 1.2);
-        flow(st, 'rootY', yq.setFromAxisAngle(UP, y), dt, 15);
+        flow(st, 'rootY', yq.setFromAxisAngle(UP, y), dt, window.HIL_POSE && s.clipFast === window.HIL_POSE.frame ? 30 : 15);
         m.position.x = at.x; m.position.z = at.z; m.rotation.y = y + wrap(2 * Math.atan2(yq.y, yq.w) - y);
         shown.push([s, x, z, y, m.position.x, m.position.z, m.rotation.y]);
     }

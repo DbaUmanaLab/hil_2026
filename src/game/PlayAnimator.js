@@ -22,14 +22,15 @@
     function pick(s, n, i) {
         if (n.kind === 'pass') return i.speed > 4.5 ? 'incorsa' : 'prima';
         if (n.kind === 'faceoff') return n.won ? 'ingaggiodietro' : 'ingaggio';
-        if (n.oneTimer && D.secco && n.dist > 7 && s.play.id !== 'carica' && Math.random() < 0.6) return 'secco';      // al volo dal punto, senza caricare
+        if (n.oneTimer && !n.free && D.secco && n.dist > 7 && s.play.id !== 'carica' && Math.random() < 0.6) return 'secco';      // al volo dal punto, senza caricare
         if (n.oneTimer || n.power >= SLAP) return 'schiaffo';
+        if (n.free) return i.speed > 5 ? 'trascinato' : 'polso';              // disco colpito al volo: un gesto che sa dov'è la pala
         if (n.power >= 0.4) return null;                   // via di mezzo: tiro di forza (src/game/ShotAnimator.js)
         if (n.dist < 6 && Math.random() < 0.35) return D.largo && Math.random() < 0.5 ? 'largo' : 'finta';
         return i.speed > 5 ? 'trascinato' : 'polso';
     }
     function start(s, p, id, from, hitIn) {
-        p.id = id; p.c = D[id]; p.t = from; p.from = from; p.hitIn = hitIn || 0; p.f = 0; p.on = 0; p.aim = 0; p.dir = null;
+        p.id = id; p.c = D[id]; p.t = from; p.from = from; p.hitIn = hitIn || 0; p.f = 0; p.on = 0; p.aim = 0; p.dir = null; p.reach = null;
     }
     function update(s, dt, i) {
         if (!s.body3D || !s.stickGroup) return false;
@@ -58,7 +59,7 @@
             p.t += dt;
             if (!i.held || i.speed < 1.2 || i.speed > 10) p.id = null;
             else if (i.near > 4 && (p.far = (p.far || 0) + dt) > 0.5) p.id = null; else if (i.near <= 4) p.far = 0;
-        } else if (!p.id && i.held && i.near < 3 && i.speed > 2 && i.speed < 9) start(s, p, 'conduzione', 0);
+        } else if (!p.id && i.held && !(window.HIL_PUCK && window.HIL_PUCK.pending(s)) && i.near < 3 && i.speed > 2 && i.speed < 9) start(s, p, 'conduzione', 0);
         if (!p.id) { if (was) s.moT = 0; p.yaw *= Math.exp(-10 * dt); return false; }     // moT: il raccordo con la pattinata riparte morbido
         p.on += dt;
         if (p.hitIn) {                                                    // colpo e accompagnamento
@@ -66,8 +67,8 @@
             p.t = p.f < p.hitIn ? p.from + (c.hit - p.from) * p.f / p.hitIn : c.hit + (p.f - p.hitIn) * c.rate;
             if (p.t >= end(c) || (i.back && p.f > p.hitIn + 0.3)) { p.id = null; s.moT = 0; return false; }
             // il corpo si volta verso dove va il disco, poi torna sulla corsa
-            const turn = p.dir == null ? 0 : clamp(wrap(p.dir - s.rotationY - (c.aim || 0)), -0.7, 0.7) * (1 - ss((p.f - p.hitIn - 0.1) / 0.45));
-            p.yaw += (turn - p.yaw) * (1 - Math.exp(-22 * dt));
+            const turn = p.reach != null && p.f <= p.hitIn ? p.reach : p.dir == null ? 0 : clamp(wrap(p.dir - s.rotationY - (c.aim || 0)), -0.7, 0.7) * (1 - ss((p.f - p.hitIn - 0.1) / 0.45));
+            p.yaw += (turn - p.yaw) * (1 - Math.exp(-(p.reach != null && p.f <= p.hitIn ? 40 : 22) * dt));
         } else p.yaw *= Math.exp(-10 * dt);
         return true;
     }
