@@ -24,7 +24,7 @@
         const all = [...(club.backupGoalies || []).map(p => [p, 'Portiere']), ...(club.reserves || []).map(p => [p, ''])], long = all.length > LONG_BENCH;
         const name = p => (long && p.first ? p.first[0] + '.' : p.first || '');
         const items = all.map(([p, note]) => `<span><b>${esc(p.num)}</b>${flag(club, p)} ${esc(name(p))} <strong>${esc(p.name)}</strong>${note ? ` <small>${esc(tr(note))}</small>` : ''}</span>`);
-        const c = TEAM_DATA.coaches[club.id]; if (c && c.last) items.push(`<span><small>${esc(tr('Allenatore'))}</small> ${esc(c.first || '')} <strong>${esc(String(c.last).toUpperCase())}</strong></span>`);
+        const c = TEAM_DATA.coaches[club.id]; if (c && c.last) items.push(`<span><small>${esc(tr(TEAM_DATA.coachLabel(club.id)))}</small> ${esc(c.first || '')} <strong>${esc(String(c.last).toUpperCase())}</strong></span>`);
         return { label: all.length ? 'Riserve' : 'Staff', html: items.join('') };
     }
     function panel(side) {

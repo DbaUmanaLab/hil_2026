@@ -45,7 +45,7 @@ p { color:var(--dim); margin:8px 0 0; }
 (function () {
 'use strict';
 const $ = id => document.getElementById(id), D = window.PREVIEW, V3 = THREE.Vector3, API = window.HIL_PEOPLE3D, PAGE = D.page;
-const NAMES = { coach_1: 'Allenatore 1, tuta', coach_2: 'Allenatore 2, giacca', coach_3: 'Allenatore 3, fischietto', coach_4: 'Allenatore 4, felpa', coach_5: 'Mauro Pierobon', mascot_1: 'Rino, mascotte', panca_puniti: 'Addetto panca puniti', uomo_3: 'Uomo, gilet', uomo_anziano_1: 'Uomo anziano', attrezzista: 'Attrezzista', uomo_1: 'Uomo, felpa', uomo_2: 'Uomo, cappuccio', donna_1: 'Donna', bimbo_1: 'Bambino', warmup: 'Giocatore' };
+const NAMES = { coach_1: 'Allenatore 1, tuta', coach_2: 'Allenatore 2, giacca', coach_3: 'Allenatore 3, fischietto', coach_4: 'Allenatore 4, felpa', coach_5: 'Mauro Pierobon', coach_6: 'Allenatore 6, barba e giacca', coach_7: 'Allenatore 7, tuta e jeans', coach_woman_1: 'Allenatrice', mascot_1: 'Rino, mascotte', panca_puniti: 'Addetto panca puniti', uomo_3: 'Uomo, gilet', uomo_anziano_1: 'Uomo anziano', attrezzista: 'Attrezzista', uomo_1: 'Uomo, felpa', uomo_2: 'Uomo, cappuccio', donna_1: 'Donna', bimbo_1: 'Bambino', warmup: 'Giocatore' };
 const MODES = { staff: [['one', 'Uno'], ['all', 'Tutti']], crowd: [['one', 'Uno'], ['all', 'Tutti'], ['stand', 'Tribuna'], ['table', 'Cronometristi']], warmup: [['one', 'Uno'], ['all', 'In gruppo']] }[PAGE];
 const POSES = { staff: [['stand', 'In piedi'], ['point', 'Indicazioni'], ['clap', 'Applauso'], ['wave', 'Saluto'], ['skate', 'Pattinata']], crowd: [['stand', 'In piedi'], ['sit', 'Seduto'], ['cheer', 'Esultanza'], ['clap', 'Applauso']],
     warmup: [['stand', 'In piedi'], ['ready', 'In guardia'], ['skate', 'Pattinata'], ['pass', 'Passaggio']] }[PAGE];

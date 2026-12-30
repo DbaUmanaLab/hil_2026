@@ -37,7 +37,11 @@
     const T = {
         leagues: data.leagues || [],
         ids: [], rosters: {}, ratings: {}, homeArenas: {}, logos: {}, jerseys: {},
-        pngLogoClubs: new Set(), abbr: {}, coaches: {}, coachModels: {}, rosterThemes: {}, staffColors: {}, countries: {}
+        pngLogoClubs: new Set(), abbr: {}, coaches: {}, coachModels: {}, rosterThemes: {}, staffColors: {}, countries: {},
+        // allenatrici: dal ruolo scritto nei dati della squadra
+        coachIsWoman: id => /allenatrice/i.test((T.coaches[id] || {}).role || ''),
+        coachLabel: id => (T.coachIsWoman(id) ? 'Allenatrice' : 'Allenatore'),
+        coachTag: id => (T.coachIsWoman(id) ? "L'ALLENATRICE" : "L'ALLENATORE")
     };
     const leagueCountry = id => ((data.leagues || []).find(l => l.id === id) || {}).country || 'IT';
     const S = window.HIL_STATS;
@@ -69,8 +73,9 @@
         if (t.logoOnScoreboard !== 'drawn') T.pngLogoClubs.add(t.id);
         T.abbr[t.id] = t.abbr || t.id.slice(0, 3).toUpperCase();
         if (t.coach) T.coaches[t.id] = t.coach;
-        // corpo dell'allenatore in panchina: coach_1 ... coach_5; senza, lo sceglie il gioco
-        if (/^coach_[1-5]$/.test(t.coachModel || '')) T.coachModels[t.id] = t.coachModel;
+        // corpo dell'allenatore in panchina: coach_1 ... coach_7, coach_woman_1; senza, lo sceglie il gioco (per le allenatrici sempre coach_woman_1)
+        if (/^coach_([1-7]|woman_1)$/.test(t.coachModel || '')) T.coachModels[t.id] = t.coachModel;
+        else if (T.coachIsWoman(t.id)) T.coachModels[t.id] = 'coach_woman_1';
         const c = t.colors || {};
         T.rosterThemes[t.id] = {
             photo: (t.rosterScreen && t.rosterScreen.photo) || 'cittadella.jpg',

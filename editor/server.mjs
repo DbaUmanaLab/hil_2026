@@ -80,7 +80,7 @@ function validate(next, current) {
     next.teams.forEach(t => {
         const where = `${t.name || t.id}`;
         if (!Array.isArray(t.players)) { errors.push(`${where}: manca l'elenco dei giocatori`); return; }
-        if (t.coachModel != null && !/^coach_[1-5]$/.test(t.coachModel)) errors.push(`${where}: tipo di allenatore non valido (${t.coachModel})`);
+        if (t.coachModel != null && !/^coach_([1-7]|woman_1)$/.test(t.coachModel)) errors.push(`${where}: tipo di allenatore non valido (${t.coachModel})`);
         const seen = new Set(), seenNum = new Set();
         t.players.forEach(p => {
             if (!p.id || seen.has(p.id)) errors.push(`${where}: giocatore senza codice o con codice ripetuto (${p.id})`);

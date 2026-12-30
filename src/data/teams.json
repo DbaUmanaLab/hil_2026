@@ -605,6 +605,7 @@
         "role": "Head Coach",
         "note": "Confermato alla guida del Vicenza"
       },
+      "coachModel": "coach_6",
       "players": [
         {
           "id": "pierobon-andrea",
@@ -1084,6 +1085,7 @@
         "role": "Head Coach",
         "note": "Direttore tecnico: Mattia Mai"
       },
+      "coachModel": "coach_7",
       "players": [
         {
           "id": "mariani-riccardo",
@@ -2549,6 +2551,7 @@
         "role": "Primo allenatore",
         "note": "Responsabile dello staff tecnico"
       },
+      "coachModel": "coach_7",
       "players": [
         {
           "id": "morandin-giacomo",
@@ -3177,6 +3180,7 @@
         "role": "Head Coach",
         "note": "Nuovo head coach 2026/27"
       },
+      "coachModel": "coach_6",
       "players": [
         {
           "id": "facchinetti-daniele",
@@ -7183,6 +7187,7 @@
         "role": "Allenatore",
         "note": "Allenatore degli Yétis"
       },
+      "coachModel": "coach_6",
       "players": [
         {
           "id": "demars-simon",
@@ -9013,6 +9018,7 @@
         "role": "Allenatore",
         "note": "Allenatore degli Aiglons"
       },
+      "coachModel": "coach_7",
       "players": [
         {
           "id": "portiere",
@@ -10266,6 +10272,7 @@
         "role": "Allenatore",
         "note": "Staff tecnico con Edoardo Bortoluzzi"
       },
+      "coachModel": "coach_6",
       "players": [
         {
           "id": "vendrame-elia",
@@ -10614,6 +10621,7 @@
         "role": "Allenatore",
         "note": "Staff con Mancin, Crisci, Bellizzi, F. Cantarutti, F. Crisci, Lovazzano"
       },
+      "coachModel": "coach_7",
       "players": [
         {
           "id": "ferraris-luca",
@@ -11101,6 +11109,7 @@
         "role": "Allenatore",
         "note": "Staff con Paolo Errico"
       },
+      "coachModel": "coach_6",
       "players": [
         {
           "id": "benozzi-giammarco",
@@ -14725,6 +14734,7 @@
         "role": "Allenatrice",
         "note": "Staff: Savino Mendola"
       },
+      "coachModel": "coach_woman_1",
       "players": [
         {
           "id": "sistilli-alessandro",
@@ -15174,6 +15184,7 @@
         "role": "Allenatrice",
         "note": "Staff: Andrea Pons"
       },
+      "coachModel": "coach_woman_1",
       "players": [
         {
           "id": "giovenale-gloria",
@@ -16720,6 +16731,7 @@
         "role": "Allenatore",
         "note": "Staff tecnico dei Corsari"
       },
+      "coachModel": "coach_6",
       "players": [
         {
           "id": "montanari-matteo",
@@ -17349,6 +17361,7 @@
         "role": "Allenatore",
         "note": "Staff tecnico dell'Hockey Bari"
       },
+      "coachModel": "coach_7",
       "players": [
         {
           "id": "chiarulli-alessandro",
@@ -19212,6 +19225,7 @@
         "role": "Allenatore",
         "note": "Allenatore della Sportleale Monleale"
       },
+      "coachModel": "coach_7",
       "players": [
         {
           "id": "portiere",
@@ -27017,6 +27031,7 @@
         "role": "Head Coach",
         "note": "Con lui in panchina Greg Thompson"
       },
+      "coachModel": "coach_6",
       "players": [
         {
           "id": "hodge-corey",
@@ -27855,6 +27870,7 @@
         "role": "Head Coach",
         "note": "Con lui in panchina Keith Arsenault"
       },
+      "coachModel": "coach_7",
       "players": [
         {
           "id": "parker-noah",
@@ -28235,6 +28251,7 @@
         "role": "Head Coach",
         "note": "Team manager: Vladimír Neumann"
       },
+      "coachModel": "coach_6",
       "players": [
         {
           "id": "kocak-radek",
@@ -28632,6 +28649,7 @@
         "last": "Tijou",
         "role": "Head Coach"
       },
+      "coachModel": "coach_7",
       "players": [
         {
           "id": "rebuffet-hugo",

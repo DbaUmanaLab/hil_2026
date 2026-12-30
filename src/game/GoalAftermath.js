@@ -123,7 +123,7 @@
             const P = p.pivots, data = CLUB_COACHES[idOf(other)], name = data ? `${data.first || ''} ${data.last || ''}`.trim() : '', c = st.mesh.position, head = V(c.x, 1.5, c.z);
             let was = null, upd = null, rig = P.hip; while (rig.parent) rig = rig.parent === st.mesh ? { parent: null, updateMatrixWorld() { p.root.updateMatrixWorld(true); } } : rig.parent;      // i perni stanno in un gruppo fuori dalla scena
             return {
-                tag: "L'ALLENATORE", title: name || _t('Allenatore'), sub: _t('Non ha gradito • {0}', clubName(other)), duration: 5.2,
+                tag: TEAM_DATA.coachTag(idOf(other)), title: name || _t(TEAM_DATA.coachLabel(idOf(other))), sub: _t('Non ha gradito • {0}', clubName(other)), duration: 5.2,
                 from: [V(c.x - 2.1, 1.72, c.z + .8), head], to: [V(c.x - 1.6, 1.64, c.z + .3), head],
                 onStart: () => {
                     if (window.HIL_COACH) HIL_COACH.release(st);

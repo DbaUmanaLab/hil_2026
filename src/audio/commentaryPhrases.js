@@ -655,6 +655,11 @@
             '{t} è guidata da {coach}.',
             'L\'allenatore di {t} è {coach}, attentissimo a ogni cambio.'
         ],
+        'fact.coachWoman': [
+            'In panchina per {t} c\'è {coach}.',
+            '{t} è guidata da {coach}.',
+            'L\'allenatrice di {t} è {coach}, attentissima a ogni cambio.'
+        ],
         'fact.topScorer': [
             'Ricordiamo che {pf} è il miglior marcatore di {t}, con {g} gol.',
             '{pf} ha già messo a referto {pts} punti in stagione per {t}.',
@@ -1271,6 +1276,10 @@
             'Fun fact: {arena} has a capacity of {cap}.'
         ],
         'fact.coach': [
+            '{coach} is behind the bench for {t}.',
+            '{t} are coached by {coach}.'
+        ],
+        'fact.coachWoman': [
             '{coach} is behind the bench for {t}.',
             '{t} are coached by {coach}.'
         ],

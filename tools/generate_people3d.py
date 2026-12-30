@@ -1,7 +1,7 @@
 """Persone modellate: pubblico, cronometristi, allenatori, attrezzista, giocatore in riscaldamento.
 
 Sorgenti:  models/NOME_tripo_textured.glb, generati con Tripo dalle foto
-Uscite, per ogni NOME (uomo_1, uomo_2, uomo_3, uomo_anziano_1, donna_1, bimbo_1, coach_1..5, mascot_1, todd, isabella, panca_puniti, attrezzista, warmup):
+Uscite, per ogni NOME (uomo_1, uomo_2, uomo_3, uomo_anziano_1, donna_1, bimbo_1, coach_1..7, coach_woman_1, mascot_1, todd, isabella, panca_puniti, attrezzista, warmup):
   src/game/people3d/NOME.js            geometria con pelle sui perni, tre livelli di dettaglio (hi, lo, crowd)
   assets/people3d/NOME.jpg, NOME_mask.png        colori (2048) e zone ricolorabili; NOME_lo.jpg (1024) per lo e crowd
   models/NOME.glb, models/NOME.blend   modello completo, posa a T; nel .blend c'è anche l'originale di Tripo, spento
@@ -22,6 +22,10 @@ b64 = lambda a: base64.b64encode(a.tobytes()).decode('ascii')
 #            leg: pantalone e scarpa in un pezzo solo, divisi alla quota hem
 #   navy     tuta blu: i profili chiari sono 'trim' e il nero (cordino, fischietto) resta nero
 #   fixed    colori e scritte restano quelli delle foto, nel gioco non si ricolora niente
+#   keep     tipi che tengono il colore della foto anche se il resto si ricolora (jeans)
+#   bake     ricolorabile, ma con UV nuove e colori e zone riportati dalla superficie fitta come i 'fixed' (NOME_mask_lo.png per lo e crowd)
+#   spot     riquadro di una parte che non si ricolora (cartellino stampato nella felpa)
+#   plain    parti in tinta unita, col loro colore scuro (nastro del cartellino);  warm: correzione del tono della pelle e dei capelli
 #   more     triangoli in più, per chi si vede da vicino;  fit: misure diverse da FIT
 #   crest    stemma: |y| e z del centro, lato in metri;  badge: cartellino al collo
 SHOES, SKATES = dict(knee=-.245, ankle=-.425), dict(knee=-.225, ankle=-.385)
@@ -40,6 +44,9 @@ CFG = {
     'uomo_anziano_1': dict(tall=1.76, parts=dict(top=(0, 4, 5), pants=(1, 2), head=(3,), hand=(7, 9), shoe=(6, 8)), **SHOES),
     'warmup': dict(tall=2.01, parts=dict(top=(0,), pants=(3,), skin=(4, 5, 8, 9), trim=(6, 11), neck=(10,), shoe=(1, 2)), fist=True, helmet=7, **SKATES),
     'coach_5': dict(tall=1.80, parts=dict(top=(0, 3, 4, 5, 7), gear=(6,), pants=(1, 2), head=(11,), cap=(10,), hand=(12, 13), shoe=(8, 9)), fixed=True, more=1.4, **SHOES),
+    'coach_6': dict(tall=1.80, parts=dict(top=(0, 3, 5), trim=(4, 12), gear=(11, 13, 14), pants=(1, 2), head=(6,), hand=(9, 10), shoe=(7, 8)), crest=(.090, .232, .070), plain=(13, 14), keep=('head', 'hand'), bake=True, cloth=1.4, more=1.4, **SHOES),
+    'coach_7': dict(tall=1.80, warm=(1.05, 1.0, .92), parts=dict(top=(0, 4, 5, 10, 12), pants=(2, 3, 6, 7), head=(1,), hand=(11, 13), shoe=(8, 9)), navy=True, keep=('pants', 'head', 'hand'), bake=True, more=1.4, **SHOES),
+    'coach_woman_1': dict(tall=1.67, parts=dict(top=(0, 5, 6, 7, 10), pants=(2, 3, 4, 13), head=(1,), hand=(11, 12), shoe=(8, 9)), keep=('pants', 'head', 'hand'), spot=dict(part=0, x=.085, y=(-.0185, .0235), z=(.1135, .1775)), bake=True, more=1.4, **SHOES),
     'todd': dict(tall=1.80, parts=dict(top=(0, 4, 5, 7, 8), trim=(6,), gear=(13, 14, 15), pants=(1, 2), head=(3,), hand=(10, 11), shoe=(9, 12)), fixed=True, more=1.6, **SHOES),
     'isabella': dict(tall=1.66, parts=dict(top=(0, 4, 5, 7, 8), gear=(10, 13, 14), pants=(1, 2), head=(3,), hand=(11, 12), shoe=(6, 9)), fixed=True, more=1.6, **SHOES),
     'mascot_1': dict(tall=2.10, parts=dict(top=(0, 5, 6), pants=(3, 4), head=(1, 7, 11, 13, 14, 15, 16, 17), cap=(2,), hand=(10, 12), shoe=(8, 9)), fixed=True, more=1.8, cloth=1.4, knee=-.268, ankle=-.398,
@@ -99,6 +106,7 @@ def atlas(root, cache, who):
     for k in legs:                                                # la scarpa ha una copia sua dell'immagine: le suole bianche confinano coi pantaloni e sbaverebbero
         m = (K == k) & (c[:, 2] < C['hem']); F[m] = KINDS.index('shoe'); K = np.where(m, k + 50, K); kind[k + 50] = 'shoe'; IMG[k + 50] = IMG[k]
     if who == 'mascot_1': F[(K == 0) & (c[:, 2] > .2228) & (c[:, 1] > .06)] = KINDS.index('head')      # un pezzo di nuca che Tripo ha messo nella maglia
+    if 'spot' in C: q = C['spot']; F[(K == q['part']) & (c[:, 0] > q['x']) & (c[:, 1] > q['y'][0]) & (c[:, 1] < q['y'][1]) & (c[:, 2] > q['z'][0]) & (c[:, 2] < q['z'][1])] = KINDS.index('gear')
     for k in [k for k in kind if kind[k] == 'mix']:
         m = np.where(K == k)[0]; im = IMG[k] / 255.; h, w = im.shape[:2]; uv = U[m].mean(1)
         col = im[((1 - uv[:, 1]) * h).astype(int).clip(0, h - 1), (uv[:, 0] * w).astype(int).clip(0, w - 1)]; q = c[m]
@@ -161,6 +169,8 @@ def atlas(root, cache, who):
     blur = lambda a, r: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))) / 255.
     small = {k: np.asarray(Image.fromarray(IMG[k]).resize((size[k],) * 2, Image.LANCZOS)) / 255. for k in kind}; A, B, on = {}, {}, {}
     for k, t in kind.items():
+        if k in C.get('plain', ()): q = small[k][used(k)]; small[k] = np.broadcast_to(np.median(q[lum(q) < np.quantile(lum(q), .3)], 0), small[k].shape).copy()
+        if 'warm' in C and t in ('head', 'hand'): small[k] = np.clip(small[k] * np.array(C['warm']), 0, 1)
         im = small[k]; l, s = lum(im), sat(im); one = np.ones(l.shape); zero = one * 0; on[k] = used(k); r = size[k] / 512
         skin = ss(.07, .12, im[..., 0] - im[..., 2]) * ss(.14, .24, l)
         if t in ('top', 'pants', 'mix'):
@@ -187,6 +197,8 @@ def atlas(root, cache, who):
         elif t == 'head':
             dark = 1 - ss(.24, .40, l); a = dark * ss(.4, .75, blur(dark, 6 * r)); b = (1 - a) * ss(.2, .34, l) * (1 - ss(.55, .75, l) * (1 - ss(.08, .16, s)))
         else: a, b = zero, zero
+        if 'spot' in C and k == C['spot']['part']: g = area(k, 'gear'); a, b = a * (1 - g), b * (1 - g)
+        if t in C.get('keep', ()): a, b = zero, zero                 # jeans e simili: colore della foto
         if C.get('fixed'): a, b = zero, zero                      # colori di Tripo così come sono: niente zone ricolorabili
         A[k], B[k] = a, b
     # tono di ogni zona: mediana dei texel che le appartengono, su tutte le parti insieme
@@ -215,6 +227,8 @@ def atlas(root, cache, who):
         photo[y:y + s, x:x + s] = e(fill(im, on[k])); tint[y:y + s, x:x + s] = e(fill(out, on[k])); mask[y:y + s, x:x + s, 0] = e(fill(A[k], on[k])); mask[y:y + s, x:x + s, 1] = e(fill(B[k], on[k]))
     d = os.path.join(root, 'assets', 'people3d'); t = Image.fromarray(tint); t.save(os.path.join(d, who + '.jpg'), quality=86, optimize=True); t.resize((1024, 1024), Image.LANCZOS).save(os.path.join(d, who + '_lo.jpg'), quality=84, optimize=True)
     Image.fromarray(mask).resize((1024, 1024), Image.BOX).save(os.path.join(d, who + '_mask.png'), optimize=True); Image.fromarray(photo).save(os.path.join(cache, who + ('_photo.png' if C.get('fixed') else '_photo.jpg')), quality=92)
+    if C.get('bake'):
+        for n, a in (('tint', tint), ('maschera', mask), ('photo', photo)): Image.fromarray(a).save(os.path.join(cache, f'{who}_{n}_piena.png'))
     if C.get('badge'): card(os.path.join(cache, 'cartellino.png'))
     S = np.array([slot[k] for k in K], float); u = np.clip(U, .002, .998); uv = np.stack([(S[:, None, 0] + u[..., 0] * S[:, None, 2]) / 2048, 1 - (S[:, None, 1] + (1 - u[..., 1]) * S[:, None, 2]) / 2048], -1)
     np.savez(os.path.join(cache, who + '_in.npz'), P=P, T=T, U=uv.astype(np.float32), F=F, H=P[np.unique(Z['T'][Z['K'] == C['helmet']])] if 'helmet' in C else np.zeros((0, 3)))
@@ -349,7 +363,13 @@ def inside(root, who, blend):
         me = bpy.data.meshes.new('b'); bm.to_mesh(me); bm.free(); size = 2048 if lod == 'hi' else 1024
         for l in list(me.uv_layers): me.uv_layers.remove(l)
         me.uv_layers.new(name='UVMap'); sc = bpy.context.scene; low = bpy.data.objects.new('low', me); sc.collection.objects.link(low)
-        if not dense:                                             # colori dall'originale di Tripo, non dalla versione già alleggerita
+        if not dense and C.get('bake'):                           # superficie fitta con l'atlante: una mesh sola
+            q = bpy.data.materials.new('fitta'); q.use_nodes = True; nt = q.node_tree
+            t = nt.nodes.new('ShaderNodeTexImage'); t.name = 'colore'; e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL').inputs[0])
+            for k in np.unique(F):                                # un oggetto per tipo: la pelle non finisce sul cappuccio e la felpa non finisce sulla giacca
+                dm = bpy.data.meshes.new('fitta'); dm.from_pydata(P.tolist(), [], T[F == k].tolist()); dm.uv_layers.new(name='UVMap').data.foreach_set('uv', U[F == k].astype(np.float32).ravel())
+                dm.materials.append(q); o = bpy.data.objects.new('fitta', dm); o['tipo'] = int(k); sc.collection.objects.link(o); dense.append(o)
+        elif not dense:                                           # colori dall'originale di Tripo, non dalla versione già alleggerita
             old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(root, 'models', who + '_tripo_textured.glb')); bpy.context.view_layer.update()
             for o in [o for o in bpy.data.objects if o not in old]:
                 if o.type != 'MESH' or int(o.name.split('_')[2].split('.')[0]) not in sum(C['parts'].values(), ()): continue
@@ -365,6 +385,21 @@ def inside(root, who, blend):
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.0025 if lod == 'hi' else .004); bpy.ops.object.mode_set(mode='OBJECT')
         for o in dense: o.select_set(True)
         sc.render.engine = 'CYCLES'; sc.cycles.samples = 8; sc.cycles.use_denoising = False
+        if C.get('bake'):
+            A_ = os.path.join(root, 'assets', 'people3d', who); hi = lod == 'hi'
+            for src, dest, px, fmt in [('tint', A_ + ('.jpg' if hi else '_lo.jpg'), size, 'JPEG'), ('maschera', A_ + ('_mask.png' if hi else '_mask_lo.png'), 1024 if hi else 512, 'PNG')] + ([('photo', os.path.join(cache, who + '_photo.jpg'), size, 'JPEG')] if hi else []):
+                im = bpy.data.images.load(os.path.join(cache, f'{who}_{src}_piena.png')); to = bpy.data.images.new(src + lod, px, px, is_data=src == 'maschera')
+                if src == 'maschera': im.colorspace_settings.name = 'Non-Color'
+                dense[0].data.materials[0].node_tree.nodes['colore'].image = im; flat(low, to)
+                on = low.data.materials[0]; ray = dict(type='EMIT', use_selected_to_active=True, cage_extrusion=.0018 if hi else .006, max_ray_distance=.012 if hi else .024)
+                for o in dense: o.select_set(True)
+                bpy.ops.object.bake(margin=8, **ray); off = flat(low, bpy.data.images.new('scarto', 64, 64))
+                for o in dense:
+                    for d in dense: d.select_set(d == o)
+                    for i in range(len(KINDS)): low.data.materials[i] = on if i == o['tipo'] else off
+                    if o['tipo'] in {p.material_index for p in low.data.polygons}: bpy.ops.object.bake(margin=2, use_clear=False, **ray)
+                to.filepath_raw = dest; to.file_format = fmt; to.save(quality=90) if fmt == 'JPEG' else to.save()
+            a = arrays(me); bpy.data.objects.remove(low); return a
         bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.0018 if lod == 'hi' else .006, max_ray_distance=.012 if lod == 'hi' else .024, margin=8)
         caps = [o for o in dense if int(o.name.split('_')[2].split('.')[0]) in C['parts'].get('cap', ())]
         if caps and Q['rigid']:                                   # casco e orecchie si toccano: la testa si ripassa senza il casco
@@ -422,8 +457,8 @@ def inside(root, who, blend):
         v, nn = np.array(v), np.array(nn); q = (nn[:, 1], nn[:, 2], nn[:, 0]); return v, game(v), unit(np.c_[-q[0], q[1], -q[2]]), np.array(uv), np.zeros(len(v), int), np.array(f)
 
     tones = json.load(open(os.path.join(cache, who + '_tones.json'))); LO, HI = np.array([-1.25, -.05, -.6]) * S / 2.05, np.array([1.25, 2.2, .6]) * S / 2.05; r5 = lambda a: [round(float(x), 5) for x in np.ravel(a)]
-    out = {'joints': JOINTS, 'parent': [-1 if par[j] is None else J(par[j]) for j in JOINTS], 'rest': [r5(rest[j]) for j in JOINTS], 'bind': [r5(bind[j].T) for j in JOINTS], 'range': [r5(LO), r5(HI)], 'height': C['tall'], 'tones': tones,
-           'crest': r5([-CREST[0] * S, (CREST[1] - z0) * S, CREST[2] * S / 1.85]), 'lods': {}}
+    out = {'joints': JOINTS, 'parent': [-1 if par[j] is None else J(par[j]) for j in JOINTS], 'rest': [r5(rest[j]) for j in JOINTS], 'bind': [r5(bind[j].T) for j in JOINTS], 'range': [r5(LO), r5(HI)], 'height': C['tall'], 'tones': tones, **({'loMask': True} if C.get('bake') else {}),
+           'crest': (lambda c: r5([-c[0] * S, (c[1] - z0) * S, c[2] * S / 1.85]))(C.get('crest', CREST)), 'lods': {}}
     def pack(p, g, nv, uv, k, t, badge=False):
         W = np.tile(np.eye(len(JOINTS))[J('body')], (len(p), 1)) if badge else weights(p, k); idx = np.argsort(-W, axis=1)[:, :4]; w = np.take_along_axis(W, idx, 1); w /= w.sum(1)[:, None]; q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1)
         assert len(p) < 65536 and (g >= LO).all() and (g <= HI).all(), (g.min(0), g.max(0))
@@ -432,7 +467,7 @@ def inside(root, who, blend):
     show, closed = {}, {}; tag = badge() if C.get('badge') else None
     for lod, bud in BUDGET.items():
         A = []; o = 0; cnt = {}; low = []
-        if lod == 'crowd' and C.get('fixed'): out['lods'][lod] = out['lods']['lo']; continue      # sono personaggi unici: niente versione da tribuna
+        if lod == 'crowd' and (C.get('fixed') or C.get('bake')): out['lods'][lod] = out['lods']['lo']; continue      # sono personaggi unici: niente versione da tribuna
         for g, me in groups.items():
             if lod != 'hi' and g != 'hand':
                 if g not in closed: closed[g] = sealed(reduce(me, BUDGET['hi'][g] * 1.2 * C.get('more', 1)))
@@ -444,7 +479,7 @@ def inside(root, who, blend):
                     if n <= want * .5 and len(c) < want * 1.05: break
                 print('P3D', who, lod, 'viso', n, 'peso', w)
             else: q = reduce(me, want)
-            if C.get('fixed'): low.append(q); cnt[g] = len(q.polygons); continue
+            if C.get('fixed') or C.get('bake'): low.append(q); cnt[g] = len(q.polygons); continue
             a = arrays(q); A.append(a[:5] + (a[5] + o,)); o += len(a[0]); cnt[g] = len(a[5])
             if lod == 'hi': show[g] = a
         if low: A = [rebaked(low, lod)]

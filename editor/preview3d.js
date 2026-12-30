@@ -313,7 +313,7 @@
     }
 
     // miniature degli allenatori: i corpi del gioco (src/game/People3D.js) coi colori e lo stemma della squadra, come in panchina
-    const COACHES = ['coach_1', 'coach_2', 'coach_3', 'coach_4', 'coach_5'];
+    const COACHES = ['coach_1', 'coach_2', 'coach_3', 'coach_4', 'coach_5', 'coach_6', 'coach_7', 'coach_woman_1'];
     let coachR = null;
     async function coachThumbnails(team, w, h) {
         const API = window.HIL_PEOPLE3D;

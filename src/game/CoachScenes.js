@@ -16,7 +16,7 @@
     const H = V(0, 0, 0), eye = V(0, 0, 0);
     const homeZ = st => (st._cr ? st._cr.home.z : st.mesh.position.z);
     const rinkPoint = (z, t) => eye.set(4 + Math.sin(t * 0.7) * 3, 0.7, z * 0.4 + Math.sin(t * 0.45 + 1) * 5);
-    const nameOf = team => { const d = CLUB_COACHES[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub]; return d ? `${d.first || ''} ${d.last || ''}`.trim() : ''; };
+    const idOf = team => (team === 'home' ? matchConfig.homeClub : matchConfig.guestClub), nameOf = team => { const d = CLUB_COACHES[idOf(team)]; return d ? `${d.first || ''} ${d.last || ''}`.trim() : ''; };
     const clubOf = team => (CLUB_ROSTERS[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub] || {}).name || '';
     const near = (team, z, d) => C.seated(team).filter(s => s.body3D && Math.abs(s.mesh.position.z - z) < d).sort((a, b) => Math.abs(a.mesh.position.z - z) - Math.abs(b.mesh.position.z - z));
     // giocatore seduto che ascolta, girato verso chi gli parla
@@ -75,7 +75,7 @@
         const s = list[Math.floor(Math.random() * Math.min(3, list.length))], P = s.mesh.position, at = C.beside(team, s), d = Math.sign(at.z - P.z) || 1, seed = Math.random() * 40, back = Math.random() < 0.5, D = 6.4; let done = false;
         const other = staffOf(team, 'equipment'), name = nameOf(team);
         return {
-            tag: "L'ALLENATORE", title: name || _t('Allenatore'), sub: _t('Parla con #{0} {1}', s.jerseyNum, skaterFullName(s)), duration: D, resetPlayers: true,
+            tag: TEAM_DATA.coachTag(idOf(team)), title: name || _t(TEAM_DATA.coachLabel(idOf(team))), sub: _t('Parla con #{0} {1}', s.jerseyNum, skaterFullName(s)), duration: D, resetPlayers: true,
             cam: k => {
                 const t = k * D; C.head(st, H);
                 if (t < 2.5) { lens(38); const e = t / 2.5; return [V(18.36, 1.58, P.z - d * (1.95 - 0.3 * e)), V(19.35, 1.2, P.z + d * 0.12)]; }

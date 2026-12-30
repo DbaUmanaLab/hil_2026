@@ -416,7 +416,7 @@
             const tp = topPlayers(side, 2);
             tp.forEach(p => { if ((p.pts || 0) > 0) f.push({ id: 'top' + side + p.num, fn: () => ['fact.topScorer', infoVars(p, side)] }); });
             const coach = coachName(side);
-            if (coach) f.push({ id: 'coach' + side, fn: () => ['fact.coach', { t: teamName(side), coach }] });
+            if (coach) f.push({ id: 'coach' + side, fn: () => [TEAM_DATA.coachIsWoman(teamId(side)) ? 'fact.coachWoman' : 'fact.coach', { t: teamName(side), coach }] });
             const r = M.ratings[side], ro = M.ratings[other(side)];
             if (r.off >= 80 && r.off >= ro.off) f.push({ id: 'att' + side, fn: () => ['fact.attack', { t: teamName(side) }] });
             if (r.def >= 80 && r.def >= ro.def) f.push({ id: 'def' + side, fn: () => ['fact.defense', { t: teamName(side) }] });

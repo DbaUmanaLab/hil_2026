@@ -9,7 +9,7 @@
 //   HIL_PEOPLE3D.create({ model: 'coach_1', colors: { top: '#172554' }, crest: 'assets/logos/cittadella.png' });
 //   HIL_PEOPLE3D.create({ model: 'warmup', head: { face: 'm_cau_y2' }, helmet: 'cage' });  // volto e casco del giocatore
 //
-// model: uomo_1 | uomo_2 | uomo_3 | uomo_anziano_1 | donna_1 | bimbo_1 | coach_1..coach_5 | mascot_1 | todd | isabella | labrador (tools/generate_dog3d.py) | attrezzista | panca_puniti | warmup;  lod: 'hi' | 'lo' | 'crowd'
+// model: uomo_1 | uomo_2 | uomo_3 | uomo_anziano_1 | donna_1 | bimbo_1 | coach_1..coach_7 | coach_woman_1 | mascot_1 | todd | isabella | labrador (tools/generate_dog3d.py) | attrezzista | panca_puniti | warmup;  lod: 'hi' | 'lo' | 'crowd'
 // colors: top, trim (profili o maglia sotto la giacca), pants, hair, cap, skin; quelli non indicati restano della foto.
 // Perni (davanti -Z, sinistra -X): hip, body, head, arm/elbow/hand, leg/knee/skate con L e R. Le ossa hanno le misure
 // di ogni modello: per appoggiarlo a terra bastano i piedi (vedi preview/people3d.html).
@@ -73,6 +73,7 @@
     // zone dei vertici: 0 com'è, 1 busto (top/trim), 2 pantaloni (pants/trim), 3 testa (hair/skin), 4 berretto (cap),
     // 5 pelle di mani, braccia e gambe. La maschera dice quanto: rosso il primo colore, verde il secondo.
     // La stoffa nella texture è luminanza / 1,6; la pelle resta quella della foto e si corregge col rapporto dei toni.
+    const maskOf = (model, lod) => DIR + model + (all()[model].loMask && lod !== 'hi' ? '_mask_lo.png' : '_mask.png');       // loMask: i livelli ridotti hanno UV loro
     const matCache = {}, blank = () => matCache.blank || (matCache.blank = new THREE.DataTexture(new Uint8Array(4), 1, 1));
     function material(model, colors, crest, lod) {
         const D = all()[model], c = Object.assign({}, D.tones), given = colors || {};
@@ -85,7 +86,7 @@
         const skin = new THREE.Color(s.r / Math.max(s0.r, .01), s.g / Math.max(s0.g, .01), s.b / Math.max(s0.b, .01));
         const m = new THREE.MeshStandardMaterial({ map: tex(DIR + model + (lod === 'hi' ? '.jpg' : '_lo.jpg'), true), roughness: 0.74, side: THREE.DoubleSide });
         m.onBeforeCompile = sh => {
-            sh.uniforms.hilMask = { value: tex(DIR + model + '_mask.png') };
+            sh.uniforms.hilMask = { value: tex(maskOf(model, lod)) };
             sh.uniforms.hilA = { value: [white, flat('top'), flat('pants'), flat('hair'), flat('cap'), white] };
             sh.uniforms.hilB = { value: [white, flat('trim'), flat('trim'), skin, white, skin] };
             sh.uniforms.hilCrest = { value: crest ? tex(crest, true) : blank() };
@@ -181,7 +182,7 @@
             // stesse ossa, altra geometria (e texture piena solo per 'hi')
             // false: la texture piena non è ancora arrivata (si vedrebbe nera), riprovare al prossimo giro
             setLod(l) {
-                const T = tex(DIR + o.model + (l === 'hi' ? '.jpg' : '_lo.jpg'), true); if (!T.image || !T.image.complete) return false;
+                const T = tex(DIR + o.model + (l === 'hi' ? '.jpg' : '_lo.jpg'), true); const K = tex(maskOf(o.model, l)); if (![T, K].every(t => t.image && t.image.complete)) return false;
                 lod = l; meshes.body.geometry = geometry(o.model, l, 'body'); meshes.body.material = material(o.model, o.colors, o.crest, l);
                 if (meshes.badge && D.lods[l].badge) meshes.badge.geometry = geometry(o.model, l, 'badge');
                 headLook(); return true;
@@ -207,6 +208,8 @@
         const main = new THREE.Color(mainColor).getHex(), second = new THREE.Color(secondColor).getHex();
         const n = (main ^ (second >> 3)) >>> 0, k = n % COACH_PANTS.length, trim = 0xe5e7eb;
         if (model === 'coach_4') return { top: main, pants: distinct([...COACH_PANTS.slice(k), ...COACH_PANTS.slice(0, k)], [main]), trim: 0x9aa3ad };     // felpa grigia sotto la giacca
+        if (model === 'coach_6') return { top: main, pants: distinct([0x15181f, 0x2b2f36, 0x4b5563], [main]), trim: 0x9aa3ad };      // barba, felpa grigia: pantaloni scuri
+        if (model === 'coach_7' || model === 'coach_woman_1') return { top: main, trim };                                          // jeans della foto
         if (model !== 'coach_2') return { top: main, pants: main, trim, cap: distinct([second, ...COACH_CAPS], [main]) };
         const pants = distinct([...COACH_PANTS.slice(k), ...COACH_PANTS.slice(0, k)], [main]);
         return { top: main, pants, trim, cap: distinct([second, ...COACH_CAPS], [main, pants]) };

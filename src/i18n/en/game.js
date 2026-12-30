@@ -170,6 +170,8 @@ I18N.add('en', {
     ' • {0} reti': ' • {0} goals',
     'Rete del {0}-{1} • {2}': 'Makes it {0}-{1} • {2}',
     'IL MARCATORE': 'THE SCORER',
+    "L'ALLENATORE": 'THE COACH',
+    "L'ALLENATRICE": 'THE COACH',
     'Il pubblico': 'The crowd',
     'Panchina di casa': 'Home bench',
     'Panchina ospite': 'Away bench',

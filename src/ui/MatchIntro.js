@@ -134,7 +134,7 @@
         const coach = (window.TEAM_DATA && TEAM_DATA.coaches[club.id]) || null;
         return `${(club.lines || []).slice(0, 3).map((ln, i) => `<div><h4>${esc(tr('Linea {0}', i + 1))}</h4><ul>${ln.map(p => playerRow(p, POS[p.role] || p.role)).join('')}</ul></div>`).join('')}
             <div><h4>${esc(tr('Portiere'))}</h4><ul>${playerRow(club.goalie, 'P')}</ul>
-            ${coach ? `<h4>${esc(tr('Allenatore'))}</h4><p translate="no">${esc(coach.first || '')} ${esc(coach.last || '')}</p>` : ''}</div>`;
+            ${coach ? `<h4>${esc(tr(TEAM_DATA.coachLabel(club.id)))}</h4><p translate="no">${esc(coach.first || '')} ${esc(coach.last || '')}</p>` : ''}</div>`;
     }
     const whoOf = side => `${tr(side === 'home' ? 'Casa' : 'Ospiti')} • ${getUserTeam() === side ? tr('Tu') : 'CPU'}`;
 

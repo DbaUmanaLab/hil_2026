@@ -1281,6 +1281,9 @@
     <script src="src/game/people3d/coach_3.js"></script>
     <script src="src/game/people3d/coach_4.js"></script>
     <script src="src/game/people3d/coach_5.js"></script>
+    <script src="src/game/people3d/coach_6.js"></script>
+    <script src="src/game/people3d/coach_7.js"></script>
+    <script src="src/game/people3d/coach_woman_1.js"></script>
     <script src="src/game/people3d/attrezzista.js"></script>
     <script src="src/game/people3d/panca_puniti.js"></script>
     <script src="src/game/people3d/warmup.js"></script>
@@ -9302,7 +9305,7 @@
             const staffModel = !isCoach ? 'attrezzista' : C3 && C3.has(chosen) ? chosen : teamSide === 'home' ? 'coach_1' : 'coach_2';
             const onSkates = window.HIL_PEOPLE3D && window.HIL_PEOPLE3D.data(staffModel) && window.HIL_PEOPLE3D.data(staffModel).height > 1.9;
             const body3D = C3 && C3.dress({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, {
-                model: staffModel, height: !isCoach ? 1.84 : onSkates ? 1.86 : 1.8, front: '-z', seated: false, lod: 'lo', shadow: true,
+                model: staffModel, height: !isCoach ? 1.84 : onSkates ? 1.86 : staffModel === 'coach_woman_1' ? 1.67 : 1.8, front: '-z', seated: false, lod: 'lo', shadow: true,
                 colors: window.HIL_PEOPLE3D.staffColors(staffModel, topCol, isCoach ? primaryColor : secondaryColor), crest: crestSrc || undefined
             });
             if (!body3D) {
@@ -13191,12 +13194,12 @@
                     if (!coach) return null;
                     const cp = coach.mesh.position;
                     const head = V(cp.x, 1.6, cp.z);
-                    const cdata = CLUB_COACHES[team === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
+                    const cid = team === 'home' ? matchConfig.homeClub : matchConfig.guestClub, cdata = CLUB_COACHES[cid];
                     const coachName = cdata ? `${cdata.first || ''} ${cdata.last || ''}`.trim() : '';
                     const own = window.HIL_COACH_SCENES && HIL_COACH_SCENES.goal(team);
-                    if (own) return Object.assign(own, { tag: "L'ALLENATORE", title: coachName || _t('Allenatore'), sub: _t('Applaude #{0} {1}', g.num, g.name) });
+                    if (own) return Object.assign(own, { tag: TEAM_DATA.coachTag(cid), title: coachName || _t(TEAM_DATA.coachLabel(cid)), sub: _t('Applaude #{0} {1}', g.num, g.name) });
                     return {
-                        tag: "L'ALLENATORE", title: coachName || _t('Allenatore'), sub: _t('Applaude #{0} {1}', g.num, g.name), duration: 3.0,
+                        tag: TEAM_DATA.coachTag(cid), title: coachName || _t(TEAM_DATA.coachLabel(cid)), sub: _t('Applaude #{0} {1}', g.num, g.name), duration: 3.0,
                         from: [V(cp.x - 2.6, 1.75, cp.z - 1.5), head], to: [V(cp.x - 2.0, 1.7, cp.z + 0.4), head],
                         onStart: () => {
                             coach.override = { id: 'clap', pose: (t, rest) => STAFF_INTRO_ANIMS.clap(t, rest) };
