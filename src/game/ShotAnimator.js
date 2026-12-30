@@ -1,7 +1,7 @@
 // --- src/game/ShotAnimator.js ---
 // Tiro di forza ricavato da un video (src/game/ShotMotion.js), appoggiato sopra la pattinata, che intanto continua.
 //   carica    tenendo premuto il tiro la stecca va indietro sul fianco e ci resta
-//   colpo     al rilascio il disco parte subito: la stecca lo raggiunge in un decimo di secondo (chi non aveva caricato parte da metà gesto)
+//   colpo     al rilascio la stecca raggiunge il disco in un decimo di secondo e solo allora il disco parte (PuckStick.js) (chi non aveva caricato parte da metà gesto)
 //   seguito   accompagnamento e ritorno alla pattinata, al ritmo vero
 // update(s, dt, { charge, fire, stop }) una volta per frame, apply(s) dopo la posa di gioco. s.shW: peso, s.shT: punto del gesto
 (function () {
@@ -45,21 +45,5 @@
         s.stickGroup.userData.hold = 0.14;
         window.HIL_POSE.stickFollowsHands(s); s.poseSnap = window.HIL_POSE.frame;
     }
-    // Il disco tenuto resta davanti al giocatore per la fisica: mentre si carica si disegna sulla pala. show sposta il disco
-    // dopo le pose, hide lo rimette al suo posto prima dei conti del frame dopo
-    const off = new THREE.Vector3(), blade = new THREE.Vector3(); let shift = 0, moved = false;
-    function hide(puck) { if (moved && puck) { puck.position.x -= off.x * shift; puck.position.z -= off.z * shift; } moved = false; }
-    function show(puck, s, held, dt) {
-        hide(puck);
-        const play = s && held && window.HIL_PLAYS ? window.HIL_PLAYS.blade(s, blade) : 0;      // carica dello schiaffo, conduzione
-        if (play > 0 || (s && s.shF == null && s.shW > 0 && held)) {
-            if (!play) { s.mesh.updateMatrixWorld(true); s.stickGroup.localToWorld(blade.set(-0.02, -1.31, -0.09)); }
-            blade.sub(puck.position); const from = shift;
-            shift = play || ss(0, 1, s.shW);
-            if (from > 0.02) { off.lerp(blade, 1 - Math.exp(-22 * dt)); shift = Math.min(shift, from + dt / 0.12); } else off.copy(blade);      // da un gesto all'altro il disco scorre
-        } else shift = Math.max(0, shift - dt / 0.06);
-        if (shift <= 0 || off.lengthSq() > 9) { shift = 0; return; }
-        puck.position.x += off.x * shift; puck.position.z += off.z * shift; moved = true;
-    }
-    window.HIL_SHOT = { update, apply, show, hide, END, release: SH.release };
+    window.HIL_SHOT = { update, apply, END, release: SH.release };
 })();

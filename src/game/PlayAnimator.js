@@ -1,14 +1,13 @@
 // --- src/game/PlayAnimator.js ---
 // Tiri, passaggi, conduzione, frenata con ripartenza, ingaggio e gesti dell'arbitro dai video (src/game/PlayMotionsData.js,
 // generato da tools/generate_play_moves.py), scelti dallo stato del giocatore. Solo aspetto: disco, corsa e decisioni restano
-// a index.html. Il disco parte nell'istante del comando: il gesto comincia poco prima del colpo e lo raggiunge in circa un
-// decimo di secondo, poi prosegue al ritmo vero. Il caricamento si vede tenendo premuto il tiro.
+// a index.html. Il gesto comincia poco prima del colpo e raggiunge il disco in circa un
+// decimo di secondo: il disco parte in quell'istante (PuckStick.js), poi prosegue al ritmo vero. Il caricamento si vede tenendo premuto il tiro.
 //   update(s, dt, i)  una volta per frame, prima della posa. i: { swing: rilascio appena avvenuto, charge 0..1, stop, held: ha il
 //                     disco, back: il disco è tornato sulla pala, near: avversario più vicino (m), speed }. s.playNext descrive il rilascio: { kind: 'shot' | 'pass' |
 //                     'faceoff', power, oneTimer, dist, won, x, z: direzione del disco }. Restituisce true se la posa è di una mossa
 //   apply(s)          dopo la posa di gioco. I raccordi li fa src/game/PoseBlend.js
 //   ready(s, dt, k)   centro all'ingaggio (k: velocità con cui si mette in posizione)
-//   blade(s, out)     dove disegnare il disco tenuto (mondo): peso 0..1
 //   ref               arbitro: move, gesture, faceoff
 (function () {
     const D = window.HIL_PLAY_MOVES, C = window.HIL_CLIPS;
@@ -118,14 +117,6 @@
         C.apply(s, c, s.foT); s._stickFrame = -1;
     }
     const v = new THREE.Vector3(), w = new THREE.Vector3();
-    function blade(s, out) {
-        const p = s && s.play;
-        if (!p || !p.id || p.frame !== window.HIL_POSE.frame || (p.id !== 'carica' && p.id !== 'conduzione')) return 0;
-        s.mesh.updateMatrixWorld(true);
-        if (p.id === 'carica') { const c = p.c; s.mesh.localToWorld(out.fromArray(c.blade[Math.round(c.hit * c.fps)])); return 1; }
-        s.stickGroup.localToWorld(out.set(-0.02, -1.31, -0.09));
-        return ss(p.on / 0.25);
-    }
 
     // ---------- arbitro
     const q = new THREE.Quaternion(), h = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Quaternion();
@@ -191,5 +182,5 @@
         g.frame = window.HIL_POSE.frame; if (r.gait) r.gait.frame = null;
         g.t = Math.min(at(c, 92), g.t + dt * 0.8); C.apply(r, c, g.t);
     }
-    window.HIL_PLAYS = { update, apply, ready, blade, SLAP, ref: { move, gesture, point, faceoff, crouch } };
+    window.HIL_PLAYS = { update, apply, ready, SLAP, ref: { move, gesture, point, faceoff, crouch } };
 })();

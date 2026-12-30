@@ -169,7 +169,7 @@
         // reti bianche: davanti al piano terra e appese sopra la ringhiera
         const netMat = (w, h) => new THREE.MeshBasicMaterial({ map: loadFileTexture(T + 'net.png', { repeat: [w / 1.2, h / 1.2] }), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.6 });
         // (interrotta davanti al tavolo dei cronometristi, che sporge fino a x = -20,1)
-        [[-ZL, -4], [4, ZL]].forEach(([z0, z1]) => flat(z1 - z0, 2.9, netMat(z1 - z0, 2.9), -19.75, 0.3 + 1.45, (z0 + z1) / 2, Math.PI / 2));
+        [[-ZL, -6.3], [6.3, ZL]].forEach(([z0, z1]) => flat(z1 - z0, 2.9, netMat(z1 - z0, 2.9), -19.75, 0.3 + 1.45, (z0 + z1) / 2, Math.PI / 2));       // non sulle panche puniti (z ±3,7..6,3)
         flat(LEN, 1.4, netMat(LEN, 1.4), RX + 0.08, GAL_H + RH + 0.1 - 0.7, 0, Math.PI / 2);
         // canestri fissati alla ringhiera del ballatoio, rivolti verso la pista
         [-14, 14].forEach(z => {

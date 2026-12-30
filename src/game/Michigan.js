@@ -1,6 +1,8 @@
 // --- src/game/Michigan.js ---
 // Il gol alla Michigan: chi ha il disco dietro la porta lo raccoglie sulla lama e lo infila sotto la traversa (window.HIL_MICHIGAN).
-//   can(s)               s ha il disco, è dietro la porta avversaria e ha spazio
+//   begin()              nuova partita: si sorteggia se questa è una di quelle, poco più di una su dieci, in cui la Michigan può capitare.
+//                        Al massimo una a partita, di chiunque; nelle altre da dietro la porta parte un tiro normale
+//   can(s)               la partita la prevede (left), s ha il disco, è dietro la porta avversaria e ha spazio
 //   start(s)             parte il gesto. Se va a segno lo decidono precisione del tiratore e portiere
 //   skater(s, dt)        in updateSkaters: true se ha mosso s (il tiratore, il portiere sul palo, un difensore)
 //   puck(dt)             in updatePuck: true finché il disco lo porta il gesto
@@ -10,14 +12,17 @@
     const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     const HIT = S.T_HIT - S.CARRY, LEN = S.secs('michigan'), IN = 0.09;          // IN: secondi dal rilascio in cui il disco passa la linea
     const enemyGoal = s => s.team === 'home' ? -goalOffsetZ : goalOffsetZ, foes = s => skaters.filter(o => o.team !== s.team && o.onIce && !o.isGoalie && !o.penaltyBox);
-    let m = null;
+    const CHANCE = 0.13;       // non sempre poi capita l'occasione: ne esce circa una ogni dieci partite
+    let m = null, left = 0;
+    function begin() { m = null; left = Math.random() < CHANCE ? 1 : 0; }
     function can(s) {
-        if (m || !s || !s.body3D || s.isGoalie || gameState !== 'playing' || goalCooldown || s.stunTimer > 0 || currentPuckCarrier !== s || carrierHoldTimer <= 0) return false;
+        if (m || left <= 0 || !s || !s.body3D || s.isGoalie || gameState !== 'playing' || goalCooldown || s.stunTimer > 0 || currentPuckCarrier !== s || carrierHoldTimer <= 0) return false;
         const F = A.frame(enemyGoal(s)), x = F.inX(s.mesh.position.x), z = F.inZ(s.mesh.position.z);
         if (z > (Math.abs(x) > 2.1 ? -0.6 : -0.95) || z < -4.2 || Math.abs(x) > 4.6) return false;
         return !foes(s).some(o => Math.hypot(o.mesh.position.x - s.mesh.position.x, o.mesh.position.z - s.mesh.position.z) < 0.6);
     }
     function start(s) {
+        left = 0;
         const F = A.frame(enemyGoal(s)), x = F.inX(s.mesh.position.x), vx = F.inX(s.velocity.x), side = Math.abs(vx) > 1 ? Math.sign(vx) : x > 0 ? -1 : 1;
         const gk = skaters.find(o => o.team !== s.team && o.isGoalie && !o.pulled) || null, p = S.michigan(S.CARRY);
         const near = foes(s).map(o => [o, Math.hypot(o.mesh.position.x - s.mesh.position.x, o.mesh.position.z - s.mesh.position.z)]).filter(q => q[1] < 6).sort((a, b) => a[1] - b[1])[0];
@@ -85,5 +90,5 @@
         if (window.gameAudio) { if (Math.random() < 0.5 && window.gameAudio.playSave) window.gameAudio.playSave(); else window.gameAudio.playPuckHit(0.8); }
         return true;
     }
-    window.HIL_MICHIGAN = { can, start, skater, puck: drive, stop, get active() { return m; } };
+    window.HIL_MICHIGAN = { begin, can, start, skater, puck: drive, stop, get active() { return m; }, get left() { return left; }, set left(n) { left = n; } };
 })();

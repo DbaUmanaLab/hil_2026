@@ -1,4 +1,5 @@
 // --- src/game/Defence.js ---
+// NON più caricato dal gioco: la difesa ora la decide src/game/TeamBrain.js. Resta per tools/build_defence_preview.py (preview/defence.html).
 // Come si difende, dai video delle partite vere: non si corre mai a chiudere subito. La squadra arretra insieme davanti al
 // portatore, rivolta al disco, e la distanza si accorcia solo avvicinandosi alla porta. Vale per chi deve difendere e per
 // chi ha appena perso il disco in attacco. Vicino alla porta riprende lo schema difensivo scelto (src/game/Tactics.js).

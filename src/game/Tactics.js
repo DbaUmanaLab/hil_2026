@@ -220,7 +220,7 @@
     const lastOwn = { home: -1e9, guest: -1e9 };                          // ultimo istante col disco (T.time)
     const FALL_BACK = { box_passive: 3.0, box_aggressive: 3.8, forecheck_neutral: 3.4, forecheck_high: 5.2, man_to_man: 4.0 };   // secondi di gioco
     function transitionWeight(team, id, cd) {
-        if (window.HIL_DEFENCE || situation(team) === 'pk') return 0;    // la transizione la governa src/game/Defence.js
+        if (window.HIL_BRAIN || situation(team) === 'pk') return 0;    // la transizione la governa src/game/TeamBrain.js
         const cpuFn = G('getCpuTeam'), mc = G('matchConfig');
         const diffK = typeof cpuFn === 'function' && cpuFn() === team && mc ? ({ easy: 0.75, normal: 1, hard: 1.25 }[mc.difficulty] || 1) : 1;
         const dur = (FALL_BACK[id] || 3) * diffK;

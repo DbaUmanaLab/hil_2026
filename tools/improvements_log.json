@@ -1,0 +1,386 @@
+{
+ "stato": "Completato: tutto applicato al gioco.",
+ "voci": [
+  {
+   "id": "analisi",
+   "area": "Analisi",
+   "stato": "visto",
+   "titolo": "Cosa si vede nella partita Milano-Vicenza",
+   "video": "game.mp4",
+   "punti": [
+    "25:35-25:39: persa palla in attacco, il più vicino insegue il portatore fin nell'angolo e lo chiude contro la balaustra; un secondo copre lo slot, il terzo resta alto",
+    "77:52-78:00: il difensore si ferma col disco dietro la porta per circa 8 secondi; un solo avversario lo contiene davanti, chiudendo un lato, e gli altri aspettano a metà pista",
+    "26:01-26:08: mischia nell'angolo, due contro due, con un compagno libero in alto che riceve l'uscita",
+    "32:35-32:38: in superiorità, se non c'è spazio si torna indietro e si ricostruisce l'azione",
+    "32:39-33:12: superiorità 4 contro 3: uno alto al centro, uno largo, uno davanti al portiere; chi difende tiene il triangolo stretto",
+    "35:05-35:39: time-out alla balaustra, con i giocatori di spalle attorno all'allenatore",
+    "14:48: cerchio della squadra prima della partita; 90:48: interviste a fine gara"
+   ],
+   "foto": [
+    [
+     "game.mp4",
+     1536,
+     "25:36 pressing nell'angolo"
+    ],
+    [
+     "game.mp4",
+     4676,
+     "77:56 disco fermo dietro la porta"
+    ],
+    [
+     "game.mp4",
+     1984,
+     "33:04 superiorità numerica"
+    ],
+    [
+     "game.mp4",
+     2112,
+     "35:12 time-out"
+    ]
+   ]
+  },
+  {
+   "id": "analisi_portiere",
+   "area": "Analisi",
+   "stato": "visto",
+   "titolo": "Cosa mostra il tutorial del portiere",
+   "video": "goalie.mp4",
+   "punti": [
+    "3:48-4:00: con l'azione lontana il portiere sta in cima all'area, non sulla linea: copre più porta",
+    "4:03-4:15: quando l'azione si avvicina arretra insieme all'attaccante; col disco basso di lato va sul palo",
+    "4:39-5:15: resta in piedi e rivolto al disco, scende in farfalla solo quando il tiro parte",
+    "10:40-10:44: su un passaggio da un lato all'altro prima si sposta, poi si ferma, poi para"
+   ],
+   "foto": [
+    [
+     "goalie.mp4",
+     231,
+     "3:51 in cima all'area"
+    ],
+    [
+     "goalie.mp4",
+     252,
+     "4:12 sul palo"
+    ],
+    [
+     "goalie.mp4",
+     293,
+     "4:53 in piedi davanti al tiro"
+    ]
+   ]
+  },
+  {
+   "id": "disco",
+   "area": "Disco e stecca",
+   "stato": "fatto",
+   "titolo": "Il disco segue la stecca e non salta più",
+   "punti": [
+    "Il disco posseduto si vede sempre sulla lama, qualunque gesto faccia il giocatore",
+    "Tiro e passaggio: il disco parte quando la stecca lo colpisce (circa un decimo di secondo dopo il comando) e dal punto in cui si trova",
+    "Ricezione: il disco rallenta e si appoggia alla lama invece di comparire davanti al giocatore",
+    "Se un avversario ruba il disco mentre parte il tiro, il colpo va a vuoto",
+    "I passaggi mirano al punto in cui sarà il compagno quando il disco arriva",
+    "Causa trovata: per circa mezzo secondo dopo il tiro il gioco considerava il disco ancora in possesso e lo ridisegnava vicino alla lama"
+   ],
+   "prima": "Circa 69 salti al minuto, fino a 2 metri; disco a 41 cm dalla lama",
+   "dopo": "1-2 salti al minuto, sotto il mezzo metro; disco a 2-5 cm dalla lama",
+   "file": [
+    "src/game/PuckStick.js",
+    "src/game/ShotAnimator.js",
+    "src/game/PlayAnimator.js",
+    "index.html"
+   ]
+  },
+  {
+   "id": "squadra",
+   "area": "Intelligenza di squadra",
+   "stato": "fatto",
+   "titolo": "La CPU ragiona come una squadra",
+   "punti": [
+    "Ogni giocatore valuta tiro, passaggio e conduzione in base a quanto rendono: posizione degli avversari, linee di passaggio, rischio di perdere il disco.",
+    "Chi non ha il disco si smarca cercando spazio libero, invece di andare in un punto fisso.",
+    "In difesa il primo va sul disco, il secondo chiude lo slot, il terzo resta alto, come nella partita di Milano (25:35).",
+    "Se perde il disco va a riprenderselo subito: non torna più in difesa a guardare."
+   ],
+   "prima": "In una partita simulata a livello normale la CPU tirava 6 volte contro 109 e teneva il disco il 12% del tempo.",
+   "dopo": "A livello normale possesso circa pari e 19-32 tiri della CPU in 8-10 minuti.",
+   "file": [
+    "src/game/TeamBrain.js",
+    "index.html"
+   ]
+  },
+  {
+   "id": "contrasto",
+   "area": "Difesa",
+   "stato": "fatto",
+   "titolo": "Contrasto sul disco alla pari",
+   "punti": [
+    "Il disco non si ruba più solo toccandolo: conta quanto si resta vicini al bastone avversario.",
+    "Stessa regola per te e per la CPU, con un aiuto diverso per ogni livello.",
+    "Dopo aver perso il disco c'è un attimo in cui non lo si può riprendere al volo."
+   ],
+   "prima": "Il giocatore rubava il disco all'istante, la CPU quasi mai.",
+   "dopo": "Il disco cambia padrone dopo un vero duello.",
+   "file": [
+    "index.html"
+   ]
+  },
+  {
+   "id": "tiri",
+   "area": "Tiro",
+   "stato": "fatto",
+   "titolo": "Tiri agli angoli e ad altezze diverse",
+   "punti": [
+    "I tiri cercano davvero gli angoli, rasoterra, a mezza altezza o sotto la traversa.",
+    "Chi è meno preciso sbaglia di più."
+   ],
+   "prima": "Quasi tutti i tiri finivano bassi e centrali, addosso al portiere.",
+   "dopo": "Il portiere deve muoversi per parare.",
+   "file": [
+    "index.html"
+   ]
+  },
+  {
+   "id": "portieri",
+   "area": "Portieri",
+   "stato": "fatto",
+   "titolo": "Portieri che ragionano",
+   "punti": [
+    "Stanno fra il disco e il centro della porta: in cima all'area se l'azione è lontana, arretrano con chi arriva, chiudono il palo se il disco è basso.",
+    "Restano in piedi finché il tiro non parte, poi scendono. Se sono coperti lo leggono più tardi.",
+    "Hanno varchi veri: fra i gambali, sotto il braccio, sopra la spalla, contro movimento. Da vicino è più facile segnare che da lontano.",
+    "Riflessi, piazzamento e varchi cambiano con il livello e con i valori del portiere."
+   ],
+   "prima": "Portieri quasi sempre sulla linea: nella partita di riferimento 109 tiri e nessun gol.",
+   "dopo": "Con disco a 18 metri esce di 1,8 metri, a 6 metri di 0,9, di lato sta sul palo. A livello normale entra circa un tiro su dieci.",
+   "file": [
+    "src/game/GoalieBrain.js",
+    "index.html"
+   ],
+   "foto": [
+    [
+     "portiere_lontano.jpg",
+     null,
+     "Gioco: disco lontano, in cima all'area"
+    ],
+    [
+     "portiere_vicino.jpg",
+     null,
+     "Gioco: attaccante a 6 metri"
+    ],
+    [
+     "portiere_palo.jpg",
+     null,
+     "Gioco: disco di lato, sul palo"
+    ]
+   ]
+  },
+  {
+   "id": "cmp_porta",
+   "area": "Confronto con il filmato",
+   "stato": "fatto",
+   "titolo": "Uscita da dietro la propria porta",
+   "punti": [
+    "Nel filmato il portatore aspetta circa 8 secondi, con un solo avversario che lo contiene, poi esce dal lato libero.",
+    "Prima la CPU scappava indietro nell'angolo: ora avanza, trova un compagno più alto o rilancia lungo la sponda.",
+    "Stessa situazione del filmato ripetuta 32 volte: 13 uscite pulite (4-9 secondi), 12 volte disco ancora in mano dopo 11 secondi, 7 perso."
+   ],
+   "prima": "In partita la CPU perdeva il disco 23 volte su 26 e passava dietro la porta il 27% del suo possesso.",
+   "dopo": "Ora il possesso dietro la porta è l'8% e quello in attacco è raddoppiato.",
+   "file": [
+    "src/game/TeamBrain.js",
+    "index.html"
+   ],
+   "foto": [
+    [
+     "game.mp4",
+     4672,
+     "77:52 - il portatore dietro la porta"
+    ],
+    [
+     "game.mp4",
+     4676,
+     "77:56 - un solo uomo contiene"
+    ],
+    [
+     "game.mp4",
+     4680,
+     "78:00 - si esce"
+    ]
+   ],
+   "scena": "porta.json"
+  },
+  {
+   "id": "cmp_contiene",
+   "area": "Confronto con il filmato",
+   "stato": "fatto",
+   "titolo": "Pressione su chi si ferma dietro la porta",
+   "punti": [
+    "Il primo uomo contiene, poi gira attorno alla rete e va a prendere il disco.",
+    "Prima si piantava davanti alla rete e non arrivava mai."
+   ],
+   "prima": "Chi stava fermo dietro la porta non veniva mai disturbato.",
+   "dopo": "La CPU arriva sul disco in 4-5 secondi. Nel filmato si aspetta di più: qui è voluto, per renderla aggressiva.",
+   "file": [
+    "src/game/TeamBrain.js"
+   ],
+   "scena": "contiene.json"
+  },
+  {
+   "id": "cmp_angolo",
+   "area": "Confronto con il filmato",
+   "stato": "fatto",
+   "titolo": "Duello nell'angolo",
+   "punti": [
+    "Nel filmato il primo arriva a contatto in 1,4 secondi e il duello alla balaustra dura 2-3 secondi. Il secondo chiude davanti alla porta.",
+    "La CPU arriva nello stesso tempo.",
+    "Chi tiene il corpo fra l'avversario e il disco ora lo protegge più a lungo."
+   ],
+   "prima": "Il disco cambiava padrone appena ci si toccava.",
+   "dopo": "Il duello è più lungo, ma resta più breve che nel filmato: di solito 1-3 secondi.",
+   "file": [
+    "index.html"
+   ],
+   "foto": [
+    [
+     "game.mp4",
+     1535.7,
+     "25:35 - arriva il primo uomo"
+    ],
+    [
+     "game.mp4",
+     1537.8,
+     "25:37 - duello alla balaustra"
+    ],
+    [
+     "game.mp4",
+     1539.2,
+     "25:39 - il secondo chiude il centro"
+    ]
+   ],
+   "scena": "angolo.json"
+  },
+  {
+   "id": "cmp_pp",
+   "area": "Confronto con il filmato",
+   "stato": "fatto",
+   "titolo": "4 contro 3: superiorità e inferiorità numerica",
+   "punti": [
+    "In superiorità: uno davanti al portiere, uno basso, due alti. Si fa girare il disco e si aspetta il tiro buono.",
+    "In inferiorità: triangolo stretto davanti alla porta. Nessuno insegue chi è largo."
+   ],
+   "prima": "In superiorità la CPU perdeva il disco entro 4 secondi una volta su due; in inferiorità un uomo inseguiva fino a 15 metri.",
+   "dopo": "Disco tenuto quasi sempre 6-10 secondi, primo tiro dopo 5-7 secondi; difesa in media a 5-6 metri dalla porta.",
+   "file": [
+    "src/game/TeamBrain.js"
+   ],
+   "foto": [
+    [
+     "game.mp4",
+     1960.5,
+     "32:40 - triangolo stretto"
+    ],
+    [
+     "game.mp4",
+     1963.5,
+     "32:43 - il disco gira in alto"
+    ],
+    [
+     "game.mp4",
+     1966.5,
+     "32:46 - un uomo davanti al portiere"
+    ]
+   ],
+   "scena": "pp.json"
+  },
+  {
+   "id": "livelli",
+   "area": "Difficoltà",
+   "stato": "fatto",
+   "titolo": "Equilibrio dei livelli",
+   "punti": [
+    "Provato con un giocatore simulato che usa i comandi veri contro la CPU, circa 14-18 minuti di gioco per prova.",
+    "Facile: 5-3.",
+    "Normale: 5-3, 3-4, 7-7 e 5-12.",
+    "Difficile: 1-10, 3-10 e 2-11. Il giocatore simulato è ingenuo: una persona dovrebbe fare meglio."
+   ],
+   "prima": "A normale la CPU tirava 6 volte contro 109.",
+   "dopo": "A normale i tiri sono circa pari: 43-82 della CPU contro 36-70.",
+   "file": [
+    "index.html"
+   ]
+  },
+  {
+   "id": "pause",
+   "area": "Pause di gioco",
+   "stato": "fatto",
+   "titolo": "Tre nuove inquadrature",
+   "punti": [
+    "Time-out alla balaustra, ripreso da dietro come al 35:05: una volta per squadra, nel finale.",
+    "Cerchio della squadra attorno al portiere.",
+    "Un giocatore chiede spiegazioni all'arbitro dopo un fallo.",
+    "Compaiono ogni tanto dopo una parata bloccata o un fallo, mai due ravvicinate. Si possono saltare."
+   ],
+   "prima": "Dopo una parata bloccata o un fallo si andava dritti all'ingaggio.",
+   "dopo": "Ogni tanto la regia racconta la pausa.",
+   "file": [
+    "src/game/PauseShots.js",
+    "index.html",
+    "src/i18n/en/game.js"
+   ],
+   "foto": [
+    [
+     "game.mp4",
+     2110,
+     "35:10 - time-out nel filmato"
+    ],
+    [
+     "timeout.jpg",
+     null,
+     "Gioco: time-out"
+    ],
+    [
+     "cerchio.jpg",
+     null,
+     "Gioco: il cerchio"
+    ],
+    [
+     "arbitro.jpg",
+     null,
+     "Gioco: spiegazioni dall'arbitro"
+    ]
+   ]
+  },
+  {
+   "id": "velocita",
+   "area": "Velocità",
+   "stato": "fatto",
+   "titolo": "Velocità di gioco: misurata, non cambiata",
+   "punti": [
+    "Da una porta all'altra nel filmato servono circa 5-6 secondi, nel gioco circa 7 al ritmo Simulazione.",
+    "I valori sono vicini: ho lasciato il ritmo com'era.",
+    "Tiro e passaggio: il disco ora parte quando la stecca lo colpisce, circa un decimo di secondo dopo il comando."
+   ],
+   "file": [
+    "src/game/PuckStick.js"
+   ]
+  },
+  {
+   "id": "non_fatto",
+   "area": "Non fatto",
+   "stato": "visto",
+   "titolo": "Che cosa resta fuori",
+   "punti": [
+    "Intervista a fine partita: serve un modello di giornalista con microfono, che nel gioco non c'è.",
+    "Nuove animazioni dei giocatori: nel filmato sono troppo piccoli per ricavarne i movimenti. Ho usato quelle già presenti."
+   ],
+   "foto": [
+    [
+     "game.mp4",
+     5448,
+     "90:48 - intervista nel filmato"
+    ]
+   ]
+  }
+ ]
+}
