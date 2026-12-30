@@ -1303,6 +1303,7 @@
     <script src="src/game/SaveMovesData.js"></script>
     <script src="src/game/FoulMovesData.js"></script>
     <script src="src/game/FoulAnimator.js"></script>
+    <script src="src/game/BodyCheck.js"></script>
     <script src="src/game/PenaltyRules.js"></script>
     <script src="src/game/FanMeet.js"></script>
     <script src="src/game/LineupMovesData.js"></script>
@@ -12596,6 +12597,14 @@
                 constrainToCurvedRink(head, null, 0.3, 0);
                 s.mesh.position.x = head.x - fx;
                 s.mesh.position.z = head.z - fz;
+                if (s.blow && s.headGroup) {                          // caduto all'indietro o di lato: la testa è dove la porta il gesto
+                    s.mesh.updateMatrixWorld(true);
+                    s.headGroup.getWorldPosition(head);
+                    const hx = head.x, hz = head.z;
+                    constrainToCurvedRink(head, null, 0.24, 0);
+                    s.mesh.position.x += head.x - hx;
+                    s.mesh.position.z += head.z - hz;
+                }
                 return;
             }
             s.mesh.rotation.x = Math.PI / 2;
@@ -14556,6 +14565,7 @@
                     if (ahead > 0.45) c.velocity.multiplyScalar(Math.exp(-dt * 4.5 * ahead * pEff(s, 'strength', 0.3) / pEff(c, 'strength', 0.3)));
                 }
 
+                if (window.HIL_CHECK && window.HIL_CHECK.busy(s)) return;
                 if (s.hitCooldown <= 0 && tune.hitChance > 0 &&
                     aiFlatDist(s.mesh.position, c.mesh.position) < 1.25 && s.velocity.length() > 6) {
                     s.hitCooldown = 3.5;
@@ -14563,6 +14573,10 @@
                         const hitSpeed = s.velocity.length();
                         const fwd = new THREE.Vector3(-Math.sin(s.rotationY), 0, -Math.cos(s.rotationY));
                         const force = checkForce(s, c);
+                        if (window.HIL_CHECK && window.HIL_CHECK.on && s.body3D && c.body3D) {
+                            startCheck(s, c, { force, speed: hitSpeed, stun: 1.1 * force, push: 6 * force, loose: 7, had: true, foul: 0.45 });
+                            return;
+                        }
                         c.stunTimer = 1.1 * force;
                         c.velocity.copy(fwd).multiplyScalar(6 * force);
                         // la spallata; ogni tanto, nello slancio, finisce a terra anche chi carica
@@ -14960,9 +14974,10 @@
                 if (s.block && window.HIL_BLOCK.step(s, dt, dt / gamePace)) return;      // a terra per murare un tiro (src/game/LaneBlock.js)
                 if (s.stunTimer > 0) {
                     s.stunTimer = Math.max(0, s.stunTimer - dt);
-                    s.velocity.multiplyScalar(0.9);
+                    s.velocity.multiplyScalar(s.blow ? window.HIL_CHECK.drag(s) : 0.9);
                     s.mesh.position.addScaledVector(s.velocity, dt);
-                    constrainToCurvedRink(s.mesh.position, s.velocity, 0.75, 0.4);
+                    if (s.blow) window.HIL_CHECK.slide(s, dt);               // colpito in un contrasto: l'urto contro la sponda (src/game/BodyCheck.js)
+                    constrainToCurvedRink(s.mesh.position, s.velocity, s.blow ? window.HIL_CHECK.radius(s) : 0.75, 0.4);
                     poseStunned(s, dt / gamePace);
                     return;
                 } else {
@@ -15333,6 +15348,7 @@
                 shotPowerWrap.classList.add('hidden');
             }
 
+            if (window.HIL_CHECK) window.HIL_CHECK.update(dt);
             window.HIL_PUCK.update(dt / (gamePace || 1));          // tiri e passaggi già comandati: partono quando la stecca colpisce
             if (gameState === 'playing') aiDefensiveActions(dt);
             if (window.HIL_BLOCK) window.HIL_BLOCK.update(dt);     // chi si butta a murare tiri e passaggi
@@ -15345,7 +15361,7 @@
 
                 for (let j = i + 1; j < onIceSkaters.length; j++) {
                     const other = onIceSkaters[j];
-                    if (other.stunTimer > 0) continue;
+                    if (other.stunTimer > 0 || (window.HIL_CHECK && window.HIL_CHECK.pair(s, other))) continue;
                     const dx = s.mesh.position.x - other.mesh.position.x;
                     const dz = s.mesh.position.z - other.mesh.position.z;
                     const dist = Math.hypot(dx, dz);
@@ -15524,7 +15540,7 @@
             const p = s.mesh.position;
             return Math.hypot(puck.position.x - (p.x - Math.sin(s.rotationY) * 0.72), puck.position.z - (p.z - Math.cos(s.rotationY) * 0.72)) < 1.2;
         }
-        const onBlade = s => window.HIL_PUCK.lag(s) < 0.5;               // in possesso, ma sta ancora scivolando verso la pala: si aspetta che arrivi
+        const onBlade = s => window.HIL_PUCK.lag(s) < 0.5 && !(FLUID() && s.flBehind > 0.35);               // in possesso, ma sta ancora scivolando verso la pala: si aspetta che arrivi
         // true: ci pensa puckWish (il disco sta arrivando, o si sta contendendo)
         function wishPuck(s, power) {
             const p = s.mesh.position, c = carrierHoldTimer > 0 ? currentPuckCarrier : null;
@@ -15673,11 +15689,45 @@
         // una carica alla volta, e lo slancio non porta mai oltre CHECK_TOP_SPEED (prima le spinte si sommavano)
         const CHECK_PUSH = 11.5, CHECK_TOP_SPEED = 18, CHECK_COOLDOWN = 0.8;
         let lastCheckAt = -1e9;
+        // avversario da caricare: il più vicino fra quelli che ha davanti o di fianco
+        function checkTarget() {
+            let best = null, low = 1.95;
+            skaters.forEach(o => {
+                if (o.team === player.team || !o.onIce || o.isGoalie || o.stunTimer > 0 || !o.body3D) return;
+                const dx = o.mesh.position.x - player.mesh.position.x, dz = o.mesh.position.z - player.mesh.position.z, d = Math.hypot(dx, dz);
+                const ahead = -(dx * Math.sin(player.rotationY) + dz * Math.cos(player.rotationY)) / (d || 1);
+                if (d < 1.95 && ahead > -0.2 && d - ahead * 0.4 < low) { low = d - ahead * 0.4; best = o; }
+            });
+            return best;
+        }
+        // contrasto a due (src/game/BodyCheck.js): spinta, disco perso e rumore quando i corpi si toccano. Il fallo si decide subito,
+        // perché ha una sua scena che comincia dalla rincorsa (src/game/FoulAnimator.js)
+        function startCheck(s, v, o) {
+            if (window.HIL_CHECK.busy(s) || evaluateFoul(s, v, 'body', o.speed, o.had, o.foul)) return;
+            window.HIL_CHECK.start(s, v, { hit: () => {
+                const r = window.HIL_CHECK.blow(s, v, o);
+                if (window.gameAudio) window.gameAudio.playBodycheck();
+                spawnSparkParticles(v.mesh.position, 0xfacc15, r.light ? 4 : 10, 4.5, false);
+                if (currentPuckCarrier === v || puck.position.distanceTo(v.mesh.position) < 1.6) {
+                    window.HIL_PUCK.cancel(v);
+                    puckPhysics.velocity.set(r.x * 2 + (Math.random() - 0.5) * o.loose, 1.2 + Math.random() * 0.6, r.z * 2 + (Math.random() - 0.5) * o.loose);
+                    puckReleaseCooldown = 0.2;
+                    currentPuckCarrier = null;
+                    carrierHoldTimer = 0;
+                }
+            } });
+        }
         function performBodycheck() {
             if (!player || gameState !== 'playing') return;
             const checkNow = clock.getElapsed();
             if (checkNow >= lastCheckAt && checkNow - lastCheckAt < CHECK_COOLDOWN) return;
             lastCheckAt = checkNow;
+            const duo = window.HIL_CHECK && window.HIL_CHECK.on && player.body3D ? checkTarget() : null;
+            if (duo) {
+                const force = checkForce(player, duo);
+                startCheck(player, duo, { force, speed: player.velocity.length(), stun: 2 * force, push: 8.5 * force, loose: 8, had: carrierHoldTimer > 0 && currentPuckCarrier === duo, foul: 1 });
+                return;
+            }
             if (window.HIL_BLOCK && window.HIL_BLOCK.user()) return;         // davanti alla propria porta, portatore lontano: scivolata sulla linea del tiro
             if (window.gameAudio) window.gameAudio.playBodycheck();
             const forward = new THREE.Vector3(-Math.sin(player.rotationY), 0, -Math.cos(player.rotationY));

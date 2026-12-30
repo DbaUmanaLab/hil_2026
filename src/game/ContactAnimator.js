@@ -22,10 +22,10 @@
 
     // ---------- chi carica
     const HIT = 236, FROM = 224, REACH = 0.1;                       // fotogrammi: contatto, partenza del gesto; secondi per arrivarci
-    function check(s, victim) {
+    function check(s, victim, eta) {                                 // eta: tra quanti secondi si toccano (src/game/BodyCheck.js lo aggiorna)
         if (!able(s)) return false;
         const a = victim ? toward(s, victim) : 0.3, flip = a < 0;
-        s.clash = { id: 'carica', flip, t: 0, yaw: 0, want: clamp(a + (flip ? 0.4 : -0.4), -0.6, 0.6) };
+        s.clash = { id: 'carica', flip, t: 0, yaw: 0, eta, want: clamp(a + (flip ? 0.4 : -0.4), -0.6, 0.6) };
         return true;
     }
     function tumble(s, victim) {
@@ -46,6 +46,7 @@
             const v = s.velocity, push = Math.hypot(v.x, v.z) > 0.5 ? wrap(Math.atan2(-v.x, -v.z) - s.rotationY) : 0.3;
             f = s.fall = { kind: 'fall', t: 0, total: left + dt, left: 0, flip: push < 0, turn: push };
             f.rise = clamp(f.total * 0.45, 0.45, 1); f.short = f.total < 0.9;
+            if (s.blow && window.HIL_CHECK && window.HIL_CHECK.begin(s, f)) f.kind = 'duo';
             s.clash = null; if (s.play) s.play.id = null;
         }
         f.left = left; f.t += dt;
@@ -53,6 +54,7 @@
         const step = clamp(f.turn, -9 * dt, 9 * dt); f.turn -= step; s.rotationY = wrap(s.rotationY + step);
         let c, t;
         if (f.kind === 'tumble') { c = side(f.c, f.flip); const a = at(f.c, 232), b = at(f.c, 396); t = a + (b - a) * Math.min(1, f.t / f.total); }
+        else if (f.kind === 'duo') [c, t] = window.HIL_CHECK.pose(s, f);
         else if (f.short) { c = side(D.caduta, f.flip); t = at(D.caduta, 236 + 14 * Math.sin(Math.PI * Math.min(1, f.t / f.total))); }
         else {
             const down = f.total - f.rise;
@@ -64,7 +66,7 @@
         if (f.t < 0.4) s.clipFast = frame();
         return true;
     }
-    function clear(s) { if (s.fall) s.fall = null; }
+    function clear(s) { if (s.fall) s.fall = null; if (s.blow) s.blow = null; }
 
     // ---------- spalla contro spalla
     function rub(a, b, dt) {
@@ -91,7 +93,7 @@
             }
         }
         if (!k) return false;
-        k.t += dt;
+        k.t += k.eta != null && k.t < REACH ? Math.min(dt, (REACH - k.t) * dt / Math.max(k.eta, dt)) : dt;
         const c = D[k.id];
         if (k.id === 'carica') {
             const a = at(c, FROM), h = at(c, HIT); k.at = k.t < REACH ? a + (h - a) * k.t / REACH : h + k.t - REACH;
