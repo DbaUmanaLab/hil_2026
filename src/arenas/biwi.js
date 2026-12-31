@@ -137,7 +137,7 @@
             targetGroup.add(new THREE.Mesh(mergeBeamGeometry(cols), glulam));
         });
         // tabellone di testata (+z, campata destra): cornice gialla col display
-        plane(new THREE.MeshBasicMaterial({ map: loadFileTexture(T + 'scoreboard_end.jpg'), color: 0xdedede }), 3.6, 3.0, 15, EB + 2.6, ZS - 0.05, Math.PI);
+        HIL_SCOREBOARD3D.photo(targetGroup, plane(new THREE.MeshBasicMaterial({ map: loadFileTexture(T + 'scoreboard_end.jpg'), color: 0xdedede }), 3.6, 3.0, 15, EB + 2.6, ZS - 0.05, Math.PI), 'foto_biwi');
         // uscite di sicurezza
         [[-18, ZW + 0.04, 0], [18, ZW + 0.04, 0], [-18, ZS - 0.04, Math.PI], [18, ZS - 0.04, Math.PI]].forEach(([x, z, ry]) => HIL_DOORS.add(targetGroup, { x, z, ry }));
 

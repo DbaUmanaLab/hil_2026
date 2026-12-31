@@ -8,10 +8,20 @@
 //                     'faceoff', power, oneTimer, dist, won, x, z: direzione del disco }. Restituisce true se la posa è di una mossa
 //   apply(s)          dopo la posa di gioco. I raccordi li fa src/game/PoseBlend.js
 //   ready(s, dt, k)   centro all'ingaggio (k: velocità con cui si mette in posizione)
+//   hold(s)           mentre protegge il disco: dov'è la pala { x, z } (mondo), perché il disco vero stia lì; altrimenti null.
+//                     Mosse di protezione da src/game/CarryMovesData.js; accese per tutti; ?protezione=0 / 1 nell'indirizzo
+//                     le spegne e riaccende (resta memorizzato), come HIL_PLAYS.shield
 //   ref               arbitro: move, gesture, faceoff
 (function () {
     const N = window.HIL_FINAL_MOVES || {}, D = window.HIL_PLAY_MOVES && Object.assign({}, window.HIL_PLAY_MOVES, N.secco && { secco: N.secco, largo: N.largo }), C = window.HIL_CLIPS;      // secco, largo: dalla finale
     if (!D || !C || typeof THREE === 'undefined') return;
+    const G = window.HIL_CARRY_MOVES; if (G) Object.assign(D, G);
+    let shield = !!G;
+    try {
+        const m = /[?&]protezione=([01])/.exec(location.search);
+        if (m) localStorage.setItem('hil_protezione', m[1]);
+        shield = !!G && localStorage.getItem('hil_protezione') !== '0';
+    } catch (e) { /* senza memoria del browser resta com'è */ }
     const at = (c, f) => (f - c.f0) / c.sfps, end = c => (c.n - 1) / c.fps;
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
     // [fotogramma da cui parte il gesto, secondi per arrivare al colpo]
@@ -28,6 +38,64 @@
         if (n.power >= 0.4) return null;                   // via di mezzo: tiro di forza (src/game/ShotAnimator.js)
         if (n.dist < 6 && Math.random() < 0.35) return D.largo && Math.random() < 0.5 ? 'largo' : 'finta';
         return i.speed > 5 ? 'trascinato' : 'polso';
+    }
+    // ---------- protezione del disco: il corpo sta fra l'avversario e il disco
+    const B = new THREE.Vector3(), SHIELD = new Set(['scudo', 'rovescio', 'unamano']), NEAR = 2.7, FARTHER = 3.5;
+    function foeOf(s) {                                       // avversario più vicino: distanza, da che parte (positivo: sinistra), quanto si avvicina
+        let o = null, d = 99;
+        for (const k of skaters) if (k.team !== s.team && k.onIce && !k.isGoalie && !(k.stunTimer > 0)) { const q = Math.hypot(k.mesh.position.x - s.mesh.position.x, k.mesh.position.z - s.mesh.position.z); if (q < d) { d = q; o = k; } }
+        if (!o) return null;
+        const x = o.mesh.position.x - s.mesh.position.x, z = o.mesh.position.z - s.mesh.position.z;
+        return { d, a: wrap(Math.atan2(-x, -z) - s.rotationY), close: ((s.velocity.x - o.velocity.x) * x + (s.velocity.z - o.velocity.z) * z) / (d || 1) };
+    }
+    // la pala di quella mossa resta dentro la pista
+    function fits(s, id) {
+        const b = D[id].blade[0]; s.mesh.updateMatrixWorld(true); s.mesh.localToWorld(B.fromArray(b)); const x = B.x, z = B.z;
+        constrainToCurvedRink(B, null, 0.2, 0); return Math.hypot(B.x - x, B.z - z) < 0.02;
+    }
+    function carry(s, p, dt, i) {
+        const was = p.id, mine = SHIELD.has(was), f = i.held ? foeOf(s) : null;
+        p.deke = Math.max(0, (p.deke || 0) - dt); p.keep = Math.max(0, (p.keep || 0) - dt);
+        if (was === 'cambio' || was === 'cambiodx') {
+            p.t += dt;
+            if (i.held && p.t < end(p.c)) return true;
+            p.id = null; p.keep = 0;
+        } else if (mine || was === 'palleggio') p.t += dt;
+        if (!i.held || i.speed > 11 || (window.HIL_PUCK && window.HIL_PUCK.pending(s))) { if (mine || was === 'palleggio') p.id = null; return false; }
+        const near = f && f.d < (mine ? FARTHER : NEAR);
+        if (near) {
+            p.calm = 0;
+            if (Math.abs(f.a) < 0.6 && f.d < 3 && f.close > 2.5 && i.speed > 2.5 && !p.deke && fits(s, 'scudo') && fits(s, 'rovescio')) { p.deke = 3; start(s, p, f.a > 0 ? 'cambiodx' : 'cambio', 0); return true; }
+            // cambia lato solo quando l'avversario è passato davvero dall'altra parte
+            const sn = Math.sin(f.a), left = mine && Math.abs(sn) < 0.35 ? was === 'scudo' : sn > 0;
+            let id = left ? 'scudo' : i.speed > (was === 'unamano' ? 3 : 3.6) ? 'unamano' : 'rovescio';
+            if (!fits(s, id)) { id = 'unamano'; if (i.speed < 2 || !fits(s, id)) id = null; }
+            if (id && id !== was && (!mine || !p.keep)) { start(s, p, id, 0); p.keep = 0.45; } else if (!id && mine) p.id = null;
+            return !!p.id && p.id !== 'conduzione';
+        }
+        if (mine && !p.keep) p.id = null;
+        // fermo o lento e nessuno addosso: palleggia
+        p.calm = i.speed < 2.2 && (!f || f.d > 3) ? (p.calm || 0) + dt : 0;
+        if (!p.id && p.calm > 0.35 && fits(s, 'palleggio')) start(s, p, 'palleggio', 0);
+        else if (p.id === 'palleggio' && (i.speed > 3 || (f && f.d < 2.8))) p.id = null;
+        return !!p.id && p.id !== 'conduzione';
+    }
+    const BACK = 24;                                         // fotogrammi: finita la mossa il disco torna davanti con la pala, non si perde
+    const FRONT = 0.94, SLIDE = 0.2;                         // dove sta il disco senza protezione; metri per fotogramma: scorre, non salta
+    function hold(s) {
+        const p = s.play, f = window.HIL_POSE.frame;
+        if (!shield || !p || !s.stickGroup || Math.abs((p.frame || 0) - f) > 2) { if (p) p.guard = p.spot = null; return null; }
+        const swing = !!(p.hitIn && p.id);
+        if (p.id && G[p.id]) { p.guard = f; p.away = false; } else if (p.guard == null || f - p.guard > BACK) { p.guard = p.spot = null; return null; }
+        if (swing) p.away = true;                            // tiro o passaggio: il disco torna davanti, dove lo colpisce il gesto
+        s.mesh.updateMatrixWorld(true); s.stickGroup.localToWorld(B.set(-0.02, -1.31, -0.09));
+        // stecca alzata per un attimo (raccordo fra due gesti): il disco sta davanti
+        const low = !p.away && B.y < 0.4; s.mesh.worldToLocal(B);
+        const x = low ? B.x : 0, z = low ? B.z : -FRONT, q = p.spot || (p.spot = { x: 0, z: -FRONT, f });
+        if (q.f !== f) { const d = Math.hypot(x - q.x, z - q.z), k = Math.min(1, SLIDE * Math.min(4, f - q.f) / (d || 1)); q.x += (x - q.x) * k; q.z += (z - q.z) * k; q.f = f; }
+        if (p.away && Math.hypot(q.x, q.z + FRONT) < 0.03) { p.guard = p.spot = null; return null; }
+        s.mesh.localToWorld(B.set(q.x, 0, q.z));
+        return { x: B.x, z: B.z };
     }
     function start(s, p, id, from, hitIn) {
         p.id = id; p.c = D[id]; p.t = from; p.from = from; p.hitIn = hitIn || 0; p.f = 0; p.on = 0; p.aim = 0; p.dir = null; p.reach = null;
@@ -53,6 +121,7 @@
             p.t = Math.min(at(p.c, LOAD[1]), p.t + dt * p.c.rate);
         } else if (p.id === 'carica' || i.charge > 0) p.id = null;
         else if (p.id === 'riparti') turnStep(s, p, dt);
+        else if (shield && (!p.id || p.id === 'conduzione' || G[p.id]) && carry(s, p, dt, i)) { /* mossa di protezione */ }
         else if (!p.id && s.skateMode === 'stop' && Math.abs(s.revTurn || 0) > 2.3 && i.speed > 5.5 && !i.held) {      // inversione di corsa da lanciati
             start(s, p, 'riparti', at(D.riparti, 668)); p.r0 = s.rotationY; p.side = Math.sign(s.revTurn); p.tot = Math.abs(s.revTurn);
         } else if (p.id === 'conduzione') {
@@ -185,5 +254,5 @@
         g.frame = window.HIL_POSE.frame; if (r.gait) r.gait.frame = null;
         g.t = Math.min(at(c, 92), g.t + dt * 0.8); C.apply(r, c, g.t);
     }
-    window.HIL_PLAYS = { update, apply, ready, SLAP, ref: { move, gesture, point, faceoff, crouch } };
+    window.HIL_PLAYS = { get shield() { return shield; }, set shield(v) { shield = !!v && !!G; }, hold, update, apply, ready, SLAP, ref: { move, gesture, point, faceoff, crouch } };
 })();

@@ -54,6 +54,8 @@
     <script src="src/game/ShotMotion.js"></script>
     <script src="src/game/ShotAnimator.js"></script>
     <script src="src/graphics/Scoreboard.js"></script>
+    <script src="src/graphics/Scoreboard3DModel.js"></script>
+    <script src="src/graphics/Scoreboard3D.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
     <style>
@@ -1245,6 +1247,7 @@
     <script src="src/game/PoseBlend.js"></script>
     <!-- tiri, passaggi, ingaggio e gesti dell'arbitro dai video -->
     <script src="src/game/PlayMotionsData.js"></script>
+    <script src="src/game/CarryMovesData.js"></script>
     <script src="src/game/FinalMovesData.js"></script>
     <script src="src/game/PlayAnimator.js"></script>
     <script src="src/game/PuckStick.js"></script>
@@ -5478,7 +5481,11 @@
                 g.scale.setScalar(Math.min(style.size[0], oldW * 0.8) / style.size[0]);
             };
             fit(n);
-            if (arenaScoreboards.south) { arenaScoreboards.south.scale.setScalar(1); fit(arenaScoreboards.south); }
+            const s = arenaScoreboards.south;
+            if (s) { s.scale.setScalar(1); s.position.set(0, 6.2, rinkLength / 2 + 0.55); fit(s); }
+            // cassa e sostegni modellati in Blender, con i bracci lunghi fino al muro di questo palazzetto
+            HIL_SCOREBOARD3D.mount(n, style.id, matchConfig.arena, 'n');
+            if (s && s.visible) HIL_SCOREBOARD3D.mount(s, style.id, matchConfig.arena, 's');
         }
 
         // Libera geometrie, materiali e texture del palazzetto precedente. Senza, ogni cambio di arena
@@ -6123,15 +6130,10 @@
             tableTop.castShadow = true;
             tkGroup.add(tableTop);
 
-            const frontPanelTex = createBannerTexture(
-                '',
-                _t('F.I.S.R. • UFFICIALI DI GARA & SEGNAPUNTI'),
-                '#0f172a',
-                '#facc15'
-            );
+            // pannello davanti liscio, senza scritte
             const frontPanel = new THREE.Mesh(
                 new THREE.BoxGeometry(0.08, 0.78, 5.36),
-                new THREE.MeshBasicMaterial({ map: frontPanelTex })
+                new THREE.MeshStandardMaterial({ color: 0x1b2536, roughness: 0.7, metalness: 0.05 })
             );
             frontPanel.position.set(0.66, 0.53, 0);
             tkGroup.add(frontPanel);
@@ -6244,7 +6246,7 @@
                 headGroup.position.set(0, 0.68, 0);
                 // teste modellate come il pubblico, una diversa per ciascuno (mani e collo dello stesso
                 // tono del volto); a Cittadella ci sono Todd (al centro) e Isabella, coi loro modelli
-                const own = matchConfig.arena === 'cittadella' ? [null, { model: 'todd', height: 1.8, name: 'TODD', spare: 'uomo_1' }, { model: 'isabella', height: 1.66, name: 'ISABELLA', spare: 'donna_1' }][idx] : null;
+                const own = matchConfig.arena === 'cittadella' ? [null, { model: 'todd', height: 1.8, spare: 'uomo_1' }, { model: 'isabella', height: 1.66, spare: 'donna_1' }][idx] : null;
                 const skinMat = handMat.clone();
                 const head = new THREE.Mesh(window.HIL_PEOPLE.makeHeadGeometry(0.145, false), skinMat);
                 head.userData.skinMat = skinMat;
@@ -6282,7 +6284,7 @@
                     // Todd e Isabella hanno il loro modello, dalle foto: colori e tessera sono già nella texture
                     own && model === own.model ? { height: own.height, lod: 'lo' } : {
                         colors: { top: [0x1e3a8a, 0x334155, 0x1f2937][idx], pants: 0x111827, hair: [0x3b2a1c, 0x4a3222, 0x181210][idx] },
-                        badge: { role: 'CRONOMETRISTA', name: own ? own.name : '' }
+                        badge: { role: 'CRONOMETRISTA', name: '' }
                     }));
                 const tkReady = ok => { if (!(ok && tkDress(own.model)) && !tkDress(own ? own.spare : tkModel)) window.HIL_PEOPLE.upgradeBody(official, bodyPivot, [leftArmPivot, rightArmPivot], { skinMat }); official.visible = true; };
                 if (own) { official.visible = false; loadPersonModel(own.model).then(tkReady); } else tkReady(false);
@@ -6960,22 +6962,20 @@
             // scritte, il fondo scuro resta scuro); la sorgente non va moltiplicata di nuovo da boostEmitters
             if (getActiveQualityPreset().ultra) { screenMat.color.setScalar(2.35); screenMat.toneMapped = true; }
             screenMat.userData.noBoost = true;
-            const caseMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.45, metalness: 0.3 });
-            // moduli separati (righe del canvas, style.panels): ognuno con la sua cassa e la sua parte di texture
-            const panels = style.panels || [[0, ch]];
+            // moduli separati (righe del canvas, style.panels): ognuno con la sua parte di texture, incassata
+            // nella propria cassa (src/graphics/Scoreboard3D.js, che la monta in applyScoreboardLayout)
+            const panels = style.panels || [[0, ch]], centers = HIL_SCOREBOARD3D.panels(style.id);
             [arenaScoreboards.north, arenaScoreboards.south].forEach(g => {
                 if (!g) return;
-                g.children.slice().forEach(c => { g.remove(c); if (c.geometry) c.geometry.dispose(); });
-                panels.forEach(([y0, y1]) => {
-                    const ph = (y1 - y0) / ch * h, py = h / 2 - (y0 + y1) / 2 / ch * h;
-                    const box = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, ph + 0.06, 0.16), caseMat);
-                    box.position.y = py;
+                g.children.filter(c => c.isMesh).forEach(c => { g.remove(c); c.geometry.dispose(); });
+                panels.forEach(([y0, y1], i) => {
+                    const ph = (y1 - y0) / ch * h;
                     const geo = new THREE.PlaneGeometry(w, ph);
                     const uv = geo.attributes.uv;
-                    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (uv.getY(i) > 0.5 ? y0 : y1) / ch);
+                    for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - (uv.getY(j) > 0.5 ? y0 : y1) / ch);
                     const screen = new THREE.Mesh(geo, screenMat);
-                    screen.position.set(0, py, 0.085);
-                    g.add(box, screen);
+                    screen.position.set(0, centers[i], HIL_SCOREBOARD3D.SCREEN_Z);
+                    g.add(screen);
                 });
             });
             updateScoreboardVisuals();
@@ -11514,7 +11514,7 @@
                 if (scene) { if (!i) list.push({ isRefScene: true, ref, mesh: ref.mesh }); }
                 else list.push(i === atGlass && ref.body3D ? { isRefFans: true, ref, z: fanZ, mesh: ref.mesh } : ref);
             });
-            // al PalaHockey di Cittadella chiude le presentazioni il tavolo dei cronometristi, con Todd e Isabella
+            // al PalaHockey di Cittadella chiude le presentazioni il tavolo dei cronometristi (senza nomi)
             if (matchConfig.arena === 'cittadella' && timekeeperDesk) list.push({ isDesk: true, mesh: timekeeperDesk[1].mesh, crew: timekeeperDesk });
             // per ultimo, il disco della partita a centro pista: texture, bordo zigrinato e adesivo della squadra di casa
             if (puck) list.push({ isPuckCam: true });
@@ -11619,8 +11619,8 @@
             // icona cronometro
             document.getElementById('spot-num').innerHTML = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>';
             document.getElementById('spot-kicker').textContent = 'Ufficiali di gara';
-            document.getElementById('spot-name').textContent = _t('TODD E ISABELLA');
-            document.getElementById('spot-team').innerHTML = 'PalaHockey Cittadella • <b>' + _t('Cronometristi') + '</b>';
+            document.getElementById('spot-name').textContent = _t('CRONOMETRISTI');
+            document.getElementById('spot-team').textContent = 'PalaHockey Cittadella';
             card.classList.remove('hidden', 'is-in');
             void card.offsetWidth;
             card.classList.add('is-in');
@@ -15487,21 +15487,23 @@
                 const winsContest = !(s.lostPuckT > 0) && (!contested || Math.random() < 1 - Math.exp(-dt * grip * shield * pEff(s, 'defense', 0.4) / pEff(oc, 'strength', 0.3)));
                 if (contested && winsContest && distPuck < 1.05) oc.lostPuckT = 0.4;       // chi l'ha appena perso non lo riprende nello stesso istante
                 if (window.HIL_PUCK.free(s) || (puckWish && puckWish.s === s && puckWish.meet)) return;       // lo colpisce al volo: il disco resta libero
+                // mentre lo protegge (src/game/PlayAnimator.js) il disco sta dove si vede la pala, non davanti al corpo
+                const guard = oc === s && window.HIL_PLAYS ? window.HIL_PLAYS.hold(s) : null, keeps = !!guard && distBody < 1.9 && !(s.lostPuckT > 0);
                 if (s.isHuman) {
                     const striking = window.HIL_PUCK.pending(s) && oc === s && distBody < 1.9;       // sta per colpirlo: girando stretto non lo lascia indietro
-                    if (puck.position.y < 0.75 && (striking || (distPuck < 1.05 || distBody < 0.85) && winsContest)) {
+                    if (puck.position.y < 0.75 && (striking || keeps || (distPuck < 1.05 || distBody < 0.85) && winsContest)) {
                         lastScoringSkater = s;
                         currentPuckCarrier = s;
                         carrierHoldTimer = 0.45;
-                        puck.position.x = stickTip.x + forward.x * 0.22;
-                        puck.position.z = stickTip.z + forward.z * 0.22;
+                        puck.position.x = guard ? guard.x : stickTip.x + forward.x * 0.22;
+                        puck.position.z = guard ? guard.z : stickTip.z + forward.z * 0.22;
                         puckPhysics.velocity.x = s.velocity.x * 1.05 + forward.x * 2.0;
                         puckPhysics.velocity.z = s.velocity.z * 1.05 + forward.z * 2.0;
                     }
                 } else {
                     // a chi lo sta portando un compagno non lo toglie: se lo rubavano a vicenda e il passaggio già comandato si annullava
                     const mates = oc && oc !== s && (!oc.isGoalie || oc.gkPlay) && oc.team === s.team && carrierHoldTimer > 0;
-                    if (distPuck < 0.95 && puck.position.y < 0.75 && winsContest && !mates) {
+                    if ((keeps || distPuck < 0.95) && puck.position.y < 0.75 && winsContest && !mates) {
                         lastScoringSkater = s;
                         currentPuckCarrier = s;
                         carrierHoldTimer = 0.45;
@@ -15516,8 +15518,8 @@
                             // disco rilasciato (tiro o passaggio)
                         } else {
                             // Conduzione AI: disco tenuto vicino alla lama, senza "calcia e insegui"
-                            puck.position.x = stickTip.x + forward.x * 0.18;
-                            puck.position.z = stickTip.z + forward.z * 0.18;
+                            puck.position.x = guard ? guard.x : stickTip.x + forward.x * 0.18;
+                            puck.position.z = guard ? guard.z : stickTip.z + forward.z * 0.18;
                             puckPhysics.velocity.x = s.velocity.x * 1.0 + forward.x * 0.9;
                             puckPhysics.velocity.z = s.velocity.z * 1.0 + forward.z * 0.9;
                         }
@@ -15538,6 +15540,7 @@
         function hasPuck(s) {
             if (puckReleaseCooldown > 0 || puck.position.y > 0.75 || !(carrierHoldTimer > 0) || currentPuckCarrier !== s) return false;
             const p = s.mesh.position;
+            if (window.HIL_PLAYS && window.HIL_PLAYS.hold(s)) return Math.hypot(puck.position.x - p.x, puck.position.z - p.z) < 1.9;      // lo sta proteggendo di lato
             return Math.hypot(puck.position.x - (p.x - Math.sin(s.rotationY) * 0.72), puck.position.z - (p.z - Math.cos(s.rotationY) * 0.72)) < 1.2;
         }
         const onBlade = s => window.HIL_PUCK.lag(s) < 0.5 && !(FLUID() && s.flBehind > 0.35);               // in possesso, ma sta ancora scivolando verso la pala: si aspetta che arrivi

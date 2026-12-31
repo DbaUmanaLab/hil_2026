@@ -85,6 +85,12 @@
         if (near) { P.x = X.x; P.z = X.z; }             // il tiro parte dalla lama, non da un punto davanti al giocatore
         X.x = P.x; X.z = P.z;
     }
+    // quanto può correre il disco mentre s sta per colpirlo: resta con la pala; se invece lo aspetta a terra (dal fianco, dopo averlo
+    // protetto) ci arriva con calma, giusto in tempo per il colpo
+    function rush(s, d, dt) {
+        const p = s.play, max = SLIDE * 2.6;
+        return p && p.hitIn && FLOOR_STRIKE.has(p.id) ? Math.min(max, Math.max(SLIDE, d / Math.max(dt, p.hitIn - p.f - 2 * dt))) : max;
+    }
     function hide(p) { if (moved && p) { p.position.x -= off.x; p.position.z -= off.z; } moved = false; }
     function show(p, s, dt) {
         hide(p);
@@ -101,7 +107,7 @@
             const e = Math.exp(-SETTLE * dt), step = (x, t, v, vt) => { const d = x - t + (same ? 0 : vt * dt), r = v - vt, m = (r + SETTLE * d) * dt; return [t + (d + m) * e, vt + (r - SETTLE * m) * e]; };
             const a = step(X.x + (same ? vx * dt : 0), tx, V.x, vx), b = step(X.z + (same ? vz * dt : 0), tz, V.z, vz);
             // il disco scivola sul pavimento: rispetto a chi lo porta non corre mai più di SLIDE, anche se la stecca gira di colpo
-            const hx = held.velocity.x * k * dt, hz = held.velocity.z * k * dt, mx = a[0] - X.x - hx, mz = b[0] - X.z - hz, m = Math.hypot(mx, mz), top = pending(held) ? SLIDE * 2.6 : SLIDE, c = m > top * dt ? top * dt / m : 1;      // mentre colpisce il disco resta con la pala
+            const hx = held.velocity.x * k * dt, hz = held.velocity.z * k * dt, mx = a[0] - X.x - hx, mz = b[0] - X.z - hz, m = Math.hypot(mx, mz), top = pending(held) ? rush(held, Math.hypot(X.x - tx, X.z - tz), dt) : SLIDE, c = m > top * dt ? top * dt / m : 1;      // mentre colpisce il disco resta con la pala
             V.x = c < 1 ? (mx * c + hx) / dt : a[1]; V.z = c < 1 ? (mz * c + hz) / dt : b[1];
             X.x += mx * c + hx; X.z += mz * c + hz;
         } else {

@@ -206,8 +206,8 @@
         onEast('banners/bcc.jpg', 4.3, 1.07, -20.5, 5.9);
         onEast('banners/emo.jpg', 4.3, 1.07, -15, 4.4);
         onEast('banners/alma.jpg', 4.3, 1.07, -12.5, 6.0);
-        onEast('scoreboard.jpg', 3.9, 2.44, -6, 5.0);
-        [[-8.65, 5.7], [-8.65, 4.4], [-3.35, 5.7], [-3.35, 4.4]].forEach(([z, y]) => onEast('banners/mc_square.jpg', 1.1, 1.1, z, y));
+        HIL_SCOREBOARD3D.photo(targetGroup, onEast('scoreboard.jpg', 3.9, 2.44, -3, 5.0), 'foto_vicenza');      // fra due pilastri (z -6 e 0)
+        [[-7.2, 5.7], [-7.2, 4.4], [1.2, 5.7], [1.2, 4.4]].forEach(([z, y]) => onEast('banners/mc_square.jpg', 1.1, 1.1, z, y));
         onEast('banners/history.jpg', 5.8, 2.9, 7.5, 5.2);
         onEast('banners/mc.jpg', 4.3, 1.07, 14.5, 4.4);
         onEast('banners/coppa.jpg', 1.7, 3.4, 19.5, 5.4);

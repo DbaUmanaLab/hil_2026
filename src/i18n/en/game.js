@@ -70,7 +70,6 @@ I18N.add('en', {
     '(o Chrome) dal Play Store e riapri il gioco.': '(or Chrome) from the Play Store and reopen the game.',
 
     // cartelli e tabelloni disegnati nel palazzetto
-    'F.I.S.R. • UFFICIALI DI GARA & SEGNAPUNTI': 'F.I.S.R. • GAME OFFICIALS & SCOREKEEPERS',
     'FISR LIVE REFERTO 3D': 'FISR LIVE SCORESHEET 3D',
     'CASA': 'HOME',
     'OSPITI': 'AWAY',
@@ -138,7 +137,7 @@ I18N.add('en', {
     'Ufficiali di gara': 'Game officials',
     'Cronometrista': 'Timekeeper',
     'Cronometristi': 'Timekeepers',
-    'TODD E ISABELLA': 'TODD & ISABELLA',
+    'CRONOMETRISTI': 'TIMEKEEPERS',
     'Ufficiali di gara • Arbitro {0} di {1}': 'Game officials • Referee {0} of {1}',
     'Arbitro': 'Referee',
     'Arbitro internazionale': 'International referee',
