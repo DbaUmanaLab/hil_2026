@@ -7,7 +7,6 @@ I18N.add('en', {
     ', realizzata per passione per l\'hockey in line.': ', made out of passion for inline hockey.',
     'Loghi, maglie, nomi e marchi': 'Logos, jerseys, names and trademarks',
     'delle squadre, delle leghe e delle competizioni sono di proprietà delle rispettive società e organizzazioni.': 'of the teams, leagues and competitions are the property of their respective clubs and organizations.',
-    'AVANTI ›': 'NEXT ›',
     'L\'hockey in line': 'Inline hockey',
     'fatto con passione': 'made with passion',
     'Produzione amatoriale': 'Fan-made production',
