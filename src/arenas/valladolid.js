@@ -208,10 +208,9 @@
         const benchSeg = [];
         const edges = [ZS0 + 0.2, ...stairs.flatMap(z => [z - STAIR_W / 2, z + STAIR_W / 2]), ZS1 - 0.2];
         for (let k = 0; k < edges.length; k += 2) benchSeg.push([edges[k], edges[k + 1]]);
-        const benchGeo = new THREE.BoxGeometry(0.4, 0.12, 1);
         const benchBackGeo = new THREE.BoxGeometry(0.06, 0.28, 1);
         const nB = TIERS * benchSeg.length;
-        const benches = new THREE.InstancedMesh(benchGeo, benchMat, nB);
+        const planks = [];
         const backs = new THREE.InstancedMesh(benchBackGeo, benchMat, nB);
         const sc = new THREE.Vector3(), qq = new THREE.Quaternion(), pp = new THREE.Vector3();
         let bi = 0;
@@ -223,21 +222,16 @@
             targetGroup.add(step);
             benchSeg.forEach(([z0, z1]) => {
                 const len = z1 - z0, zc = (z0 + z1) / 2;
-                tmpM.compose(pp.set(xa - STEP_D * 0.45, h + 0.36, zc), qq, sc.set(1, 1, len)); benches.setMatrixAt(bi, tmpM);
+                planks.push({ at: xa - STEP_D * 0.45, y: h, top: 0.42, v0: z0, v1: z1, mat: benchMat });
                 tmpM.compose(pp.set(xa - STEP_D * 0.78, h + 0.56, zc), qq, sc.set(1, 1, len)); backs.setMatrixAt(bi, tmpM);
                 bi++;
             });
             // gambe delle panche: un blocco sotto ogni segmento
         }
-        benches.instanceMatrix.needsUpdate = true;
         backs.instanceMatrix.needsUpdate = true;
-        targetGroup.add(benches, backs);
-        const legs = [];
-        for (let k = 0; k < TIERS; k++) {
-            const h = FRONT_H + k * STEP_H, xa = X0 - 0.12 - k * STEP_D - STEP_D * 0.45;
-            benchSeg.forEach(([z0, z1]) => { for (let z = z0 + 0.4; z < z1; z += 2.2) legs.push([V(xa, h, z), V(xa, h + 0.32, z), 0.05]); });
-        }
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(legs), darkMat));
+        targetGroup.add(backs);
+        HIL_TERRACE.bench(targetGroup, planks);
+        HIL_TERRACE.steps(targetGroup, { front: X0 - 0.12, y: FRONT_H, d: STEP_D, rise: STEP_H, n: TIERS, v0: ZS0, v1: ZS1, aisles: stairs, w: STAIR_W, yellow: true, lift: 0.04 });
         // scale gialle
         stairs.forEach(z => {
             for (let k = 0; k < TIERS; k++) {
@@ -257,7 +251,7 @@
         const rail = [[V(X0, FRONT_H + 1.0, ZS0), V(X0, FRONT_H + 1.0, ZS1), 0.04]];
         for (let z = ZS0; z <= ZS1 + 0.01; z += 3) rail.push([V(X0, FRONT_H, z), V(X0, FRONT_H + 1.0, z), 0.03]);
         [ZS0, ZS1].forEach(z => rail.push([V(X0, FRONT_H + 1.0, z), V(backX, topH + 1.0, z), 0.04]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), new THREE.MeshStandardMaterial({ color: 0x4a6fa8, roughness: 0.5, metalness: 0.4 })));
+        HIL_TERRACE.rail(targetGroup, rail, new THREE.MeshStandardMaterial({ color: 0x4a6fa8, roughness: 0.5, metalness: 0.4 }));
         // stemmi tondi del club e cartelloni sulla parete sopra la tribuna
         const crestMat = new THREE.MeshStandardMaterial({ map: tex('crest_round.png'), transparent: true, alphaTest: 0.2, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex('crest_round.png'), emissiveIntensity: 0.1 });
         [-12, 12].forEach(z => flat(2.4, 2.4, crestMat, XW + 0.06, topH + 3.2, z, Math.PI / 2));

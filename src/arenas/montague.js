@@ -150,6 +150,7 @@
             for (let z = SZ0 + 0.45; z < SZ1 - 0.3; z += 0.5) if (!AISLES.some(a => Math.abs(z - a) < 0.75)) seatSpots.push(V(xa - 0.42, h, z));
         }
         const XB = X0 - ROWS * STEP_D, Y_TOP = WALL_H + ROWS * STEP_H;
+        HIL_TERRACE.steps(targetGroup, { front: X0, y: WALL_H + STEP_H, d: STEP_D, rise: STEP_H, n: ROWS, v0: SZ0, v1: SZ1, aisles: AISLES, w: 1.2, yellow: true });
         const top = new THREE.Mesh(HIL_SURFACES.geo(XB - XL, Y_TOP, 2 * ZE, concrete), concrete);
         top.position.set((XL + XB) / 2, Y_TOP / 2, 0);
         targetGroup.add(top);
@@ -183,7 +184,7 @@
         stair.forEach((p, i) => { tmpM.makeScale(1, p.h, 1).setPosition(p.x, p.y, p.z); stepMesh.setMatrixAt(i, tmpM); });
         stepMesh.instanceMatrix.needsUpdate = true;
         targetGroup.add(stepMesh);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), blue));
+        HIL_TERRACE.rail(targetGroup, rail, blue);
         // muri bianchi alle estremità del corridoio, sotto la passerella in cima (spazi di servizio)
         [-1, 1].forEach(s => {
             const zA = s * (SZ1 + NST * RUN + 0.2), zB = s * ZE;

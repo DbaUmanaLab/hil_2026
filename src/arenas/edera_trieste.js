@@ -269,12 +269,9 @@
             const st = new THREE.Mesh(HIL_SURFACES.geo(1.25, rw.y, LEN, concrete), concrete);
             st.position.set(rw.x, rw.y / 2, 0);
             targetGroup.add(st);
-            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, LEN - 0.3), woodMat);
-            seat.position.set(rw.x + 0.05, rw.y + 0.42, 0);
-            const riser = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, LEN - 0.3), woodMat);
-            riser.position.set(rw.x + 0.28, rw.y + 0.2, 0);
-            targetGroup.add(seat, riser);
         });
+        HIL_TERRACE.bench(targetGroup, rows.map(rw => ({ at: rw.x + 0.05, y: rw.y, top: 0.46, v0: Z0 + 0.15, v1: Z1 - 0.15, depth: 0.5, mat: woodMat })));
+        HIL_TERRACE.steps(targetGroup, { front: -20.975, y: 0.45, d: 1.25, rise: 0.45, n: 5, v0: Z0, v1: Z1 });
         const back = rows[rows.length - 1];
         const rails = [];
         const topY = back.y + 1.1, bx = back.x - 0.55;
@@ -287,7 +284,7 @@
                 rails.push([V(rw.x + 0.62, rw.y, z), V(rw.x + 0.62, rw.y + 1.0, z), 0.04]);
             });
         });
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), orangeMat));
+        HIL_TERRACE.rail(targetGroup, rails, orangeMat);
         const front = new THREE.Mesh(HIL_SURFACES.geo(0.2, 0.45, LEN, concrete), concrete);
         front.position.set(-20.9, 0.225, 0);
         targetGroup.add(front);

@@ -242,16 +242,16 @@
         // ---------- 8. tribuna a gradoni (-x) dietro la ringhiera con lo striscione rosa
         const ROWS = 5, DEPTH = 0.85, RISE = 0.45, FX = -21.6, Z0 = -26, Z1 = 26, LEN = Z1 - Z0;
         const stepMat = HIL_SURFACES.material('concrete', 0x9a9d9f);
-        const seatMat = new THREE.MeshStandardMaterial({ color: 0x6d7275, roughness: 0.6 });
+        const seatMat = new THREE.MeshStandardMaterial({ color: 0x6d7275, roughness: 0.6 }), planks = [];
         for (let r = 0; r < ROWS; r++) {
             const top = RISE * (r + 1), fx = FX - r * DEPTH;
             const st = new THREE.Mesh(HIL_SURFACES.geo(DEPTH, top, LEN, stepMat), stepMat);
             st.position.set(fx - DEPTH / 2, top / 2, 0);
             targetGroup.add(st);
-            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.38, LEN - 0.4), seatMat);
-            seat.position.set(fx - DEPTH + 0.2, top + 0.19, 0);
-            targetGroup.add(seat);
+            planks.push({ at: fx - DEPTH + 0.2, y: top, top: 0.38, v0: Z0 + 0.2, v1: Z1 - 0.2, mat: seatMat });
         }
+        HIL_TERRACE.bench(targetGroup, planks);
+        HIL_TERRACE.steps(targetGroup, { front: FX, y: RISE, d: DEPTH, rise: RISE, n: ROWS, v0: Z0, v1: Z1 });
         // fianchi e parapetto in alto
         const topY = RISE * ROWS, backX = FX - ROWS * DEPTH;
         const rail = [];
@@ -262,7 +262,7 @@
         const RX = -21.3;
         rail.push([V(RX, 1.1, Z0), V(RX, 1.1, Z1), 0.035], [V(RX, 0.55, Z0), V(RX, 0.55, Z1), 0.025]);
         for (let z = Z0; z <= Z1 + 0.01; z += 2.0) rail.push([V(RX, 0, z), V(RX, 1.1, z), 0.03]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), whiteSteel));
+        HIL_TERRACE.rail(targetGroup, rail, whiteSteel);
         const fest = loadFileTexture(T + 'banner_festival.jpg', { repeat: [LEN / 6, 1] });
         const festMat = new THREE.MeshStandardMaterial({ map: fest, emissive: 0xffffff, emissiveMap: fest, emissiveIntensity: 0.12, roughness: 0.8, side: THREE.DoubleSide });
         const festB = new THREE.Mesh(new THREE.PlaneGeometry(LEN, 0.75), festMat);

@@ -105,6 +105,7 @@
         const concreteMat = HIL_SURFACES.material('concrete', 0x8d8f93);
         const seatMat = new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.7 });
         const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.6, roughness: 0.3 });
+        const V = (x, y, z) => new THREE.Vector3(x, y, z);
         const TRIB_Z0 = -16.5, TRIB_Z1 = 16.5, TRIB_LEN = TRIB_Z1 - TRIB_Z0;
         const rowsX = [-22.4, -23.55, -24.7, -25.85, -27.0];
         rowsX.forEach((rx, r) => {
@@ -113,19 +114,12 @@
             step.position.set(rx, ry / 2, 0);
             step.receiveShadow = preset.shadows;
             targetGroup.add(step);
-            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, TRIB_LEN - 0.4), seatMat);
-            seat.position.set(rx - 0.15, ry + 0.34, 0);
-            targetGroup.add(seat);
         });
-        const tRail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, TRIB_LEN, 8), railMat);
-        tRail.rotation.x = Math.PI / 2;
-        tRail.position.set(-21.85, 2.6, 0);
-        targetGroup.add(tRail);
-        for (let z = TRIB_Z0; z <= TRIB_Z1 + 0.01; z += 2.2) {
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 6), railMat);
-            post.position.set(-21.85, 2.08, z);
-            targetGroup.add(post);
-        }
+        HIL_TERRACE.bench(targetGroup, rowsX.map((rx, r) => ({ at: rx - 0.15, y: 1.55 + r * 0.55, top: 0.38, v0: TRIB_Z0 + 0.2, v1: TRIB_Z1 - 0.2, mat: seatMat })));
+        HIL_TERRACE.steps(targetGroup, { front: -21.825, y: 1.55, d: 1.15, rise: 0.55, n: 5, v0: TRIB_Z0, v1: TRIB_Z1 });
+        const tRail = [[V(-21.85, 2.6, TRIB_Z0), V(-21.85, 2.6, TRIB_Z1), 0.06]];
+        for (let z = TRIB_Z0; z <= TRIB_Z1 + 0.01; z += 2.2) tRail.push([V(-21.85, 1.55, z), V(-21.85, 2.6, z), 0.05]);
+        HIL_TERRACE.rail(targetGroup, tRail, railMat);
         // scale laterali
         [TRIB_Z0 - 0.9, TRIB_Z1 + 0.9].forEach(z => {
             for (let r = 0; r < 5; r++) {
@@ -198,9 +192,6 @@
             step.position.set(0, ry / 2, rz);
             step.receiveShadow = preset.shadows;
             targetGroup.add(step);
-            const seat = new THREE.Mesh(new THREE.BoxGeometry(CURVA_W - 0.4, 0.08, 0.38), seatMat);
-            seat.position.set(0, ry + 0.34, rz - 0.15);
-            targetGroup.add(seat);
             for (let x = CURVA_X0 + 0.6; x <= CURVA_X1 - 0.6; x += 0.9) {
                 HIL_STANDS.offer(keep + 0.1, addFan, x + (Math.random() - 0.5) * 0.2, ry, rz - 0.1, -Math.PI / 2 + Math.atan2(x, 30) * 0.4);   // guardano la pista (+z)
             }
@@ -212,15 +203,11 @@
                 targetGroup.add(st);
             }
         });
-        const cRail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, CURVA_W + 3, 8), railMat);
-        cRail.rotation.z = Math.PI / 2;
-        cRail.position.set(0, 2.05, -36.8);
-        targetGroup.add(cRail);
-        for (let x = CURVA_X0 - 1.5; x <= CURVA_X1 + 1.51; x += 2.25) {
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 6), railMat);
-            post.position.set(x, 1.55, -36.8);
-            targetGroup.add(post);
-        }
+        HIL_TERRACE.bench(targetGroup, curvaRows.map((rz, r) => ({ face: -Math.PI / 2, at: rz - 0.15, y: 0.95 + r * 0.5, top: 0.38, v0: CURVA_X0 + 0.2, v1: CURVA_X1 - 0.2, depth: 0.38, mat: seatMat })));
+        HIL_TERRACE.steps(targetGroup, { face: -Math.PI / 2, front: -36.8, y: 0.95, d: 1.1, rise: 0.5, n: 5, v0: CURVA_X0, v1: CURVA_X1 });
+        const cRail = [[V(CURVA_X0 - 1.5, 2.05, -36.86), V(CURVA_X1 + 1.5, 2.05, -36.86), 0.06]];
+        for (let k = 0; k <= 11; k++) { const x = CURVA_X0 - 1.5 + k * (CURVA_W + 3) / 11; cRail.push([V(x, 0.95, -36.86), V(x, 2.05, -36.86), 0.05]); }
+        HIL_TERRACE.rail(targetGroup, cRail, railMat);
 
         // ---------- 6. stendardi degli scudetti HCM sopra la gradinata opposta (lato -x)
         const atlas = loadFileTexture(T + 'pennants.png');

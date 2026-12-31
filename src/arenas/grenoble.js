@@ -169,14 +169,16 @@
         const ZT = 34, TL = 2 * ZT, X0 = -22.4, D = 0.82, STEP_H = 0.42, TIERS = lowQ ? 12 : 15, BASE = 0.6;
         const benchMat = HIL_SURFACES.material('bench_wood', 0x6a687e);
         box(0.25, BASE + 0.9, TL, concrete, X0 + 0.12, (BASE + 0.9) / 2, 0);                        // muretto davanti
-        const rows = [];
+        const rows = [], planks = [];
         for (let k = 0; k < TIERS; k++) {
             const h = BASE + k * STEP_H, xf = X0 - k * D;
             box(D, h, TL, concrete, xf - D / 2, h / 2, 0);
-            box(0.36, 0.06, TL - 1, benchMat, xf - D + 0.3, h + 0.42, 0);                           // panca
+            planks.push({ at: xf - D + 0.3, y: h, top: 0.45, v0: -ZT + 0.5, v1: ZT - 0.5, cuts: [-17, 0, 17], w: 1.3, depth: 0.36, mat: benchMat });
             rows.push([xf - D + 0.3, h]);
         }
         const xBack = X0 - TIERS * D, topH = BASE + TIERS * STEP_H;
+        HIL_TERRACE.bench(targetGroup, planks);
+        HIL_TERRACE.steps(targetGroup, { front: X0, y: BASE, d: D, rise: STEP_H, n: TIERS, v0: -ZT, v1: ZT, aisles: [-17, 0, 17], w: 1.1, yellow: true, lift: 0.045 });
         if (xBack > XW) box(xBack - XW, topH, TL, concrete, (XW + xBack) / 2, topH / 2, 0);
         [-1, 1].forEach(sgn => box(X0 - XW, topH + 0.1, 0.25, concrete, (X0 + XW) / 2, (topH + 0.1) / 2, sgn * (ZT + 0.12)));
         // scale chiare fra i settori, ringhiere gialle
@@ -187,13 +189,13 @@
             [-0.6, 0.6].forEach(dz => rails.push([V(X0, BASE + 1.0, z + dz), V(xBack, topH + 1.0, z + dz), 0.04]));
         });
         rails.push([V(X0 + 0.12, BASE + 1.85, -ZT), V(X0 + 0.12, BASE + 1.85, ZT), 0.05]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), new THREE.MeshStandardMaterial({ color: 0xd8b234, roughness: 0.5, metalness: 0.4 })));
+        HIL_TERRACE.rail(targetGroup, rails, new THREE.MeshStandardMaterial({ color: 0xd8b234, roughness: 0.5, metalness: 0.4 }));
         // passerella in alto con la fila di fari puntati sulla pista
         const catY = Math.min(topH + 3.2, vaultY(xBack + 1) - 1.0);
         box(1.2, 0.18, TL + 4, greyMat, xBack + 1.2, catY, 0, ceilGroup);
         const catRail = [[V(xBack + 1.8, catY + 1.0, -ZT - 2), V(xBack + 1.8, catY + 1.0, ZT + 2), 0.04]];
         for (let z = -ZT - 2; z <= ZT + 2; z += 3) catRail.push([V(xBack + 1.8, catY, z), V(xBack + 1.8, catY + 1.0, z), 0.035]);
-        ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(catRail), darkMat));
+        HIL_TERRACE.rail(ceilGroup, catRail, darkMat);
         const spots = [];
         for (let z = -ZT; z <= ZT; z += 4) spots.push([xBack + 1.9, catY + 0.3, z]);
         const spotM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), darkMat, spots.length);
@@ -204,21 +206,10 @@
         ceilGroup.add(spotM, spotF);
 
         // ---------- 6. transenne metalliche: davanti alla tribuna e dietro le porte
-        const fence = [];
-        const fenceRun = (x0, z0, x1, z1) => {
-            const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2.3));
-            for (let i = 0; i < n; i++) {
-                const a = i / n, b = (i + 1) / n - 0.02;
-                const pa = V(x0 + (x1 - x0) * a, 0, z0 + (z1 - z0) * a), pb = V(x0 + (x1 - x0) * b, 0, z0 + (z1 - z0) * b);
-                fence.push([pa.clone().setY(1.1), pb.clone().setY(1.1), 0.04], [pa.clone().setY(0.15), pb.clone().setY(0.15), 0.035]);
-                fence.push([pa, pa.clone().setY(1.1), 0.04], [pb, pb.clone().setY(1.1), 0.04]);
-                for (let k = 1; k < 8; k++) { const t = k / 8, q = pa.clone().lerp(pb, t); fence.push([q.clone().setY(0.15), q.clone().setY(1.1), 0.015]); }
-            }
-        };
+        const fenceRun = (x0, z0, x1, z1) => HIL_TERRACE.fence(targetGroup, x0, z0, x1, z1, greyMat);
         fenceRun(-21.2, -ZT, -21.2, -3);
         fenceRun(-21.2, 3, -21.2, ZT);
         [-1, 1].forEach(s => fenceRun(-16, s * 38.6, 16, s * 38.6));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(fence), greyMat));
 
         // ---------- 7. pubblico: sulla grande tribuna, qualcuno alle transenne e davanti alle tende
         const outfits = [0x2446a6, 0xe0302f, 0xf8fafc, 0x141416, 0x2446a6, 0x14204a, 0x4b5563, 0xe0302f, 0x9ca3af];

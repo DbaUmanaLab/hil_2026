@@ -92,7 +92,7 @@
         const railMat = std(0xc8ccce, 0.4, { metalness: 0.6 });
         const RX = -21.7, rail = [[V(RX, 1.15, -24), V(RX, 1.15, 24), 0.03], [V(RX, 0.6, -24), V(RX, 0.6, 24), 0.025]];
         for (let z = -24; z <= 24.01; z += 2) rail.push([V(RX, 0, z), V(RX, 1.15, z), 0.03]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), railMat));
+        HIL_TERRACE.rail(targetGroup, rail, railMat);
 
         // ---------- 4. grande rete paravento verde sulla testata sud (e sul primo tratto del lato est)
         const greenNet = new THREE.MeshBasicMaterial({ map: meshTex, color: 0x2f7a46, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, depthWrite: false, opacity: 0.55 });

@@ -204,6 +204,7 @@
             for (let z = ZS0 + 0.5; z < ZS1 - 0.4; z += 0.56) seatPos.push([xa - 0.56, h, z]);      // in fondo al gradino: davanti c'è posto per chi sta in piedi
         }
         const backX = X0 - 0.12 - TIERS * STEP_D;
+        HIL_TERRACE.steps(targetGroup, { front: X0 - 0.12, y: FRONT_H, d: STEP_D, rise: STEP_H, n: TIERS, v0: ZS0, v1: ZS1 });
         const back = new THREE.Mesh(HIL_SURFACES.geo(backX - XW, FRONT_H + TIERS * STEP_H, SL, concrete), concrete);
         back.position.set((XW + backX) / 2, (FRONT_H + TIERS * STEP_H) / 2, 0);
         targetGroup.add(back);
@@ -211,7 +212,7 @@
         const rail = [[V(X0, FRONT_H + 1.0, ZS0), V(X0, FRONT_H + 1.0, ZS1), 0.035], [V(X0, FRONT_H + 0.5, ZS0), V(X0, FRONT_H + 0.5, ZS1), 0.025]];
         for (let z = ZS0; z <= ZS1 + 0.01; z += 2.5) rail.push([V(X0, FRONT_H, z), V(X0, FRONT_H + 1.0, z), 0.025]);
         [ZS0, ZS1].forEach(z => rail.push([V(X0, FRONT_H + 1.0, z), V(backX, FRONT_H + TIERS * STEP_H + 1.0, z), 0.035]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), steelMat));
+        HIL_TERRACE.rail(targetGroup, rail, steelMat);
 
         // ---------- 9. pubblico sulla gradinata
         const outfits = [0xc8102e, 0x111114, 0x0b0b0f, 0xf8fafc, 0x374151, 0xc8102e, 0x7c2d12, 0x1d4ed8, 0x166534];

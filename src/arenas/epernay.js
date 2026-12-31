@@ -207,7 +207,7 @@
             rail.push([V(railX, 0.12, z), V(railX, railH, z), 0.025]);
             feet.push(z);
         }
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), greyMat));
+        HIL_TERRACE.rail(targetGroup, rail, greyMat, { bars: false });
         const footIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.14, 0.5), new THREE.MeshStandardMaterial({ color: 0xc8202a, roughness: 0.6 }), feet.length);
         feet.forEach((z, i) => { tmpM.makeTranslation(railX - 0.1, 0.07, z); footIM.setMatrixAt(i, tmpM); });
         footIM.instanceMatrix.needsUpdate = true;
@@ -243,10 +243,12 @@
             for (let k = 0; k < ST; k++) frame.push([V(xTier(k) - SD / 2 + 0.05, 0, z), V(xTier(k) - SD / 2 + 0.05, (k + 1) * SH - 0.05, z), 0.035]);
         }
         // ringhiera in cima (contro la parete) e sui due fianchi
-        frame.push([V(XB + 0.1, topH + 1.0, -TZ), V(XB + 0.1, topH + 1.0, TZ), 0.03]);
-        for (let z = -TZ; z <= TZ + 0.01; z += 2) frame.push([V(XB + 0.1, topH, z), V(XB + 0.1, topH + 1.0, z), 0.025]);
-        [-TZ, TZ].forEach(z => frame.push([V(xTier(0) + SD / 2, SH + 0.9, z), V(XB + 0.1, topH + 1.0, z), 0.03], [V(xTier(0) + SD / 2, SH, z), V(xTier(0) + SD / 2, SH + 0.9, z), 0.03]));
+        const topRail = [];
+        topRail.push([V(XB + 0.1, topH + 1.0, -TZ), V(XB + 0.1, topH + 1.0, TZ), 0.03]);
+        for (let z = -TZ; z <= TZ + 0.01; z += 2) topRail.push([V(XB + 0.1, topH, z), V(XB + 0.1, topH + 1.0, z), 0.025]);
+        [-TZ, TZ].forEach(z => topRail.push([V(xTier(0) + SD / 2, SH + 0.9, z), V(XB + 0.1, topH + 1.0, z), 0.03], [V(xTier(0) + SD / 2, SH, z), V(xTier(0) + SD / 2, SH + 0.9, z), 0.03]));
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(frame), frameGrey));
+        HIL_TERRACE.rail(targetGroup, topRail, frameGrey);
         // fondo scuro sotto i gradoni (si vede fra le doghe e dai fianchi)
         flat(2 * TZ, topH, underDark, XB - 0.01, topH / 2, 0, Math.PI / 2);
         [-TZ, TZ].forEach(z => {

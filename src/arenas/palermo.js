@@ -83,7 +83,7 @@
         const railMat = std(0xc8ccce, 0.4, { metalness: 0.6 });
         const RX = -21.6, rail = [[V(RX, 1.1, -26), V(RX, 1.1, 26), 0.035], [V(RX, 0.55, -26), V(RX, 0.55, 26), 0.025]];
         for (let z = -26; z <= 26.01; z += 2) rail.push([V(RX, 0, z), V(RX, 1.1, z), 0.035]);
-        beams(rail, railMat);
+        HIL_TERRACE.rail(targetGroup, rail, railMat);
 
         // ---------- 4. padiglione vetrato del bar (est, dietro le panchine): vetrate scure, infissi bianchi,
         // fascia di vetri alta, fregio a triangoli e bordo in coppi

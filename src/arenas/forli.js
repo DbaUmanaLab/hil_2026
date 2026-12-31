@@ -188,18 +188,18 @@
         const rails = [];
         [1.45, 1.95].forEach(y => rails.push([V(-21.5, y, Z0), V(-21.5, y, Z1), 0.07]));
         for (let z = Z0; z <= Z1 + 0.01; z += 2.25) rails.push([V(-21.5, 0.9, z), V(-21.5, 1.95, z), 0.07]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), railMat));
+        HIL_TERRACE.rail(targetGroup, rails, railMat);
         const rows = [{ x: -24.2, y: 1.25 }, { x: -25.35, y: 1.65 }, { x: -26.5, y: 2.05 }];
+        HIL_TERRACE.bench(targetGroup, rows.map(rw => ({ at: rw.x + 0.1, y: rw.y, top: 0.45, v0: Z0 + 0.2, v1: Z1 - 0.2, depth: 0.42, mat: woodMat, legs: false })));
+        HIL_TERRACE.steps(targetGroup, { front: -23.625, y: 1.25, d: 1.15, rise: 0.4, n: 3, v0: Z0, v1: Z1 });
         rows.forEach(rw => {
             const st = new THREE.Mesh(HIL_SURFACES.geo(1.15, rw.y, LEN, concrete), concrete);
             st.position.set(rw.x, rw.y / 2, 0);
             st.receiveShadow = preset.shadows;
             targetGroup.add(st);
-            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, LEN - 0.4), woodMat);
-            seat.position.set(rw.x + 0.1, rw.y + 0.42, 0);
             const back = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, LEN - 0.4), woodMat);
             back.position.set(rw.x - 0.18, rw.y + 0.66, 0);
-            targetGroup.add(seat, back);
+            targetGroup.add(back);
             const fr = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.42, 0.05), frameMat, Math.floor(LEN / 2.4));
             for (let i = 0; i < Math.floor(LEN / 2.4); i++) { tmpM.makeTranslation(rw.x + 0.1, rw.y + 0.21, Z0 + 1 + i * 2.4); fr.setMatrixAt(i, tmpM); }
             fr.instanceMatrix.needsUpdate = true;

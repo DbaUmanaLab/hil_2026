@@ -89,7 +89,7 @@
                 const a = pts[i - 1];
                 list.push([V(a.x, h, a.z), V(p.x, h, p.z), 0.05], [V(a.x, h * 0.5, a.z), V(p.x, h * 0.5, p.z), 0.035], [V(p.x, 0, p.z), V(p.x, h, p.z), 0.05]);
             });
-            beams(list, mat);
+            HIL_TERRACE.rail(targetGroup, list, mat);
         };
         railing(stadiumPts(A_OUT + 0.2, 2.5), 1.1, std(0xdadcde, 0.4, { metalness: 0.5 }));              // attorno alla pista
         railing(stadiumPts(A_IN - 0.1, 2.5), 1.0, std(0x9a9ea2, 0.4, { metalness: 0.5 }), p => p.x > 19 && Math.abs(p.z) < 17);   // attorno al campo (aperta dietro le panchine)
@@ -213,7 +213,7 @@
         const TX = -(A_OUT + 2.0), ROWS = 5, STEP_D = 0.75, STEP_H = 0.42;
         const rowsAt = [];
         [[-25, -4], [4, 25]].forEach(([z0, z1]) => {
-            const rail = [];
+            const rail = [], legs = [];
             for (let k = 0; k < ROWS; k++) {
                 const xf = TX - k * STEP_D, h = 0.45 + k * STEP_H;
                 box(alu, STEP_D, 0.06, z1 - z0, xf - STEP_D / 2, h, (z0 + z1) / 2);                   // gradino
@@ -221,10 +221,11 @@
                 rowsAt.push([xf, h, z0, z1]);
             }
             const xb = TX - ROWS * STEP_D, hb = 0.45 + (ROWS - 1) * STEP_H;
-            for (let z = z0; z <= z1 + 0.01; z += 2) rail.push([V(xb, 0, z), V(xb, hb + 1.1, z), 0.05], [V(TX, 0, z), V(TX, 0.45, z), 0.05]);
+            for (let z = z0; z <= z1 + 0.01; z += 2) { legs.push([V(xb, 0, z), V(xb, hb, z), 0.05], [V(TX, 0, z), V(TX, 0.45, z), 0.05]); rail.push([V(xb, hb, z), V(xb, hb + 1.1, z), 0.05]); }
             rail.push([V(xb, hb + 1.1, z0), V(xb, hb + 1.1, z1), 0.05], [V(xb, hb + 0.55, z0), V(xb, hb + 0.55, z1), 0.035]);
             [z0, z1].forEach(z => rail.push([V(TX, 0.45 + 1.0, z), V(xb, hb + 1.1, z), 0.04]));
-            beams(rail, alu);
+            beams(legs, alu);
+            HIL_TERRACE.rail(targetGroup, rail, alu);
         });
 
         // ---------- 8. alberi alti (latifoglie, pini) e palme tutto attorno; lampioni del parco

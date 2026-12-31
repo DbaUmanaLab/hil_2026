@@ -146,15 +146,13 @@
                 }
             }
             const xBack = X0 + WALK + ROWS * D, hTop = WALK_H + ROWS * RISE_ROW;
+            HIL_TERRACE.steps(targetGroup, { face: s < 0 ? 0 : Math.PI, front: s * (X0 + WALK), y: WALK_H + RISE_ROW, d: D, rise: RISE_ROW, n: ROWS, v0: -ZS, v1: ZS });
             if (xBack < XE) box(XE - xBack, hTop, 2 * ZS, concrete, s * (xBack + XE) / 2, hTop / 2, 0);
         });
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), std(0x1c1c20, 0.5, { metalness: 0.5 })));
+        HIL_TERRACE.rail(targetGroup, rails, std(0x1c1c20, 0.5, { metalness: 0.5 }));
         [['brown', woodBrown], ['green', woodGreen]].forEach(([k, mat]) => {
             const list = plankSpots[k];
-            const im = new THREE.InstancedMesh(HIL_SURFACES.geo(0.42, 0.08, SECT - STAIR, mat), mat, list.length);
-            list.forEach(([x, y, z], i) => { tmpM.makeTranslation(x, y, z); im.setMatrixAt(i, tmpM); });
-            im.instanceMatrix.needsUpdate = true;
-            targetGroup.add(im);
+            HIL_TERRACE.bench(targetGroup, list.map(([x, y, z, len]) => ({ at: x, y: y - 0.38, top: 0.42, v0: z - len / 2, v1: z + len / 2, depth: 0.42, mat })));
         });
 
         // ---------- 6. pubblico seduto sulle panche (poco: le partite di inline hokej non riempiono l'ex stadio)

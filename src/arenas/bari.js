@@ -194,7 +194,8 @@
         if (xBack > XW) box(xBack - XW, 0.6 + ROWS * STEP_H, 2 * ZT, concrete, (xBack + XW) / 2, (0.6 + ROWS * STEP_H) / 2, Z0);
         const rails = [[V(X0 + 0.05, 1.6, Z0 - ZT), V(X0 + 0.05, 1.6, Z0 + ZT), 0.05]];
         for (let z = Z0 - ZT; z <= Z0 + ZT + 0.01; z += 2) rails.push([V(X0 + 0.05, 0.6, z), V(X0 + 0.05, 1.6, z), 0.04]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), steel));
+        HIL_TERRACE.rail(targetGroup, rails, steel);
+        HIL_TERRACE.steps(targetGroup, { front: X0, y: 0.6, d: STEP_D, rise: STEP_H, n: ROWS, v0: Z0 - ZT, v1: Z0 + ZT });
 
         // ---------- 7. pubblico: seduto sui gradoni e qualcuno in piedi alle testate
         const outfits = [0xd6242c, 0xf8fafc, 0x141416, 0x1e3a8a, 0x4b5563, 0xe5e7eb, 0xd6242c, 0x9ca3af];

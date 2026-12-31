@@ -190,7 +190,7 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(ochre), ochreSteel));
 
         // ---------- 6. testata sud: serranda industriale e cabina bianca sul soppalco con la ringhiera rossa
-        flat(9, 6.5, new THREE.MeshStandardMaterial({ map: tex('shutter.jpg', [1, 1.3]), roughness: 0.6, metalness: 0.3 }), -14, 3.25, ZL - 0.05, Math.PI);
+        HIL_TERRACE.gate(targetGroup, { x: -14, z: ZL - 0.02, ry: Math.PI, w: 9, h: 6.5, mat: new THREE.MeshStandardMaterial({ color: 0x8f979d, roughness: 0.55, metalness: 0.35 }) });
         box(9.4, 0.35, 0.4, darkSteel, -14, 6.6, ZL - 0.25);
         const MZ_Y = 4.2, MX0 = 6, MX1 = 20, MZ0 = ZL - 4.2;
         box(MX1 - MX0, 0.25, ZL - MZ0, concrete, (MX0 + MX1) / 2, MZ_Y - 0.12, (MZ0 + ZL) / 2);
@@ -207,7 +207,7 @@
         // scala d'accesso con il corrimano rosso
         for (let k = 0; k < 14; k++) box(1.1, 0.06, 0.3, greyMat, MX0 - 0.7, (k + 1) * MZ_Y / 14, ZL - 0.4 - k * 0.3);
         rr.push([V(MX0 - 1.25, 1.0, ZL - 0.4), V(MX0 - 1.25, MZ_Y + 1.0, ZL - 4.3), 0.04], [V(MX0 - 0.15, 1.0, ZL - 0.4), V(MX0 - 0.15, MZ_Y + 1.0, ZL - 4.3), 0.04]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rr), redPaint));
+        HIL_TERRACE.rail(targetGroup, rr, redPaint);
 
         // ---------- 7. lato ovest: lastre di plexiglas sopra la pista e gradoni in cemento con la ringhiera
         const plexi = new THREE.MeshPhysicalMaterial({ color: 0xe4eef2, transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide });
@@ -227,10 +227,11 @@
             for (let z = -35.4; z <= 35.4; z += lowQ ? 0.7 : 0.58) if (Math.abs(z) > 3.4 || k > 1) terraceSpots.push([xf - TD * 0.5, h, z]);
         }
         const TOP_X = TX0 - TS * TD, TOP_H = TS * TH;
+        HIL_TERRACE.steps(targetGroup, { front: TX0, y: TH, d: TD, rise: TH, n: TS, v0: -36, v1: 36 });
         box(TOP_X - XW, TOP_H, 2 * 36, concrete, (XW + TOP_X) / 2, TOP_H / 2, 0);
         const tRail = [[V(TOP_X + 0.1, TOP_H + 1.0, -36), V(TOP_X + 0.1, TOP_H + 1.0, 36), 0.035]];
         for (let z = -36; z <= 36.01; z += 2) tRail.push([V(TOP_X + 0.1, TOP_H, z), V(TOP_X + 0.1, TOP_H + 1.0, z), 0.025]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(tRail), greyMat));
+        HIL_TERRACE.rail(targetGroup, tRail, greyMat);
         // striscione del club sotto il tabellone (il tabellone lo mette index.html, a z = 0)
         flat(5.2, 1.5, lit(tex('banner_club.jpg')), XW + 0.06, 6.5, 0, Math.PI / 2);
 
@@ -250,7 +251,7 @@
         const bRail = [[V(BX0 + 0.1, BH + 1.0, -34), V(BX0 + 0.1, BH + 1.0, -16), 0.045], [V(BX0 + 0.1, BH + 1.0, 16), V(BX0 + 0.1, BH + 1.0, 34), 0.045]];
         [-34, 34].forEach(z => bRail.push([V(BX0, BH + 1.0, z), V(bBack, bTop + 1.0, z), 0.045], [V(BX0, BH, z), V(BX0, BH + 1.0, z), 0.04]));
         for (let z = -34; z <= 34.01; z += 2) if (Math.abs(z) >= 16) bRail.push([V(BX0 + 0.1, BH, z), V(BX0 + 0.1, BH + 1.0, z), 0.035]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(bRail), redPaint));
+        HIL_TERRACE.rail(targetGroup, bRail, redPaint);
 
         // ---------- 9. striscioni appesi alla trave reticolare, bandiera francese e motto della città
         const bannerMats = [1, 2, 3, 4, 5].map(k => lit(tex(`banner_${k}.jpg`)));

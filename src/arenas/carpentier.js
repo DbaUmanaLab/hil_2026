@@ -196,6 +196,7 @@
                 }
             }
             const top = depthOf(st.rows), H = st.front + st.rows * STEP_H;
+            HIL_TERRACE.steps(targetGroup, { face: st.face, front: st.map(depthOf(0), st.v0)[Math.abs(Math.cos(st.face)) > 0.5 ? 0 : 1], y: st.front + STEP_H, d: STEP_D, rise: STEP_H, n: st.rows, v0: st.v0, v1: st.v1, aisles: st.aisles, w: 1.3, yellow: true });
             boxUV(top, top + st.topD, 0, H, st.v0, st.v1, st.mat);
             // ringhiera sul fronte, in cima e lungo le scale
             railArr.push([P(0.15, st.front + 1.0, st.v0), P(0.15, st.front + 1.0, st.v1), 0.04]);
@@ -215,7 +216,7 @@
         [-1, 1].forEach(s => stand({ map: (u, v) => [v, s * (FW + u)], face: s > 0 ? Math.PI / 2 : -Math.PI / 2, rows: ROWS_W, front: FRONT_W, topD: TOP_W,
             v0: -17, v1: 17, mat: teleMat, aisles: [-8, 8], color: () => 'grey' }));
         Object.keys(seatLists).forEach(c => HIL_SEATS.add(targetGroup, seatLists[c].map(s => [s.p.x, s.p.y, s.p.z, s.rot]), seatCol[c], { roughness: c === 'wood' ? 0.6 : 0.45 }));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(railArr), std(0x9ca1a7, 0.4, 0.7)));
+        HIL_TERRACE.rail(targetGroup, railArr, std(0x9ca1a7, 0.4, 0.7));
 
         // ---------- 6. cartelli: uscite di sicurezza verdi, ingresso, fila di bandiere sulla parete -x
         const sMats = {};

@@ -176,13 +176,14 @@
                 cuts.forEach(a => {
                     const e = Math.min(a - 0.6, st.v1 - 0.2);
                     if (e - v > 0.6) {
-                        benches.push({ a: st.map(u1 - 0.42, v), b: st.map(u1 - 0.04, e), y: h });
+                        benches.push({ face: st.face, at: st.map(u1 - 0.23, v)[st.along === 'z' ? 0 : 1], y: h, top: 0.4, v0: v, v1: e, depth: 0.38, mat: blueBench });
                         for (let w = v + 0.3; w < e - 0.2; w += 0.55) fanSpots2.push({ p: P(u1 - 0.6, h, w), face: st.face });
                     }
                     v = a + 0.6;
                 });
             }
             const top = dep(st.rows), H = FRONT_H + st.rows * STEP_H;
+            HIL_TERRACE.steps(targetGroup, { face: st.face, front: st.map(0, 0)[st.along === 'z' ? 0 : 1], rows: Array.from({ length: st.rows }, (_, k) => [dep(k), FRONT_H + (k + 1) * STEP_H]), v0: st.v0, v1: st.v1, aisles: st.aisles, w: 1.2, yellow: true });
             boxUV(top, top + (st.topD || TOP_D), 0, H, st.v0, st.v1, concMat);
             // scale gialle: mezzi gradini nelle corsie
             st.aisles.forEach(a => {
@@ -210,21 +211,13 @@
         const endDepth = k => 0.3 + k * STEP_D;
         stand({ map: (u, v) => [v, END_FRONT - u], along: 'x', v0: -17.5, v1: 17.5, rows: END_ROWS, aisles: [-9, 9], face: -Math.PI / 2, depth: endDepth, topD: END_FRONT - endDepth(END_ROWS) - ZW });
         // panche (un blocco blu per tratto di fila)
-        const benchMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), blueBench, benches.length);
-        benches.forEach((b, i) => {
-            const sx = Math.abs(b.b[0] - b.a[0]), sz = Math.abs(b.b[1] - b.a[1]);
-            tmpM.makeScale(sx, 0.4, sz).setPosition((b.a[0] + b.b[0]) / 2, b.y + 0.2, (b.a[1] + b.b[1]) / 2);
-            benchMesh.setMatrixAt(i, tmpM);
-        });
-        benchMesh.instanceMatrix.needsUpdate = true;
-        targetGroup.add(benchMesh);
+        HIL_TERRACE.bench(targetGroup, benches);
         const stairMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(STEP_D / 2, STEP_H / 2, 1.2), stairMat, stairs.length);
         const rq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
         stairs.forEach((s, i) => { rq.setFromAxisAngle(V(0, 1, 0), s.rot); tmpM.compose(V(s.x, s.y, s.z), rq, one); stairMesh.setMatrixAt(i, tmpM); });
         stairMesh.instanceMatrix.needsUpdate = true;
         targetGroup.add(stairMesh);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(railBlue), std(0x1f3f9a, 0.45, 0.4)));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(railYellow), std(0xf2c418, 0.45, 0.3)));
+        HIL_TERRACE.rail(targetGroup, [[railBlue, std(0x1f3f9a, 0.45, 0.4)], [railYellow, std(0xf2c418, 0.45, 0.3)]]);
 
         // striscioni sul ballatoio e sul fronte delle gradinate
         const fMats = {};
@@ -255,7 +248,7 @@
         // ---------- 6. testata est: muro bianco col portone blu, sala VIP vetrata dal telaio blu, striscione della squadra
         const EZ = 39, VIP_Y0 = 3.2, VIP_Y1 = 6.4;
         box(FR - FL, VIP_Y0, 0.3, (FL + FR) / 2, VIP_Y0 / 2, EZ + 0.15, whiteWall);
-        plane(std(0x23408e, 0.5, 0.3), 4.6, 3.0, 6, 1.5, EZ - 0.02, Math.PI);
+        HIL_TERRACE.gate(targetGroup, { x: 6, z: EZ - 0.01, ry: Math.PI, w: 4.6, h: 3.0, mat: std(0x23408e, 0.5, 0.3) });
         HIL_DOORS.add(targetGroup, { x: -12, z: EZ - 0.01, ry: Math.PI, w: 1.1, h: 2.1 });
         const vipGlass = new THREE.MeshBasicMaterial({ color: 0xb89a62 });
         plane(vipGlass, FR - FL - 0.4, VIP_Y1 - VIP_Y0 - 0.4, (FL + FR) / 2, (VIP_Y0 + VIP_Y1) / 2, EZ + 0.4, Math.PI);

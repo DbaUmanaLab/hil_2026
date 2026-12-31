@@ -227,11 +227,12 @@
         const rails = [[V(X0 + 0.05, Y0 + 1.0, -ZT), V(X0 + 0.05, Y0 + 1.0, ZT), 0.05], [V(X0 + 0.05, Y0 + 0.5, -ZT), V(X0 + 0.05, Y0 + 0.5, ZT), 0.03]];
         for (let z = -ZT; z <= ZT + 0.01; z += 2) rails.push([V(X0 + 0.05, Y0, z), V(X0 + 0.05, Y0 + 1.0, z), 0.04]);
         [-1, 1].forEach(s => rails.push([V(X0 + 0.6, 1.0, s * (ZT + 0.3)), V(xBack, Y0 + ROWS * STEP_H + 1.0, s * (ZT + 0.3)), 0.045], [V(X0 + 0.6, 0, s * (ZT + 0.3)), V(X0 + 0.6, 1.0, s * (ZT + 0.3)), 0.045]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), alu));
+        HIL_TERRACE.rail(targetGroup, rails, alu);
+        HIL_TERRACE.steps(targetGroup, { front: X0, y: Y0, d: STEP_D, rise: STEP_H, n: ROWS, v0: -ZT, v1: ZT });
         // panche gialle sui telai blu lungo la parete delle panchine (spogliatoio aperto, come nelle foto)
         const benchWood = std(0xd9a84a, 0.6), benchFrame = std(0x24409a, 0.5, { metalness: 0.4 });
         [[-34, -20], [22, 34]].forEach(([z0, z1]) => {
-            box(0.4, 0.05, z1 - z0, benchWood, XE - 0.5, 0.46, (z0 + z1) / 2);
+            HIL_TERRACE.bench(targetGroup, { face: Math.PI, at: XE - 0.5, y: 0, top: 0.485, v0: z0, v1: z1, mat: benchWood, legs: false });
             box(0.05, 0.3, z1 - z0, benchWood, XE - 0.28, 0.85, (z0 + z1) / 2);
             const fr = [];
             for (let z = z0; z <= z1 + 0.01; z += 2) fr.push([V(XE - 0.65, 0, z), V(XE - 0.65, 0.46, z), 0.04], [V(XE - 0.28, 0, z), V(XE - 0.28, 1.0, z), 0.04]);

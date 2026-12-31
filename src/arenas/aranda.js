@@ -189,8 +189,9 @@
             box((SX1 - GX1) / steps + 0.02, 0.08, sW, greyMat, x, y - 0.04, -ZL + GD - sW / 2);
         }
         gal.push([V(GX1, GY + 1.0, ZB), V(SX1, 1.0, ZB), 0.05]);
-        gal.push([V(GX1, GY, ZB - 0.05), V(SX1, 0, ZB - 0.05), 0.12]);                            // cosciale
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(gal), darkMat));
+        const cosciale = [[V(GX1, GY, ZB - 0.05), V(SX1, 0, ZB - 0.05), 0.12]];                          // cosciale
+        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(cosciale), darkMat));
+        HIL_TERRACE.rail(targetGroup, gal, darkMat);
 
         // ---------- 5. rete bianca sopra le balaustre: 1 m sui lati, 2 m dietro le porte; aperta davanti a panchine e puniti
         const R = cornerRadius + 0.1, hx = rinkWidth / 2 - cornerRadius, hz = rinkLength / 2 - cornerRadius;
@@ -235,6 +236,7 @@
             box(D1, h, TL, blueMat, xa + D1 / 2, h / 2, 0);
             benchSpots.push([X1 - k * D1 - 0.15, h]);                            // sul bordo: le gambe scendono sul gradino sotto
         }
+        HIL_TERRACE.steps(targetGroup, { front: X1, y: STEP, d: D1, rise: STEP, n: 3, v0: -ZT, v1: ZT });
 
         // ---------- 7. pubblico: sulla tribunetta, in galleria e in piedi lungo la parete est
         const outfits = [0x2350b8, 0x141416, 0xf8fafc, 0x141416, 0x2350b8, 0x7a1e34, 0x4b5563, 0xd71f26, 0xf5c518];

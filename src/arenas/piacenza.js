@@ -242,7 +242,8 @@
         rail.push([V(RX, 1.15, Z0), V(RX, 1.15, Z1), 0.035]);
         for (let z = Z0; z <= Z1 + 0.01; z += 2.0) rail.push([V(RX, 0, z), V(RX, 1.15, z), 0.03]);
         [Z0, Z1].forEach(z => rail.push([V(RX, 1.15, z), V(FX - ROWS * DEPTH, RISE * ROWS + 1.0, z), 0.035]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), whiteSteel));
+        HIL_TERRACE.rail(targetGroup, rail, whiteSteel);
+        HIL_TERRACE.steps(targetGroup, { front: FX, y: RISE, d: DEPTH, rise: RISE, n: ROWS, v0: Z0, v1: Z1 });
         const panel = new THREE.Mesh(new THREE.PlaneGeometry(LEN, 0.6), new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.6, side: THREE.DoubleSide }));
         panel.position.set(RX + 0.03, 0.4, 0);
         panel.rotation.y = Math.PI / 2;

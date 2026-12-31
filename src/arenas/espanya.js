@@ -220,7 +220,10 @@
             for (let z = -ZT + 1; z <= ZT - 1; z += 2) box(0.06, y, 0.06, greyMat, x, y / 2, z);
         });
         // corrimano sul passaggio alto
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry([[V(X1 - 2 * D1, 1.9, -ZT), V(X1 - 2 * D1, 1.9, ZT), 0.05]]), greyMat));
+        const walkRail = [[V(X1 - 2 * D1 - 0.05, 1.9, -ZT), V(X1 - 2 * D1 - 0.05, 1.9, ZT), 0.05]];
+        for (let z = -ZT; z <= ZT + 0.01; z += 2) walkRail.push([V(X1 - 2 * D1 - 0.05, 0.9, z), V(X1 - 2 * D1 - 0.05, 1.9, z), 0.04]);      // montanti: prima il corrimano era sospeso
+        HIL_TERRACE.rail(targetGroup, walkRail, greyMat);
+        HIL_TERRACE.steps(targetGroup, { front: X1 - D1, y: STEP, d: D1, rise: STEP, n: 2, v0: -ZT, v1: ZT });
 
         // ---------- 7. pubblico: seduto sulle due file, qualcuno in piedi lungo la parete di pietra
         const outfits = [0xd71f26, 0xf5c518, 0x2e62b8, 0xf8fafc, 0x141416, 0xd71f26, 0x4b5563, 0x16a34a, 0xec4899];

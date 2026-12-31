@@ -164,7 +164,7 @@
         const rail = [[V(RX, GAL_H + RH, -ZL), V(RX, GAL_H + RH, ZL), 0.035]];
         for (let y = GAL_H + 0.3; y < GAL_H + RH - 0.05; y += 0.27) rail.push([V(RX, y, -ZL), V(RX, y, ZL), 0.012]);
         for (let z = -ZL; z <= ZL + 0.01; z += 1.6) rail.push([V(RX, GAL_H, z), V(RX, GAL_H + RH, z), 0.025]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), whiteSteel));
+        HIL_TERRACE.rail(targetGroup, rail, whiteSteel, { bars: false });
         // reti bianche: davanti al piano terra e appese sopra la ringhiera
         const netMat = (w, h) => new THREE.MeshBasicMaterial({ map: loadFileTexture(T + 'net.png', { repeat: [w / 1.2, h / 1.2] }), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.6 });
         // (interrotta davanti al tavolo dei cronometristi, che sporge fino a x = -20,1)
@@ -190,6 +190,7 @@
             for (let z = -ZL + 0.6; z <= ZL - 0.6; z += lowQ ? 0.66 : 0.54) seatSpots.push([xf - SD * 0.5, GAL_H + h, z]);
         }
         const TOP_X = TX0 - ST * SD;
+        HIL_TERRACE.steps(targetGroup, { front: TX0, y: GAL_H + SH, d: SD, rise: SH, n: ST, v0: -LEN / 2, v1: LEN / 2 });
         box(TOP_X - XW, GAL_H + ST * SH, LEN, concrete, (TOP_X + XW) / 2, (GAL_H + ST * SH) / 2, 0);
         flat(LEN, CEIL, plaster(LEN, CEIL), XW, CEIL / 2, 0, Math.PI / 2);
 

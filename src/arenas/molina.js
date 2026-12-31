@@ -130,6 +130,7 @@
                 targetGroup.add(step);
                 for (let z = z0 + 0.4; z < z1 - 0.2; z += 0.55) seatPos.push(V(x + 0.1, y, z));
             }
+            HIL_TERRACE.steps(targetGroup, { front: -21.7, y: 0.35, d: 1.0, rise: 0.45, n: 3, v0: z0, v1: z1 });
         });
         // seggiolini a guscio rivolti verso la pista (+x), seduta a 40 cm dal gradino (src/graphics/Seats3D.js)
         HIL_SEATS.add(targetGroup, seatPos.map(p => [p.x, p.y, p.z]), 0x1d4ed8, { seatH: 0.4, roughness: 0.5 });
@@ -139,7 +140,7 @@
         targetGroup.add(gallery);
         const rail = [[V(-XW + 3.4, 5.55, -ZE), V(-XW + 3.4, 5.55, ZE), 0.07], [V(-XW + 3.4, 5.0, -ZE), V(-XW + 3.4, 5.0, ZE), 0.05]];
         for (let z = -ZE; z <= ZE; z += 2) rail.push([V(-XW + 3.4, 4.55, z), V(-XW + 3.4, 5.55, z), 0.05]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), blueCol));
+        HIL_TERRACE.rail(targetGroup, rail, blueCol);
         const winMat = new THREE.MeshBasicMaterial({ color: 0xeef4fa });
         winMat.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
         const frameMat = new THREE.MeshStandardMaterial({ color: 0x23409a, roughness: 0.5 });

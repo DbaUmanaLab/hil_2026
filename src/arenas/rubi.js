@@ -179,7 +179,7 @@
         const balFront = ZL - BAL_D;
         const rail = [[V(BX0 + 4, BAL_Y + 1.0, balFront), V(BX1 - 4, BAL_Y + 1.0, balFront), 0.05], [V(BX0 + 4, BAL_Y + 0.5, balFront), V(BX1 - 4, BAL_Y + 0.5, balFront), 0.03]];
         for (let x = BX0 + 4; x <= BX1 - 3.99; x += 1.2) rail.push([V(x, BAL_Y, balFront), V(x, BAL_Y + 1.0, balFront), 0.03]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), greyMat));
+        HIL_TERRACE.rail(targetGroup, rail, greyMat);
         const pil = [];
         for (let x = BX0 + 4; x <= BX1 - 3.99; x += 5.4) pil.push([V(x, 0, balFront - 0.1), V(x, BLOCK_TOP, balFront - 0.1), 0.3]);
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(pil), steelWhite));
@@ -215,7 +215,8 @@
         for (let z = -ZT; z <= ZT + 0.01; z += 1.6) trib.push([V(FRONT + 0.05, WALK_H, z), V(FRONT + 0.05, WALK_H + 1.0, z), 0.045]);
         // corrimano lungo le scale ai lati della tribuna
         [-1, 1].forEach(sgn => trib.push([V(FRONT - 0.2, WALK_H + 1.0, sgn * (ZT - 0.4)), V(xBack, WALK_H + TIERS * STEP_H + 1.0, sgn * (ZT - 0.4)), 0.05]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(trib), greyMat));
+        HIL_TERRACE.rail(targetGroup, trib, greyMat);
+        HIL_TERRACE.steps(targetGroup, { front: FRONT - WALK_D, y: WALK_H + STEP_H, d: STEP_D, rise: STEP_H, n: TIERS, v0: -ZT, v1: ZT });
 
         // ---------- 8. pubblico: seduto sui gradoni, alla ringhiera, in piedi sul lato est e in ballatoio
         const outfits = [0x141416, 0xc8a46a, 0xf8fafc, 0x141416, 0x9ca3af, 0x2e62b8, 0x4b5563, 0xd71f26, 0xf5c518];

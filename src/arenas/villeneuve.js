@@ -194,22 +194,17 @@
         // ---------- 9. tribuna: gradoni in cemento, panche di legno, corrimano arancione
         const ZS0 = -26, ZS1 = 22, SL = ZS1 - ZS0, TIERS = 4, STEP_D = 1.05, STEP_H = 0.42, X0 = -21.4;
         const concrete = HIL_SURFACES.material('concrete', 0xa3a39f);
-        const plankMat = new THREE.MeshStandardMaterial({ map: glulam, color: 0xc89a62, roughness: 0.7 });
+        const plankMat = new THREE.MeshStandardMaterial({ map: glulam, color: 0xc89a62, roughness: 0.7 }), planks = [];
         for (let k = 0; k < TIERS; k++) {
             const h = (k + 1) * STEP_H;
             const xa = X0 - k * STEP_D;
             const step = new THREE.Mesh(HIL_SURFACES.geo(STEP_D, h, SL, concrete), concrete);
             step.position.set(xa - STEP_D / 2, h / 2, (ZS0 + ZS1) / 2);
             targetGroup.add(step);
-            [0.22, 0.42].forEach(off => {
-                const pl = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, SL), plankMat);
-                pl.position.set(xa - STEP_D + off + 0.25, h + 0.42, (ZS0 + ZS1) / 2);
-                targetGroup.add(pl);
-            });
-            const legs = [];
-            for (let z = ZS0 + 1; z < ZS1; z += 2.4) legs.push([V(xa - STEP_D + 0.57, h, z), V(xa - STEP_D + 0.57, h + 0.4, z), 0.03]);
-            targetGroup.add(new THREE.Mesh(mergeBeamGeometry(legs), steelMat));
+            planks.push({ at: xa - STEP_D + 0.57, y: h, top: 0.445, v0: ZS0, v1: ZS1, depth: 0.36, mat: plankMat });
         }
+        HIL_TERRACE.bench(targetGroup, planks);
+        HIL_TERRACE.steps(targetGroup, { front: X0, y: STEP_H, d: STEP_D, rise: STEP_H, n: TIERS, v0: ZS0, v1: ZS1 });
         // riempimento dietro i gradoni fino alla parete
         const back = new THREE.Mesh(HIL_SURFACES.geo(X0 - TIERS * STEP_D - XW, TIERS * STEP_H, SL, concrete), concrete);
         back.position.set((XW + X0 - TIERS * STEP_D) / 2, TIERS * STEP_H / 2, (ZS0 + ZS1) / 2);
@@ -220,7 +215,7 @@
         for (let z = ZS0; z <= ZS1 + 0.01; z += 3) railPosts.push([V(X0 + 0.1, 0, z), V(X0 + 0.1, 1.0, z), 0.03]);
         // corrimano della scala in fondo alla tribuna, verso il bar
         rail.push([V(X0 + 0.1, 1.0, ZS1), V(X0 - TIERS * STEP_D, 1.0 + TIERS * STEP_H, ZS1), 0.045]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), railMat), new THREE.Mesh(mergeBeamGeometry(railPosts), steelMat));
+        HIL_TERRACE.rail(targetGroup, [[rail, railMat], [railPosts, steelMat]]);
 
         // ---------- 10. bar dei Fous du Bitume in fondo alla tribuna
         const BZ0 = 24.5, BZ1 = 36.5, BX = XW + 3.4, BH = 3.1;

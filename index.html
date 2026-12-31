@@ -64,6 +64,8 @@
     <script src="src/graphics/Equipment3D.js"></script>
     <script src="src/graphics/Rinkside3DModel.js"></script>
     <script src="src/graphics/Rinkside3D.js"></script>
+    <script src="src/graphics/Stands3DModel.js"></script>
+    <script src="src/graphics/Stands3D.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
     <style>
@@ -5720,6 +5722,7 @@
                 window.HIL_STANDS.flush();                     // pubblico a gruppetti sulle tribune senza seggiolini
                 window.HIL_FITTINGS.flush(builtGroup);         // montanti dei vetri: solo sui tratti che hanno il vetro
                 window.HIL_FITTINGS.lamps(builtGroup);         // fari del palazzetto con i modelli 3D
+                window.HIL_TERRACE.dress(builtGroup);          // stendardi, striscioni e reti di stoffa vera
                 buildTimekeepersTable(builtGroup);
                 buildPenaltyBoxes(builtGroup, arenaId);
                 window.HIL_EQUIPMENT.build(builtGroup, arenaId);      // estintori e casse acustiche
@@ -6153,6 +6156,7 @@
             const key = path + '|' + JSON.stringify(opts);
             if (fileTexCache[key]) return fileTexCache[key];
             const tex = new THREE.TextureLoader().load(path);
+            tex.userData.path = path;
             if (opts.repeat) {
                 tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
                 tex.repeat.set(opts.repeat[0], opts.repeat[1]);
@@ -6604,7 +6608,7 @@
                 // Cittadella: i gradoni li costruisce il modulo; si sta seduti sul bordo, coi piedi sul piano di sotto
                 const rowX = cit ? cit[row].edge - 0.17 : -rinkWidth / 2 - 2.35 - row * 1.25;
                 const rowY = cit ? cit[row].y - 0.31 : 0.55 * (row + 1);
-                const tribuneLen = 56, tribuneCenterZ = 0, STAND_GAP = 6.5;
+                const tribuneLen = 56, tribuneCenterZ = 0, STAND_GAP = 6.5, planks = [];
 
                 const spots = [];
                 if (cit) {
@@ -6617,22 +6621,24 @@
                         const step = new THREE.Mesh(SURF.box(1.3, rowY, z1 - z0, 'concrete'), stepMat);
                         step.position.set(rowX, rowY / 2, (z0 + z1) / 2);
                         step.receiveShadow = true;
-                        const benchPlank = new THREE.Mesh(SURF.box(0.45, 0.08, z1 - z0 - 0.5, 'bench_wood'), plankMat);
-                        benchPlank.position.set(rowX - 0.15, rowY + 0.34, (z0 + z1) / 2);
-                        targetGroup.add(step, benchPlank);
+                        targetGroup.add(step);
+                        planks.push({ at: rowX - 0.15, y: rowY, top: 0.38, v0: z0 + 0.25, v1: z1 - 0.25, depth: 0.45, mat: plankMat });
+                        if (row < 2) window.HIL_TERRACE.steps(targetGroup, { front: rowX + 0.65, y: rowY, d: 1.25, rise: 0.55, n: row ? 3 : 1, v0: z0, v1: z1 });
                     });
                 }
 
                 if (row === 0 && !cit) {
                     // ringhiera davanti alla prima fila; dove manca, davanti alla seconda
                     const r0 = tribuneCenterZ - tribuneLen / 2 + 0.25, r1 = tribuneCenterZ + tribuneLen / 2 - 0.25;
+                    const V = (x, y, z) => new THREE.Vector3(x, y, z), list = [];
                     [[r0, -STAND_GAP], [-STAND_GAP, STAND_GAP, 1], [STAND_GAP, r1]].forEach(([z0, z1, up]) => {
-                        const topRail = new THREE.Mesh(SURF.tube(0.03, z1 - z0, 'metal'), railMat);
-                        topRail.rotation.x = Math.PI / 2;
-                        topRail.position.set(rowX + 0.58 - (up ? 1.25 : 0), rowY + 0.85 + (up ? 0.55 : 0), (z0 + z1) / 2);
-                        targetGroup.add(topRail);
+                        const x = rowX + 0.56 - (up ? 1.25 : 0), y = rowY + (up ? 0.55 : 0), n = Math.round((z1 - z0) / 2);
+                        list.push([V(x, y + 0.85, z0), V(x, y + 0.85, z1), 0.05]);
+                        for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n; list.push([V(x, y, z), V(x, y + 0.85, z), 0.05]); }
                     });
+                    window.HIL_TERRACE.rail(targetGroup, list, railMat);
                 }
+                if (planks.length) window.HIL_TERRACE.bench(targetGroup, planks);
 
                 const addFan = (fanX, fanY, fanZ, rotY) => {
                     if (!cit && !row && Math.abs(fanZ) < STAND_GAP + 0.3) return;

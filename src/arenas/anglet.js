@@ -215,7 +215,8 @@
         railAt(tierFront[3][0] + 0.3, tierFront[2][1]);                            // a metà tribuna, come nelle foto (dietro chi siede in terza fila)
         // corrimano lungo le scale ai lati
         [-1, 1].forEach(sgn => rails.push([V(FRONT - 0.3, ROOM_H + 1.0, sgn * (ZT - 0.5)), V(xBack, topH + 1.0, sgn * (ZT - 0.5)), 0.05]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), whiteRail));
+        HIL_TERRACE.rail(targetGroup, rails, whiteRail);
+        HIL_TERRACE.steps(targetGroup, { front: FRONT - 0.6, y: ROOM_H + STEP_H, d: STEP_D, rise: STEP_H, n: TIERS, v0: -ZT, v1: ZT });
 
         // ---------- 5. pubblico: in tribuna (seduto sul bordo dei gradoni) e qualcuno in piedi alla ringhiera
         const outfits = [0x14583a, 0xd32f2f, 0xf8fafc, 0x141416, 0x14583a, 0x2e62b8, 0x4b5563, 0xf5c518, 0x9ca3af];

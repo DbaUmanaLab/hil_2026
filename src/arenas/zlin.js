@@ -208,6 +208,9 @@
         // testata nord: tribunetta gialla davanti alla vetrata
         stand({ axis: 'z', sign: -1, front: 39.6, from: -20, to: 20, base: 0.9, rows: lowQ ? 4 : 5, wall: -ZN - 0.4, color: x => (x < 0 ? 'yellow' : 'blue') });
         const concrete = HIL_SURFACES.material('concrete', 0x9a9c9e);
+        const tiers = lowQ ? 4 : 5;
+        HIL_TERRACE.steps(targetGroup, { face: Math.PI, front: GAL_X + 0.6, y: GAL_Y + 0.42, d: 0.8, rise: 0.42, n: tiers, v0: -32, v1: 32 });
+        HIL_TERRACE.steps(targetGroup, { face: -Math.PI / 2, front: -39.6, y: 1.32, d: 0.8, rise: 0.42, n: tiers, v0: -20, v1: 20 });
         treads.forEach(([cx, cz, sx, h, sz]) => box(sx, h, sz, concrete, cx, h / 2, cz));
         Object.entries({ blue: 0x1f3f9e, yellow: 0xf0c020 }).forEach(([key, c]) => HIL_SEATS.add(targetGroup, seats.filter(s => s[4] === key), c, { roughness: 0.45 }));
         // corridoio rialzato sul lato -X: piano a 2,4 m dal vetro alla parete, fronte bianco, ringhiera col vetro
@@ -218,6 +221,7 @@
         flat(64, GAL_Y, new THREE.MeshStandardMaterial({ map: tex('wall_yellow.jpg', [64 / 8, 1]), roughness: 0.85 }), GAL_X, GAL_Y / 2, 0, -Math.PI / 2);
         flat(1.6, 2.2, new THREE.MeshStandardMaterial({ map: tex('door_home.jpg'), roughness: 0.6 }), GAL_X - 0.03, 1.1, 9.5, -Math.PI / 2);
         flat(1.6, 2.2, new THREE.MeshStandardMaterial({ map: tex('door_away.jpg'), roughness: 0.6 }), GAL_X - 0.03, 1.1, -9.5, -Math.PI / 2);
+        [-9.5, 9.5].forEach(z => HIL_TERRACE.gate(targetGroup, { kind: 'porta', x: GAL_X - 0.04, z, ry: -Math.PI / 2, w: 1.6, h: 2.2 }));
         [-24, 24].forEach(z => HIL_DOORS.add(targetGroup, { x: GAL_X - 0.02, z, ry: -Math.PI / 2, w: 1.3, inside: true }));
         box(XE - GAL_X + 0.03, 0.3, 64, concrete, (GAL_X + XE) / 2 - 0.015, GAL_Y - 0.15, 0);         // solaio della galleria
         // ringhiere scure col vetro davanti alle tribune
@@ -230,7 +234,7 @@
             const g = flat(b1 - b0, 0.9, glassM, axis === 'x' ? a : (b0 + b1) / 2, y + 0.5, axis === 'x' ? (b0 + b1) / 2 : a, axis === 'x' ? Math.PI / 2 : 0);
             g.renderOrder = 2;
         });
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), std(0x1e2a44, 0.5, { metalness: 0.5 })));
+        HIL_TERRACE.rail(targetGroup, rails, std(0x1e2a44, 0.5, { metalness: 0.5 }), { bars: false });
 
         // ---------- 5. pubblico seduto
         const outfits = [0x1d2f7a, 0xf2c21b, 0xf2f2f2, 0x141416, 0x4b5563, 0x1d2f7a, 0x9ca3af, 0xc0262c];

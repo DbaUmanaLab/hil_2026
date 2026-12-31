@@ -157,21 +157,22 @@
         const ZT = 30, TL = 2 * ZT, X0 = -21.0, D = 1.0, STEP_H = 0.45, TIERS = 4;
         const concrete = HIL_SURFACES.material('concrete', 0xa3a19c);
         const benchWhite = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.55 });
-        const benchSpots = [];
+        const benchSpots = [], planks = [];
         for (let k = 0; k < TIERS; k++) {
             const h = (k + 1) * STEP_H, xa = X0 - (k + 1) * D;
             box(D, h, TL, concrete, xa + D / 2, h / 2, 0);
             const bx = X0 - k * D - 0.55;
-            box(0.42, 0.06, TL, benchWhite, bx, h + 0.42, 0);                       // seduta
-            box(0.2, 0.38, TL, benchWhite, bx - 0.1, h + 0.2, 0);                   // fianco pieno sotto la seduta (arretrato: le gambe ci passano davanti)
+            planks.push({ at: bx, y: h, top: 0.45, v0: -ZT, v1: ZT, depth: 0.42, mat: benchWhite });
             benchSpots.push([bx, h]);
         }
         const topH = TIERS * STEP_H, xBack = X0 - TIERS * D;
+        HIL_TERRACE.bench(targetGroup, planks);
+        HIL_TERRACE.steps(targetGroup, { front: X0, y: STEP_H, d: D, rise: STEP_H, n: TIERS, v0: -ZT, v1: ZT });
         box(xBack - XW, topH, TL + 0.4, concrete, (XW + xBack) / 2, topH / 2, 0);   // passaggio alle spalle
         [-1, 1].forEach(sgn => box(X0 - xBack, topH + 0.1, 0.2, concrete, (X0 + xBack) / 2, (topH + 0.1) / 2, sgn * (ZT + 0.1)));
         const rail = [[V(xBack - 0.15, topH + 1.0, -ZT), V(xBack - 0.15, topH + 1.0, ZT), 0.05]];
         for (let z = -ZT; z <= ZT + 0.01; z += 2) rail.push([V(xBack - 0.15, topH, z), V(xBack - 0.15, topH + 1.0, z), 0.04]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), greyMat));
+        HIL_TERRACE.rail(targetGroup, rail, greyMat);
 
         // ---------- 8. pubblico: sulle panche (guarda verso +x), qualcuno in piedi lungo la parete est
         const outfits = [0x1f3a9e, 0xd62b2b, 0xf8fafc, 0x141416, 0x1f3a9e, 0x4b5563, 0x2e62b8, 0x16a34a, 0x9ca3af];

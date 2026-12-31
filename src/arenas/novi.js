@@ -199,7 +199,7 @@
         const X0 = -20.6, Z0 = -24, Z1 = 24;
         const rail = [[V(X0, 1.1, Z0), V(X0, 1.1, Z1), 0.04], [V(X0, 0.55, Z0), V(X0, 0.55, Z1), 0.03]];
         for (let z = Z0; z <= Z1 + 0.01; z += 2) rail.push([V(X0, 0, z), V(X0, 1.1, z), 0.035]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), darkMat));
+        HIL_TERRACE.rail(targetGroup, rail, darkMat);
         const outfits = [0xc81e28, 0x141416, 0xf8fafc, 0x374151, 0xc81e28, 0x1d4ed8, 0xf2c94c, 0x15803d];
         const jm = outfits.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 }));
         const pantsM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });

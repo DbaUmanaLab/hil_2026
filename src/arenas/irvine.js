@@ -213,8 +213,11 @@
                 for (let r = 0; r < ROWS; r++) frame.push([V(B0 - dir * r * RD, 0, z), V(B0 - dir * r * RD, 0.45 + r * RH + 0.42, z), 0.05]);
             }
             const xb = B0 - dir * ROWS * RD;
-            frame.push([V(xb, 0.45 + ROWS * RH + 1.0, BZ0), V(xb, 0.45 + ROWS * RH + 1.0, BZ1), 0.04]);
-            [BZ0, BZ1].forEach(z => frame.push([V(B0 + dir * 0.3, 1.0, z), V(xb, 0.45 + ROWS * RH + 1.0, z), 0.04]));
+            const rail = [];
+            for (let z = BZ0; z <= BZ1 + 0.01; z += 2) rail.push([V(xb, 0.45 + ROWS * RH, z), V(xb, 0.45 + ROWS * RH + 1.0, z), 0.04]);
+            rail.push([V(xb, 0.45 + ROWS * RH + 1.0, BZ0), V(xb, 0.45 + ROWS * RH + 1.0, BZ1), 0.04]);
+            [BZ0, BZ1].forEach(z => rail.push([V(B0 + dir * 0.3, 1.0, z), V(xb, 0.45 + ROWS * RH + 1.0, z), 0.04]));
+            HIL_TERRACE.rail(targetGroup, rail, aluDark);
         });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(frame), aluDark));
         // pavimento in cemento di tutto il capannone (corridoio compreso)

@@ -38,7 +38,7 @@
             LX, 2.7, CX, 1.35, ZN, 0);
 
         // ---------- 2. parete lunga (-x): corrimano e stendardi dei trofei
-        box(greyMetal, 0.08, 0.08, LZ - 2, XW + 0.12, 2.25, CZ);
+        [[CZ - LZ / 2 + 1, -36.5], [-31.9, CZ + LZ / 2 - 1]].forEach(([a, b]) => { if (b > a) box(greyMetal, 0.08, 0.08, b - a, XW + 0.12, 2.25, (a + b) / 2); });      // non davanti al portone
         box(greyMetal, 0.06, 0.06, 62, XW + 0.16, 4.58, -1);
         const pennants = 16;
         for (let i = 0; i < pennants; i++) {
@@ -48,16 +48,13 @@
             const pivot = new THREE.Group();
             pivot.position.set(XW + 0.22, 4.55, z);
             const p = plane(mat, 0.86, 2.36, 0, -1.18, 0, Math.PI / 2, pivot);
+            p.userData.cloth = { hook: true };
             p.renderOrder = 2;
             targetGroup.add(pivot);
             arenaSwayItems.push({ obj: pivot, amp: 0.012, speed: 0.5 + Math.random() * 0.3, phase: Math.random() * 6 });
         }
         // portone sezionale da garage accanto alla galleria del pubblico
-        const gdTex = loadFileTexture(T + 'garage_door.jpg');
-        plane(new THREE.MeshStandardMaterial({ map: gdTex, roughness: 0.55, metalness: 0.25 }), 3.6, 3.4, XW + 0.06, 1.7, -34.2, Math.PI / 2);
-        box(greyMetal, 0.16, 0.12, 3.9, XW + 0.08, 3.46, -34.2);
-        [-1, 1].forEach(k => box(greyMetal, 0.14, 3.4, 0.12, XW + 0.08, 1.7, -34.2 + k * 1.86));
-        box(new THREE.MeshStandardMaterial({ color: 0x3d4148, roughness: 0.7 }), 0.5, 0.5, 4.0, XW + 0.3, 3.85, -34.2);   // cassonetto del motore
+        HIL_TERRACE.gate(targetGroup, { x: XW + 0.03, z: -34.2, ry: Math.PI / 2, w: 3.6, h: 3.4, mat: new THREE.MeshStandardMaterial({ color: 0xb9bdc0, roughness: 0.5, metalness: 0.3 }) });
         // fasce rosse verticali sulla testata (+z) che incorniciano il tabellone
         [-5.4, 5.4].forEach(x => box(redPaint, 0.75, CEIL, 0.04, x, CEIL / 2, ZS - 0.03));
         box(redPaint, LX, 0.5, 0.04, CX, 2.0, ZS - 0.03);

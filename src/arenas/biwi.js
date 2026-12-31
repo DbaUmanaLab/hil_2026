@@ -94,7 +94,8 @@
         const rails = [[V(XW - 0.12, G_Y + 1.07, ZW), V(XW - 0.12, G_Y + 1.07, ZS), 0.04]];
         for (let z = ZW; z <= ZS + 0.01; z += 1.6) rails.push([V(XW - 0.12, G_Y, z), V(XW - 0.12, G_Y + 1.05, z), 0.02]);
         [-20, 20].forEach(z => rails.push([V(XW - 0.3 - WALK, G_Y + 1.0, z + 0.7), V(XT, Y_T + 1.0, z + 0.7), 0.025]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), std(0xb8bcc0, 0.35, 0.8)));
+        HIL_TERRACE.rail(targetGroup, rails, std(0xb8bcc0, 0.35, 0.8), { bars: false });
+        HIL_TERRACE.steps(targetGroup, { front: XW - 0.3 - WALK, y: G_Y + STEP_H, d: STEP_D, rise: STEP_H, n: ROWS, v0: ZW, v1: ZS });
         // in alto: fascia in legno e vetrate del ristorante (coi tavoli e le sedie dietro), fino alla gronda
         box(0.3, 1.1, LZ, XL - 0.15, Y_T + 0.55, 0, glulam);
         const upWin = new THREE.MeshBasicMaterial({ map: tex('upper_windows.jpg', LZ / 12, 1), color: 0xffffff });

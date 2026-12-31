@@ -204,7 +204,9 @@
             const xa = X0 - k * STEP_D - STEP_D / 2;
             legs.push([V(xa, 0, z), V(xa, (k + 1) * STEP_H, z), 0.04]);
         }
-        legs.push([V(X0 + 0.05, 0.9, ZS0), V(X0 + 0.05, 0.9, ZS1), 0.035]);
+        const rail = [[V(X0 + 0.05, 0.9, ZS0), V(X0 + 0.05, 0.9, ZS1), 0.035]];
+        for (let z = ZS0; z <= ZS1 + 0.01; z += 2) rail.push([V(X0 + 0.05, 0, z), V(X0 + 0.05, 0.9, z), 0.035]);      // montanti: prima il corrimano era sospeso
+        HIL_TERRACE.rail(targetGroup, rail, frameMat);
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(legs), frameMat));
 
         // pubblico sui seggiolini

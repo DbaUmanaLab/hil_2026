@@ -215,7 +215,7 @@
         // ---------- 5. lato lungo +x (panchine): testata con la serranda, traliccio, telo blu, lamelle, TV, targhe, reti
         latticeColumn(XE - 0.4, 0, 4.6, Y_C - 0.3, 1.3, false, steelBeams);              // traliccio centrale a scala
         for (let y = 4.6; y < Y_C - 0.5; y += 0.9) steelBeams.push([V(XE - 0.4, y, -0.65), V(XE - 0.4, y, 0.65), 0.05]);
-        plane(texMat('shutter.jpg', 2, 2, { roughness: 0.55, metalness: 0.4 }), 4.4, 4.2, XE - 0.06, 2.1, 0, -Math.PI / 2);
+        HIL_TERRACE.gate(targetGroup, { x: XE - 0.03, z: 0, ry: -Math.PI / 2, w: 4.4, h: 4.2, mat: std(0x9aa0a6, 0.5, 0.4) });
         box(0.5, 0.4, 5.0, XE - 0.3, 4.4, 0, std(0x3c3e42, 0.6, 0.4));
         plane(texMat('banner_dome.jpg', 1, 1, { roughness: 0.85 }), 3.4, 5.1, XE - 0.7, 10.7, 0, -Math.PI / 2);
         plane(texMat('banner_top.jpg', 1, 1, { roughness: 0.85 }), 16, 1.25, XE - 0.8, 14.2, 0, -Math.PI / 2);
@@ -257,7 +257,7 @@
         const B_X = -20.6, B_Z0 = -27, B_Z1 = 27, B_ROWS = 8, B_D = 0.8, B_H = 0.42, BL = B_Z1 - B_Z0, BZC = (B_Z0 + B_Z1) / 2;
         const alu = HIL_SURFACES.material('metal', 0xffffff), frame = std(0x6e7276, 0.5, 0.6);
         const fanSpots = [];
-        const bl = [];
+        const bl = [], br = [];
         for (let k = 1; k <= B_ROWS; k++) {
             const x0 = B_X - (k - 1) * B_D, h = k * B_H;
             box(0.32, 0.05, BL, x0 - B_D + 0.2, h, BZC, alu);                      // seduta
@@ -268,11 +268,13 @@
         const BX1 = B_X - B_ROWS * B_D;
         for (let z = B_Z0; z <= B_Z1 + 0.01; z += 2) {
             bl.push([V(B_X, 0, z), V(BX1, B_ROWS * B_H, z), 0.06]);
-            bl.push([V(BX1, 0, z), V(BX1, B_ROWS * B_H + 1.0, z), 0.05]);
+            bl.push([V(BX1, 0, z), V(BX1, B_ROWS * B_H, z), 0.05]);
+            br.push([V(BX1, B_ROWS * B_H, z), V(BX1, B_ROWS * B_H + 1.0, z), 0.05]);
         }
-        bl.push([V(BX1, B_ROWS * B_H + 1.0, B_Z0), V(BX1, B_ROWS * B_H + 1.0, B_Z1), 0.045]);
-        [B_Z0, B_Z1].forEach(z => bl.push([V(B_X, 1.0, z), V(BX1, B_ROWS * B_H + 1.0, z), 0.04]));       // corrimano laterali
+        br.push([V(BX1, B_ROWS * B_H + 1.0, B_Z0), V(BX1, B_ROWS * B_H + 1.0, B_Z1), 0.045]);
+        [B_Z0, B_Z1].forEach(z => br.push([V(B_X, 1.0, z), V(BX1, B_ROWS * B_H + 1.0, z), 0.04]));       // corrimano laterali
         targetGroup.add(new THREE.Mesh(HIL_SURFACES.project(mergeBeamGeometry(bl), 'metal'), alu));
+        HIL_TERRACE.rail(targetGroup, br, alu);
         // campo blu (e quello da pallavolo salmone sul verde acqua) oltre la gradinata, con le reti alte
         const court = new THREE.Mesh(new THREE.PlaneGeometry(14, 28), new THREE.MeshStandardMaterial({ map: tex('court_blue.jpg', 2.8, 5.6), roughness: 0.8 }));
         court.rotation.x = -Math.PI / 2; court.position.set(-37, 0.015, 4); targetGroup.add(court);

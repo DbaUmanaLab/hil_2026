@@ -282,9 +282,8 @@
             const step = new THREE.Mesh(HIL_SURFACES.geo(0.9, 0.45, z1 - z0, concMat), concMat);
             step.position.set(-22.6, 0.225, (z0 + z1) / 2);
             targetGroup.add(step);
-            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, z1 - z0 - 0.6), benchWood);
-            seat.position.set(-22.4, 0.48, (z0 + z1) / 2);
-            targetGroup.add(seat);
+            HIL_TERRACE.bench(targetGroup, { at: -22.4, y: 0.45, top: 0.06, v0: z0 + 0.3, v1: z1 - 0.3, depth: 0.45, mat: benchWood, legs: false });
+            HIL_TERRACE.steps(targetGroup, { front: -22.15, y: 0.45, d: 0.9, rise: 0.45, n: 1, v0: z0, v1: z1 });
         });
 
         // ---------- 9. pavimento di servizio in cemento lucidato

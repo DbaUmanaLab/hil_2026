@@ -184,7 +184,7 @@
         // ringhiera bianca davanti al pubblico (-x)
         const rail = [[V(-21.4, 1.05, -30), V(-21.4, 1.05, 30), 0.05], [V(-21.4, 0.55, -30), V(-21.4, 0.55, 30), 0.03]];
         for (let z = -30; z <= 30.01; z += 2.5) rail.push([V(-21.4, 0, z), V(-21.4, 1.05, z), 0.04]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), white));
+        HIL_TERRACE.rail(targetGroup, rail, white);
 
         // ---------- 9. porte da calcetto bianche dietro le testate
         [-1, 1].forEach(s => {

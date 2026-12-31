@@ -185,7 +185,7 @@
         flat(TL, 1.1, meshMat, FENCE_X, 0.15 + 0.55, 0, Math.PI / 2);
         const fence = [[V(FENCE_X, 1.25, -ZT), V(FENCE_X, 1.25, ZT), 0.06], [V(FENCE_X, 0.15, -ZT), V(FENCE_X, 0.15, ZT), 0.05]];
         for (let z = -ZT; z <= ZT + 0.01; z += 2) fence.push([V(FENCE_X, 0, z), V(FENCE_X, 1.25, z), 0.05]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(fence), greyMat));
+        HIL_TERRACE.rail(targetGroup, fence, greyMat, { bars: false });
         const TIERS = 5, STEP_D = 0.8, STEP_H = 0.4, BASE = 0.3, X0 = FENCE_X - 0.5;   // ultima fila a -25,8 m, parete a -26
         const concrete = HIL_SURFACES.material('concrete', 0x9e9a92);
         for (let k = 0; k < TIERS; k++) {
@@ -193,6 +193,7 @@
             box(STEP_D, h, TL, concrete, xa + STEP_D / 2, h / 2, 0);
         }
         const backTop = BASE + TIERS * STEP_H;
+        HIL_TERRACE.steps(targetGroup, { front: X0, y: BASE, d: STEP_D, rise: STEP_H, n: TIERS, v0: -ZT, v1: ZT });
         box(X0 - TIERS * STEP_D - XW, backTop, TL, concrete, (XW + X0 - TIERS * STEP_D) / 2, backTop / 2, 0);   // passaggio alle spalle
         [-1, 1].forEach(sgn => box(X0 - XW, backTop, 0.2, concrete, (X0 + XW) / 2, backTop / 2, sgn * (ZT + 0.1)));
         // seggiolini blu a guscio rivolti verso la pista (+x): seduta, schienale e bordo

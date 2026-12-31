@@ -219,10 +219,11 @@
             for (let z = -ZT + 0.5; z <= ZT - 0.5; z += lowQ ? 0.6 : 0.5) if (Math.abs(z) > 0.6) seatSpots.push([xa + D * 0.6, h, z]);
         }
         HIL_SEATS.add(targetGroup, seatSpots, 0xe8701e, { roughness: 0.35 });
+        HIL_TERRACE.steps(targetGroup, { front: X0, y: STEP_H, d: D, rise: STEP_H, n: TIERS, v0: -ZT, v1: ZT });
         const rail = [[V(X0 + 0.05, 1.0, -ZT), V(X0 + 0.05, 1.0, ZT), 0.05]];
         for (let z = -ZT; z <= ZT + 0.01; z += 2) rail.push([V(X0 + 0.05, 0, z), V(X0 + 0.05, 1.0, z), 0.04]);
         [-1, 1].forEach(sgn => rail.push([V(X0, 1.0, sgn * (ZT + 0.3)), V(X0 - TIERS * D, TIERS * STEP_H + 1.0, sgn * (ZT + 0.3)), 0.04]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), darkMat));
+        HIL_TERRACE.rail(targetGroup, rail, darkMat);
 
         // ---------- 7. pubblico: sui seggiolini e in piedi lungo il lato est, oltre le panchine
         const outfits = [0x1b2a6b, 0xe02b36, 0xf8fafc, 0x141416, 0x1b2a6b, 0x40bdec, 0x4b5563, 0xe02b36, 0x9ca3af];

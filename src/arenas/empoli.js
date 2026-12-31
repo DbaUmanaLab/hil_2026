@@ -230,7 +230,8 @@
             targetGroup.add(m);
             const rail = [[V(r + 0.55, r + 1.0, -w / 2), V(r + 0.55, r + 1.0, w / 2), 0.05]];
             for (let t = -w / 2; t <= w / 2 + 0.01; t += w / 3) rail.push([V(r + 0.55, r, t), V(r + 0.55, r + 1.0, t), 0.05]);
-            const rm = new THREE.Mesh(mergeBeamGeometry(rail), steelMat);
+            const rm = new THREE.Group();
+            HIL_TERRACE.rail(rm, rail, steelMat);
             rm.position.copy(m.position);
             rm.rotation.y = rotY;
             targetGroup.add(rm);

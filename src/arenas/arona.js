@@ -166,7 +166,7 @@
         flat(11, 2.2, new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.8 }), -3, 5.3, zS, Math.PI);
         const gal = [[V(-8.5, 5.0, zS - 0.08), V(2.5, 5.0, zS - 0.08), 0.05], [V(-8.5, 4.3, zS - 0.08), V(2.5, 4.3, zS - 0.08), 0.04]];
         for (let x = -8.5; x <= 2.51; x += 1.1) gal.push([V(x, 4.2, zS - 0.08), V(x, 5.0, zS - 0.08), 0.03]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(gal), railMat));
+        HIL_TERRACE.rail(targetGroup, gal, railMat);
         flat(6.4, 2.4, lit(tex('banner_club.jpg'), 0.15), 12, 9.0, zS - 0.02, Math.PI);
 
         // ---------- 6. reti bianche dietro le porte
@@ -195,7 +195,7 @@
                 railBeams.push([V(PAR_X, yc - r * 0.7, zc + r * 0.7), V(PAR_X, yc + r * 0.7, zc - r * 0.7), 0.02]);
             }
         }
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(railBeams), railMat));
+        HIL_TERRACE.rail(targetGroup, railBeams, railMat, { bars: false });
         const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(0.34, 0.018, 5, lowQ ? 16 : 24).rotateY(Math.PI / 2), railMat, ringZ.length);
         ringZ.forEach((zc, i) => { tmpM.makeTranslation(PAR_X, (RAIL_Y0 + RAIL_Y1) / 2, zc); rings.setMatrixAt(i, tmpM); });
         rings.instanceMatrix.needsUpdate = true;
@@ -220,6 +220,7 @@
             }
         }
         HIL_SEATS.add(targetGroup, seatSpots.map(([x, y, z]) => [x, y, z, Math.PI]), 0xdc2020, { roughness: 0.28 });
+        HIL_TERRACE.steps(targetGroup, { face: Math.PI, front: X0, y: BASE + 0.03, d: STEP_D, rise: STEP_H, n: TIERS, v0: ZT0, v1: ZT1 });
         // corridoio alle spalle della tribuna: pavimento, soffitto, colonne blu e finestre sul fondo
         const corrY = BASE + TIERS * STEP_H;
         box(XE - TRIB_BACK, corrY, LEN, concrete, (TRIB_BACK + XE) / 2, corrY / 2, 0);

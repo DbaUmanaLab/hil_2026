@@ -175,7 +175,7 @@
         const X0 = -21.0, Z0 = -22, Z1 = 22;
         const rail = [[V(X0, 1.1, Z0), V(X0, 1.1, Z1), 0.04], [V(X0, 0.55, Z0), V(X0, 0.55, Z1), 0.03]];
         for (let z = Z0; z <= Z1 + 0.01; z += 2) rail.push([V(X0, 0, z), V(X0, 1.1, z), 0.035]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), darkMat));
+        HIL_TERRACE.rail(targetGroup, rail, darkMat);
         const outfits = [0x1c48aa, 0xf6d61e, 0xf8fafc, 0x111827, 0x374151, 0x1c48aa, 0xb91c1c, 0x15803d];
         const jm = outfits.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 }));
         const pantsM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });

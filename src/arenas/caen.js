@@ -171,17 +171,19 @@
             for (let x = -NW / 2 + 0.5; x <= NW / 2 - 0.5; x += lowQ ? 0.62 : 0.52) seatSpots.push([x, h, zf - ND * 0.55]);
         }
         HIL_SEATS.add(targetGroup, seatSpots.map(([x, y, z]) => [x, y, z, -Math.PI / 2]), 0xc8202a, { roughness: 0.35 });
+        HIL_TERRACE.steps(targetGroup, { face: -Math.PI / 2, front: NZ0, y: NH, d: ND, rise: NH, n: NT, v0: -NW / 2, v1: NW / 2 });
         // ballatoio ovest: piano rialzato con la ringhiera e le panche di legno contro il muro
         const GAL_X = -21.4, GAL_H = 0.9, ZG = 32;
         box(GAL_X - XW, GAL_H, 2 * ZG, concrete, (XW + GAL_X) / 2, GAL_H / 2, 0);
-        const benchSpots = [];
+        const benchSpots = [], planks = [];
         for (let z = -ZG + 1; z <= ZG - 1; z += 4) {
-            box(0.4, 0.06, 3.2, wood, XW + 0.6, GAL_H + 0.42, z + 1.6);
+            planks.push({ at: XW + 0.6, y: GAL_H, top: 0.45, v0: z, v1: z + 3.2, mat: wood });
             for (let dz = 0.3; dz < 3.2; dz += 0.6) benchSpots.push([XW + 0.6, z + dz]);
         }
+        HIL_TERRACE.bench(targetGroup, planks);
         const rail = [[V(GAL_X, GAL_H + 1.0, -ZG), V(GAL_X, GAL_H + 1.0, ZG), 0.05]];
         for (let z = -ZG; z <= ZG + 0.01; z += 2) rail.push([V(GAL_X, GAL_H, z), V(GAL_X, GAL_H + 1.0, z), 0.04]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), new THREE.MeshStandardMaterial({ color: 0x9a6a3e, roughness: 0.6, metalness: 0.2 })));
+        HIL_TERRACE.rail(targetGroup, rail, new THREE.MeshStandardMaterial({ color: 0x9a6a3e, roughness: 0.6, metalness: 0.2 }));
 
         // ---------- 6. pubblico: tribunetta nord, panche e ringhiera del ballatoio, in piedi lungo la parete est
         const outfits = [0xe0262b, 0x141416, 0xf8fafc, 0x141416, 0xe0262b, 0xd9b45a, 0x4b5563, 0x2e62b8, 0x9ca3af];

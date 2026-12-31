@@ -213,21 +213,21 @@
 
         // ---------- 7. lato ovest: tribuna a gradoni in cemento con le panche di legno, stendardi sulla parete
         const TS = 5, TD = 0.8, TH = 0.45, TX0 = -20.6, TZ = 30;
-        const seatSpots = [];
+        const seatSpots = [], planks = [];
         for (let k = 0; k < TS; k++) {
             const h = (k + 1) * TH, xf = TX0 - k * TD;
             box(TD, h, 2 * TZ, concrete, xf - TD / 2, h / 2, 0);
-            box(0.34, 0.05, 2 * TZ, wood, xf - TD * 0.62, h + 0.4, 0);            // panca di legno
+            planks.push({ at: xf - TD * 0.62, y: h, top: 0.425, v0: -TZ, v1: TZ, depth: 0.34, mat: wood });
             for (let z = -TZ + 0.4; z <= TZ - 0.4; z += lowQ ? 0.62 : 0.52) seatSpots.push([xf - TD * 0.62, h, z]);
         }
-        const benchLegs = [];
-        for (let k = 0; k < TS; k++) for (let z = -TZ + 1; z <= TZ - 0.99; z += 2.5) benchLegs.push([V(TX0 - k * TD - TD * 0.62, (k + 1) * TH, z), V(TX0 - k * TD - TD * 0.62, (k + 1) * TH + 0.4, z), 0.03]);
+        HIL_TERRACE.bench(targetGroup, planks);
+        HIL_TERRACE.steps(targetGroup, { front: TX0, y: TH, d: TD, rise: TH, n: TS, v0: -TZ, v1: TZ });
         const TOP_X = TX0 - TS * TD, TOP_H = TS * TH;
         box(TOP_X - XW, TOP_H, 2 * TZ, concrete, (XW + TOP_X) / 2, TOP_H / 2, 0);
         const rails = [[V(TOP_X + 0.1, TOP_H + 1.0, -TZ), V(TOP_X + 0.1, TOP_H + 1.0, TZ), 0.03]];
         for (let z = -TZ; z <= TZ + 0.01; z += 2) rails.push([V(TOP_X + 0.1, TOP_H, z), V(TOP_X + 0.1, TOP_H + 1.0, z), 0.022]);
         [-TZ, TZ].forEach(z => rails.push([V(TX0, TH + 1.0, z), V(TOP_X, TOP_H + 1.0, z), 0.03], [V(TX0, TH, z), V(TX0, TH + 1.0, z), 0.03]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(benchLegs.concat(rails)), steel));
+        HIL_TERRACE.rail(targetGroup, rails, steel);
         [-18, -6, 6, 18].forEach(z => flat(3.0, 2.4, shieldMat, XW + 0.06, 5.0, z, Math.PI / 2));
 
         // ---------- 8. pubblico: tribuna ovest, in piedi lungo la rete est e alla buvette

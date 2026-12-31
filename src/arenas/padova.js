@@ -114,6 +114,7 @@
             box(yellow, DEPTH * 0.98, 0.07, LEN, fx - DEPTH / 2, h + 0.035, 0);
         }
         const GX0 = FX - ROWS * DEPTH;                                  // bordo della passerella
+        HIL_TERRACE.steps(targetGroup, { front: FX, y: RISE + 0.07, d: DEPTH, rise: RISE, n: ROWS, v0: Z0, v1: Z1 });
         box(riser, GX0 - XW, GY, ZS - ZN - 1, (GX0 + XW) / 2, GY / 2, 0);   // piano della passerella (pieno)
         box(HIL_SURFACES.material('concrete', 0xbdbdb8), GX0 - XW + 0.4, 0.5, ZS - ZN - 1, (GX0 + XW) / 2 + 0.2, SY + 0.25, 0);   // soletta
         // lucernari traslucidi sotto la soletta e telo verde sul fondo della passerella
@@ -129,7 +130,7 @@
         for (let z = -42; z <= 42.01; z += 2) rails.push([V(GX0 + 0.05, GY, z), V(GX0 + 0.05, GY + 1.05, z), 0.04]);
         // corrimano rossi lungo le scalette della tribuna
         [-16, 0, 16].forEach(z => rails.push([V(FX, 0.9, z), V(GX0, GY + 0.9, z), 0.05]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rails), redMat));
+        HIL_TERRACE.rail(targetGroup, rails, redMat);
 
         // ---------- 7. lato est: condotti rossi dell'aria, fascia di finestre, spalliere
         const duct = std(0xb82228, 0.5, { metalness: 0.3 });

@@ -148,7 +148,7 @@
             [[gbMat, 0.2], [nwMat, 0.5]].forEach(([m, k]) => { m.emissiveIntensity = isNight ? 0.015 : k; m.color.setHex(isNight ? 0x46505e : 0xffffff); });
         });
         // sud: portone dei mezzi e striscione del club
-        flat(6, 4.5, std(0x5a5e64, 0.7, { side: THREE.DoubleSide }), 12, 2.25, ZS - 0.04, Math.PI);
+        HIL_TERRACE.gate(targetGroup, { x: 12, z: ZS - 0.02, ry: Math.PI, w: 6, h: 4.5, mat: std(0x5a5e64, 0.7) });
         flat(7.0, 4.0, lit(tex('banner_club.jpg'), 0.12), -4, 9.5, ZS - 0.06, Math.PI);
         // est (dietro le panchine): facciata a due piani degli spogliatoi, sopra parete bianca fino al soffitto
         flat(LEN, 8, new THREE.MeshStandardMaterial({ map: tex('facade.jpg', [LEN / 40, 1]), roughness: 0.85, side: THREE.DoubleSide }), XE, 4, ZM, -Math.PI / 2);
@@ -226,8 +226,10 @@
             const q = front[i + 1];
             if (q) list.push([V(p.x, hRail, p.z), V(q.x, hRail, q.z), 0.045]);
         });
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(railsRed), redM));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(railsDark), std(0x2a2c30, 0.5, { metalness: 0.4 })));
+        HIL_TERRACE.rail(targetGroup, [[railsRed, redM], [railsDark, std(0x2a2c30, 0.5, { metalness: 0.4 })]]);
+        const noses = [];
+        for (let k = 0; k < ROWS; k++) rowPath(O0 + k * D, 2.0).forEach(p => noses.push([p.x, H0 + (k + 1) * RISE_ROW, p.z, Math.cos(p.th), Math.sin(p.th), p.seg]));
+        HIL_TERRACE.edges(targetGroup, noses);
         // sedili in tubolare rosso, uguali sul lato e nella curva
         [['red', redM]].forEach(([kind, mat]) => {
             const list = seats.filter(s => s[4] === kind);

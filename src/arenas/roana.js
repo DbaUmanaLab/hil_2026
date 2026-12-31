@@ -149,9 +149,6 @@
             if (k === 0) { for (let z = Z0 + 0.5; z < Z1 - 0.3; z += 0.52) seatSpots.push(V(xa - 0.5, h, z)); }
             else {
                 // panca: asse di legno su due sostegni gialli a ogni campata
-                const plank = new THREE.Mesh(HIL_SURFACES.geo(0.34, 0.06, SL - 0.4, wood), wood);
-                plank.position.set(xa - 0.55, h + 0.42, 0);
-                targetGroup.add(plank);
                 benchRows.push({ xa, h });
             }
         }
@@ -163,6 +160,8 @@
         HIL_SEATS.add(targetGroup, seatSpots.map(p => [p.x, p.y, p.z]), 0xf6c91c, { roughness: 0.45 });
         // muro di fondo della gradinata e corridoio in alto
         const backX = X_FRONT - 0.15 - TIERS * STEP_D, topH = FRONT_H + TIERS * STEP_H;
+        HIL_TERRACE.bench(targetGroup, benchRows.map(({ xa, h }) => ({ at: xa - 0.55, y: h, top: 0.45, v0: Z0 + 0.2, v1: Z1 - 0.2, depth: 0.34, mat: wood, legs: false })));
+        HIL_TERRACE.steps(targetGroup, { front: X_FRONT - 0.15, y: FRONT_H, d: STEP_D, rise: STEP_H, n: TIERS, v0: Z0, v1: Z1 });
         const back = new THREE.Mesh(HIL_SURFACES.geo(backX - XL, topH, 2 * ZE, concrete), concrete);
         back.position.set((XL + backX) / 2, topH / 2, 0);
         targetGroup.add(back);
@@ -171,12 +170,10 @@
         const rail = [[V(X_FRONT, FRONT_H + 1.0, Z0), V(X_FRONT, FRONT_H + 1.0, Z1), 0.06], [V(X_FRONT, FRONT_H + 0.5, Z0), V(X_FRONT, FRONT_H + 0.5, Z1), 0.04]];
         for (let z = Z0; z <= Z1 + 0.01; z += 1.6) rail.push([V(X_FRONT, FRONT_H, z), V(X_FRONT, FRONT_H + 1.0, z), 0.04]);
         [Z0, Z1].forEach(z => rail.push([V(X_FRONT, FRONT_H + 1.0, z), V(backX, topH + 1.0, z), 0.06]));
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(rail), ySteel));
+        HIL_TERRACE.rail(targetGroup, rail, ySteel);
         // transenna grigia fra il corridoio e la pista (montanti e grigliato)
         const XF = -20.9;
-        const fence = [[V(XF, 1.15, -33), V(XF, 1.15, 33), 0.04], [V(XF, 0.1, -33), V(XF, 0.1, 33), 0.04]];
-        for (let z = -33; z <= 33.01; z += lowQ ? 0.6 : 0.3) fence.push([V(XF, 0.1, z), V(XF, 1.15, z), 0.018]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(fence), std(0x9aa0a6, 0.4, 0.6)));
+        HIL_TERRACE.fence(targetGroup, XF, -33, XF, 33, std(0x9aa0a6, 0.4, 0.6));
 
         // ---------- 6. testate: box vetrato (sud), ingresso (nord)
         const box = new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 2.4), std(0xd9cfa0, 0.8));
