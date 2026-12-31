@@ -5216,7 +5216,7 @@
                 n.scale.setScalar(0.42);
             } else if (matchConfig.arena === 'padova') {
                 // tabellone sulla parete della testata nord, tra gli striscioni
-                n.position.set(0, 8.6, -43.4);
+                n.position.set(0, 8.2, -42.9);
                 n.scale.setScalar(0.5);
             } else if (matchConfig.arena === 'parma') {
                 // tabellone sul telo verde della testata nord
@@ -5806,7 +5806,7 @@
         const arenaModulePromises = {};
         // finestre, ringhiere, giunti degli archi, impalcatura (tools/generate_structures3d.py) e casetta del bar: solo per chi li usa
         const STRUCTURES = 'src/graphics/Structures3DModel.js';
-        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES] };
+        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'] };
         const modelPromises = {};
         function loadArenaModel(src) {
             return modelPromises[src] || (modelPromises[src] = new Promise((resolve, reject) => {

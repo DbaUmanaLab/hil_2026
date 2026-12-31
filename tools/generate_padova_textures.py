@@ -206,6 +206,34 @@ for x in range(0, Wt, 64):
     td.line([x, 0, x, Ht], fill=(150, 40, 40), width=5)
 save(ti, 'skylight.jpg')
 
+# --- dalle foto della sala: muro a grandi pannelli, policarbonato verde sopra i muri, tettoia ambrata della passerella
+def muro():                                                # una campata di 4,4 x 4 m: getto liscio beige, giunti orizzontali ogni 2 m
+    w, h = 1024, 1024
+    a = np.zeros((h, w, 3), np.float32) + np.array([216, 209, 194], np.float32)
+    a += ((resized_noise(256, 256, 2.4, h, w) - 0.5) * 26)[..., None] + ((fft_noise(h, w, beta=1.0) - 0.5) * 9)[..., None]
+    streak = resized_noise(16, 512, 1.2, h, w)
+    a -= (np.clip(streak - 0.62, 0, 1) * 34)[..., None]
+    for y in (0, h // 2):
+        a[y:y + 5] -= 46
+        a[y + 5:y + 60] -= np.linspace(13, 0, 55)[:, None, None]
+    return to_img(np.clip(a, 0, 255))
+
+
+def lastre(base, spread, period, dark, w=512, h=256):     # lastre ondulate controluce: strisce verticali e sporco
+    x = np.arange(w)
+    wave = np.sin(x / w * np.pi * 2 * period) * 0.5 + 0.5
+    a = np.zeros((h, w, 3), np.float32) + np.array(base, np.float32)
+    a *= (0.78 + 0.30 * wave)[None, :, None]
+    a += ((resized_noise(64, 64, 2.0, h, w) - 0.5) * spread)[..., None]
+    a[:, :: w // 4] *= 0.5
+    a *= (1 - dark * np.linspace(0, 1, h) ** 3)[:, None, None]
+    return to_img(np.clip(a, 0, 255))
+
+
+save(muro(), 'muro.jpg')
+save(lastre([112, 214, 98], 40, 32, 0.35), 'vetro_verde.jpg')
+save(lastre([232, 176, 104], 90, 24, 0.0), 'tettoia.jpg')
+
 # ================================================================== 4. STRISCIONI (solo nomi leggibili nelle foto)
 print('striscioni')
 
