@@ -6,7 +6,7 @@
     // PALAMUNICIPIO ROMA XI — casa dei Mammuth Roma. Tensostruttura a cupola geodetica allungata:
     // reticolo di tubi d'acciaio scuri a triangoli con il telo color crema, pareti basse verde scuro
     // tutto intorno, parquet d'acero con le linee di basket, calcetto e pallavolo, balaustre bianche
-    // con il vetro, fari e casse appesi alla struttura, tricolore e striscione dei Mammuth in fondo,
+    // con il vetro, fari appesi alla struttura, tricolore e striscione dei Mammuth in fondo,
     // una porta da calcetto contro la testata e una piccola tribuna con i seggiolini verdi.
     // Texture in assets/textures/roma/ (tools/generate_roma_textures.py).
     // =====================================================================
@@ -114,7 +114,7 @@
         knots.instanceMatrix.needsUpdate = true;
         ceilGroup.add(knots);
 
-        // ---------- 3. fari e casse appesi alla struttura
+        // ---------- 3. fari appesi alla struttura
         const glowTex = loadFileTexture(CIT_TEX + 'glow.png');
         const lampSpots = [];
         [0.62, 0.42].forEach(rho => { for (let i = 0; i < (rho > 0.5 ? 14 : 8); i++) lampSpots.push(dome(rho, (i + 0.5) / (rho > 0.5 ? 14 : 8) * Math.PI * 2)); });
@@ -133,13 +133,6 @@
         lampBody.instanceMatrix.needsUpdate = true;
         lampFace.instanceMatrix.needsUpdate = true;
         ceilGroup.add(lampBody, lampFace);
-        [[0.8, 0.15], [0.8, 0.85], [0.8, 0.35], [0.8, 0.65]].forEach(([rho, f]) => {
-            const p = dome(rho, f * Math.PI * 2);
-            const spk = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.3, 0.7), whiteMat);
-            spk.position.set(p.x * 0.97, p.y - 1.3, p.z * 0.97);
-            spk.lookAt(0, spk.position.y, 0);
-            ceilGroup.add(spk);
-        });
 
         // ---------- 4. pareti basse verde scuro lungo l'imposta della cupola
         const wallTex = loadFileTexture(T + 'wall_green.jpg', { wrap: true });

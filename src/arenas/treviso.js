@@ -7,7 +7,7 @@
     // reticolo d'acciaio grigio a triangoli con il telo bianco, impostato su pilastri in cemento
     // con le vetrate verde scuro in mezzo. Pista in cemento lucidato grigio chiaro, balaustre bianche
     // con lo zoccolo verde e gli striscioni, testate in pannelli grigi con il grigliato alto,
-    // bandiere tricolori appese alla struttura, fari tondi e casse, reti dietro le porte.
+    // bandiere tricolori appese alla struttura, fari tondi, reti dietro le porte.
     // Texture in assets/textures/treviso/ (tools/generate_treviso_textures.py).
     // =====================================================================
     function buildTrevisoArchitecture(targetGroup) {
@@ -77,7 +77,7 @@
         }
         ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(beams), steelMat));
 
-        // ---------- 3. fari tondi su due file, casse e bandiere tricolori appese
+        // ---------- 3. fari tondi su due file e bandiere tricolori appese
         const glowTex = loadFileTexture(CIT_TEX + 'glow.png');
         const spots = [];
         [0.36, 0.64].forEach(f => { for (let z = -36; z <= 36.01; z += 6) spots.push(arch(Math.PI * f).add(V(0, -0.5, z))); });
@@ -96,12 +96,6 @@
         lampBody.instanceMatrix.needsUpdate = true;
         lampFace.instanceMatrix.needsUpdate = true;
         ceilGroup.add(lampBody, lampFace);
-        [0.2, 0.8].forEach(f => [-24, 0, 24].forEach(z => {
-            const p = arch(Math.PI * f);
-            const spk = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 0.6), darkMat);
-            spk.position.set(p.x - Math.sign(p.x - CX) * 0.6, p.y - 0.9, z);
-            ceilGroup.add(spk);
-        }));
         const flagMat = lit(loadFileTexture(T + 'flag_italy.jpg'), 0.12);
         [0.17, 0.83].forEach(f => { for (let z = -30; z <= 30.01; z += 10) {
             const p = arch(Math.PI * f);

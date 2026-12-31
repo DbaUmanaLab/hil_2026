@@ -211,8 +211,6 @@
         plane(texMat('banner_slogan.jpg', 1, 1), 22, 1.4, 0, 6.6, ZS - 0.06, Math.PI);
         plane(bbMat(0), 4.6, 3.2, -15, 3.6, ZS - 0.08, Math.PI);
         plane(bbMat(5), 4.6, 3.2, 14, 3.6, ZS - 0.08, Math.PI);
-        const spk = std(0x18181a, 0.5, 0.3);
-        [-10, 10].forEach(x => { const b = box(0.5, 0.75, 0.45, x, 6.0, ZS - 0.6, spk); b.rotation.x = -0.2; });
 
         // ---------- 5. lato lungo +x (panchine): testata con la serranda, traliccio, telo blu, lamelle, TV, targhe, reti
         latticeColumn(XE - 0.4, 0, 4.6, Y_C - 0.3, 1.3, false, steelBeams);              // traliccio centrale a scala
@@ -221,7 +219,6 @@
         box(0.5, 0.4, 5.0, XE - 0.3, 4.4, 0, std(0x3c3e42, 0.6, 0.4));
         plane(texMat('banner_dome.jpg', 1, 1, { roughness: 0.85 }), 3.4, 5.1, XE - 0.7, 10.7, 0, -Math.PI / 2);
         plane(texMat('banner_top.jpg', 1, 1, { roughness: 0.85 }), 16, 1.25, XE - 0.8, 14.2, 0, -Math.PI / 2);
-        [-12, 12].forEach(z => { const b = box(0.45, 0.75, 0.5, XE - 0.6, 6.2, z, spk); b.rotation.z = -0.2; });
         plane(bbMat(1), 4.6, 3.2, XE - 0.08, 6.0, 30, -Math.PI / 2);
         // blocco con le lamelle in lamiera
         const louvre = texMat('louvre.jpg', 5, 2, { roughness: 0.5, metalness: 0.5 });

@@ -65,8 +65,6 @@
         plane(new THREE.MeshStandardMaterial({ map: vw, emissive: 0xffffff, emissiveMap: vw, emissiveIntensity: 0.15, roughness: 0.85 }), 3.3, 2.2, -12.5, 3.45, ZS - 0.06, Math.PI);
         const fv = loadFileTexture(T + 'banners/fan_vipers.png');
         plane(new THREE.MeshStandardMaterial({ map: fv, transparent: true, alphaTest: 0.1, roughness: 0.9, side: THREE.DoubleSide }), 4.2, 1.23, 12.5, 3.45, ZS - 0.06, Math.PI);
-        // cassa audio appesa
-        box(new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.6 }), 0.5, 0.75, 0.45, 9.5, 4.2, ZG + 0.6);
 
         // ---------- 3. lato panchine (+x): grandi vetrate con telai verdi
         const winSide = loadFileTexture(T + 'window_side.jpg');

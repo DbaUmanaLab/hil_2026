@@ -51,28 +51,5 @@ I18N.add('en', {
     'Motori': 'Automotive',
     'Ristorazione': 'Restaurants',
     'Servizi': 'Services',
-    'Tecnologia': 'Technology',
-
-    // fogli appesi al bar del PalaHockey di Cittadella (src/arenas/cittadella.js, disegnati su canvas)
-    'LISTINO PREZZI': 'PRICE LIST',
-    'Caffè': 'Espresso',
-    'Caffè corretto': 'Espresso & liqueur',
-    'Tè caldo': 'Hot tea',
-    'Acqua 0,5 l': 'Water 0.5 l',
-    'Bibite': 'Soft drinks',
-    'Birra': 'Beer',
-    'Patatine': 'Chips',
-    'PANINI': 'SANDWICHES',
-    'Cotto e formaggio': 'Ham & cheese',
-    'chiedere al banco ☺': 'ask at the counter ☺',
-    'PROSSIMA PARTITA': 'NEXT GAME',
-    'SABATO ORE 20:45': 'SATURDAY 8:45 PM',
-    'ingresso libero': 'free admission',
-    'SI ACCETTANO': 'WE ACCEPT',
-    'CARTE': 'CARDS',
-    'E SATISPAY': '& SATISPAY',
-    'grazie! ☺': 'thank you! ☺',
-    'TORNEO GIOVANILE': 'YOUTH TOURNAMENT',
-    'iscrizioni al bar': 'sign up at the bar',
-    'o in segreteria': 'or at the office'
+    'Tecnologia': 'Technology'
 });

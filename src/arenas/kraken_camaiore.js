@@ -6,7 +6,7 @@
     // PARDINI SPORTING CENTER — CAMAIORE (LU). Tensostruttura a botte "Copriscopri":
     // archi reticolari in acciaio zincato con telo bianco traslucido teso tra uno e l'altro,
     // testate e pareti basse in telo verde scuro, trave reticolare lungo i fianchi,
-    // fari a LED e casse sugli archi, reti bianche curve dietro le porte, balaustre avorio
+    // fari a LED sugli archi, reti bianche curve dietro le porte, balaustre avorio
     // con zoccolo senape, parquet multisport e una passerella rialzata per il pubblico in piedi.
     // Texture in assets/textures/kraken_camaiore/ (tools/generate_kraken_camaiore_textures.py).
     // =====================================================================
@@ -122,7 +122,7 @@
             targetGroup.add(sg);
         });
 
-        // ---------- 5. fari a LED e casse acustiche sugli archi
+        // ---------- 5. fari a LED sugli archi
         const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
         const glowTex = loadFileTexture(CIT_TEX + 'glow.png');
         const lampTh = [0.32, 0.68];
@@ -148,12 +148,6 @@
         lampBox.instanceMatrix.needsUpdate = true;
         lampFace.instanceMatrix.needsUpdate = true;
         targetGroup.add(lampBox, lampFace);
-        const spkPos = [];
-        for (let k = 2; k < archCount - 1; k += 4) [0.12, 0.88].forEach(f => spkPos.push([insetPoint(Math.PI * f, 1.3), -HL + k * BAY]));
-        const spk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.45, 0.7, 0.45), darkMat, spkPos.length);
-        spkPos.forEach(([p, z], i) => { tmpM.makeTranslation(p.x, p.y - 0.5, z); spk.setMatrixAt(i, tmpM); });
-        spk.instanceMatrix.needsUpdate = true;
-        targetGroup.add(spk);
 
         // ---------- 6. reti bianche curve dietro le porte (montanti in acciaio, bordo superiore curvo)
         const netTex = loadFileTexture(T + 'net_white.png', { repeat: [1 / 0.12, 1 / 0.12] });   // UV in metri, maglia 12 cm

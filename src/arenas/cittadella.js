@@ -545,121 +545,18 @@
     }
 
     // --- CASETTA DI LEGNO (BAR) SULL'ANGOLO DESTRO DELLA TRIBUNA DEL PALAHOCKEY DI CITTADELLA ---
+    // Modellata in Blender dalle foto (tools/generate_bar3d.py): due banchi, uno verso la tribuna e uno verso la pista.
+    // La luce calda di dentro è già nel modello (HIL_FITTINGS.glowing).
     function buildCittadellaWoodenBar(targetGroup) {
-        const pbr = getPhotorealisticPBRMaps();
-        const timberWallMat = new THREE.MeshStandardMaterial({
-            map: pbr.woodDiffuse,
-            bumpMap: pbr.woodBump,
-            bumpScale: 0.025,
-            roughnessMap: pbr.woodRough,
-            color: 0xb45309,
-            roughness: 0.62
-        });
-        const darkBeamMat = new THREE.MeshStandardMaterial({
-            map: pbr.woodDiffuse,
-            color: 0x5c2d0c,
-            roughness: 0.7
-        });
-        const roofShingleMat = new THREE.MeshStandardMaterial({
-            color: 0x3f2305,
-            roughness: 0.82
-        });
-        const interiorGlowMat = new THREE.MeshStandardMaterial({
-            color: 0xfef3c7,
-            emissive: 0xfde047,
-            emissiveIntensity: 0.48,
-            roughness: 0.4
-        });
-
-        const barGroup = new THREE.Group();
+        const FIT = window.HIL_FITTINGS, barGroup = new THREE.Group();
         barGroup.position.set(-21.6, 0, -31.2);
-
-        const cabinW = 4.4;
-        const cabinD = 5.2;
-        const wallH = 2.75;
-
-        const baseDeck = new THREE.Mesh(new THREE.BoxGeometry(cabinW + 0.4, 0.16, cabinD + 0.4), darkBeamMat);
-        baseDeck.position.y = 0.08;
-        barGroup.add(baseDeck);
-
-        const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, wallH, cabinD), timberWallMat);
-        backWall.position.set(-cabinW / 2 + 0.09, wallH / 2 + 0.16, 0);
-        backWall.castShadow = true;
-        barGroup.add(backWall);
-
-        const northWall = new THREE.Mesh(new THREE.BoxGeometry(cabinW, wallH, 0.18), timberWallMat);
-        northWall.position.set(0, wallH / 2 + 0.16, -cabinD / 2 + 0.09);
-        barGroup.add(northWall);
-
-        const southLowerWall = new THREE.Mesh(new THREE.BoxGeometry(cabinW, 1.05, 0.18), timberWallMat);
-        southLowerWall.position.set(0, 0.525 + 0.16, cabinD / 2 - 0.09);
-        const southCounter = new THREE.Mesh(new THREE.BoxGeometry(cabinW + 0.15, 0.09, 0.52), darkBeamMat);
-        southCounter.position.set(0, 1.08 + 0.16, cabinD / 2 + 0.05);
-        barGroup.add(southLowerWall, southCounter);
-
-        const frontLowerWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.05, cabinD), timberWallMat);
-        frontLowerWall.position.set(cabinW / 2 - 0.09, 0.525 + 0.16, 0);
-        const frontCounter = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.09, cabinD + 0.15), darkBeamMat);
-        frontCounter.position.set(cabinW / 2 + 0.05, 1.08 + 0.16, 0);
-        barGroup.add(frontLowerWall, frontCounter);
-
-        [
-            [-cabinW / 2 + 0.1, -cabinD / 2 + 0.1],
-            [cabinW / 2 - 0.1, -cabinD / 2 + 0.1],
-            [-cabinW / 2 + 0.1, cabinD / 2 - 0.1],
-            [cabinW / 2 - 0.1, cabinD / 2 - 0.1]
-        ].forEach(([px, pz]) => {
-            const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, wallH, 0.22), darkBeamMat);
-            post.position.set(px, wallH / 2 + 0.16, pz);
-            barGroup.add(post);
-        });
-
-        const innerBack = new THREE.Mesh(new THREE.PlaneGeometry(cabinD - 0.4, wallH - 0.2), interiorGlowMat);
-        innerBack.rotation.y = Math.PI / 2;
-        innerBack.position.set(-cabinW / 2 + 0.2, wallH / 2 + 0.16, 0);
-        barGroup.add(innerBack);
-
-        const backCounter = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.95, cabinD - 0.6), darkBeamMat);
-        backCounter.position.set(-cabinW / 2 + 0.55, 0.63, 0);
-        const espressoMachine = new THREE.Mesh(
-            new THREE.BoxGeometry(0.45, 0.42, 0.68),
-            new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.6, roughness: 0.25 })
-        );
-        espressoMachine.position.set(-cabinW / 2 + 0.55, 1.32, -0.75);
-        barGroup.add(backCounter, espressoMachine);
-
-        const leftSlope = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.16, cabinD + 0.7), roofShingleMat);
-        leftSlope.position.set(-1.18, wallH + 0.62, 0);
-        leftSlope.rotation.z = 0.42;
-
-        const rightSlope = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.16, cabinD + 0.7), roofShingleMat);
-        rightSlope.position.set(1.18, wallH + 0.62, 0);
-        rightSlope.rotation.z = -0.42;
-
-        const ridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, cabinD + 0.8), darkBeamMat);
-        ridgeBeam.position.set(0, wallH + 1.16, 0);
-        barGroup.add(leftSlope, rightSlope, ridgeBeam);
-
-        const barSignTex = createBannerTexture('BAR PALAHOCKEY', 'CAFFÈ • PANINI • BIBITE', '#451a03', '#fde047');
-        const frontSign = new THREE.Mesh(
-            new THREE.PlaneGeometry(3.4, 0.68),
-            new THREE.MeshBasicMaterial({ map: barSignTex, side: THREE.DoubleSide })
-        );
-        frontSign.rotation.y = Math.PI / 2;
-        frontSign.position.set(cabinW / 2 + 0.04, wallH - 0.18, 0);
-
-        const southSign = new THREE.Mesh(
-            new THREE.PlaneGeometry(3.0, 0.62),
-            new THREE.MeshBasicMaterial({ map: barSignTex, side: THREE.DoubleSide })
-        );
-        southSign.position.set(0, wallH - 0.18, cabinD / 2 + 0.04);
-        barGroup.add(frontSign, southSign);
-
-        addBarSheets(barGroup, cabinW, cabinD);
-        addBarPeople(targetGroup, barGroup, cabinW, cabinD);
+        const wood = FIT.glowing('legno', () => { const m = window.HIL_SURFACES.material('bench_wood'); m.vertexColors = true; if (window.HIL_LINEAR) m.color.setRGB(1.55, 1.75, 1.95); return m; });
+        const paint = FIT.glowing('vernice', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.08 }));
+        const dull = FIT.glowing('opaco', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+        FIT.place(barGroup, 'casetta', [new THREE.Matrix4()], { near: 17, cast: true, mats: { w: wood, m: paint, g: dull } });
+        addBarPeople(targetGroup, barGroup, 4.4, 5.2);
         targetGroup.add(barGroup);
     }
-
 
     // --- LE DUE TRIBUNE ---
     // Dalle foto: due tribune separate, ai lati del tavolo dei cronometristi e dell'impalcatura, con due file di seggiolini,
@@ -729,93 +626,6 @@
             op.headGroup.rotation.z = -0.08;
             tower.add(op.mesh);
         }
-    }
-
-    // --- FOGLI ATTACCATI ALLA CASETTA: listino, panini, locandina della squadra, avvisi ---
-    function citSheetTexture(kind) {
-        const c = document.createElement('canvas');
-        c.width = 256; c.height = 362;
-        const g = c.getContext('2d');
-        const paper = { menu: '#fffdf6', panini: '#fffbe8', poster: '#ffffff', notice: '#fef9c3', torneo: '#e0f2fe' }[kind] || '#fff';
-        g.fillStyle = paper; g.fillRect(0, 0, 256, 362);
-        g.textAlign = 'center';
-        const line = (txt, y, size, color = '#1c1917', weight = '700', font = 'Arial') => {
-            g.fillStyle = color; g.font = `${weight} ${size}px ${font}`; g.fillText(_t(txt), 128, y);
-        };
-        const row = (a, b, y) => {
-            g.fillStyle = '#292524'; g.font = '600 19px Arial';
-            g.textAlign = 'left'; g.fillText(_t(a), 22, y);
-            g.textAlign = 'right'; g.fillText(b, 234, y);
-            g.textAlign = 'center';
-            g.strokeStyle = 'rgba(0,0,0,0.15)'; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(22, y + 7); g.lineTo(234, y + 7); g.stroke(); g.setLineDash([]);
-        };
-        if (kind === 'menu') {
-            line('LISTINO PREZZI', 46, 26, '#7c2d12', '900');
-            [['Caffè', '1,20 €'], ['Caffè corretto', '1,80 €'], ['Cappuccino', '1,50 €'], ['Tè caldo', '1,50 €'], ['Acqua 0,5 l', '1,00 €'],
-             ['Bibite', '2,50 €'], ['Birra', '3,50 €'], ['Spritz', '4,00 €'], ['Patatine', '1,50 €']].forEach(([a, b], i) => row(a, b, 92 + i * 29));
-        } else if (kind === 'panini') {
-            line('PANINI', 58, 40, '#b45309', '900');
-            line('& TOAST', 92, 24, '#b45309', '800');
-            [['Porchetta', '4,50 €'], ['Salame', '4,00 €'], ['Cotto e formaggio', '4,00 €'], ['Toast', '3,50 €'], ['Piadina', '4,50 €']]
-                .forEach(([a, b], i) => row(a, b, 142 + i * 34));
-            line('chiedere al banco ☺', 336, 17, '#57534e', 'italic 600');
-        } else if (kind === 'poster') {
-            g.fillStyle = '#b91c1c'; g.fillRect(0, 0, 256, 120);
-            line('FORZA', 52, 34, '#fff', '900');
-            line('CITTADELLA', 98, 34, '#fff', '900');
-            line('HOCKEY IN LINE', 150, 20, '#b91c1c', '800');
-            line('SERIE A', 176, 18, '#1e3a8a', '800');
-            line('PROSSIMA PARTITA', 226, 18, '#1c1917', '800');
-            line('SABATO ORE 20:45', 256, 22, '#b91c1c', '900');
-            line('PALAHOCKEY', 290, 18, '#1c1917', '700');
-            line('ingresso libero', 322, 16, '#57534e', 'italic 600');
-        } else if (kind === 'notice') {
-            line('SI ACCETTANO', 90, 26, '#1c1917', '800', 'Comic Sans MS');
-            line('CARTE', 140, 40, '#15803d', '900', 'Comic Sans MS');
-            line('E SATISPAY', 188, 28, '#dc2626', '800', 'Comic Sans MS');
-            line('grazie! ☺', 262, 24, '#1c1917', '600', 'Comic Sans MS');
-        } else {
-            const [tw1, tw2] = _t('TORNEO GIOVANILE').split(' ');      // due righe: "TORNEO / GIOVANILE"
-            line(tw1, 64, 34, '#1e3a8a', '900');
-            line(tw2, 104, 30, '#1e3a8a', '900');
-            line('U12 • U14 • U16', 150, 20, '#0369a1', '700');
-            line('iscrizioni al bar', 210, 20, '#1c1917', '600');
-            line('o in segreteria', 238, 20, '#1c1917', '600');
-            g.fillStyle = '#1e3a8a'; g.fillRect(0, 312, 256, 50);
-            line('HC CITTADELLA', 345, 22, '#fff', '800');
-        }
-        // nastro adesivo sugli angoli in alto
-        g.fillStyle = 'rgba(235,225,200,0.75)';
-        [[18, 12, -0.5], [238, 12, 0.5]].forEach(([x, y, a]) => { g.save(); g.translate(x, y); g.rotate(a); g.fillRect(-24, -8, 48, 16); g.restore(); });
-        const tex = new THREE.CanvasTexture(c);
-        tex.anisotropy = 4;
-        return tex;
-    }
-
-    function addBarSheets(barGroup, cabinW, cabinD) {
-        const sheet = (kind, w) => {
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 1.414), new THREE.MeshStandardMaterial({ map: citSheetTexture(kind), roughness: 0.9, side: THREE.DoubleSide }));
-            return m;
-        };
-        // sotto il bancone verso la pista (+X)
-        [['menu', -1.55, 0.72, 0.04], ['poster', -0.35, 0.7, -0.05], ['notice', 0.75, 0.74, 0.07], ['panini', 1.75, 0.7, -0.03]].forEach(([k, z, y, tilt]) => {
-            const s = sheet(k, 0.34);
-            s.rotation.set(0, Math.PI / 2, tilt);
-            s.position.set(cabinW / 2 + 0.006, y, z);
-            barGroup.add(s);
-        });
-        // sotto il bancone verso la tribuna (+Z)
-        [['torneo', -1.3, 0.72, 0.05], ['menu', 0.2, 0.7, -0.03], ['poster', 1.45, 0.72, 0.04]].forEach(([k, x, y, tilt]) => {
-            const s = sheet(k, 0.34);
-            s.rotation.set(0, 0, tilt);
-            s.position.set(x, y, cabinD / 2 + 0.006);
-            barGroup.add(s);
-        });
-        // dentro, sopra il retrobanco: listino grande
-        const big = sheet('menu', 0.55);
-        big.rotation.set(0, Math.PI / 2, 0);
-        big.position.set(-cabinW / 2 + 0.215, 1.95, 1.2);
-        barGroup.add(big);
     }
 
     // --- DUE RAGAZZE AL BANCO E UN PO' DI GENTE FUORI DALLA CASETTA ---

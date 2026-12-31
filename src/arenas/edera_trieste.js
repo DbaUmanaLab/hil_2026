@@ -135,15 +135,8 @@
             outCols.forEach(([m, c]) => { m.color.setHex(c); if (isNight) m.color.multiplyScalar(m === backM ? 0.1 : 0.16).lerp(new THREE.Color(0x0b1424), 0.25); });
         });
 
-        // porte d'uscita con il cartello verde, estintori
-        const redSign = new THREE.MeshBasicMaterial({ color: 0xd92b2b });
+        // porte d'uscita con il cartello verde
         [[-1, -HL + 0.01, 0], [7, HL - 0.01, Math.PI], [XE - 0.01, -28, -Math.PI / 2]].forEach(([x, z, ry]) => HIL_DOORS.add(targetGroup, { x, z, ry, color: 0x2f5b45, frame: 0x4d7a63 }));
-        [[-12, -HL, 0, 0, 1], [14, HL, Math.PI, 0, -1], [XE, 12, -Math.PI / 2, -1, 0]].forEach(([x, z, r, nx, nz]) => {
-            plane(redSign, 0.3, 0.45, x + nx * 0.03, 2.1, z + nz * 0.03, r);
-            const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 10), redSign);
-            ext.position.set(x + nx * 0.15, 0.6, z + nz * 0.15);
-            targetGroup.add(ext);
-        });
 
         // ---------- 2. pilastri in acciaio lungo le pareti
         const colGeo = new THREE.BoxGeometry(0.34, WALL_H + 1.4, 0.42);
@@ -241,7 +234,7 @@
             targetGroup.add(n);
         });
 
-        // ---------- 5. bandiere, striscioni, casse acustiche (lato panchine)
+        // ---------- 5. bandiere, striscioni
         const bMats = {};
         const bMat = path => bMats[path] || (bMats[path] = (() => { const t = loadFileTexture(path); return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16, roughness: 0.85, side: THREE.DoubleSide }); })());
         [['assets/textures/forli/flags/italia.jpg', -1.4], ['assets/textures/forli/flags/slovenia.jpg', 1.4]].forEach(([f, z]) => {
@@ -256,10 +249,6 @@
         });
         [['banner_zkb.jpg', -16], ['banner_zssdi.jpg', -10], ['banner_zkb.jpg', 16], ['banner_edera.jpg', 22]].forEach(([f, z]) => plane(bMat(T + f), 4.0, 1.0, XE - 0.05, 4.6, z, -Math.PI / 2));
         plane(bMat(T + 'banner_edera.jpg'), 4.0, 1.0, 6, 4.2, -HL + 0.05, 0);
-        const spk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 1.0, 0.9), darkMat, 3);
-        [-22, 4, 26].forEach((z, i) => { tmpM.makeTranslation(XE - 0.5, 5.4, z); spk.setMatrixAt(i, tmpM); });
-        spk.instanceMatrix.needsUpdate = true;
-        targetGroup.add(spk);
 
         // ---------- 6. vetro sopra la balaustra davanti alla tribuna (-x)
         const glassMat = window.HIL_ARENA_MATS.plexiglass();

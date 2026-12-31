@@ -9,7 +9,7 @@
     // mette index.html). Lato -x: parete a perline rossicce con le porte e il tavolo degli ufficiali; sopra, la galleria
     // coi gradoni in legno dietro il parapetto di vetro e, più su, le vetrate del ristorante. Testate: pilastri coi
     // controventi a Y, pannelli pubblicitari, pareti bianche; su +z il secondo tabellone. Dal soffitto pendono i cubi in
-    // legno, le bandiere, i fari rettangolari a coppie e le casse. Pavimento: parquet col campo blu.
+    // legno, le bandiere e i fari rettangolari a coppie. Pavimento: parquet col campo blu.
     // Pubblicità e scritte generiche. Texture in assets/textures/biwi/ (tools/generate_biwi_textures.py).
     // =====================================================================
     function buildBiwiArchitecture(targetGroup) {
@@ -211,7 +211,7 @@
         });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(posts), glulam));
 
-        // ---------- 5. dal soffitto: cubi in legno, bandiere, fari a coppie, casse, cavi
+        // ---------- 5. dal soffitto: cubi in legno, bandiere, fari a coppie, cavi
         const cubeMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'cube_face.jpg'), roughness: 0.75 });
         // fra un arco e l'altro, alti (sopra la camera di gioco): il fondo sta a ~13,3 m
         const CUBE = 2.0, CUBE_H = 1.7;
@@ -254,11 +254,9 @@
         });
         housing.instanceMatrix.needsUpdate = true; lens.instanceMatrix.needsUpdate = true;
         ceilGroup.add(housing, lens);
-        // cavi lunghi lungo la sala e casse nere appese agli archi
+        // cavi lunghi lungo la sala
         [-16, -7, 2, 11].forEach(x => hang.push([V(x, yb(x) - 0.6, ZW + 1), V(x, yb(x) - 0.6, ZS - 1), 0.015]));
         ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(hang), std(0x141416, 0.6, 0.3)));
-        const spk = std(0x18181a, 0.5, 0.3);
-        TZ.forEach((z, k) => { if (k % 2) [-18, 16].forEach(x => { const b = box(0.45, 0.65, 0.4, x, yb(x) - 0.45, z + 0.35, spk, ceilGroup); b.rotation.x = 0.25; }); });
 
         // ---------- 6. pavimento di servizio attorno alla pista
         const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LZ), new THREE.MeshStandardMaterial({ map: tex('floor_grey.jpg', LX / 4, LZ / 4), roughness: 0.85 }));

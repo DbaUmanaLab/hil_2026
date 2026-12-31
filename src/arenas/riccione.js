@@ -6,7 +6,7 @@
     // PATTINODROMO COMUNALE — RICCIONE (RN), casa dei Corsari Riccione. Copertura a capanna su capriate in legno
     // lamellare chiaro (catena, puntoni, monaco e saette) con gli arcarecci e il tavolato di perline, lampade a
     // campana appese e faretti tondi, un lucernario sul colmo verso sud. Pareti bianche col bordo blu della gronda,
-    // finestre a nastro in alto (con le tende beige sul lato delle panchine), aerotermi e casse. Pavimento in cemento
+    // finestre a nastro in alto (con le tende beige sul lato delle panchine), aerotermi. Pavimento in cemento
     // lucidato beige-grigio con le righe sottili; balaustre trasparenti col telaio in alluminio e il corrimano color
     // crema, reti bianche dietro le porte. Lato ovest: tribunetta rialzata coi seggiolini neri e la ringhiera;
     // testata nord con la bandiera dei Corsari, sud con l'insegna del pattinodromo.
@@ -131,7 +131,7 @@
             });
         }
 
-        // ---------- 3. pareti bianche, bordo blu della gronda, finestre a nastro, pilastri, aerotermi e casse
+        // ---------- 3. pareti bianche, bordo blu della gronda, finestre a nastro, pilastri, aerotermi
         const whiteMat = (w, h) => new THREE.MeshStandardMaterial({ map: tex('wall_white.jpg', [w / 4, h / 4]), roughness: 0.85, side: THREE.DoubleSide });
         const blueTrim = std(0x2b5fb4, 0.5, { metalness: 0.2 });
         const winMat = winLit(tex('windows.jpg'), 0.5);
@@ -149,13 +149,12 @@
         }
         flat(10.4, 1.9, curtainMat, XE - 0.04, 8.6, ZL - 6, -Math.PI / 2);
         flat(10.4, 1.9, winMat, XW + 0.04, 8.6, ZL - 6, Math.PI / 2);
-        // aerotermi in alto e casse acustiche
+        // aerotermi in alto
         const heaterMat = std(0xe8e8e4, 0.5, { metalness: 0.3 }), grill = std(0x9a9ea2, 0.5, { metalness: 0.5 });
         [-27, -3, 21].forEach(z => [[XE, -1], [XW, 1]].forEach(([x, s]) => {
             box(0.7, 0.9, 1.2, heaterMat, x + s * 0.4, 10.6, z);
             box(0.02, 0.6, 0.9, grill, x + s * 0.76, 10.6, z);
         }));
-        [-18, 6, 30].forEach(z => [[XE, -1], [XW, 1]].forEach(([x, s]) => box(0.35, 0.55, 0.38, darkMat, x + s * 0.25, 5.4, z)));
         // striscioni: 30 anni del club (est), striscione rosso-nero (ovest, sopra la tribuna)
         flat(3.6, 2.56, lit(tex('banner_30.jpg'), 0.12), XE - 0.06, 5.0, -24, -Math.PI / 2);
         flat(7.0, 1.8, lit(tex('banner_club.jpg'), 0.12), XW + 0.06, 5.6, 0, Math.PI / 2);

@@ -58,6 +58,9 @@
     <script src="src/graphics/Scoreboard3D.js"></script>
     <script src="src/graphics/Fittings3DModel.js"></script>
     <script src="src/graphics/Fittings3D.js"></script>
+    <script src="src/graphics/Equipment3DModel.js"></script>
+    <script src="src/graphics/EquipmentSpots.js"></script>
+    <script src="src/graphics/Equipment3D.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
     <style>
@@ -5712,6 +5715,7 @@
                 window.HIL_FITTINGS.lamps(builtGroup);         // fari del palazzetto con i modelli 3D
                 buildTimekeepersTable(builtGroup);
                 buildPenaltyBoxes(builtGroup, arenaId);
+                window.HIL_EQUIPMENT.build(builtGroup, arenaId);      // estintori e casse acustiche
                 buildRedCross(builtGroup, arenaId);
                 buildArenaCrowd(builtGroup, arenaId);
                 if (usesPostFx()) window.HIL_POSTFX.boostEmitters(builtGroup);
@@ -5789,15 +5793,16 @@
         };
         const arenaBuilders = {};
         const arenaModulePromises = {};
-        // finestre, ringhiere, giunti degli archi, impalcatura (tools/generate_structures3d.py): solo per chi li usa
-        const STRUCTURE_ARENAS = ['cittadella', 'vicenza', 'biwi'];
-        let structuresPromise = null;
-        function loadStructures() {
-            return structuresPromise || (structuresPromise = new Promise((resolve, reject) => {
+        // finestre, ringhiere, giunti degli archi, impalcatura (tools/generate_structures3d.py) e casetta del bar: solo per chi li usa
+        const STRUCTURES = 'src/graphics/Structures3DModel.js';
+        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES] };
+        const modelPromises = {};
+        function loadArenaModel(src) {
+            return modelPromises[src] || (modelPromises[src] = new Promise((resolve, reject) => {
                 const s = document.createElement('script');
-                s.src = 'src/graphics/Structures3DModel.js';
+                s.src = src;
                 s.onload = resolve;
-                s.onerror = () => { structuresPromise = null; reject(new Error('strutture non caricate')); };
+                s.onerror = () => { delete modelPromises[src]; reject(new Error(src + ' non caricato')); };
                 document.head.appendChild(s);
             }));
         }
@@ -5806,7 +5811,7 @@
             const id = ARENA_MODULE_FILES[arenaId] ? arenaId : 'cittadella';
             if (arenaBuilders[id]) return Promise.resolve(arenaBuilders[id]);
             if (!arenaModulePromises[id]) {
-                arenaModulePromises[id] = (STRUCTURE_ARENAS.includes(id) ? loadStructures() : Promise.resolve()).then(() => new Promise((resolve, reject) => {
+                arenaModulePromises[id] = Promise.all((ARENA_MODELS[id] || []).map(loadArenaModel)).then(() => new Promise((resolve, reject) => {
                     const s = document.createElement('script');
                     s.src = ARENA_MODULE_FILES[id];
                     s.async = true;
@@ -12270,6 +12275,8 @@
                     const [leftArmPivot, rightArmPivot] = [-0.25, 0.25].map(sz => { const a = new THREE.Group(); a.position.set(0, 0.53 * k, sz); bodyPivot.add(a); return a; });
                     root.add(bodyPivot);
                     root.userData.isRedCross = true;
+                    // accanto alla volontaria la piantana col DAE e la cassetta del pronto soccorso
+                    if (i) window.HIL_EQUIPMENT.aid(targetGroup, x - 0.05, z + Math.sign(spots[1][1] - spots[0][1]) * 0.8);
                     C3.dress({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, { model: who.model, height: who.height, seated: false, lod: 'lo', shadow: true });
                     targetGroup.add(root);
                     // composti anche dopo un gol: seguono il disco con lo sguardo e ogni tanto si scambiano una parola

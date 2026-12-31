@@ -139,11 +139,6 @@
                 ceilGroup.add(spr);
             }));
         }
-        // casse audio appese agli archi
-        const spk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.7, 0.45), darkMat, 4);
-        [[-6, -24], [6, -24], [-6, 24], [6, 24]].forEach(([x, z], i) => { tmpM.makeTranslation(x, TOP - 0.7, z); spk.setMatrixAt(i, tmpM); });
-        spk.instanceMatrix.needsUpdate = true;
-        ceilGroup.add(spk);
 
         // ---------- 5. pareti: blu in basso, pannelli bianchi sopra, fascia di policarbonato sotto la gronda
         const blueMat = (w) => new THREE.MeshStandardMaterial({ map: tex('wall_blue.jpg', [w / 3.6, 1]), roughness: 0.75, side: THREE.DoubleSide });

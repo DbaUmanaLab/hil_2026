@@ -88,7 +88,7 @@
         purlins.push([V(CX, Y_R - 0.2, -ZE), V(CX, Y_R - 0.2, ZE), 0.25]);
         ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(purlins), dark));
 
-        // ---------- 3. lampade lineari fitte e altoparlanti al centro
+        // ---------- 3. lampade lineari fitte
         const lamps = [];
         for (let x = XL + 3; x <= XR - 2; x += lowQ ? 5 : 3.4) for (let k = 0; k < FZ.length - 1; k++) [1.5, 4.5].forEach(dz => lamps.push(V(x, roofY(x) - 0.75, FZ[k] + dz)));
         const lampBody = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.08, 1.25), std(0xd8dadc, 0.4, 0.5), lamps.length);
@@ -108,13 +108,6 @@
         ceilGroup.add(lampBody, lampLens);
         const hangers = lamps.filter((p, k) => k % 2 === 0).map(p => [V(p.x, p.y, p.z), V(p.x, roofY(p.x) - 0.12, p.z), 0.012]);
         if (!lowQ) ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(hangers), dark));
-        // grappolo di altoparlanti neri appeso sopra il centro pista
-        const spk = new THREE.Group();
-        [0, 1, 2, 3].forEach(i => { const a = i * Math.PI / 2 + Math.PI / 4; const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.6), black); b.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55); b.rotation.y = -a; b.rotation.z = 0.2; spk.add(b); });
-        const spkTop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 1.8), black); spkTop.position.y = 0.62; spk.add(spkTop);
-        spk.position.set(0, roofY(0) - 2.6, 0);
-        ceilGroup.add(spk);
-        ceilGroup.add(new THREE.Mesh(mergeBeamGeometry([[V(-0.8, roofY(0) - 1.9, -0.8), V(-0.8, roofY(0) - 0.1, -0.8), 0.02], [V(0.8, roofY(0) - 1.9, 0.8), V(0.8, roofY(0) - 0.1, 0.8), 0.02]]), dark));
 
         // ---------- 4. lato panchine (+x): lesene bianche, cartelloni degli sponsor fitti, targhe ovali nere sotto
         const pil = [];

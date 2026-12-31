@@ -7,7 +7,7 @@
     // archi a sesto ribassato in legno lamellare ogni 5 m, arcarecci in legno tra un arco e l'altro,
     // tiranti incrociati, telo color crema; testate chiuse da teli verde scuro, zoccolo laterale verde con
     // le porte illuminate e gli striscioni. Manica di ventilazione grigia lungo la volta, fari LED piatti
-    // sugli arcarecci, casse acustiche nere sugli archi. Balaustre trasparenti con il corrimano bianco e lo
+    // sugli arcarecci. Balaustre trasparenti con il corrimano bianco e lo
     // zoccolo arancione, porte da calcetto dietro le testate, pubblico in piedi a ovest.
     // Texture in assets/textures/parma/ (tools/generate_parma_textures.py).
     // =====================================================================
@@ -92,7 +92,7 @@
         const darkSteel = std(0x3c3c3e, 0.5, { metalness: 0.5 });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(cables), darkSteel));
 
-        // ---------- 4. fari LED piatti sugli arcarecci + casse acustiche sugli archi
+        // ---------- 4. fari LED piatti sugli arcarecci
         const leds = [];
         for (let i = 0; i < archZ.length - 1; i++) {
             const z = (archZ[i] + archZ[i + 1]) / 2;
@@ -115,17 +115,6 @@
                 targetGroup.add(spr);
             });
         }
-        const spk = std(0x141416, 0.6);
-        archZ.forEach((z, i) => {
-            if (i % 3 !== 1) return;
-            [0.32, Math.PI - 0.32].forEach(th => {
-                const p = ell(th, D + 0.25);
-                const s = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.6, 0.45), spk);
-                s.position.set(p.x, p.y, z + 0.4);
-                s.rotation.y = th < 1 ? 0.5 : -0.5;
-                targetGroup.add(s);
-            });
-        });
 
         // ---------- 5. manica di ventilazione grigia lungo la volta
         const ductX = CX + 2.5, ductY = ell(Math.acos(2.5 / A), 0).y - 1.0;

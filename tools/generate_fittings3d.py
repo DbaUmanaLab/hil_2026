@@ -233,21 +233,25 @@ def faro_proiettore():
     box('staffa_su',(0,0,.20),(.576,.045,.006),ZN,.002); count('faro_proiettore')
 
 # ---------- esportazione: vertici per gruppo di materiale
-# (questa parte e gli strumenti qui sopra li usa anche tools/generate_structures3d.py)
+# (questa parte e gli strumenti qui sopra li usano anche generate_structures3d.py, generate_equipment3d.py, generate_bar3d.py)
+# Facoltativi: 'u', coordinate della texture (mesh con lo strato UV 'u', in 4096esimi); 'l', luce calda sul vertice (funzione LUX)
+LUX=None
 def export(name):
     dg=bpy.context.evaluated_depsgraph_get(); G={}
     for o in bpy.data.collections[name].objects:
-        e=o.evaluated_get(dg); me=e.to_mesh(); me.calc_loop_triangles(); M=o.matrix_world; N=M.to_3x3().inverted().transposed(); cn=me.corner_normals
+        e=o.evaluated_get(dg); me=e.to_mesh(); me.calc_loop_triangles(); M=o.matrix_world; N=M.to_3x3().inverted().transposed(); cn=me.corner_normals; UV=me.uv_layers.get('u')
         for t in me.loop_triangles:
             m=o.data.materials[t.material_index if t.material_index<len(o.data.materials) else 0]; g=G.setdefault(m['g'],({},[],[])); 
             for vi,li in zip(t.vertices,t.loops):
-                p=M@me.vertices[vi].co; n=(N@V(cn[li].vector)).normalized(); k=(round(p.x*SC),round(p.z*SC),round(-p.y*SC),round(n.x*127),round(n.z*127),round(-n.y*127),m['i'])
+                p=M@me.vertices[vi].co; n=(N@V(cn[li].vector)).normalized(); k=(round(p.x*SC),round(p.z*SC),round(-p.y*SC),round(n.x*127),round(n.z*127),round(-n.y*127),m['i'])+((round(UV.data[li].uv[0]*4096),round(UV.data[li].uv[1]*4096)) if UV else (0,0))+((round(255*max(0,min(1,LUX(p,n)))),) if LUX else ())
                 g[2].append(g[0].setdefault(k,len(g[0])))
         e.to_mesh_clear()
     out={}; b=lambda a:base64.b64encode(a.tobytes()).decode()
     for g,(v,_,ix) in G.items():
         a=np.array(list(v),dtype=int); assert len(a)<65536 and abs(a[:,:3]).max()<32767
         out[g]={'p':b(a[:,:3].astype('<i2')),'n':b(a[:,3:6].astype(np.int8)),'c':b(a[:,6].astype(np.uint8)),'i':b(np.array(ix,'<u2'))}
+        if a[:,7:9].any(): out[g]['u']=b(a[:,7:9].astype('<i2'))
+        if LUX: out[g]['l']=b(a[:,9].astype(np.uint8))
     return out
 OUT={}
 for HI in(True,False):

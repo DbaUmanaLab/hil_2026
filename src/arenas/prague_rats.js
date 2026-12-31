@@ -155,7 +155,7 @@
         flat(LEN, WH - 8, wallMat(LEN, WH - 8), XE, 8 + (WH - 8) / 2, ZM, -Math.PI / 2);
         // costruzione fra le due panchine (z -3,5..3,5): al piano terra la cabina vetrata a filo delle balaustre; sopra,
         // sporgente dalla facciata, la galleria con la fascia dei cartelloni e la fila di finestre scure; in cima il
-        // tabellone (applyScoreboardLayout in index.html), le casse e il display rosso della temperatura
+        // tabellone (applyScoreboardLayout in index.html) e il display rosso della temperatura
         const GX = 22.4, GY0 = 2.3, GY1 = 6.7, GZ = 14;
         const concreteG = HIL_SURFACES.material('concrete', 0xb6b4ac);
         const gal = new THREE.Mesh(HIL_SURFACES.geo(XE - GX, GY1 - GY0, 2 * GZ, concreteG), concreteG);
@@ -175,10 +175,6 @@
         roofC.position.set((CX0 + CX1) / 2, CH + 0.12, 0); targetGroup.add(roofC);
         const desk = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.85, 2 * CZ0 - 0.6), std(0x8a6a48, 0.6));
         desk.position.set(CX1 - 0.6, 0.45, 0); targetGroup.add(desk);
-        [-5, 5].forEach(z => {                                                            // casse ai lati del tabellone
-            const spk = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, 0.6), std(0x141416, 0.5));
-            spk.position.set(GX + 0.4, GY1 + 0.6, z); targetGroup.add(spk);
-        });
         flat(1.7, 0.64, lit(tex('temp_led.jpg'), 0.9), GX - 0.03, GY1 + 0.55, -9.5, -Math.PI / 2);
 
         // ---------- 5. la tribuna: lato ovest e curva dietro la porta nord, lungo il bordo della pista

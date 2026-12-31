@@ -5,7 +5,7 @@
     // =====================================================================
     // HALLE GEORGES CARPENTIER (Parigi, 13e), casa della nazionale francese. Copertura piana sorretta da grandi travi
     // reticolari nere trasversali, intradosso grigio a greche coi lucernari, file di fari LED appesi sotto le travi,
-    // condotte d'aria argentate lungo i lati lunghi coi diffusori quadrati, casse grigie. Lato +x: tribuna principale
+    // condotte d'aria argentate lungo i lati lunghi coi diffusori quadrati. Lato +x: tribuna principale
     // coi seggiolini rossi e il settore centrale in legno, sopra la lunga vetrata con le sagome nere degli atleti (fuori
     // si vedono la città e tre grattacieli) e la fascia scura fino al tetto; il maxischermo lo mette index.html. Lato -x:
     // tribuna telescopica rossa e blu sotto la parete scura con le uscite di sicurezza e la fila di bandiere. Testata -z:
@@ -143,7 +143,7 @@
         ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(hang), std(0x1a1b1e, 0.6, 0.3)));
 
         // ---------- 4. americana sospesa al centro: telaio rettangolare con gli striscioni sui quattro lati
-        //            (sopra la camera di gioco, a 11,6 m) e le casse grigie agli angoli
+        //            (sopra la camera di gioco, a 11,6 m)
         const RIG_Y = 13.7, RX = 4.6, RZ = 10.5;
         const rig = [];
         const corners = [[-RX, -RZ], [RX, -RZ], [RX, RZ], [-RX, RZ]];
@@ -171,11 +171,6 @@
         banner('banner_halle.jpg', Math.min(BW, 2 * RZ - 1), BH, -RX - 0.08, BY, 0, -Math.PI / 2);   // verso -x
         banner('banner_paris.jpg', 2 * RX - 0.6, (2 * RX - 0.6) * 360 / 2048, 0, RIG_Y - 0.35 - (2 * RX - 0.6) * 180 / 2048, RZ + 0.08, 0);
         banner('banner_paris.jpg', 2 * RX - 0.6, (2 * RX - 0.6) * 360 / 2048, 0, RIG_Y - 0.35 - (2 * RX - 0.6) * 180 / 2048, -RZ - 0.08, Math.PI);
-        const spk = std(0x8a8d91, 0.55, 0.4);
-        corners.forEach(([x, z]) => {
-            const b = box(0.6, 1.3, 0.6, x * 1.12, RIG_Y - 0.45, z * 1.05, spk, ceilGroup);
-            b.rotation.y = Math.atan2(x, z);
-        });
 
         // ---------- 5. gradinate coi seggiolini
         const seatLists = {};

@@ -8,7 +8,9 @@
 //   HIL_FITTINGS.flush(group)                                    mette guide e montanti dei tratti dichiarati finora
 //   HIL_FITTINGS.lamps(group)                                    cambia i fari costruiti dal palazzetto con i modelli
 //   HIL_FITTINGS.place(group, pezzo, matrici, { cell, near, cast, mats })          copie di un pezzo delle strutture (finestre, ringhiere,
-//                                                                impalcatura...: tools/generate_structures3d.py); mats: materiale per gruppo
+//                                                                impalcatura...: tools/generate_structures3d.py; dotazioni; casetta del bar);
+//                                                                mats: materiale per gruppo
+//   HIL_FITTINGS.glowing(nome, crea)                             materiale che somma la luce calda precalcolata sui vertici
 // I montanti stanno solo dove c'è un vetro visibile: chi costruisce il vetro dichiara il tratto, nient'altro li aggiunge.
 // I fari tengono posizione, misura e materiale luminoso di quelli del palazzetto: accensione, giorno e bagliori non cambiano.
 (function () {
@@ -17,11 +19,11 @@
     const raw = {}, geos = {};
     const bytes = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
     // le strutture servono in pochi palazzetti: il file arriva con il loro modulo (index.html, loadArenaModule)
-    const owner = piece => M.pieces[piece] ? M : window.HIL_STRUCTURES_MODEL;
+    const owner = piece => [M, window.HIL_EQUIPMENT_MODEL, window.HIL_STRUCTURES_MODEL, window.HIL_BAR_MODEL].find(m => m && m.pieces[piece]);
     function data(piece, lod, part) {
         const key = piece + lod + part, src = owner(piece).pieces[piece][lod][part];
         if (!src) return null;
-        return raw[key] || (raw[key] = { p: bytes(src.p, Int16Array), n: bytes(src.n, Int8Array), c: bytes(src.c, Uint8Array), i: bytes(src.i, Uint16Array) });
+        return raw[key] || (raw[key] = { p: bytes(src.p, Int16Array), n: bytes(src.n, Int8Array), c: bytes(src.c, Uint8Array), i: bytes(src.i, Uint16Array), u: src.u && bytes(src.u, Int16Array), l: src.l && bytes(src.l, Uint8Array) });
     }
     // stretch: metri in più per ciò che sta sopra il mezzo vetro (vetri più alti dietro le porte)
     function geometry(piece, lod, part, stretch) {
@@ -35,10 +37,14 @@
             if (stretch && pos[i * 3 + 1] > 1.6) pos[i * 3 + 1] += stretch;
             if (lit) pos[i * 3 + 1] -= 0.004;            // LED staccati dal fondo: a mezzo millimetro sfarfallavano
         }
+        // tinte scelte in Blender, con più luce attorno: nel gioco si schiariscono, le scure più delle chiare
+        if (O.srgb) for (let i = 0; i < n * 3; i++) col[i] = Math.pow(col[i], window.HIL_LINEAR ? 0.72 : 0.7);
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
         g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        if (d.u) g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(d.u, x => x / 4096), 2));
+        if (d.l) g.setAttribute('glow', new THREE.BufferAttribute(d.l, 1, true));
         if (part === 'b') {                              // telo con l'immagine: coordinate dall'ingombro, visto da +x
             const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity], uv = new Float32Array(n * 2);
             for (let i = 0; i < n; i++) [-pos[i * 3 + 2], pos[i * 3 + 1]].forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); uv[i * 2 + k] = v; });
@@ -94,8 +100,22 @@
     const sheet = () => cloth || (cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
     const smoked = () => new THREE.MeshStandardMaterial({ color: 0x2b3238, transparent: true, opacity: 0.45, roughness: 0.18, side: THREE.DoubleSide, depthWrite: false });
     const clear = () => new THREE.MeshStandardMaterial({ color: 0xb9c8d0, transparent: true, opacity: 0.16, roughness: 0.12, side: THREE.DoubleSide, depthWrite: false });
+    // luce delle lampade interne, precalcolata sui vertici (attributo glow, LUX nei generatori): si somma come luce propria
+    const warm = {};
+    function glowing(key, make) {
+        if (warm[key]) return warm[key];
+        const m = warm[key] = make(), k = window.HIL_LINEAR ? '0.62, 0.43, 0.24' : '0.95, 0.70, 0.40';
+        m.onBeforeCompile = s => {
+            s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
+            s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * vec3(' + k + ');');
+        };
+        m.customProgramCacheKey = () => 'glow' + k;
+        return m;
+    }
+    let lampMat = null;
     function place(group, piece, list, o = {}) {
         const mats = Object.assign({ m: metal(), g: matte(), t: sheet() }, o.mats), parts = Object.keys(owner(piece).pieces[piece].hi);
+        if (parts.includes('e')) mats.e = lampMat || (lampMat = new THREE.MeshBasicMaterial({ vertexColors: true }));
         if (parts.includes('v') && !mats.v) mats.v = smoked();
         if (parts.includes('a') && !mats.a) mats.a = clear();
         return scatter(group, list, o.cell || 12, o.near || 12, l => parts.map(p => [data(piece, l, p) && geometry(piece, l, p), mats[p]]), piece, o.cast);
@@ -247,5 +267,5 @@
     }
 
     const stats = {};
-    window.HIL_FITTINGS = { GLASS_T, bench, laptop, glass, arc, flush, lamps, place, stats, geometry };
+    window.HIL_FITTINGS = { GLASS_T, bench, laptop, glass, arc, flush, lamps, place, glowing, stats, geometry };
 })();
