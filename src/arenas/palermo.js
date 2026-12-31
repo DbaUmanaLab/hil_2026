@@ -180,66 +180,28 @@
             night.lamps.push(V(x, 8.85, z));
         });
 
-        // ---------- 7. condomini alti attorno (7-9 piani, tetti piani col parapetto)
-        const flats = (x, z, w, d, floors, tex, ry = 0) => {
-            const H = floors * 3.0;
-            const rf = [Math.max(1, Math.round(w / 12)), floors / 4], rs = [Math.max(1, Math.round(d / 12)), floors / 4];
-            const lit = tex.replace('.jpg', '_lights.jpg');
-            const front = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + tex, { repeat: rf }), roughness: 0.9 });
-            const side = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + tex, { repeat: rs }), roughness: 0.9 });
-            night.facades.push({ mat: front, lights: loadFileTexture(T + lit, { repeat: rf }) }, { mat: side, lights: loadFileTexture(T + lit, { repeat: rs }) });
-            const top = std(0xcfcac0, 0.95);
-            const b = new THREE.Mesh(new THREE.BoxGeometry(d, H, w), [front, front, top, top, side, side]);
-            b.position.set(x, H / 2, z); b.rotation.y = ry; targetGroup.add(b);
-            const par = new THREE.Mesh(new THREE.BoxGeometry(d + 0.2, 0.9, w + 0.2), top);
-            par.position.set(x, H + 0.45, z); par.rotation.y = ry; targetGroup.add(par);
-            // locali tecnici e antenne sul tetto
-            box(top, Math.min(4, d * 0.3), 2.2, Math.min(5, w * 0.3), x + rnd(-d / 4, d / 4), H + 1.1, z + rnd(-w / 4, w / 4), ry);
-            if (Math.random() < 0.7) beams([[V(x, H, z + w / 4), V(x, H + 3.5, z + w / 4), 0.05]], galv);
-        };
-        // est, dietro il bar e la pensilina (quelli della foto)
-        flats(48, -26, 22, 14, 8, 'flats_white.jpg');
-        flats(46, 0, 18, 14, 9, 'flats_cream.jpg');
-        flats(49, 24, 20, 14, 8, 'flats_white.jpg');
-        flats(44, 50, 16, 12, 7, 'flats_ochre.jpg');
-        // nord e sud
-        flats(-14, -66, 26, 14, 7, 'flats_cream.jpg');
-        flats(16, -64, 22, 14, 9, 'flats_ochre.jpg');
-        flats(40, -60, 16, 12, 8, 'flats_white.jpg');
-        flats(-10, 66, 24, 14, 8, 'flats_white.jpg');
-        flats(20, 70, 22, 14, 7, 'flats_cream.jpg');
-        // ovest, oltre la strada
-        flats(-60, -30, 24, 14, 7, 'flats_ochre.jpg');
-        flats(-62, 4, 22, 14, 8, 'flats_white.jpg');
-        flats(-58, 36, 22, 14, 9, 'flats_cream.jpg');
+        // ---------- 7. palazzi attorno (condomini anni '60 coi balconi, moderni e d'epoca): modelli di src/graphics/Outdoor3D.js
+        const out = HIL_OUTDOOR.scene(targetGroup);
+        const EST = -Math.PI / 2, OVEST = Math.PI / 2;        // fronte verso la pista per chi sta a est e a ovest
+        [   // est, dietro il bar e la pensilina
+            ['balconi', 48, -26, EST, { wall: 0xd4d3cc }], ['moderno', 46, 0, EST, { w: 18, h: 28, wall: 0xcebfa2, tint: 0x956c45 }],
+            ['balconi', 49, 24, EST, { w: 20, h: 25, wall: 0xcba690 }], ['storico', 44, 50, EST, { w: 17, d: 12, wall: 0xc8a26c }],
+            // nord e sud
+            ['lamelle', -14, -66, 0, { w: 27, h: 22, wall: 0xcebfa2 }], ['balconi', 16, -64, 0, { wall: 0xc8a26c }], ['storico', 40, -60, 0, { w: 17, wall: 0xcba690 }],
+            ['moderno', -10, 66, Math.PI, { w: 23, wall: 0xd4d3cc, tint: 0x89aac4 }], ['balconi', 20, 70, Math.PI, { h: 24, wall: 0xcebfa2 }],
+            // ovest, oltre la strada
+            ['balconi', -60, -30, OVEST, { h: 24, wall: 0xc8a26c }], ['lamelle', -62, 4, OVEST, { w: 26, wall: 0xd4d3cc }], ['storico', -58, 36, OVEST, { w: 21, h: 21, wall: 0xd7bb6f }]
+        ].forEach(([kind, x, z, ry, o]) => out.building(kind, Object.assign({ x, z, ry }, o)));
 
         // ---------- 8. alberi: ficus a chioma larga (nord-est e ovest) e qualche pino domestico
         const treePos = [];
         for (let i = 0; i < (lowQ ? 6 : 10); i++) treePos.push([rnd(-24, 20), rnd(-50, -44)]);
         for (let i = 0; i < (lowQ ? 6 : 10); i++) treePos.push([rnd(-34, -28), rnd(-36, 40)]);
         for (let i = 0; i < (lowQ ? 4 : 7); i++) treePos.push([rnd(-24, 20), rnd(45, 52)]);
-        const BL = 6;
-        const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.42, 3.2, 7), std(0x5a5046, 0.95), treePos.length);
-        const blobs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.7, 1), std(0x2f4f2c, 0.95, { flatShading: true }), treePos.length * BL);
-        let bi = 0;
-        treePos.forEach(([x, z], i) => {
-            const s = rnd(0.9, 1.4);
-            q.setFromEuler(new THREE.Euler(rnd(-0.1, 0.1), rnd(0, 6.3), rnd(-0.1, 0.1)));
-            tmpM.compose(V(x, 1.6 * s, z), q, sc.set(s, s, s)); trunks.setMatrixAt(i, tmpM);
-            for (let k = 0; k < BL; k++) {
-                const a = k / BL * Math.PI * 2 + rnd(0, 1), bs = s * rnd(0.9, 1.3);
-                tmpM.compose(V(x + Math.cos(a) * 1.8 * s, (3.8 + rnd(-0.3, 1.2)) * s, z + Math.sin(a) * 1.8 * s), q, sc.set(bs * 1.25, bs * 0.8, bs * 1.25));
-                blobs.setMatrixAt(bi++, tmpM);
-            }
-        });
-        trunks.instanceMatrix.needsUpdate = true;
-        blobs.instanceMatrix.needsUpdate = true;
-        targetGroup.add(trunks, blobs);
-        night.dim.push(trunks.material, blobs.material);
-        [[-40, -48], [-44, 20], [34, -46], [36, 46]].forEach(([x, z]) => {
-            const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 10, 7), std(0x6a5040, 0.9)); t.position.set(x, 5, z); targetGroup.add(t);
-            const c = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 8), std(0x2c4a2a, 0.95, { flatShading: true })); c.scale.set(1.25, 0.45, 1.25); c.position.set(x, 10.6, z); targetGroup.add(c);
-        });
+        treePos.forEach(([x, z]) => out.tree('ficus', x, z, rnd(0.85, 1.2), rnd(0, 6.3)));
+        [[-40, -48], [-44, 20], [34, -46], [36, 46]].forEach(([x, z]) => out.tree('pino', x, z, rnd(1.1, 1.3), rnd(0, 6.3)));
+        out.done();
+        night.facades.push(...out.facades); night.dim.push(...out.dim);
 
         // ---------- 9. pubblico in piedi lungo la ringhiera (ovest), rivolto verso la pista (+x)
         const outfits = [0xf8fafc, 0xe86ca6, 0x141416, 0x6b7280, 0x2563eb, 0xf6c4dc, 0xe5e7eb, 0x1e3a5f];

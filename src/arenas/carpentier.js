@@ -249,10 +249,7 @@
         const outside = new THREE.Group();
         targetGroup.add(outside);
         const mark = m => { m.userData.arenaOutside = true; outside.add(m); return m; };
-        const texDay = loadFileTexture(T + 'tower_day.jpg'), texNight = loadFileTexture(T + 'tower_night.jpg');
         const skyDay = loadFileTexture(T + 'sky_day.jpg'), skyNight = loadFileTexture(T + 'sky_night.jpg');
-        const towerMat = new THREE.MeshBasicMaterial({ map: texDay, color: 0xffffff });
-        const towerTop = new THREE.MeshBasicMaterial({ color: 0x8a8c90 });
         const skyBack = new THREE.MeshBasicMaterial({ map: skyDay, color: 0xffffff, fog: false });
         const groundM = new THREE.MeshBasicMaterial({ color: 0x7a7c80 });
         const ground = mark(new THREE.Mesh(new THREE.PlaneGeometry(180, 420), groundM));
@@ -260,20 +257,20 @@
         const back = mark(new THREE.Mesh(new THREE.PlaneGeometry(520, 130), skyBack));
         back.rotation.y = -Math.PI / 2; back.position.set(XR + 170, 55, 0);
         // torri residenziali anni '70 come quelle del 13e: lastre alte ~100 m
-        [[XR + 55, -38, 26, 18, 104], [XR + 82, 6, 22, 22, 96], [XR + 60, 52, 26, 18, 100]].forEach(([x, z, w, d, h]) => {
-            const g = new THREE.BoxGeometry(d, h, w);
-            const t = mark(new THREE.Mesh(g, [towerMat, towerMat, towerTop, towerTop, towerMat, towerMat]));
-            t.position.set(x, h / 2, z);
-            // piano tecnico in cima
-            const c = mark(new THREE.Mesh(new THREE.BoxGeometry(d * 0.5, 4, w * 0.4), towerTop));
-            c.position.set(x, h + 2, z);
-        });
+        // e, davanti, i palazzi bassi del quartiere con gli alberi del viale (modelli di src/graphics/Outdoor3D.js)
+        const out = HIL_OUTDOOR.scene(outside, { outside: true });
+        [['torre', 55, -38, { w: 26, d: 18, h: 104, wall: 0xd4d3cc }], ['torre', 82, 6, { w: 24, d: 20, h: 96, wall: 0xcebfa2 }], ['torre', 60, 52, { w: 26, d: 18, h: 100, wall: 0xbfb39e }],
+            // bassi e nei varchi: dalla pista si devono vedere le torri
+            ['storico', 32, -60, { h: 17, wall: 0xcebfa2 }], ['mattoni', 32, -10, { w: 13, h: 10, wall: 0xa8a8a4 }],
+            ['mattoni', 32, 19, { w: 15, h: 11, wall: 0xcba690 }], ['storico', 32, 62, { h: 17, wall: 0xd4d3cc }]
+        ].forEach(([kind, x, z, o]) => out.building(kind, Object.assign({ x: XR + x, z, ry: -Math.PI / 2 }, o)));
+        for (let i = 0; i < 9; i++) out.tree('tiglio', XR + 15, -60 + i * 15, 0.75 + (i * 7 % 5) * 0.05, i * 1.7);
+        out.done();
 
         // di sera: fuori buio con le finestre accese, vetrata e lucernari scuri
         registerArenaNightHook(isNight => {
-            towerMat.map = isNight ? texNight : texDay; towerMat.needsUpdate = true;
+            out.night(isNight);
             skyBack.map = isNight ? skyNight : skyDay; skyBack.needsUpdate = true;
-            towerTop.color.setHex(isNight ? 0x15171c : 0x8a8c90);
             groundM.color.setHex(isNight ? 0x101216 : 0x7a7c80);
             glassMat.color.setHex(isNight ? 0x9aa4b0 : 0xffffff);
             [[panelMat, 0xf2f4f6], [skyMat, 0xe8eef4]].forEach(([m, c]) => {

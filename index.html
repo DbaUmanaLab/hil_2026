@@ -66,6 +66,7 @@
     <script src="src/graphics/Rinkside3D.js"></script>
     <script src="src/graphics/Stands3DModel.js"></script>
     <script src="src/graphics/Stands3D.js"></script>
+    <script src="src/graphics/Outdoor3D.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
     <style>
@@ -5806,7 +5807,9 @@
         const arenaModulePromises = {};
         // finestre, ringhiere, giunti degli archi, impalcatura (tools/generate_structures3d.py) e casetta del bar: solo per chi li usa
         const STRUCTURES = 'src/graphics/Structures3DModel.js';
-        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'] };
+        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'] };
+        // alberi e palazzi all'aperto o oltre le vetrate (src/graphics/Outdoor3D.js)
+        ['palermo', 'kemarin', 'samb', 'carpentier', 'zlin', 'edera_trieste', 'time42', 'dome'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Outdoor3DModel.js'));
         const modelPromises = {};
         function loadArenaModel(src) {
             return modelPromises[src] || (modelPromises[src] = new Promise((resolve, reject) => {

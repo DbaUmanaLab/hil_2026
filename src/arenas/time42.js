@@ -190,25 +190,12 @@
         const outside = new THREE.Group();
         targetGroup.add(outside);
         const oStd = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
-        const grassM = oStd(0x5f7d45), crownM = oStd(0x3d6b3a), crown2M = oStd(0x547c3e), trunkM = oStd(0x5a4632);
+        const grassM = oStd(0x5f7d45);
         const backM = new THREE.MeshBasicMaterial({ map: loadFileTexture('assets/textures/zlin/outside.jpg'), fog: false });
         const mark = m => { m.userData.arenaOutside = true; outside.add(m); return m; };
         const rnd = (() => { let a = 4242; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
         const NT = lowQ ? 16 : 40;
-        // chioma bitorzoluta: icosaedro coi vertici spostati a caso (stessa forma per tutti, varia la scala)
-        const crownGeo = new THREE.IcosahedronGeometry(1, lowQ ? 1 : 2);
-        { const cp = crownGeo.attributes.position, vv = new THREE.Vector3(), seen = new Map();
-          for (let i = 0; i < cp.count; i++) {
-              vv.fromBufferAttribute(cp, i);
-              const key = vv.toArray().map(c => c.toFixed(3)).join();          // stesso spostamento sui vertici doppi
-              if (!seen.has(key)) seen.set(key, 0.82 + rnd() * 0.32);
-              vv.multiplyScalar(seen.get(key)); cp.setXYZ(i, vv.x, vv.y, vv.z);
-          }
-          crownGeo.computeVertexNormals(); }
-        const crowns = [crownM, crown2M].map(m => new THREE.InstancedMesh(crownGeo, m, 4 * NT));   // due verdi, due chiome per albero
-        const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 1, 6), trunkM, 2 * NT);
-        const dm = new THREE.Object3D();
-        let nc = [0, 0], nt = 0;
+        const out = HIL_OUTDOOR.scene(outside, { outside: true });      // modelli di src/graphics/Outdoor3D.js
         [-1, 1].forEach(s => {
             const g = mark(new THREE.Mesh(new THREE.PlaneGeometry(60, 2 * ZE + 90), grassM));
             g.rotation.x = -Math.PI / 2; g.position.set(s * (XW + 30), -0.03, 0);
@@ -216,22 +203,15 @@
             b.rotation.y = -s * Math.PI / 2; b.position.set(s * (XW + 58), 12, 0);
             for (let i = 0; i < NT; i++) {
                 // prima fila a pochi metri dal vetro, poi più radi e più lontani
-                const d = 4 + Math.pow(rnd(), 1.6) * 34, x = s * (XW + d), z = -ZE - 20 + rnd() * (2 * ZE + 40);
-                const h = 7 + rnd() * 8, r = 2.2 + rnd() * 2.6, k = rnd() < 0.5 ? 0 : 1;
-                dm.rotation.set(0, 0, 0);
-                dm.position.set(x, h * 0.3, z); dm.scale.set(1, h * 0.6, 1); dm.updateMatrix(); trunks.setMatrixAt(nt++, dm.matrix);
-                dm.position.set(x, h * 0.66, z); dm.scale.set(r, h * 0.42, r); dm.updateMatrix(); crowns[k].setMatrixAt(nc[k]++, dm.matrix);
-                // seconda chioma più piccola, spostata di lato e un po' più in alto: sagome meno regolari
-                const ang = rnd() * Math.PI * 2;
-                dm.position.set(x + Math.cos(ang) * r * 0.55, h * 0.74, z + Math.sin(ang) * r * 0.55); dm.rotation.set(0, ang, 0); dm.scale.set(r * 0.7, h * 0.3, r * 0.7); dm.updateMatrix(); crowns[k].setMatrixAt(nc[k]++, dm.matrix);
+                const d = 5 + Math.pow(rnd(), 1.6) * 34, x = s * (XW + d), z = -ZE - 20 + rnd() * (2 * ZE + 40);
+                out.tree(['tiglio', 'betulla', 'tiglio', 'abete', 'pino'][Math.floor(rnd() * 5)], x, z, 0.7 + rnd() * 0.4, rnd() * 6.3);
             }
         });
-        // solo le istanze piazzate: una lasciata vuota resterebbe nell'origine, cioè a centro pista
-        crowns.forEach((m, k) => { m.count = nc[k]; m.instanceMatrix.needsUpdate = true; mark(m); });
-        trunks.count = nt; trunks.instanceMatrix.needsUpdate = true; mark(trunks);
+        out.done();
         // di sera fuori è buio: prato, alberi e fondale quasi neri
-        const outCols = [grassM, crownM, crown2M, trunkM, backM].map(m => [m, m.color.getHex()]);
+        const outCols = [grassM, backM].map(m => [m, m.color.getHex()]);
         registerArenaNightHook(isNight => {
+            out.night(isNight);
             outCols.forEach(([m, c]) => { m.color.setHex(c); if (isNight) m.color.multiplyScalar(m === backM ? 0.1 : 0.16).lerp(new THREE.Color(0x0b1424), 0.25); });
         });
 

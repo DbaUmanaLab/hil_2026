@@ -141,7 +141,7 @@
         // fuori: prato, un edificio basso bianco, alberi in 3D davanti al fondale della collina boscosa
         const outside = new THREE.Group();
         targetGroup.add(outside);
-        const grassM = std(0x56743f, 0.95), bushM = std(0x3c6a3a, 0.85), trunkM = std(0x5a4632, 0.9);
+        const grassM = std(0x56743f, 0.95);
         const backM = new THREE.MeshBasicMaterial({ map: tex('outside.jpg'), fog: false });
         const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 70), grassM);
         ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.03, ZN - 35); outside.add(ground);
@@ -149,24 +149,21 @@
         back.position.set(0, 20, ZN - 68); outside.add(back);
         const bld = new THREE.Mesh(new THREE.BoxGeometry(16, 5.5, 9), std(0xe4e4de, 0.85));
         bld.position.set(-16, 2.75, ZN - 34); outside.add(bld);                    // oltre i 75 m: fuori dal guscio d'ombra del giorno
-        const NT = lowQ ? 14 : 34, rngT = (() => { let a = 4242; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
-        const crowns = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), bushM, NT);
-        const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 1, 6), trunkM, NT);
-        // solo gli alberi piazzati: un'istanza lasciata vuota resterebbe nell'origine, cioè a centro pista
-        let nt = 0;
+        const NT = lowQ ? 20 : 44, rngT = (() => { let a = 4242; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+        // case in pannelli oltre il prato; attorno abeti, betulle e tigli (modelli di src/graphics/Outdoor3D.js)
+        const out = HIL_OUTDOOR.scene(outside, { outside: true });
+        const blocks = [['balconi', -52, 0xcebfa2, 0xc8a26c], ['lamelle', -18, 0xd4d3cc, 0x89aac4], ['moderno', 17, 0xd7bb6f, 0xd4d3cc], ['balconi', 50, 0xd4d3cc, 0xcba690]];
+        blocks.forEach(([kind, x, wall, tint]) => out.building(kind, { x, z: ZN - 54, wall, tint }));
         for (let i = 0; i < NT; i++) {
-            const x = -70 + rngT() * 140, z = ZN - 8 - rngT() * 50, h = 8 + rngT() * 12, r = 3 + rngT() * 3;
-            if (Math.abs(x + 16) < 10 && Math.abs(z - (ZN - 34)) < 7) continue;      // non dentro l'edificio
-            dummy.position.set(x, h * 0.35, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, h * 0.7, 1); dummy.updateMatrix(); trunks.setMatrixAt(nt, dummy.matrix);
-            dummy.position.set(x, h * 0.7, z); dummy.scale.set(r, h * 0.45, r); dummy.updateMatrix(); crowns.setMatrixAt(nt, dummy.matrix);
-            nt++;
+            const x = -70 + rngT() * 140, z = ZN - 9 - rngT() * 34, k = Math.floor(rngT() * 5), s = 0.7 + rngT() * 0.4, ry = rngT() * 6.3;
+            if (Math.abs(x + 16) < 12 && Math.abs(z - (ZN - 34)) < 9) continue;      // non dentro l'edificio
+            out.tree(['abete', 'betulla', 'abete', 'betulla', 'tiglio'][k], x, z, s, ry);
         }
-        crowns.count = trunks.count = nt;
-        crowns.instanceMatrix.needsUpdate = true; trunks.instanceMatrix.needsUpdate = true;
-        outside.add(crowns, trunks);
+        out.done();
         // di sera fuori è buio: fondale e alberi quasi neri (i fari del palazzetto non arrivano là fuori)
-        const outCols = [[backM, backM.color.getHex()], [grassM, grassM.color.getHex()], [bushM, bushM.color.getHex()], [trunkM, trunkM.color.getHex()], [bld.material, bld.material.color.getHex()]];
+        const outCols = [[backM, backM.color.getHex()], [grassM, grassM.color.getHex()], [bld.material, bld.material.color.getHex()]];
         registerArenaNightHook(isNight => {
+            out.night(isNight);
             outCols.forEach(([m, c]) => { m.color.setHex(c); if (isNight) m.color.multiplyScalar(m === backM ? 0.1 : 0.16).lerp(new THREE.Color(0x0b1424), 0.25); });
         });
         // sud: parete bianca, finestre in alto, striscione del club (il tabellone lo mette applyScoreboardLayout)

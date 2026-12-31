@@ -196,33 +196,14 @@
         [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), std(0x2a2a2a, 0.5)); l.position.set(x, 1.2, z); gz.add(l); });
         targetGroup.add(gz);
 
-        // ---------- 7. condomini a est (mattoni e intonaco beige, tetti a padiglione in coppi)
-        const roofMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'roof_tiles.jpg', { repeat: [3, 2] }), roughness: 0.9 });
-        night.dim.push(roofMat);
-        const flat = (x, z, w, d, floors, tex) => {
-            const H = floors * 3.0;
-            const ft = loadFileTexture(T + tex, { repeat: [Math.max(1, Math.round(w / 15)), floors / 4] });
-            const fs = loadFileTexture(T + tex, { repeat: [Math.max(1, Math.round(d / 15)), floors / 4] });
-            const mFront = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.9 });
-            const mSide = new THREE.MeshStandardMaterial({ map: fs, roughness: 0.9 });
-            const lit = tex.replace('.jpg', '_lights.jpg');
-            night.facades.push({ mat: mFront, lights: loadFileTexture(T + lit, { repeat: [Math.max(1, Math.round(w / 15)), floors / 4] }) },
-                { mat: mSide, lights: loadFileTexture(T + lit, { repeat: [Math.max(1, Math.round(d / 15)), floors / 4] }) });
-            const roofCap = std(0xd8d2c6, 0.9);
-            const b = new THREE.Mesh(new THREE.BoxGeometry(d, H, w), [mFront, mFront, roofCap, roofCap, mSide, mSide]);
-            b.position.set(x, H / 2, z); targetGroup.add(b);
-            const r = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), roofMat);
-            r.rotation.y = Math.PI / 4;
-            r.scale.set(d * 0.74, 2.2, w * 0.74);
-            r.position.set(x, H + 1.1, z); targetGroup.add(r);
-        };
-        flat(40, -34, 16, 12, 4, 'flats_brick.jpg');
-        flat(38, -10, 18, 12, 3, 'flats_beige.jpg');
-        flat(41, 14, 16, 12, 4, 'flats_brick.jpg');
-        flat(39, 38, 14, 12, 3, 'flats_beige.jpg');
-        flat(16, -78, 22, 12, 4, 'flats_brick.jpg');           // dietro la chiesa
-        flat(-20, -80, 18, 12, 3, 'flats_beige.jpg');
-        flat(-62, -40, 14, 12, 3, 'flats_beige.jpg');          // oltre la strada, a ovest
+        // ---------- 7. palazzine a est e dietro la chiesa (mattoni e intonaco, tetti in coppi): modelli di src/graphics/Outdoor3D.js
+        const out = HIL_OUTDOOR.scene(targetGroup);
+        const EST = -Math.PI / 2, OVEST = Math.PI / 2;        // fronte verso la pista per chi sta a est e a ovest
+        [['mattoni', 40, -34, EST, { w: 16, wall: 0xb8745a, brick: true }], ['mattoni', 38, -10, EST, { w: 18, wall: 0xcebfa2 }],
+            ['mattoni', 41, 14, EST, { w: 16, wall: 0xb8745a, brick: true }], ['storico', 39, 38, EST, { w: 16, d: 12, h: 16, wall: 0xd7bb6f }],
+            ['storico', 16, -78, 0, { w: 22, h: 17, wall: 0xcba690 }], ['mattoni', -20, -80, 0, { w: 18, wall: 0xbfb39e }],        // dietro la chiesa
+            ['villetta', -62, -40, OVEST, { w: 14, d: 11, h: 7, wall: 0xcebfa2 }]                                                  // oltre la strada, a ovest
+        ].forEach(([kind, x, z, ry, o]) => out.building(kind, Object.assign({ x, z, ry }, o)));
 
         // ---------- 8. ulivi (tronchi contorti e chiome a ciuffi) a ovest e a sud
         const olivePos = [];
@@ -230,30 +211,11 @@
         for (let i = 0; i < (lowQ ? 16 : 30); i++) olivePos.push([rnd(-50, -30), rnd(-38, 46)]);
         for (let i = 0; i < (lowQ ? 8 : 16); i++) olivePos.push([rnd(-28, 30), rnd(48, 66)]);
         for (let i = 0; i < (lowQ ? 6 : 10); i++) olivePos.push([rnd(-70, -60), rnd(-20, 70)]);
-        const BL = 5;
-        const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.4, 2.6, 7), std(0x5e5548, 0.95), olivePos.length);
-        const blobs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.5, 1), std(0x56653f, 0.95, { flatShading: true }), olivePos.length * BL);
-        let bi = 0;
-        olivePos.forEach(([x, z], i) => {
-            const s = rnd(0.8, 1.3);
-            q.setFromEuler(new THREE.Euler(rnd(-0.15, 0.15), rnd(0, 6.3), rnd(-0.15, 0.15)));
-            tmpM.compose(V(x, 1.3 * s, z), q, sc.set(s, s, s)); trunks.setMatrixAt(i, tmpM);
-            for (let k = 0; k < BL; k++) {
-                const a = k / BL * Math.PI * 2 + rnd(0, 1);
-                const bs = s * rnd(0.8, 1.25);
-                tmpM.compose(V(x + Math.cos(a) * 1.5 * s, (3.0 + rnd(-0.3, 0.8)) * s, z + Math.sin(a) * 1.5 * s), q, sc.set(bs * 1.2, bs * 0.75, bs * 1.2));
-                blobs.setMatrixAt(bi++, tmpM);
-            }
-        });
-        trunks.instanceMatrix.needsUpdate = true;
-        blobs.instanceMatrix.needsUpdate = true;
-        targetGroup.add(trunks, blobs);
-        night.dim.push(trunks.material, blobs.material);
+        olivePos.forEach(([x, z]) => out.tree('olivo', x, z, rnd(0.85, 1.3), rnd(0, 6.3)));
         // qualche pino marittimo alto dietro la chiesa (come nelle foto)
-        [[-36, -48], [-40, -58], [28, -60]].forEach(([x, z]) => {
-            const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 8, 7), std(0x5b4636, 0.9)); t.position.set(x, 4, z); targetGroup.add(t);
-            const c = new THREE.Mesh(new THREE.SphereGeometry(3.6, 10, 8), std(0x2f4a2a, 0.95, { flatShading: true })); c.scale.set(1.2, 0.55, 1.2); c.position.set(x, 8.6, z); targetGroup.add(c);
-        });
+        [[-36, -48], [-40, -58], [28, -60]].forEach(([x, z]) => out.tree('pino', x, z, rnd(1, 1.2), rnd(0, 6.3)));
+        out.done();
+        night.facades.push(...out.facades); night.dim.push(...out.dim);
 
         // ---------- 9. la cupola blu del palazzetto vicino, oltre gli ulivi (sud-ovest)
         const dome = new THREE.Mesh(new THREE.SphereGeometry(30, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), std(0x3b84a6, 0.35, { metalness: 0.35 }));

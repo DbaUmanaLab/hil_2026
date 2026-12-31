@@ -33,9 +33,10 @@
         plane(wallMat(LZ, WH), LZ, WH, XW, WH / 2, CZ, Math.PI / 2).receiveShadow = preset.shadows;
         plane(wallMat(LZ, WH), LZ, WH, XE, WH / 2, CZ, -Math.PI / 2).receiveShadow = preset.shadows;
         plane(wallMat(LX, WH), LX, WH, CX, WH / 2, ZS, Math.PI);
-        // fondo della galleria del bar
-        plane(new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'gallery_back.jpg', { repeat: [3, 1] }), emissive: 0xffffff, emissiveMap: loadFileTexture(T + 'gallery_back.jpg', { repeat: [3, 1] }), emissiveIntensity: 0.35, roughness: 0.8 }),
-            LX, 2.7, CX, 1.35, ZN, 0);
+        // fondo della galleria: intonaco con lo zoccolo di legno e le porte (il pubblico sta di qua dal vetro, vedi sotto)
+        box(HIL_SURFACES.material('plaster', 0xd9cfba), LX, 2.7, 0.06, CX, 1.35, ZN);
+        box(HIL_SURFACES.material('bench_wood', 0x8a5a34), LX, 0.95, 0.05, CX, 0.875, ZN + 0.05);
+        [-14, -4.5, 5.5, 15].forEach(x => HIL_DOORS.add(targetGroup, { x, z: ZN + 0.09, y: 0.4, ry: 0, color: 0x1f6b3e, frame: 0x9aa1a8 }));
 
         // ---------- 2. parete lunga (-x): corrimano e stendardi dei trofei
         [[CZ - LZ / 2 + 1, -36.5], [-31.9, CZ + LZ / 2 - 1]].forEach(([a, b]) => { if (b > a) box(greyMetal, 0.08, 0.08, b - a, XW + 0.12, 2.25, (a + b) / 2); });      // non davanti al portone
@@ -64,14 +65,23 @@
         plane(new THREE.MeshStandardMaterial({ map: fv, transparent: true, alphaTest: 0.1, roughness: 0.9, side: THREE.DoubleSide }), 4.2, 1.23, 12.5, 3.45, ZS - 0.06, Math.PI);
 
         // ---------- 3. lato panchine (+x): grandi vetrate con telai verdi
-        const winSide = loadFileTexture(T + 'window_side.jpg');
+        // telai modellati in Blender (src/graphics/Asiago3DModel.js); dietro il vetro il bosco dell'altopiano
+        const FIT = window.HIL_FITTINGS, green = new THREE.MeshStandardMaterial({ color: 0x1f6b3e, roughness: 0.45, metalness: 0.25, vertexColors: true });
+        const trims = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+        const at = (x, y, z, ry) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
+        const winSide = loadFileTexture('assets/textures/zlin/outside.jpg');
         const winSideMat = new THREE.MeshStandardMaterial({ map: winSide, emissive: 0xffffff, emissiveMap: winSide, emissiveIntensity: 0.4, roughness: 0.25 });
         winSideMat.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
-        for (let z = -30; z <= 30.01; z += 6) plane(winSideMat, 5.2, 2.6, XE - 0.05, 3.4, z, -Math.PI / 2);
-        box(greenFrame, 0.12, 0.14, 62, XE - 0.08, 2.08, 0);
-        box(greenFrame, 0.12, 0.14, 62, XE - 0.08, 4.72, 0);
+        const sideList = [];
+        for (let z = -30, i = 0; z <= 30.01; z += 6, i++) {
+            const g = plane(winSideMat, 5.1, 2.5, XE - 0.03, 3.4, z, -Math.PI / 2), uv = g.geometry.attributes.uv;
+            for (let k = 0; k < uv.count; k++) uv.setXY(k, (i + uv.getX(k)) / 11, 0.12 + uv.getY(k) * 0.55);      // ogni finestra ne vede un pezzo
+            sideList.push(at(XE - 0.05, 2.1, z, -Math.PI / 2));
+        }
+        FIT.place(targetGroup, 'as_lato', sideList, { cell: 14, near: 22, mats: { k: green, m: trims } });
+        registerArenaNightHook(isNight => [winSideMat.color, winSideMat.emissive].forEach(c => c.set(isNight ? 0x10182a : 0xffffff)));      // di sera fuori è buio
 
-        // ---------- 4. testata della galleria (-z): muretto + vetro, pubblico in piedi, vetrate del bar sopra, rete fino al soffitto
+        // ---------- 4. testata della galleria (-z): muretto + vetro, il pubblico davanti, vetrate del bar sopra, rete fino al soffitto
         const gallery = new THREE.Mesh(HIL_SURFACES.box(LX, 0.4, ZG - ZN, 'concrete'), HIL_SURFACES.material('concrete', 0x6b6460));
         gallery.position.set(CX, 0.2, (ZG + ZN) / 2);
         targetGroup.add(gallery);
@@ -79,22 +89,29 @@
         plane(wallMat(LX, 1.1), LX, 1.1, CX, 0.55, ZG, 0);
         const glassMatG = new THREE.MeshStandardMaterial({ color: 0xdfeff7, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.1, depthWrite: false });
         plane(glassMatG, LX, 1.6, CX, 1.9, ZG, 0);
+        const ZR = -36.42;                                   // rete alta: subito dietro la balaustra, davanti al pubblico
         const posts = [];
         for (let x = XW + 1; x <= XE - 0.99; x += 1.6) posts.push([V(x, 1.1, ZG), V(x, 2.7, ZG), 0.06]);
         posts.push([V(XW, 2.7, ZG), V(XE, 2.7, ZG), 0.08], [V(XW, 1.1, ZG), V(XE, 1.1, ZG), 0.06]);
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(posts), greyMetal));
-        plane(wallMat(LX, WH - 2.7), LX, WH - 2.7, CX, (WH + 2.7) / 2, ZG - 0.02, 0);
-        const winBar = loadFileTexture(T + 'window_bar.jpg');
-        const winBarMat = new THREE.MeshStandardMaterial({ map: winBar, emissive: 0xffffff, emissiveMap: winBar, emissiveIntensity: 0.55, roughness: 0.3 });
-        [-13.5, -6.75, 0, 6.75, 13.5].forEach(x => plane(winBarMat, 6.2, 1.85, x, 3.88, ZG + 0.01, 0));
+        // piano di sopra: il muro con le cinque vetrate del bar, e il bar dietro
+        const BARX = [-13.5, -6.75, 0, 6.75, 13.5], upper = new THREE.Shape([[XW, 2.7], [XE, 2.7], [XE, WH], [XW, WH]].map(p => new THREE.Vector2(...p)));
+        BARX.forEach(x => upper.holes.push(new THREE.Path([[x - 3.1, 2.955], [x - 3.1, 4.805], [x + 3.1, 4.805], [x + 3.1, 2.955]].map(p => new THREE.Vector2(...p)))));
+        const upperWall = new THREE.Mesh(new THREE.ShapeGeometry(upper), texMat('wall_white.jpg', 0.5, 0.5));
+        upperWall.position.z = ZG - 0.02;
+        targetGroup.add(upperWall);
+        const barLamp = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
+        FIT.place(targetGroup, 'as_bar', BARX.map(x => at(x, 2.955, ZG - 0.02, 0)), { cell: 14, near: 24, mats: { k: green, m: trims } });
+        FIT.place(targetGroup, 'as_stanza', BARX.map(x => at(x, 3.0, ZG - 0.2, 0)), { cell: 14, near: 24, mats: { m: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: 0x3a2a16, emissiveIntensity: 0.5 }), l: barLamp } });
+        BARX.forEach(x => plane(glassMatG, 6.05, 1.7, x, 3.88, ZG + 0.0, 0));
         const netTex = loadFileTexture(CIT_TEX + 'netting.png', { repeat: [LX / 0.12, (CEIL - 1.2) / 0.12] });
         const netMat = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, depthWrite: false, opacity: 0.55 });
         const bigNet = new THREE.Mesh(new THREE.PlaneGeometry(LX - 1, CEIL - 1.2), netMat);
-        bigNet.position.set(CX, 1.2 + (CEIL - 1.2) / 2, ZG + 0.35);
+        bigNet.position.set(CX, 1.2 + (CEIL - 1.2) / 2, ZR + 0.02);
         targetGroup.add(bigNet);
         // striscioni dei tifosi legati alla rete
         const fanMat = f => { const t = loadFileTexture(T + 'banners/' + f); return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.1, roughness: 0.95, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.1, side: THREE.DoubleSide }); };
-        const zio = plane(fanMat('fan_zio.png'), 3.5, 2.2, -6.6, 3.75, ZG + 0.42, 0);
+        const zio = plane(fanMat('fan_zio.png'), 3.5, 2.2, -6.6, 3.75, ZR + 0.09, 0);
         zio.rotation.z = 0.02;
         // rete standard dietro la porta opposta
         const netTex2 = loadFileTexture(CIT_TEX + 'netting.png', { repeat: [24 / 0.12, 2.6 / 0.12] });
@@ -102,7 +119,7 @@
         net2.position.set(0, 3.6, 36.32);
         targetGroup.add(net2);
 
-        // pubblico in piedi dietro il vetro, rivolto verso la pista (+z)
+        // pubblico in piedi fra il vetro e la balaustra, dietro la porta, rivolto verso la pista (+z); la seconda fila sta su una pedana
         const outfits = [0xf26b11, 0x111114, 0xf8fafc, 0x374151, 0xf26b11, 0x1e3a8a, 0x7c2d12];
         const jm = outfits.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 }));
         const pantsM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
@@ -129,9 +146,12 @@
             crowdMembers.push({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, baseY: y + childLift, phase: Math.random() * Math.PI * 2, standing: true });
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
-        [ZG - 0.55, ZG - 1.35, ZG - 2.15].forEach((z, row) => {
-            for (let x = XW + 1.2; x <= XE - 1.2; x += 0.62) if (Math.random() < keep * (0.85 - row * 0.2)) fan(x + (Math.random() - 0.5) * 0.25, 0.4, z + (Math.random() - 0.5) * 0.2);
+        box(HIL_SURFACES.material('concrete', 0x77716a), 37, 0.28, 0.75, CX, 0.14, ZG + 0.42);
+        [[-36.88, 0, 0.8], [ZG + 0.42, 0.28, 0.9]].forEach(([z, y, k], row) => {
+            for (let x = -17.8 + row * 0.35; x <= 18.2; x += 0.7) if (Math.random() < keep * k) fan(x + (Math.random() - 0.5) * 0.08, y, z + (Math.random() - 0.5) * 0.08);
         });
+        // e qualcuno al bar, alle vetrate di sopra
+        BARX.forEach(x => { for (let k = -2.4; k <= 2.41; k += 0.8) if (Math.random() < keep * 0.45) fan(x + k + (Math.random() - 0.5) * 0.1, 3.0, ZG - 0.62 - Math.random() * 0.35); });
 
         // ---------- 5. soffitto basso: lastra, travi trasversali, fari rettangolari e faretti incassati
         // (si nasconde quando la telecamera sale sopra il soffitto, come nelle riprese dall'alto)

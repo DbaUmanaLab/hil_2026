@@ -19,7 +19,7 @@
     const raw = {}, geos = {};
     const bytes = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
     // le strutture servono in pochi palazzetti: il file arriva con il loro modulo (index.html, loadArenaModule)
-    const owner = piece => [M, window.HIL_EQUIPMENT_MODEL, window.HIL_STRUCTURES_MODEL, window.HIL_BAR_MODEL, window.HIL_RINKSIDE_MODEL, window.HIL_STANDS3D_MODEL, window.HIL_PADOVA_MODEL].find(m => m && m.pieces[piece]);
+    const owner = piece => [M, window.HIL_EQUIPMENT_MODEL, window.HIL_STRUCTURES_MODEL, window.HIL_BAR_MODEL, window.HIL_RINKSIDE_MODEL, window.HIL_STANDS3D_MODEL, window.HIL_PADOVA_MODEL, window.HIL_OUTDOOR_MODEL, window.HIL_ASIAGO_MODEL].find(m => m && m.pieces[piece]);
     function data(piece, lod, part) {
         const key = piece + lod + part, src = owner(piece).pieces[piece][lod][part];
         if (!src) return null;
@@ -31,9 +31,9 @@
         if (geos[key]) return geos[key];
         const d = data(piece, lod, part);
         if (!d) return null;
-        const O = owner(piece), lit = part === 'l' && piece !== 'faro_campana', n = d.p.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+        const O = owner(piece), K = O.pieces[piece].s || O.scale, lit = part === 'l' && piece !== 'faro_campana', n = d.p.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) {
-            for (let k = 0; k < 3; k++) { pos[i * 3 + k] = d.p[i * 3 + k] * O.scale; nor[i * 3 + k] = d.n[i * 3 + k] / 127; col[i * 3 + k] = O.palette[d.c[i]][k]; }
+            for (let k = 0; k < 3; k++) { pos[i * 3 + k] = d.p[i * 3 + k] * K; nor[i * 3 + k] = d.n[i * 3 + k] / 127; col[i * 3 + k] = O.palette[d.c[i]][k]; }
             if (stretch && pos[i * 3 + 1] > 1.6) pos[i * 3 + 1] += stretch;
             if (lit) pos[i * 3 + 1] -= 0.004;            // LED staccati dal fondo: a mezzo millimetro sfarfallavano
         }

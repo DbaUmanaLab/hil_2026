@@ -289,13 +289,10 @@
             [-1, 1].forEach(dx => box(0.08, 2.0, 0.08, -37 + dx, 1.0, z, goalM));
             box(2.08, 0.08, 0.08, -37, 2.0, z, goalM);
         });
-        // palazzina a quattro piani sul fondo della tenda
-        const bld = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'building.jpg'), roughness: 0.85 });
-        plane(bld, 40, 14, XW + 0.12, 7, CZ, Math.PI / 2);
-        box(1.2, 0.3, 40.6, XW + 0.6, 14.05, CZ, std(0xdcdcd8, 0.8));
+        // palazzina a quattro piani sul fondo della tenda, in rilievo coi balconi (modello di src/graphics/Outdoor3D.js)
+        const out = HIL_OUTDOOR.scene(targetGroup, { lit: true });
+        out.building('palazzina', { x: XW - 1.2, z: CZ, ry: Math.PI / 2, wall: 0xe4e4e0, tint: 0xc9c9c4 });
         plane(texMat('wall_fabric.jpg', LZ / 5, 1, { roughness: 0.9 }), LZ, 8, XW + 0.02, 4, CZ, Math.PI / 2);   // telo ai lati della palazzina
-        const balc = new THREE.MeshPhysicalMaterial({ color: 0xdfeef2, transparent: true, opacity: 0.25, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
-        [3.6, 7.0].forEach(y => plane(balc, 38, 1.0, XW + 1.2, y + 0.5, CZ, Math.PI / 2));
 
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(steelBeams), steel));
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(poles), std(0xd8d8d8, 0.4, 0.6)));
@@ -308,6 +305,7 @@
 
         // di sera il telo e le testate si spengono (blu scuro), restano accese le vetrate sotto la galleria
         registerArenaNightHook(isNight => {
+            out.night(isNight);
             [[memMat, 0xf4f4f0, 0.1], [gableMat, 0xe6e6e2, 0.1], [shop, 0xd8d8d8, 0.7]].forEach(([m, c, k]) => {
                 m.color.setHex(c);
                 if (isNight) m.color.multiplyScalar(k).lerp(new THREE.Color(m === shop ? 0xffe2b0 : 0x0e1626), m === shop ? 0.2 : 0.45);

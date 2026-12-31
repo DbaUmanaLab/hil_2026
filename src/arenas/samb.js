@@ -233,43 +233,20 @@
         for (let i = 0; i < (lowQ ? 10 : 18); i++) treePos.push([rnd(44, 60), rnd(-60, 60)]);       // dietro il prefabbricato
         for (let i = 0; i < (lowQ ? 6 : 10); i++) treePos.push([rnd(-30, 30), rnd(68, 78)]);
         for (let i = 0; i < (lowQ ? 6 : 10); i++) treePos.push([rnd(-30, 30), rnd(-78, -68)]);
-        const BL = 6;
-        const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.5, 4, 7), std(0x5a4c3e, 0.95), treePos.length);
-        const blobs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.2, 1), std(0x56602e, 0.95, { flatShading: true }), treePos.length * BL);
-        let bi = 0;
-        treePos.forEach(([x, z], i) => {
-            const s = rnd(1.0, 1.6);
-            q.setFromEuler(new THREE.Euler(0, rnd(0, 6.3), 0));
-            tmpM.compose(V(x, 2 * s, z), q, sc.set(s, s, s)); trunks.setMatrixAt(i, tmpM);
-            for (let k = 0; k < BL; k++) {
-                const a = k / BL * Math.PI * 2 + rnd(0, 1), bs = s * rnd(0.9, 1.3);
-                tmpM.compose(V(x + Math.cos(a) * 2.2 * s, (5.2 + rnd(-0.4, 2.0)) * s, z + Math.sin(a) * 2.2 * s), q, sc.set(bs * 1.2, bs * 0.9, bs * 1.2));
-                blobs.setMatrixAt(bi++, tmpM);
-            }
-        });
-        trunks.instanceMatrix.needsUpdate = true; blobs.instanceMatrix.needsUpdate = true;
-        targetGroup.add(trunks, blobs);
-        night.dim.push(trunks.material, blobs.material);
+        const out = HIL_OUTDOOR.scene(targetGroup);           // modelli di src/graphics/Outdoor3D.js
+        treePos.forEach(([x, z], i) => out.tree(i % 2 ? 'pino' : 'tiglio', x, z, rnd(0.9, 1.25), rnd(0, 6.3)));
         // palme lungo il viale dietro le tribune (ovest) e qualcuna a sud
         const palmPos = [];
         for (let z = -60; z <= 60; z += 9) palmPos.push([-44 + rnd(-1.5, 1.5), z + rnd(-2, 2)]);
         [[-20, 62], [20, -66], [-14, -64]].forEach(p => palmPos.push(p));
-        const palmTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 1, 8), std(0x7a6650, 0.95), palmPos.length);
-        const FR = 9;
-        const frond = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 4.2, 4, 1).rotateX(Math.PI / 2).translate(0, 0, 2.1), std(0x3e5a2e, 0.9, { flatShading: true }), palmPos.length * FR);
-        let fi = 0;
-        palmPos.forEach(([x, z], i) => {
-            const h = rnd(7, 10);
-            tmpM.compose(V(x, h / 2, z), q.identity(), sc.set(1, h, 1)); palmTrunk.setMatrixAt(i, tmpM);
-            for (let k = 0; k < FR; k++) {
-                const a = k / FR * Math.PI * 2 + rnd(0, 0.5);
-                q.setFromEuler(new THREE.Euler(0.55 + rnd(-0.1, 0.2), a, 0, 'YXZ'));
-                tmpM.compose(V(x, h, z), q, sc.set(1, 0.25, 1)); frond.setMatrixAt(fi++, tmpM);
-            }
-        });
-        palmTrunk.instanceMatrix.needsUpdate = true; frond.instanceMatrix.needsUpdate = true;
-        targetGroup.add(palmTrunk, frond);
-        night.dim.push(palmTrunk.material, frond.material);
+        palmPos.forEach(([x, z]) => out.tree('palma', x, z, rnd(0.85, 1.15), rnd(0, 6.3)));
+        out.done();
+        // qualche palazzo sullo sfondo, oltre gli alberi
+        [['balconi', 76, -34, -Math.PI / 2, { wall: 0xd4d3cc }], ['moderno', 78, 26, -Math.PI / 2, { wall: 0xcebfa2, tint: 0x89aac4 }],
+            ['storico', -72, -30, Math.PI / 2, { wall: 0xd7bb6f }], ['balconi', -74, 22, Math.PI / 2, { h: 22, wall: 0xcba690 }],
+            ['lamelle', -16, -96, 0, { h: 19, wall: 0xcebfa2 }], ['storico', 22, 96, Math.PI, { wall: 0xc8a26c }]
+        ].forEach(([kind, x, z, ry, o]) => out.building(kind, Object.assign({ x, z, ry }, o)));
+        night.facades.push(...out.facades); night.dim.push(...out.dim);
         // lampioni del parco
         const galv = std(0xbcc1c5, 0.35, { metalness: 0.75 });
         [[-38, -40], [-38, 0], [-38, 40], [46, -40], [46, 36], [0, 70], [0, -70]].forEach(([x, z]) => {
