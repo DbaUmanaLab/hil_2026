@@ -7296,9 +7296,6 @@
                 if (spd > 18) {
                     puckGlowLight.color.setHex(0xf97316);
                     puckGlowLight.intensity = 1.85 * LEGACY_LIGHT_SCALE;
-                    if (Math.random() < 0.55) {
-                        spawnSparkParticles(puck.position, 0xfb923c, 2, 2.5, false);
-                    }
                 } else {
                     puckGlowLight.color.setHex(0x38bdf8);
                     puckGlowLight.intensity = 0.85 * LEGACY_LIGHT_SCALE;
@@ -14418,7 +14415,6 @@
                 if (s.team === 'home') matchStats.homeShots++;
                 else matchStats.guestShots++;
                 if (window.gameAudio) window.gameAudio.playPuckHit(oneTimer ? 1 : 0.75);
-                spawnSparkParticles(puck.position, (speed > 27 || oneTimer) ? 0xf97316 : 0x38bdf8, oneTimer ? 12 : 8, 4.5, false);
                 commentaryEvent('shot', { shooter: s, power: Math.max(0, Math.min(1, (speed / SHOT_K - 21) / 11)), oneTimer, dist: distGoal });
             });
         }
@@ -14442,7 +14438,6 @@
                 lastScoringSkater = s;
                 notePass(s, mate);
                 if (window.gameAudio) window.gameAudio.playPass();
-                spawnSparkParticles(puck.position, 0x38bdf8, 5, 3.0, false);
             });
         }
         // direzione e forza di un passaggio dal punto from al compagno, nel punto in cui sarà quando il disco arriva
@@ -14589,7 +14584,6 @@
                         currentPuckCarrier = null;
                         carrierHoldTimer = 0;
                         if (window.gameAudio) window.gameAudio.playBodycheck();
-                        spawnSparkParticles(c.mesh.position, 0xfacc15, 10, 4.5, false);
                         evaluateFoul(s, c, 'body', hitSpeed, true, 0.45);     // la CPU commette meno falli
                         return;
                     }
@@ -14613,7 +14607,6 @@
                         carrierHoldTimer = 0;
                         s.shootAnim = 0.6;
                         if (window.gameAudio) window.gameAudio.playPuckHit(0.3);
-                        spawnSparkParticles(puck.position, 0xffffff, 5, 2.5, false);
                         if (aiFlatDist(s.mesh.position, c.mesh.position) < 2.2) evaluateFoul(s, c, 'stick', 0, true, 0.15);
                     }
                 }
@@ -15025,16 +15018,6 @@
                         while (diff > Math.PI) diff -= Math.PI * 2;
                         while (diff < -Math.PI) diff += Math.PI * 2;
 
-                        if (Math.abs(diff) > 0.65 && s.velocity.length() > 7.5 && Math.random() < 0.4) {
-                            spawnSparkParticles(
-                                new THREE.Vector3(s.mesh.position.x, 0.08, s.mesh.position.z),
-                                0xbae6fd,
-                                2,
-                                2.2,
-                                false
-                            );
-                        }
-
                         // pattinata con inerzia (skateStep): spinta che cresce nei primi passi, sterzata più lenta
                         // ad alta velocità, filo dei pattini in curva, hockey stop invertendo la direzione
                         const carrying = currentPuckCarrier === s && carrierHoldTimer > 0;
@@ -15427,7 +15410,6 @@
                         s.saveCooldown = 0.6;
                         s.shootAnim = 0.85;
                         if (window.gameAudio) window.gameAudio.playPuckHit(0.45);
-                        spawnSparkParticles(puck.position, 0xffffff, 5, 2.5, false);
                         // l'allungo a volte prende le gambe invece del disco: fallo del portiere, lo sconta un compagno
                         if (pokeReach && Math.random() < 0.025) { currentPuckCarrier = null; callPenalty(s, 'Sgambetto', 'minor', pc); }
                         return;
@@ -15464,7 +15446,6 @@
                         puckReleaseCooldown = 0.25;
                         s.saveCooldown = 0.45;
                         s.shootAnim = 0.85;
-                        spawnSparkParticles(puck.position, 0xffffff, 6, 3.0, false);
                     }
                     return;
                 }
@@ -15618,7 +15599,6 @@
                 if (shooter.team === 'home') matchStats.homeShots++;
                 else matchStats.guestShots++;
                 commentaryEvent('shot', { shooter, power, oneTimer, dist });
-                spawnSparkParticles(puck.position, (power > 0.7 || oneTimer) ? 0xf97316 : 0x38bdf8, oneTimer ? 16 : 12, 5.5, false);
             });
         }
 
@@ -15670,7 +15650,6 @@
                     puckReleaseCooldown = 0.22;
                     notePass(passer, bestTeammate);
                     if (window.gameAudio) window.gameAudio.playPass();
-                    spawnSparkParticles(puck.position, 0x38bdf8, 6, 3.2, false);
                     setControlledPlayer(bestTeammate);
                     autoSwitchCooldown = 0.9;
                 });
@@ -15710,7 +15689,6 @@
             window.HIL_CHECK.start(s, v, { hit: () => {
                 const r = window.HIL_CHECK.blow(s, v, o);
                 if (window.gameAudio) window.gameAudio.playBodycheck();
-                spawnSparkParticles(v.mesh.position, 0xfacc15, r.light ? 4 : 10, 4.5, false);
                 if (currentPuckCarrier === v || puck.position.distanceTo(v.mesh.position) < 1.6) {
                     window.HIL_PUCK.cancel(v);
                     puckPhysics.velocity.set(r.x * 2 + (Math.random() - 0.5) * o.loose, 1.2 + Math.random() * 0.6, r.z * 2 + (Math.random() - 0.5) * o.loose);
@@ -15750,7 +15728,6 @@
                         const force = checkForce(player, opp);
                         opp.stunTimer = 2.0 * force;
                         opp.velocity.copy(forward).multiplyScalar(8.5 * force);
-                        spawnSparkParticles(opp.mesh.position, 0xfacc15, 10, 4.5, false);
                         if (puck.position.distanceTo(opp.mesh.position) < 1.6) {
                             puckPhysics.velocity.set((Math.random() - 0.5) * 8, 1.8, (Math.random() - 0.5) * 8);
                         }
@@ -15775,7 +15752,6 @@
                         puckReleaseCooldown = 0.18;
                         currentPuckCarrier = null;
                         carrierHoldTimer = 0;
-                        spawnSparkParticles(puck.position, 0xffffff, 6, 2.5, false);
                     }
                     evaluateFoul(player, c, 'stick', checkerSpeed, true, 1);
                     return;

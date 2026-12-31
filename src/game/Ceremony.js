@@ -432,11 +432,11 @@
         if (typeof updateCrowd === 'function') updateCrowd(dt);
         if (typeof updateBenchStaff === 'function') updateBenchStaff(dt);
         if (pg.champ) updateChampionStaff(t);
-        // coriandoli nei colori del vincitore
-        if (W) {
+        // coriandoli nei colori del vincitore: solo per il titolo, non per una partita vinta
+        if (W && pg.champ) {
             pg.confetti -= dt;
-            if (pg.confetti <= 0 && pg.t < (pg.champ ? 40 : 14)) {
-                pg.confetti = pg.champ ? 0.25 : 0.45;
+            if (pg.confetti <= 0 && pg.t < 40) {
+                pg.confetti = 0.25;
                 const cols = colorsOf(W).concat(['#ffffff', '#f6b511']).map(c => parseInt(String(c).replace('#', ''), 16));
                 const p = pg.gather.clone().add(V((Math.random() - 0.5) * 7, 5 + Math.random() * 2, (Math.random() - 0.5) * 6));
                 cols.forEach(c => spawnSparkParticles(p, c, 10, 5.5, true));

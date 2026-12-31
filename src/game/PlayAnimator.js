@@ -175,6 +175,7 @@
             updateSkaterStickPose(s);
         } else {
             C.apply(s, p.c, p.t);
+            if (!p.hitIn && p.id !== 'carica' && p.id !== 'palleggio' && window.HIL_SKATE_ANIM) window.HIL_SKATE_ANIM.under(s);      // in curva le gambe incrociano anche portando il disco
             s._stickFrame = -1;                                           // la stecca è quella del gesto, non quella delle mani
         }
         s.clipFast = p.hitIn || p.id === 'riparti' ? window.HIL_POSE.frame : null;

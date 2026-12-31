@@ -14,7 +14,8 @@
 // zero nel tiro, in frenata, all'indietro e da fermi. La stecca si tiene a due mani o a una (s.skateStyle, scelta del
 // giocatore nell'editor); chi la porta a una mano ci rimette la seconda col disco, nel tiro e da lento.
 // Sopra questa base si fondono cinque andature prese dalle partite vere (src/game/MatchMovesData.js, tools/generate_match_moves.py):
-//   scatto      busto basso e spinta lunga, accelerando o lanciati      incrocio  passo incrociato in curva (specchiato a destra)
+//   scatto      busto basso e spinta lunga, accelerando o lanciati      incrocio  passo incrociato in curva (specchiato a destra): parte
+//               appena si gira, va col suo ritmo e finisce sempre il passo; la gamba esterna scavalca bene l'altra (stepOver)
 //   planata     piedi sfalsati quando ci si lascia andare                largo     difensore senza disco: basso, stecca avanti a una mano
 //   attesaalta  fermi e lontani dal disco: dritti, stecca appoggiata
 // Quelle che spingono seguono la fase della falcata, così passando dall'una all'altra le gambe non si incrociano.
@@ -124,6 +125,49 @@
         }
         return best;
     }
+    // punto del ciclo in cui i piedi sono più incrociati
+    function crossPhase(c) {
+        const T = c.tracks, x = (S, f) => { clipVec(va, T['leg' + S].p, f); clipQuat(qa, T['leg' + S].q, f); vb.set(0, -THIGH, 0).applyQuaternion(qa).add(va); return vb.add(vc.set(0, -SHIN, 0).applyQuaternion(qa.multiply(clipQuat(qb, T['knee' + S].q, f)))).x; };
+        let best = 0, top = -Infinity;
+        for (let i = 0; i < 48; i++) { const f = frameOf(c, i / 48), d = x('L', f) - x('R', f); if (d > top) { top = d; best = i / 48; } }
+        return best;
+    }
+    // ---------- passo incrociato: decide quando parte e a che punto è
+    const STEP_RATE = 1.75, LEAD = 0.3, AFTER = 0.3;                // passi al secondo; quanto ciclo prima e dopo l'incrocio
+    function crossStep(s, o, dt, able, v, g) {
+        const quick = s.moFast, slow = s.moTurn, side = Math.abs(quick) > Math.abs(slow) ? quick : slow, right = side < 0;
+        const turning = Math.abs(quick) > 1.5 || Math.abs(slow) > 0.95;
+        if (!o.run && turning && able > 0.5 && v > 3.5 && o.w < 0.12) { o.run = true; o.right = right; o.ph = -LEAD; }
+        if (o.run) {
+            o.ph += dt * STEP_RATE * (0.85 + 0.15 * smooth(5, 12, v));
+            const opposite = o.right !== right && Math.abs(quick) > 1.2, on = turning && !opposite;
+            if (opposite || able < 0.3 || v < 2.5) o.run = false;       // gira dall'altra parte, frena, tira
+            else if (o.ph >= AFTER) { if (on) { if (o.ph >= 1 - LEAD) o.ph -= 1; } else o.run = false; }     // passo finito
+        } else o.ph += dt * STEP_RATE;
+        o.w += ((o.run ? able : 0) - o.w) * Math.min(1, dt * (o.run ? 15 : 9)); if (!o.run && o.w < 0.01) o.w = 0;
+        return o.ph + (o.right && g.twin ? g.twinPeak : g.peak);
+    }
+    // la gamba esterna passa davanti e atterra oltre l'altra, quella interna spinge sotto il corpo verso l'esterno
+    const OVER = new THREE.Euler();
+    function stepOver(s, o, w) {
+        const d = ((o.ph % 1) + 1.5) % 1 - 0.5, e = Math.cos(Math.PI * Math.min(1, Math.abs(d) / 0.34) / 2) ** 2 * w, open = Math.max(0, -Math.cos(2 * Math.PI * d)) * w, m = o.right ? -1 : 1;
+        const put = ([l, k, f], x, z) => {
+            const L = s[l].quaternion, K = s[k].quaternion, F = s[f].quaternion;
+            qc.copy(L).multiply(K).multiply(F);                         // verso del pattino: resta piatto, inclinato solo sul filo
+            L.premultiply(qa.setFromEuler(OVER.set(x, 0, z)));
+            F.copy(qa.copy(L).multiply(K).invert().multiply(qb.setFromEuler(OVER.set(0, 0, z * 0.5))).multiply(qc));
+        };
+        const [inner, outer] = o.right ? [SIDES[1], SIDES[0]] : SIDES;    // curva a sinistra: interna la sinistra
+        put(outer, 0.34 * e, m * (-0.44 * e + 0.22 * open));
+        put(inner, -0.34 * e, m * (0.3 * e - 0.12 * open));
+    }
+    // le gambe del passo incrociato sotto un'altra mossa (conduzione, protezione del disco)
+    function under(s) {
+        const o = s.moGait && s.moGait.incrocio;
+        if (!o || !(o.w > 0.01) || !s.body3D) return false;
+        for (const k in LOWER) if (k !== 'hipGroup') s[k].quaternion.slerp(clipQuat(qa, o.c.tracks[LOWER[k]].q, o.x), o.w);
+        stepOver(s, o, o.w); ground(s); return true;
+    }
     function loadGaits() {
         const D = window.HIL_MATCH_MOVES, C = window.HIL_CLIPS;
         if (gaits || !M || !D || !C) return gaits;
@@ -131,7 +175,7 @@
         for (const [id, hands, own] of GAITS) {
             if (!D[id]) continue;
             const c = D[id].hand === 'R' ? C.mirror(D[id]) : D[id], twin = id === 'incrocio' ? C.mirror(D[id]) : null;
-            gaits[id] = { id, c, twin, one: hands === 1, own, len: (c.n - 1) / c.fps, shift: own ? 0 : phaseShift(c), twinShift: twin ? phaseShift(twin) : 0 };
+            gaits[id] = { id, c, twin, one: hands === 1, own, len: (c.n - 1) / c.fps, shift: own ? 0 : phaseShift(c), peak: twin ? crossPhase(c) : 0, twinPeak: twin ? crossPhase(twin) : 0 };
         }
         return gaits;
     }
@@ -141,24 +185,26 @@
         if (!G) return;
         const yaw = s.rotationY, d = s.moYaw == null ? 0 : Math.atan2(Math.sin(yaw - s.moYaw), Math.cos(yaw - s.moYaw)); s.moYaw = yaw;
         s.moTurn = (s.moTurn || 0) + (Math.max(-6, Math.min(6, d / Math.max(dt, 1e-3))) - (s.moTurn || 0)) * Math.min(1, dt * 6);
-        const W = s.skateW, sum = W.glide + W.fwd + W.back + W.stop || 1, v = info.speed, acc = info.accSm || 0, fwd = W.fwd / sum, go = (W.fwd + W.glide) / sum, turn = Math.abs(s.moTurn);
+        s.moFast = (s.moFast || 0) + (Math.max(-8, Math.min(8, d / Math.max(dt, 1e-3))) - (s.moFast || 0)) * Math.min(1, dt * 16);
+        const W = s.skateW, sum = W.glide + W.fwd + W.back + W.stop || 1, v = info.speed, acc = info.accSm || 0, fwd = W.fwd / sum, go = (W.fwd + W.glide) / sum;
         const free = info.busy ? 0 : 1, live = api.gaits ? free : 0;
-        const cross = live * go * smooth(0.8, 1.9, turn) * smooth(3, 5.5, v), guard = (1 - cross) * live * (info.guard ? 1 : 0) * smooth(0.3, 1.2, v) * smooth(9, 6.5, v) * (1 - W.stop / sum);
+        const able = live * smooth(0.2, 0.6, go) * smooth(2.5, 4.5, v), cross = L.incrocio ? L.incrocio.w : 0, guard = (1 - cross) * live * (info.guard ? 1 : 0) * smooth(0.3, 1.2, v) * smooth(9, 6.5, v) * (1 - W.stop / sum);
         const want = {
-            incrocio: cross,
             scatto: (1 - guard) * live * fwd * Math.max(smooth(3, 9, acc), smooth(8, 11.5, v) * smooth(-3, 0, acc)) * (info.puck ? 0.55 : 1),
             planata: live * W.glide / sum * smooth(2, 4, v),
             largo: guard,
             attesaalta: live * (info.away ? 1 : 0) * smooth(0.7, 0.25, v)
         };
         for (const id in G) {
-            const g = G[id], o = L[id] || (L[id] = { w: 0, t: Math.random() * g.len }), w = want[id] || 0;
-            o.w += (w - o.w) * Math.min(1, dt * (info.busy ? 18 : id === 'attesaalta' ? (w > o.w ? 2.2 : 6) : 5));
-            if (o.w < 0.003 && !w) o.w = 0;
-            if (id === 'incrocio' && o.w < 0.05) o.right = s.moTurn < 0;                 // il verso si sceglie quando comincia la curva
-            if (id === 'incrocio' && o.w > 0 && o.right !== (s.moTurn < 0) && turn > 0.5) o.w *= Math.exp(-dt * 14);
-            o.g = g; o.c = o.right && g.twin ? g.twin : g.c; o.t += dt * (g.own || 1);
-            o.x = frameOf(o.c, g.own ? o.t / g.len : ph / (Math.PI * 2) + (o.right && g.twin ? g.twinShift : g.shift));
+            const g = G[id], o = L[id] || (L[id] = { w: 0, t: Math.random() * g.len, ph: 0 }), w = want[id] || 0;
+            o.g = g;
+            if (id === 'incrocio') { const f = crossStep(s, o, dt, able, v, g); o.c = o.right && g.twin ? g.twin : g.c; o.x = frameOf(o.c, f); }
+            else {
+                o.w += (w - o.w) * Math.min(1, dt * (info.busy ? 18 : id === 'attesaalta' ? (w > o.w ? 2.2 : 6) : 5));
+                if (o.w < 0.003 && !w) o.w = 0;
+                o.c = g.c; o.t += dt * (g.own || 1);
+                o.x = frameOf(o.c, g.own ? o.t / g.len : ph / (Math.PI * 2) + g.shift);
+            }
             // all'indietro le gambe restano quelle della "C": del difensore si prendono busto, braccia e stecca
             o.legs = o.w * (id === 'largo' ? go : 1);
             o.arms = o.right ? 0 : o.w;
@@ -168,6 +214,7 @@
     function lowerGaits(s) {
         eachGait(s, 'legs', (o, w) => {
             for (const k in LOWER) { const T = o.c.tracks[LOWER[k]]; s[k].quaternion.slerp(clipQuat(qa, T.q, o.x), w); if (T.p) s[k].position.lerp(clipVec(va, T.p, o.x), w); }
+            if (o.g.id === 'incrocio') stepOver(s, o, w);
         });
     }
     // busto e braccia: dalla posa già scritta verso quella del video, con peso s.moUp (busto) e s.moArm (braccia e stecca:
@@ -354,7 +401,7 @@
         const ph = (A.fwd.time / A.fwd.getClip().duration) * Math.PI * 2;
         if (M) {
             const skating = (W.fwd + W.glide) / sum, frame = window.HIL_POSE ? window.HIL_POSE.frame : 0;
-            if (s.moFrame == null || frame - s.moFrame > 2) { s.moGait = null; s.moYaw = null; s.moTurn = 0; }
+            if (s.moFrame == null || frame - s.moFrame > 2) { s.moGait = null; s.moYaw = null; s.moTurn = s.moFast = 0; }
             chooseGaits(s, dt, info, ph);
             const L = s.moGait || {}, own = Math.max(L.largo ? L.largo.w : 0, L.attesaalta ? L.attesaalta.w : 0);
             s.moFree = own;                                                          // la mano bassa lascia la stecca
@@ -372,5 +419,5 @@
         return Math.sin(ph) * Math.min(0.65, speed * 0.055) * (0.5 + 0.5 * push) * (W.fwd / sum);
     }
 
-    const api = window.HIL_SKATE_ANIM = { attach, update, pose, upper, head, rest, stickDir, ground, motion: M, lowStick: true, gaits: true };
+    const api = window.HIL_SKATE_ANIM = { attach, update, pose, upper, head, rest, stickDir, ground, under, motion: M, lowStick: true, gaits: true };
 })();

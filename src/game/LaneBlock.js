@@ -90,7 +90,6 @@
         V.set(side * v * w, how === 'corpo' ? 0.4 : 1 + Math.random() * 1.6, out * v * (1.1 - w * 0.6));
         if (window.gameAudio) gameAudio.playPuckHit(clamp(speed / 30, 0.3, 0.8));
         if (window.gameAudio && speed > 14 && gameAudio.playCrowdOoh) gameAudio.playCrowdOoh(0.3);
-        spawnSparkParticles(p, 0xffffff, 5, 2.4, false);
     }
     // la scivolata che non trova il disco può portare via le gambe
     function legs(s) {
