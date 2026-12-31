@@ -22,21 +22,18 @@
         const steelWhite = new THREE.MeshStandardMaterial({ color: 0xe9edf0, metalness: 0.3, roughness: 0.45 });
         const darkSteel = new THREE.MeshStandardMaterial({ color: 0x23272d, metalness: 0.5, roughness: 0.45 });
         const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-        const wallMatFor = (len, h) => new THREE.MeshStandardMaterial({
-            map: loadFileTexture(T + 'wall_block.jpg', { repeat: [len / 2, h / 2] }),
-            normalMap: loadFileTexture(T + 'wall_block_n.jpg', { repeat: [len / 2, h / 2] }),
-            roughness: 0.9
+        // blocchi 40 x 20 cm: l'immagine copre 4 x 2 m (tools/generate_structure_textures.py)
+        const wallMatFor = (len, h, color) => new THREE.MeshStandardMaterial({
+            map: loadFileTexture(T + 'wall_block.jpg', { repeat: [len / 4, h / 2] }),
+            normalMap: loadFileTexture(T + 'wall_block_n.jpg', { repeat: [len / 4, h / 2] }),
+            roughness: 0.9, color: color || 0xffffff, vertexColors: !color
         });
-        const winMatFor = len => {
-            const m = new THREE.MeshStandardMaterial({
-                map: loadFileTexture(T + 'windows.jpg', { repeat: [len / 6, 1] }),
-                emissive: 0xffffff,
-                emissiveMap: loadFileTexture(T + 'windows.jpg', { repeat: [len / 6, 1] }),
-                emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.4
-            });
-            m.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
-            return m;
-        };
+        const winMat = new THREE.MeshStandardMaterial({
+            map: loadFileTexture(T + 'windows.jpg'), emissive: 0xffffff, emissiveMap: loadFileTexture(T + 'windows.jpg'),
+            emissiveIntensity: 0.35, roughness: 0.12, metalness: 0.3
+        });
+        winMat.userData.dayMap = loadFileTexture(T + 'windows_day.jpg');
+        winMat.userData.sunWindow = true;           // finestra verso l'esterno: di giorno ci entra il sole (index.html)
 
         // ---------- 0. pavimento di servizio sotto tutto il capannone (fra balaustre, panchine, tribuna e pareti): cemento
         // verniciato grigio, appena sotto la pista. Senza, fuori dalle balaustre si vedeva il vuoto
@@ -63,29 +60,57 @@
             { len: XE - XW, x: CXH, z: -HL, rot: 0 },            // testata nord
             { len: XE - XW, x: CXH, z: HL, rot: Math.PI }        // testata sud
         ];
-        sides.forEach(sd => {
-            const lower = wallPlane(wallMatFor(sd.len, WIN_Y0), sd.len, WIN_Y0, sd.x, WIN_Y0 / 2, sd.z, sd.rot);
+        // parete bassa: in fondo la polvere del pavimento scurisce i blocchi
+        function soiledPlane(len, h) {
+            const g = new THREE.PlaneGeometry(len, h, 1, 3), P = g.attributes.position, U = g.attributes.uv, c = [], at = [h, 0.6, 0.16, 0], shade = [1, 1, 0.9, 0.7];
+            for (let i = 0; i < P.count; i++) {
+                const k = Math.floor(i / 2);
+                P.setY(i, at[k] - h / 2); U.setY(i, at[k] / h);
+                c.push(shade[k], shade[k] ** 1.15, shade[k] ** 1.4);
+            }
+            g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+            return g;
+        }
+        const FIT = window.HIL_FITTINGS, WIN_W = 5.3, frames = [], up = new THREE.Vector3(0, 1, 0);
+        sides.forEach((sd, si) => {
+            const lower = new THREE.Mesh(soiledPlane(sd.len, WIN_Y0), wallMatFor(sd.len, WIN_Y0));
+            lower.position.set(sd.x, WIN_Y0 / 2, sd.z);
+            lower.rotation.y = sd.rot;
             lower.receiveShadow = preset.shadows;
-            wallPlane(winMatFor(sd.len), sd.len, WIN_Y1 - WIN_Y0, sd.x, (WIN_Y0 + WIN_Y1) / 2, sd.z, sd.rot);
-            const upper = wallPlane(wallMatFor(sd.len, 5), sd.len, DECK_BASE + DECK_RISE - WIN_Y1 + 0.2, sd.x, (WIN_Y1 + DECK_BASE + DECK_RISE + 0.2) / 2, sd.z, sd.rot);
-            upper.material.color.set(0xb9bcc0);
+            targetGroup.add(lower);
+            const upperH = DECK_BASE + DECK_RISE - WIN_Y1 + 0.2;
+            wallPlane(wallMatFor(sd.len, upperH, 0xb9bcc0), sd.len, upperH, sd.x, WIN_Y1 + upperH / 2, sd.z, sd.rot);
+            // finestre modellate (tools/generate_structures3d.py), una per campata fra i pilastri; quelle in fondo sono più strette
+            const cuts = si < 2 ? [-HL] : [XW], long = si < 2;
+            if (long) for (let z = -36; z <= 36; z += 6) cuts.push(z); else for (let x = -21; x <= 21; x += 6) cuts.push(x);
+            cuts.push(long ? HL : XE);
+            const q = new THREE.Quaternion().setFromAxisAngle(up, sd.rot), out = new THREE.Vector3(0, 0, -0.19).applyQuaternion(q), panes = [];
+            for (let i = 0; i + 1 < cuts.length; i++) {
+                const a = cuts[i] + (i ? 0.35 : 0), b = cuts[i + 1] - (i + 2 < cuts.length ? 0.35 : 0), k = (b - a) / WIN_W, c = (a + b) / 2;
+                const p = new THREE.Vector3(long ? sd.x : c, WIN_Y0, long ? c : sd.z), s = new THREE.Vector3(k, 1, 1);
+                frames.push(new THREE.Matrix4().compose(p, q, s));
+                panes.push(new THREE.Matrix4().compose(p.clone().add(out).setY((WIN_Y0 + WIN_Y1) / 2), q, s));
+            }
+            const glass = new THREE.InstancedMesh(new THREE.PlaneGeometry(WIN_W, WIN_Y1 - WIN_Y0), winMat, panes.length);
+            panes.forEach((m, i) => glass.setMatrixAt(i, m));
+            glass.instanceMatrix.needsUpdate = true;
+            targetGroup.add(glass);
         });
+        const sash = new THREE.MeshStandardMaterial({ color: 0x8fa3b2, transparent: true, opacity: 0.22, roughness: 0.08, side: THREE.DoubleSide, depthWrite: false });
+        FIT.place(targetGroup, 'finestra', frames, { cell: 13, near: 17, mats: { v: sash } });
 
-        // pilastri ogni 6 m
-        const pillarGeo = new THREE.BoxGeometry(0.7, BOTTOM_CHORD, 0.8);
+        // pilastri ogni 6 m: calcestruzzo liscio verniciato, spigoli smussati
         const pillars = [];
         for (let z = -36; z <= 36; z += 6) { pillars.push([XW + 0.35, z]); pillars.push([XE - 0.35, z]); }
         for (let x = -21; x <= 21; x += 6) { pillars.push([x, -HL + 0.4]); pillars.push([x, HL - 0.4]); }
-        const pillarMesh = new THREE.InstancedMesh(pillarGeo, wallMatFor(1, BOTTOM_CHORD), pillars.length);
-        pillars.forEach(([x, z], i) => { tmpM.makeTranslation(x, BOTTOM_CHORD / 2, z); pillarMesh.setMatrixAt(i, tmpM); });
+        const outline = new THREE.Shape(), PX = 0.35, PZ = 0.4, CH = 0.03;
+        [[-PX + CH, -PZ], [PX - CH, -PZ], [PX, -PZ + CH], [PX, PZ - CH], [PX - CH, PZ], [-PX + CH, PZ], [-PX, PZ - CH], [-PX, -PZ + CH]].forEach(([x, y], i) => i ? outline.lineTo(x, y) : outline.moveTo(x, y));
+        const pillarGeo = window.HIL_SURFACES.project(new THREE.ExtrudeGeometry(outline, { depth: BOTTOM_CHORD, bevelEnabled: false }).rotateX(-Math.PI / 2), 'plaster');
+        const pillarMesh = new THREE.InstancedMesh(pillarGeo, window.HIL_SURFACES.material('plaster', 0xd9d6cb), pillars.length);
+        pillars.forEach(([x, z], i) => { tmpM.makeTranslation(x, 0, z); pillarMesh.setMatrixAt(i, tmpM); });
         pillarMesh.instanceMatrix.needsUpdate = true;
+        pillarMesh.receiveShadow = preset.shadows;
         targetGroup.add(pillarMesh);
-        // davanzale sotto le finestre
-        [[XW + 0.2, 0, 0.4, 2 * HL], [XE - 0.2, 0, 0.4, 2 * HL], [CXH, -HL + 0.2, XE - XW, 0.4], [CXH, HL - 0.2, XE - XW, 0.4]].forEach(([x, z, w, d]) => {
-            const sill = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), steelWhite);
-            sill.position.set(x, WIN_Y0 - 0.07, z);
-            targetGroup.add(sill);
-        });
 
         // ---------- 2. copertura in lamiera grecata leggermente centinata
         const nX = 40;

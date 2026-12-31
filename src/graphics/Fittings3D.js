@@ -7,6 +7,8 @@
 //   HIL_FITTINGS.arc(group, { cx, cz, r, from, arc, h })         lo stesso in curva (angoli come CylinderGeometry)
 //   HIL_FITTINGS.flush(group)                                    mette guide e montanti dei tratti dichiarati finora
 //   HIL_FITTINGS.lamps(group)                                    cambia i fari costruiti dal palazzetto con i modelli
+//   HIL_FITTINGS.place(group, pezzo, matrici, { cell, near, cast, mats })          copie di un pezzo delle strutture (finestre, ringhiere,
+//                                                                impalcatura...: tools/generate_structures3d.py); mats: materiale per gruppo
 // I montanti stanno solo dove c'è un vetro visibile: chi costruisce il vetro dichiara il tratto, nient'altro li aggiunge.
 // I fari tengono posizione, misura e materiale luminoso di quelli del palazzetto: accensione, giorno e bagliori non cambiano.
 (function () {
@@ -14,8 +16,10 @@
     const M = window.HIL_FITTINGS_MODEL, GLASS_T = 0.012, POST_STEP = 2, BASE_H = 1.05;
     const raw = {}, geos = {};
     const bytes = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+    // le strutture servono in pochi palazzetti: il file arriva con il loro modulo (index.html, loadArenaModule)
+    const owner = piece => M.pieces[piece] ? M : window.HIL_STRUCTURES_MODEL;
     function data(piece, lod, part) {
-        const key = piece + lod + part, src = M.pieces[piece][lod][part];
+        const key = piece + lod + part, src = owner(piece).pieces[piece][lod][part];
         if (!src) return null;
         return raw[key] || (raw[key] = { p: bytes(src.p, Int16Array), n: bytes(src.n, Int8Array), c: bytes(src.c, Uint8Array), i: bytes(src.i, Uint16Array) });
     }
@@ -25,9 +29,9 @@
         if (geos[key]) return geos[key];
         const d = data(piece, lod, part);
         if (!d) return null;
-        const lit = part === 'l' && piece !== 'faro_campana', n = d.p.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+        const O = owner(piece), lit = part === 'l' && piece !== 'faro_campana', n = d.p.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) {
-            for (let k = 0; k < 3; k++) { pos[i * 3 + k] = d.p[i * 3 + k] * M.scale; nor[i * 3 + k] = d.n[i * 3 + k] / 127; col[i * 3 + k] = M.palette[d.c[i]][k]; }
+            for (let k = 0; k < 3; k++) { pos[i * 3 + k] = d.p[i * 3 + k] * O.scale; nor[i * 3 + k] = d.n[i * 3 + k] / 127; col[i * 3 + k] = O.palette[d.c[i]][k]; }
             if (stretch && pos[i * 3 + 1] > 1.6) pos[i * 3 + 1] += stretch;
             if (lit) pos[i * 3 + 1] -= 0.004;            // LED staccati dal fondo: a mezzo millimetro sfarfallavano
         }
@@ -35,6 +39,13 @@
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
         g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        if (part === 'b') {                              // telo con l'immagine: coordinate dall'ingombro, visto da +x
+            const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity], uv = new Float32Array(n * 2);
+            for (let i = 0; i < n; i++) [-pos[i * 3 + 2], pos[i * 3 + 1]].forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); uv[i * 2 + k] = v; });
+            for (let i = 0; i < n * 2; i++) uv[i] = (uv[i] - lo[i % 2]) / (hi[i % 2] - lo[i % 2]);
+            g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+            g.deleteAttribute('color');
+        }
         g.setIndex(new THREE.BufferAttribute(d.i, 1));
         g.computeBoundingSphere();
         return (geos[key] = g);
@@ -46,7 +57,7 @@
     const levels = near => quality().id === 'low' ? [['lo', 0]] : [['hi', 0], ['lo', near]];
 
     // copie di un pezzo in blocchi di pochi metri, ognuno con i due livelli di dettaglio
-    function scatter(group, list, cell, near, parts, name) {
+    function scatter(group, list, cell, near, parts, name, cast) {
         const chunks = {}, v = new THREE.Vector3(), m = new THREE.Matrix4();
         list.forEach(t => { v.setFromMatrixPosition(t); const k = Math.floor(v.x / cell) + ',' + Math.floor(v.z / cell); (chunks[k] || (chunks[k] = [])).push(t); });
         const root = new THREE.Group();
@@ -66,6 +77,7 @@
                     im.instanceMatrix.needsUpdate = true;
                     im.computeBoundingSphere();
                     im.receiveShadow = !!quality().shadows && !mat.isMeshBasicMaterial;
+                    im.castShadow = !!cast && !!quality().shadows && !mat.transparent;
                     g.add(im);
                 });
                 lod.addLevel(g, dist);
@@ -74,6 +86,19 @@
         });
         group.add(root);
         return root;
+    }
+
+    // ---------------------------------------------------------------- strutture (src/graphics/Structures3DModel.js)
+    let stone = null, cloth = null;
+    const matte = () => stone || (stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }));
+    const sheet = () => cloth || (cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
+    const smoked = () => new THREE.MeshStandardMaterial({ color: 0x2b3238, transparent: true, opacity: 0.45, roughness: 0.18, side: THREE.DoubleSide, depthWrite: false });
+    const clear = () => new THREE.MeshStandardMaterial({ color: 0xb9c8d0, transparent: true, opacity: 0.16, roughness: 0.12, side: THREE.DoubleSide, depthWrite: false });
+    function place(group, piece, list, o = {}) {
+        const mats = Object.assign({ m: metal(), g: matte(), t: sheet() }, o.mats), parts = Object.keys(owner(piece).pieces[piece].hi);
+        if (parts.includes('v') && !mats.v) mats.v = smoked();
+        if (parts.includes('a') && !mats.a) mats.a = clear();
+        return scatter(group, list, o.cell || 12, o.near || 12, l => parts.map(p => [data(piece, l, p) && geometry(piece, l, p), mats[p]]), piece, o.cast);
     }
 
     // ---------------------------------------------------------------- panchina e parete
@@ -222,5 +247,5 @@
     }
 
     const stats = {};
-    window.HIL_FITTINGS = { GLASS_T, bench, laptop, glass, arc, flush, lamps, stats, geometry };
+    window.HIL_FITTINGS = { GLASS_T, bench, laptop, glass, arc, flush, lamps, place, stats, geometry };
 })();

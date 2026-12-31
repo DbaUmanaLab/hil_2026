@@ -10,7 +10,7 @@ import bpy,bmesh,math,sys,os
 from mathutils import Vector as V,Matrix
 A=sys.argv[sys.argv.index('--')+1:]; R=os.path.abspath(A[0]); T=R+'/assets/textures/'; HI=True
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
-PAL=[]
+PAL=[]; SC=8000      # SC: unità per metro nei vertici esportati
 def mat(n,c,r,m=0,**k):
     x=bpy.data.materials.new(n); x.use_nodes=True; b=x.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=r; b.inputs['Metallic'].default_value=m
     x['i']=len(PAL); PAL.append([round(v,4) for v in c]); x['g']=k.get('g','m')
@@ -233,6 +233,7 @@ def faro_proiettore():
     box('staffa_su',(0,0,.20),(.576,.045,.006),ZN,.002); count('faro_proiettore')
 
 # ---------- esportazione: vertici per gruppo di materiale
+# (questa parte e gli strumenti qui sopra li usa anche tools/generate_structures3d.py)
 def export(name):
     dg=bpy.context.evaluated_depsgraph_get(); G={}
     for o in bpy.data.collections[name].objects:
@@ -240,7 +241,7 @@ def export(name):
         for t in me.loop_triangles:
             m=o.data.materials[t.material_index if t.material_index<len(o.data.materials) else 0]; g=G.setdefault(m['g'],({},[],[])); 
             for vi,li in zip(t.vertices,t.loops):
-                p=M@me.vertices[vi].co; n=(N@V(cn[li].vector)).normalized(); k=(round(p.x*8000),round(p.z*8000),round(-p.y*8000),round(n.x*127),round(n.z*127),round(-n.y*127),m['i'])
+                p=M@me.vertices[vi].co; n=(N@V(cn[li].vector)).normalized(); k=(round(p.x*SC),round(p.z*SC),round(-p.y*SC),round(n.x*127),round(n.z*127),round(-n.y*127),m['i'])
                 g[2].append(g[0].setdefault(k,len(g[0])))
         e.to_mesh_clear()
     out={}; b=lambda a:base64.b64encode(a.tobytes()).decode()
@@ -253,7 +254,7 @@ for HI in(True,False):
     laptop(); panca(); parete(); vetro_mod(); guida(); faro_pannello(); faro_pannello(1,'faro_modulo'); faro_ufo(); faro_campana(); faro_proiettore()
     q='hi' if HI else 'lo'
     for n in('laptop','panchina','parete','vetro','guida','faro_pannello','faro_modulo','faro_ufo','faro_campana','faro_proiettore'): OUT.setdefault(n,{})[q]=export(n+'_'+q)
-js='// --- src/graphics/Fittings3DModel.js ---\n// Generato da tools/generate_fittings3d.py: non modificare a mano.\nwindow.HIL_FITTINGS_MODEL = '+json.dumps({'scale':1/8000,'palette':PAL,'pieces':OUT},separators=(',',':'))+';\n'
+js='// --- src/graphics/Fittings3DModel.js ---\n// Generato da tools/generate_fittings3d.py: non modificare a mano.\nwindow.HIL_FITTINGS_MODEL = '+json.dumps({'scale':1/SC,'palette':PAL,'pieces':OUT},separators=(',',':'))+';\n'
 open(R+'/src/graphics/Fittings3DModel.js','w',encoding='utf8',newline='\n').write(js); print('TRIANGOLI scritto',len(js)//1024,'KB')
 x=0
 for c in list(S.collection.children):

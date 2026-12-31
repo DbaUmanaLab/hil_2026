@@ -1,6 +1,7 @@
 // Materiali dei palazzetti: piastrelle della pista, legno lamellare, plexiglass delle balaustre.
 //   HIL_ARENA_MATS.floorMaps(tile, anisotropy)  texture procedurali del fondo (tile: lato della piastrella in metri, 0 = senza griglia)
 //   HIL_ARENA_MATS.applyTiles(mat, arenaId, anisotropy)   piastrelle lucide da hockey in-line
+//   HIL_ARENA_MATS.beam(colore)                 lamellare con le lamelle vere (common/glulam_beam.jpg); coordinate con beamUv e beamGeo
 //   HIL_ARENA_MATS.wood(mat)                    legno opaco e caldo, con il tono che cambia da trave a trave
 //   HIL_ARENA_MATS.plexiglass(opts)             lastra trasparente delle balaustre
 (function () {
@@ -128,6 +129,26 @@
         return mat;
     }
 
+    // Travi in lamellare: l'immagine copre 7,2 m di trave; il fianco (24 lamelle da 4 cm) sta fra v 0,25 e 1, la lamella
+    // singola di intradosso e testa fra 0 e 0,25. beamUv(metri lungo la trave, 0-1 di traverso, fianco?) dà le coordinate.
+    const beamUv = (l, k, side) => [l / 7.2, side ? 0.25 + 0.75 * k : 0.012 + 0.226 * k];
+    const beamTex = file => { const t = loadFileTexture('assets/textures/common/' + file, { wrap: true }); return t; };
+    function beam(color) {
+        const m = new THREE.MeshStandardMaterial({ map: beamTex('glulam_beam.jpg'), color: color != null ? color : 0xffffff, roughness: 0.6 });
+        if (getActiveQualityPreset().usePhysicalMat) { m.normalMap = beamTex('glulam_beam_n.jpg'); m.normalScale = new THREE.Vector2(0.8, 0.8); }
+        return wood(m);
+    }
+    // trave dritta w x h, lunga len su z; lams: quante lamelle si vedono sui fianchi (0: legno intero)
+    function beamGeo(w, h, len, lams, shift) {
+        const g = new THREE.BoxGeometry(w, h, len), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, part = Math.min(1, (lams || 0) / 24);
+        for (let i = 0; i < P.count; i++) {
+            const side = Math.abs(N.getX(i)) > 0.5, end = Math.abs(N.getZ(i)) > 0.5, k = side ? P.getY(i) / h + 0.5 : P.getX(i) / w + 0.5;
+            const uv = beamUv(end ? P.getY(i) : P.getZ(i) + (shift || 0), side && part ? k * part : k, side && part);
+            U.setXY(i, uv[0], uv[1]);
+        }
+        return g;
+    }
+
     // tinta grigio-azzurra: con il bianco la luce diffusa della lastra velerebbe chi sta dietro
     function plexiglass(opts) {
         return new THREE.MeshPhysicalMaterial(Object.assign({
@@ -136,5 +157,5 @@
         }, opts));
     }
 
-    window.HIL_ARENA_MATS = { floorMaps, applyTiles, wood, plexiglass, TILE };
+    window.HIL_ARENA_MATS = { floorMaps, applyTiles, wood, beam, beamUv, beamGeo, plexiglass, TILE };
 })();

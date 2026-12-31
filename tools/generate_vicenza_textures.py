@@ -229,45 +229,7 @@ for _ in range(1400):                                        # graffi e segni di
 img.alpha_composite(sc.filter(ImageFilter.GaussianBlur(0.8)))
 save(img.convert('RGB'), 'rink_color.jpg', quality=90)
 
-# ================================================================== 2. PARETI IN BLOCCHI VERNICIATI
-print('pareti')
-W = H = 512   # 2 m x 2 m
-grime = fft_noise(H, W, beta=2.3)
-streak = fft_noise(H, W, beta=2.0, sx=1.0, sy=0.1)
-wall = np.zeros((H, W, 3), np.float32) + np.array([236, 233, 224], np.float32)
-wall += ((grime - 0.5) * 16 + (streak - 0.5) * 10)[..., None]
-hm = grime * 0.3
-for y in range(0, H, 51):            # corsi dei blocchi (20 cm)
-    wall[y:y + 2] *= 0.94
-    hm[y:y + 2] -= 1
-for row, y in enumerate(range(0, H, 51)):
-    off = 0 if row % 2 == 0 else 51
-    for x in range(off, W + 102, 102):   # giunti verticali (40 cm)
-        xs = x % W
-        wall[y:y + 51, xs:xs + 2] *= 0.95
-        hm[y:y + 51, xs:xs + 2] -= 1
-save(to_img(wall), 'wall_block.jpg')
-save(normal_from_height(hm, 1.2), 'wall_block_n.jpg')
-
-# ================================================================== 3. FASCIA FINESTRATA (vetri scuri con riflessi ad arco)
-print('finestre')
-W, H = 1024, 256     # 6 m x 1.5 m
-win = Image.new('RGB', (W, H), (34, 36, 42))
-wd = ImageDraw.Draw(win)
-pane = W // 6
-for i in range(6):
-    x0 = i * pane
-    g = np.linspace(46, 26, H)
-    for y in range(H):
-        wd.line([x0, y, x0 + pane, y], fill=(int(g[y]), int(g[y] + 2), int(g[y] + 8)))
-    wd.arc([x0 + 18, 70, x0 + pane - 18, 70 + (pane - 36)], 180, 360, fill=(235, 230, 210), width=5)   # riflesso ad arco
-    wd.arc([x0 + 30, 82, x0 + pane - 30, 82 + (pane - 60)], 200, 340, fill=(160, 150, 130), width=2)
-    if random.random() < 0.4:
-        wd.ellipse([x0 + pane // 2 - 14, 30, x0 + pane // 2 + 14, 58], fill=(250, 210, 140))
-    wd.rectangle([x0, 0, x0 + 8, H], fill=(120, 124, 130))
-wd.rectangle([0, 0, W, 10], fill=(120, 124, 130))
-wd.rectangle([0, H - 12, W, H], fill=(120, 124, 130))
-save(win, 'windows.jpg')
+# ================================================================== 2-3. PARETI E FINESTRE: le genera tools/generate_structure_textures.py
 
 # ================================================================== 4. LAMIERA GRECATA DELLA COPERTURA
 print('copertura')

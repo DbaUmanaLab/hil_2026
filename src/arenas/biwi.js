@@ -146,30 +146,36 @@
         for (let z = ZW + 2; z <= ZS - 2 + 0.01; z += 6) TZ.push(z);
         const NSEG = lowQ ? 14 : 28;
         const archGeo = (() => {
-            // trave curva (sezione 0,24 x BEAM_D) da XL a XR
-            const pos = [], idx = [];
-            const hw = 0.12;
-            for (let k = 0; k <= NSEG; k++) {
-                const x = XL + (k / NSEG) * LX;
-                [[yb(x), -hw], [yt(x), -hw], [yt(x), hw], [yb(x), hw]].forEach(([y, z]) => pos.push(x, y, z));
-            }
-            for (let k = 0; k < NSEG; k++) {
-                const a = k * 4, b = a + 4;
-                for (let f = 0; f < 4; f++) {
-                    const f2 = (f + 1) % 4;
-                    idx.push(a + f, b + f, b + f2, a + f, b + f2, a + f2);
+            // trave curva (sezione 0,26 x BEAM_D) da XL a XR: quattro facce con le lamelle sui fianchi
+            const pos = [], idx = [], uv = [], hw = 0.13, U = window.HIL_ARENA_MATS.beamUv;
+            const at = k => XL + (k / NSEG) * LX, L = [0];
+            for (let k = 1; k <= NSEG; k++) L.push(L[k - 1] + Math.hypot(at(k) - at(k - 1), yb(at(k)) - yb(at(k - 1))));
+            [[yb, -hw, yt, -hw, 1], [yt, -hw, yt, hw, 0], [yt, hw, yb, hw, 1], [yb, hw, yb, -hw, 0]].forEach(([fa, za, fb, zb, side]) => {
+                const o = pos.length / 3;
+                for (let k = 0; k <= NSEG; k++) {
+                    const x = at(k), up = side && fa === yt ? 1 : 0;
+                    pos.push(x, fa(x), za, x, fb(x), zb);
+                    uv.push(...U(L[k], up, side), ...U(L[k], 1 - up, side));
                 }
-            }
+                for (let k = 0; k < NSEG; k++) { const a = o + k * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+            });
             const g = new THREE.BufferGeometry();
             g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-            const uv = [];
-            for (let k = 0; k <= NSEG; k++) for (let f = 0; f < 4; f++) uv.push(k / NSEG * LX / 3, f % 2);
             g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
             g.setIndex(idx);
             g.computeVertexNormals();
             return g;
         })();
-        const arches = new THREE.InstancedMesh(archGeo, window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: tex('glulam.jpg', 1, 1), roughness: 0.6, side: THREE.DoubleSide })), TZ.length);
+        const beamMat = window.HIL_ARENA_MATS.beam();
+        beamMat.color.setRGB(1.12, 1.28, 1.6);              // legno più chiaro di quello di Cittadella
+        const arches = new THREE.InstancedMesh(archGeo, beamMat, TZ.length);
+        // giunti bullonati a un terzo e due terzi dell'arco (tools/generate_structures3d.py)
+        const joints = [];
+        TZ.forEach(z => [1 / 3, 2 / 3].forEach(f => {
+            const x = XL + f * LX, s = (yb(x + 0.1) - yb(x - 0.1)) / 0.2, l = Math.hypot(1, s), n = V(-s / l, 1 / l, 0), t = V(1 / l, s / l, 0);
+            joints.push(new THREE.Matrix4().makeBasis(t, n, V(0, 0, 1)).setPosition(x + n.x * 0.595, yb(x) + BEAM_D / 2 + n.y * 0.595, z));
+        }));
+        window.HIL_FITTINGS.place(ceilGroup, 'piastra', joints, { cell: 14, near: 10 });
         TZ.forEach((z, i) => { tmpM.makeTranslation(0, 0, z); arches.setMatrixAt(i, tmpM); });
         arches.instanceMatrix.needsUpdate = true;
         ceilGroup.add(arches);

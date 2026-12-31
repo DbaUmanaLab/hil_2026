@@ -16,13 +16,9 @@
         const thetaAtHeight = (y, side) => { const a = Math.asin(Math.min(1, y / B)); return side > 0 ? a : Math.PI - a; };
 
         // ---------- materiali
-        const woodMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({
-            map: loadFileTexture(CIT_TEX + 'glulam.jpg', { wrap: true }),
-            normalMap: loadFileTexture(CIT_TEX + 'glulam_n.jpg', { wrap: true }),
-            normalScale: new THREE.Vector2(0.7, 0.7),
-            color: 0xc4834a,
-            roughness: 0.58, metalness: 0.0
-        }));
+        const BM = window.HIL_ARENA_MATS, FIT = window.HIL_FITTINGS;
+        const woodMat = BM.beam();                   // archi, arcarecci e montanti in lamellare, con le lamelle vere
+        if (!window.HIL_LINEAR) woodMat.color.setRGB(0.98, 0.84, 0.70);      // Bassa e Media: colori non lineari, il legno tirerebbe al giallo
         const membraneMat = new THREE.MeshStandardMaterial({
             map: loadFileTexture(CIT_TEX + 'membrane.jpg', { wrap: true }),
             normalMap: loadFileTexture(CIT_TEX + 'membrane_n.jpg', { wrap: true }),
@@ -134,8 +130,8 @@
             }
             const Z = new THREE.Vector3(0, 0, 1);
             const faces = [
-                { a: (i) => P[i].clone().addScaledVector(N[i], -depth / 2).addScaledVector(Z, -width / 2), b: (i) => P[i].clone().addScaledVector(N[i], -depth / 2).addScaledVector(Z, width / 2), n: (i) => N[i].clone().negate() },
-                { a: (i) => P[i].clone().addScaledVector(N[i], depth / 2).addScaledVector(Z, width / 2), b: (i) => P[i].clone().addScaledVector(N[i], depth / 2).addScaledVector(Z, -width / 2), n: (i) => N[i].clone() },
+                { flat: true, a: (i) => P[i].clone().addScaledVector(N[i], -depth / 2).addScaledVector(Z, -width / 2), b: (i) => P[i].clone().addScaledVector(N[i], -depth / 2).addScaledVector(Z, width / 2), n: (i) => N[i].clone().negate() },
+                { flat: true, a: (i) => P[i].clone().addScaledVector(N[i], depth / 2).addScaledVector(Z, width / 2), b: (i) => P[i].clone().addScaledVector(N[i], depth / 2).addScaledVector(Z, -width / 2), n: (i) => N[i].clone() },
                 { a: (i) => P[i].clone().addScaledVector(N[i], -depth / 2).addScaledVector(Z, width / 2), b: (i) => P[i].clone().addScaledVector(N[i], depth / 2).addScaledVector(Z, width / 2), n: () => Z.clone() },
                 { a: (i) => P[i].clone().addScaledVector(N[i], depth / 2).addScaledVector(Z, -width / 2), b: (i) => P[i].clone().addScaledVector(N[i], -depth / 2).addScaledVector(Z, -width / 2), n: () => Z.clone().negate() }
             ];
@@ -145,11 +141,11 @@
                     const va = f.a(i), vb = f.b(i), nn = f.n(i);
                     pos.push(va.x, va.y, va.z, vb.x, vb.y, vb.z);
                     nor.push(nn.x, nn.y, nn.z, nn.x, nn.y, nn.z);
-                    uv.push(L[i] / 4, 0, L[i] / 4, 1);
+                    uv.push(...BM.beamUv(L[i], 0, !f.flat), ...BM.beamUv(L[i], 1, !f.flat));
                 }
                 for (let i = 0; i < n; i++) {
                     const a = base + i * 2;
-                    idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+                    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
                 }
             });
             const g = new THREE.BufferGeometry();
@@ -165,24 +161,44 @@
         const arches = new THREE.InstancedMesh(buildArchGeometry(0.95, 0.26, 0.12), woodMat, archCount);
         dayCasters.push(arches);
         const tmpM = new THREE.Matrix4();
+        const archZ = k => -HL + k * BAY + (k === 0 ? 0.3 : (k === archCount - 1 ? -0.3 : 0));
         for (let k = 0; k < archCount; k++) {
-            tmpM.makeTranslation(0, 0, -HL + k * BAY + (k === 0 ? 0.3 : (k === archCount - 1 ? -0.3 : 0)));
+            tmpM.makeTranslation(0, 0, archZ(k));
             arches.setMatrixAt(k, tmpM);
         }
         arches.instanceMatrix.needsUpdate = true;
         targetGroup.add(arches);
 
-        // ---------- 3. arcarecci longitudinali
-        [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].forEach(f => {
-            const th = Math.PI * f;
-            const pnt = insetPoint(th, 0.64);
-            const nn = ellNormal(th);
-            const purlin = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.17, 2 * HL - 0.6), woodMat);
-            purlin.position.set(pnt.x, pnt.y, 0);
-            purlin.rotation.z = Math.atan2(nn.x, -nn.y);
-            targetGroup.add(purlin);
-            dayCasters.push(purlin);
-        });
+        // ---------- 3. arcarecci fra un arco e l'altro, nelle scarpe d'acciaio, e giunti bullonati degli archi
+        // (tools/generate_structures3d.py)
+        const frame = (th, z, turn) => {             // x lungo l'arco, y verso l'esterno, origine sulla linea della volta
+            const n = ellNormal(th), s = turn ? -1 : 1;
+            return new THREE.Matrix4().makeBasis(new THREE.Vector3(n.y * s, -n.x * s, 0), n, new THREE.Vector3(0, 0, s)).setPosition(ellPoint(th).setZ(z));
+        };
+        const PURLINS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8], purlinGeo = BM.beamGeo(0.17, 0.26, 1, 0), shoes = [], plates = [];
+        {   // la lunghezza cambia poco nelle campate di testa: venature lungo la trave in metri
+            const U = purlinGeo.attributes.uv;
+            for (let i = 0; i < U.count; i++) U.setX(i, U.getX(i) * (BAY - 0.26));
+        }
+        const purlins = new THREE.InstancedMesh(purlinGeo, woodMat, PURLINS.length * (archCount - 1));
+        let pn = 0;
+        for (let k = 0; k < archCount; k++) {
+            PURLINS.forEach(f => {
+                const th = Math.PI * f;
+                if (k > 0) shoes.push(frame(th, archZ(k), false));
+                if (k === archCount - 1) return;
+                shoes.push(frame(th, archZ(k), true));
+                const z0 = archZ(k) + 0.13, z1 = archZ(k + 1) - 0.13;
+                tmpM.makeTranslation(0, -0.56, 0).premultiply(frame(th, (z0 + z1) / 2, false)).multiply(new THREE.Matrix4().makeScale(1, 1, z1 - z0));
+                purlins.setMatrixAt(pn++, tmpM);
+            });
+            [0.265, 0.46, 0.735].forEach(f => plates.push(frame(Math.PI * f, archZ(k), false)));
+        }
+        purlins.instanceMatrix.needsUpdate = true;
+        targetGroup.add(purlins);
+        dayCasters.push(purlins);
+        FIT.place(targetGroup, 'scarpa', shoes, { cell: 12, near: 9 });
+        FIT.place(targetGroup, 'piastra', plates, { cell: 12, near: 10 });
 
         // ---------- 4. pareti grecate bordeaux sui lati lunghi e in testata
         const WALL_H = 3.2;
@@ -236,11 +252,11 @@
             for (let dx = -20; dx <= 20; dx += 5) {
                 const topY = B * Math.sqrt(Math.max(0, 1 - (dx / A) ** 2)) - 0.6;
                 if (topY <= WALL_H) continue;
-                const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.22, topY - WALL_H, 0.45), woodMat);
+                const mullion = new THREE.Mesh(BM.beamGeo(0.45, 0.22, topY - WALL_H, 0, dx).rotateZ(Math.PI / 2).rotateX(Math.PI / 2).rotateY(Math.PI / 2), woodMat);
                 mullion.position.set(CX + dx, (topY + WALL_H) / 2, ez - dir * 0.5);
                 targetGroup.add(mullion);
             }
-            const transom = new THREE.Mesh(new THREE.BoxGeometry(2 * A - 3, 0.24, 0.4), woodMat);
+            const transom = new THREE.Mesh(BM.beamGeo(0.4, 0.24, 2 * A - 3, 0).rotateY(Math.PI / 2), woodMat);
             transom.position.set(CX, WALL_H + 0.1, ez - dir * 0.5);
             targetGroup.add(transom);
         });
@@ -303,7 +319,7 @@
         for (let k = 0; k < 2 * HL / BAY; k++) {
             const z = -HL + BAY * (k + 0.5);
             hangOnVault(sponsorsStands[k % sponsorsStands.length], z, 6.9, -1);
-            if (!lowQ && k % 2 === 1) hangOnVault(sponsorsStands[(k + 3) % sponsorsStands.length], z, 9.5, -1);
+            if (!lowQ && k % 2 === 1) hangOnVault(sponsorsStands[(k + 3) % sponsorsStands.length], z, 9.3, -1);
             if (k !== 7 && k !== 8) hangOnVault(sponsorsBench[k % sponsorsBench.length], z, 6.9, 1);
         }
 
@@ -459,6 +475,7 @@
         });
 
         buildCittadellaWoodenBar(targetGroup);
+        buildCittadellaStands(targetGroup);
         buildCittadellaTvTower(targetGroup);
         buildCittadellaFanStand(targetGroup, -(HL - 0.3));
         addBoardLeaners(targetGroup);
@@ -466,8 +483,8 @@
     }
 
     // --- IL LABRADOR DELLA TRIBUNA ---
-    // Modello di Tripo dalle foto (tools/generate_dog3d.py). Seduto sul gradino della prima fila, subito dietro Todd e un po'
-    // di lato, fra due tifosi: scodinzola e segue il disco con la testa.
+    // Modello di Tripo dalle foto (tools/generate_dog3d.py). Seduto su una pedana di legno fra il tavolo e l'impalcatura, dietro Todd
+    // e un po' di lato: scodinzola e segue il disco con la testa.
     function buildCittadellaLabrador(targetGroup) {
         loadPersonModel('labrador').then(ok => {
             let top = targetGroup;
@@ -478,7 +495,12 @@
     function placeLabrador(targetGroup) {
         const p = window.HIL_PEOPLE3D.create({ model: 'labrador', lod: 'lo' }), P = p.pivots, dog = p.root;
         dog.rotation.y = -Math.PI / 2;                            // davanti è -z, la pista è verso +x
-        dog.position.set(-rinkWidth / 2 - 2.35, 0.55, CIT_DOG_Z);
+        const H = 0.5, SURF = window.HIL_SURFACES;               // pedana: dal tavolo si vedrebbe solo la punta delle orecchie
+        dog.position.set(CIT_DOG_X, H, CIT_DOG_Z);
+        const stand = new THREE.Mesh(SURF.boxes([[0.78, 0.05, 0.86, 0, H - 0.025, 0], [0.70, H - 0.05, 0.78, 0, (H - 0.05) / 2, 0]], 'bench_wood'), SURF.material('bench_wood', window.HIL_LINEAR ? 0xffb478 : 0xd0854a));
+        stand.position.set(CIT_DOG_X - 0.05, 0, CIT_DOG_Z);
+        stand.castShadow = stand.receiveShadow = !!getActiveQualityPreset().shadows;
+        targetGroup.add(stand);
         dog.userData.isLabrador = true;
         targetGroup.add(dog);
 
@@ -639,142 +661,70 @@
     }
 
 
-    // --- TORRE DELLE RIPRESE TV IN MEZZO ALLA TRIBUNA ---
-    // Ponteggio in tubi d'acciaio appoggiato sulle due file più alte, al centro della tribuna
-    // (dove la volta è abbastanza alta), con scala alla marinara, piano di lavoro con parapetto,
-    // telecamera su treppiede e operatore. Le file e la posizione sono quelle del pubblico di index.html
-    // (rowX = -rinkWidth/2 - 2.35 - row*1.25, rowY = 0.55*(row+1)); lì gli spettatori non vengono messi.
-    function buildCittadellaTvTower(targetGroup) {
-        const lowQ = getActiveQualityPreset().id === 'low';
-        const rowX = row => -rinkWidth / 2 - 2.35 - row * 1.25;
-        const rowTop = row => 0.55 * (row + 1);
-        const cx = (rowX(2) + rowX(3)) / 2, cz = CIT_TV_TOWER_Z;
-        const S = 0.85;                               // metà lato del ponteggio
-        const deckY = 5.0;
-        const tubeMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.75, roughness: 0.35 });
-        const boardMat = new THREE.MeshStandardMaterial({ color: 0x8a6a3e, roughness: 0.8 });
-        const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5, metalness: 0.3 });
-
-        const tower = new THREE.Group();
-        tower.position.set(cx, 0, cz);
-        targetGroup.add(tower);
-
-        // tubi: un'unica InstancedMesh (un cilindro unitario orientato da un punto all'altro)
-        const tubes = [];
-        const tube = (a, b, r = 0.024) => tubes.push([a, b, r]);
-        const V = (x, y, z) => new THREE.Vector3(x, y, z);
-        // montanti: quelli verso la pista poggiano sulla fila 3, quelli dietro sulla fila 4
-        const legBase = x => (x > 0 ? rowTop(2) : rowTop(3));
-        const corners = [[S, S], [S, -S], [-S, S], [-S, -S]];
-        corners.forEach(([x, z]) => tube(V(x, legBase(x), z), V(x, deckY + 1.05, z), 0.028));
-        // correnti orizzontali ogni metro e diagonali alternate sui quattro lati
-        const levels = [];
-        for (let y = rowTop(3) + 0.25; y < deckY - 0.1; y += 0.95) levels.push(y);
-        levels.push(deckY);
-        levels.forEach((y, i) => {
-            tube(V(S, y, S), V(S, y, -S)); tube(V(-S, y, S), V(-S, y, -S));
-            tube(V(S, y, S), V(-S, y, S)); tube(V(S, y, -S), V(-S, y, -S));
-            if (i < levels.length - 1) {
-                const y2 = levels[i + 1], f = i % 2 ? 1 : -1;
-                tube(V(S, y, f * S), V(S, y2, -f * S), 0.018);
-                tube(V(-S, y, -f * S), V(-S, y2, f * S), 0.018);
-                tube(V(f * S, y, S), V(-f * S, y2, S), 0.018);
-                tube(V(-f * S, y, -S), V(f * S, y2, -S), 0.018);
+    // --- LE DUE TRIBUNE ---
+    // Dalle foto: due tribune separate, ai lati del tavolo dei cronometristi e dell'impalcatura, con due file di seggiolini,
+    // fianchi e alzate in legno, pedate scure e ringhiere zincate davanti, dietro e alle estremità; dall'estremità lontana
+    // dal tavolo si sale con tre gradini. Misure in CIT_STAND (index.html), che dà anche i posti al pubblico.
+    function buildCittadellaStands(targetGroup) {
+        const S = CIT_STAND, SURF = window.HIL_SURFACES, FIT = window.HIL_FITTINGS, preset = getActiveQualityPreset();
+        const wood = SURF.material('bench_wood', window.HIL_LINEAR ? 0xffb478 : 0xd0854a), tread = SURF.material('rubber', window.HIL_LINEAR ? 0xffffff : 0xb0ada6), cap = SURF.material('metal', 0x2a2c30);
+        const woodBoxes = [], treads = [], caps = [], long = [], short = [], T = 0.03;
+        const [e0, e1] = S.rows.map(r => r.edge), levels = [[S.front, S.aisle], [e0, S.rows[0].y], [e1, S.rows[1].y]];
+        const rail = (list, x, y, z, ry, k) => list.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(k, 1, 1)));
+        S.ends.forEach(([z0, z1]) => {
+            const len = z1 - z0, zc = (z0 + z1) / 2, far = Math.abs(z0) > Math.abs(z1) ? -1 : 1, inner = far > 0 ? z0 : z1, outer = far > 0 ? z1 : z0;
+            // tre livelli: corridoio davanti, prima e seconda fila
+            levels.forEach(([x, y], i) => {
+                const y0 = i ? levels[i - 1][1] : 0, w = x - S.back;
+                woodBoxes.push([w, y - T - y0, len, x - w / 2, (y - T + y0) / 2, zc]);
+                treads.push([w + 0.015, T, len + 0.02, x - w / 2 + 0.0075, y - T / 2, zc]);
+            });
+            caps.push([0.14, 0.035, len + 0.04, S.front - 0.05, S.aisle + 0.018, zc]);
+            // coprigiunti della pannellatura davanti
+            for (let k = 1, n = Math.round(len / 2.44); k < n; k++) caps.push([0.012, S.aisle - 0.06, 0.05, S.front + 0.006, (S.aisle - 0.06) / 2, z0 + len * k / n]);
+            const n = Math.round(len / 2), step = len / n;
+            for (let i = 0; i < n; i++) {
+                rail(long, S.front - 0.055, S.aisle + 0.035, z0 + (i + 0.5) * step, Math.PI / 2, step / 2.0);
+                rail(long, S.back + 0.05, S.rows[1].y, z0 + (i + 0.5) * step, Math.PI / 2, step / 2.0);
+            }
+            // estremità: verso il tavolo sono chiuse tutte e tre le quote, dall'altra parte resta aperto il corridoio
+            [[inner, 0], [outer, 1]].forEach(([z, open]) => levels.forEach(([x, y], i) => {
+                const b = i < 2 ? levels[i + 1][0] : S.back;
+                if (i || !open) rail(short, (x + b) / 2 - (i ? 0 : 0.05), y, z + (z === z0 ? 0.05 : -0.05), 0, x - b - 0.06);
+            }));
+            const rise = S.aisle / 4, w = S.front - e0 - 0.04;
+            for (let i = 0; i < 3; i++) {
+                const h = S.aisle - rise * (i + 1), z = outer + far * (0.28 * i + 0.14);
+                woodBoxes.push([w, h - T, 0.28, (S.front + e0) / 2, (h - T) / 2, z]);
+                treads.push([w + 0.02, T, 0.295, (S.front + e0) / 2, h - T / 2, z]);
             }
         });
-        // parapetto: corrente a metà e in alto
-        [0.5, 1.0].forEach(h => {
-            const y = deckY + h;
-            tube(V(S, y, S), V(S, y, -S)); tube(V(-S, y, S), V(-S, y, -S));
-            tube(V(S, y, S), V(-S, y, S)); tube(V(S, y, -S), V(-S, y, -S));
+        [[woodBoxes, wood, 'bench_wood'], [treads, tread, 'rubber'], [caps, cap, 'metal']].forEach(([list, mat, name]) => {
+            const m = new THREE.Mesh(SURF.boxes(list, name), mat);
+            m.receiveShadow = m.castShadow = !!preset.shadows;
+            targetGroup.add(m);
         });
-        // scala alla marinara sul lato -Z (verso il fondo con la casetta)
-        const lz = -S - 0.12, lx0 = -0.2, lx1 = 0.2;
-        tube(V(lx0, rowTop(3), lz), V(lx0, deckY + 1.0, lz), 0.018);
-        tube(V(lx1, rowTop(3), lz), V(lx1, deckY + 1.0, lz), 0.018);
-        for (let y = rowTop(3) + 0.3; y < deckY; y += 0.3) tube(V(lx0, y, lz), V(lx1, y, lz), 0.013);
+        FIT.place(targetGroup, 'ringhiera', long, { cell: 8, near: 11, cast: true });
+        FIT.place(targetGroup, 'ringhiera_corta', short, { cell: 8, near: 11, cast: true });
+    }
 
-        const unit = new THREE.CylinderGeometry(1, 1, 1, lowQ ? 6 : 8, 1);
-        const inst = new THREE.InstancedMesh(unit, tubeMat, tubes.length);
-        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0), dir = V(0, 0, 0), mid = V(0, 0, 0), sc = V(1, 1, 1);
-        tubes.forEach(([a, b, r], i) => {
-            dir.subVectors(b, a); const len = dir.length(); dir.normalize();
-            q.setFromUnitVectors(up, dir);
-            mid.addVectors(a, b).multiplyScalar(0.5);
-            sc.set(r, len, r);
-            m.compose(mid, q, sc);
-            inst.setMatrixAt(i, m);
-        });
-        inst.instanceMatrix.needsUpdate = true;
-        inst.castShadow = true;
-        tower.add(inst);
-
-        // piano di lavoro con le tavole fermapiede
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(2 * S + 0.1, 0.05, 2 * S + 0.1), boardMat);
-        deck.position.y = deckY + 0.025;
-        tower.add(deck);
-        [[0, S], [0, -S]].forEach(([x, z]) => {
-            const tb = new THREE.Mesh(new THREE.BoxGeometry(2 * S, 0.15, 0.025), boardMat);
-            tb.position.set(x, deckY + 0.1, z);
-            tower.add(tb);
-        });
-        [[S, 0], [-S, 0]].forEach(([x, z]) => {
-            const tb = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.15, 2 * S), boardMat);
-            tb.position.set(x, deckY + 0.1, z);
-            tower.add(tb);
-        });
-        // drappo con lo stemma della squadra appeso al parapetto, sul lato verso la pista
-        const drapeTex = citClubDrapeTexture('cittadella');
-        const drape = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.3), new THREE.MeshStandardMaterial({
-            map: drapeTex, emissiveMap: drapeTex, emissive: 0xffffff, emissiveIntensity: 0.12,
-            side: THREE.DoubleSide, roughness: 0.9
-        }));
-        drape.rotation.y = Math.PI / 2;                 // guarda verso +X, cioè la pista
-        drape.position.set(S + 0.08, deckY + 1.0 - 1.15, 0);
-        tower.add(drape);
-
-        // piedini a vite sotto i montanti
-        corners.forEach(([x, z]) => {
-            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.16), darkMat);
-            foot.position.set(x, legBase(x) + 0.01, z);
-            tower.add(foot);
-        });
-
-        // telecamera su treppiede, puntata verso il centro della pista
-        const cam = new THREE.Group();
-        cam.position.set(0.25, deckY + 0.05, 0);
-        tower.add(cam);
-        for (let i = 0; i < 3; i++) {
-            const a = (i / 3) * Math.PI * 2 + 0.3;
-            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 6), darkMat);
-            leg.position.set(Math.cos(a) * 0.17, 0.62, Math.sin(a) * 0.17);
-            leg.rotation.set(Math.sin(a) * 0.26, 0, -Math.cos(a) * 0.26);
-            cam.add(leg);
-        }
-        const headY = 1.28;
-        const fluid = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.09, 12), darkMat);
-        fluid.position.y = headY;
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.15), darkMat);
-        body.position.set(0.03, headY + 0.15, 0);
-        const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.32, 14), darkMat);
-        lens.rotation.z = -Math.PI / 2;
-        lens.position.set(0.38, headY + 0.15, 0);
-        const hood = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.15, 0.17), darkMat);
-        hood.position.set(0.56, headY + 0.15, 0);
-        const vf = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.12), darkMat);
-        vf.position.set(-0.08, headY + 0.29, -0.04);
-        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), darkMat);
-        handle.rotation.z = Math.PI / 2 - 0.35;
-        handle.position.set(-0.36, headY + 0.08, 0.06);
-        const tally = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0xff2020 }));
-        tally.position.set(0.2, headY + 0.27, 0);
-        cam.add(fluid, body, lens, hood, vf, handle, tally);
-
+    // --- IMPALCATURA DELLE RIPRESE TV FRA LE DUE TRIBUNE ---
+    // Ponteggio coi teli bianchi dalla foto, modellato in Blender (tools/generate_structures3d.py): stemma davanti, fascia del
+    // parapetto col tricolore, tubi e scala scoperti dietro a destra. Sul piano, a 5 m, telecamera e operatore.
+    function buildCittadellaTvTower(targetGroup) {
+        const FIT = window.HIL_FITTINGS, deckY = 5.045;
+        const tower = new THREE.Group();
+        tower.position.set(CIT_TV_TOWER_X, 0, 0);
+        targetGroup.add(tower);
+        const tex = loadFileTexture(CIT_TEX + 'banners/impalcatura.jpg');
+        const banner = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide });
+        FIT.place(tower, 'impalcatura', [new THREE.Matrix4()], { near: 24, cast: true, mats: { b: banner } });
+        FIT.place(tower, 'telecamera', [new THREE.Matrix4().makeTranslation(-0.72, deckY, 0)], { near: 10 });
         // operatore dietro la camera
         if (window.HIL_PEOPLE) {
             const op = window.HIL_PEOPLE.makePerson({ top: 0x111827, pants: 0x1f2937, female: false, cap: 0x111827 });
-            op.mesh.position.set(-0.45, deckY + 0.05, 0.05);
-            op.rightArmPivot.rotation.z = 0.75;    // mano sul manico della testa fluida
+            op.mesh.position.set(-1.38, deckY, 0.05);
+            op.rightArmPivot.rotation.z = 0.75;    // mano sulla barra della testa fluida
             op.leftArmPivot.rotation.z = 0.35;
             op.headGroup.rotation.z = -0.08;
             tower.add(op.mesh);
@@ -909,39 +859,6 @@
 
     // --- DRAPPO CON LO STEMMA DELLA SQUADRA (torre TV) ---
     // Telo bordeaux con bordo bianco e frange; lo stemma arriva appena caricato il logo.
-    function citClubDrapeTexture(clubId) {
-        const c = document.createElement('canvas');
-        c.width = 256; c.height = 368;
-        const g = c.getContext('2d');
-        const paint = img => {
-            g.clearRect(0, 0, 256, 368);
-            g.fillStyle = '#7a1520'; g.fillRect(0, 0, 256, 344);
-            g.strokeStyle = '#ffffff'; g.lineWidth = 10; g.strokeRect(12, 12, 232, 320);
-            g.strokeStyle = '#c8102e'; g.lineWidth = 4; g.strokeRect(24, 24, 208, 296);
-            // frange in fondo
-            g.fillStyle = '#f5f5f4';
-            for (let x = 4; x < 256; x += 9) g.fillRect(x, 344, 4, 20 + (x % 3) * 2);
-            // stemma su un disco bianco
-            g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 150, 92, 0, Math.PI * 2); g.fill();
-            if (img) {
-                const k = Math.min(150 / img.width, 150 / img.height);
-                g.drawImage(img, 128 - img.width * k / 2, 150 - img.height * k / 2, img.width * k, img.height * k);
-            }
-            g.fillStyle = '#ffffff'; g.textAlign = 'center';
-            g.font = 'bold 30px Arial Black, Arial, sans-serif';
-            g.fillText('FORZA', 128, 276);
-            g.font = 'bold 26px Arial Black, Arial, sans-serif';
-            g.fillText('CITTADELLA', 128, 308);
-        };
-        paint(null);
-        const tex = new THREE.CanvasTexture(c);
-        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-        const img = new Image();
-        img.onload = () => { paint(img); tex.needsUpdate = true; };
-        img.src = typeof getClubLogoSrc === 'function' ? getClubLogoSrc(clubId) : 'assets/logos/' + clubId + '.png';
-        return tex;
-    }
-
     // --- CURVA DEI TIFOSI SOTTO IL DRAPPO DEI CARRARESI ---
     // Piccola gradinata in legno a tre gradini con telaio e corrimano rossi, contro la parete di fondo
     // nord, sotto il drappo e le tende bordeaux: ragazzi con tamburo, trombette e bandiera, striscione bianco.

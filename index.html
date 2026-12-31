@@ -2869,6 +2869,7 @@
                         if (m.isMeshBasicMaterial) m.color.setHex(day ? 0xf6faff : n.color);
                         else if (m.emissive) {
                             m.emissiveIntensity = day ? Math.max(0.8, (n.ei || 0) * 1.7) : n.ei;
+                            if (m.userData.dayMap) { m.userData.nightMap = m.userData.nightMap || m.map; m.map = m.emissiveMap = day ? m.userData.dayMap : m.userData.nightMap; if (day) m.emissiveIntensity = 1.3; }      // il cielo al posto dei riflessi della sera
                             if (!m.emissiveMap && day) m.emissive.setHex(0xf2f7ff); else if (n.emi != null) m.emissive.setHex(n.emi);
                         }
                     });
@@ -5711,6 +5712,7 @@
                 window.HIL_FITTINGS.lamps(builtGroup);         // fari del palazzetto con i modelli 3D
                 buildTimekeepersTable(builtGroup);
                 buildPenaltyBoxes(builtGroup, arenaId);
+                buildRedCross(builtGroup, arenaId);
                 buildArenaCrowd(builtGroup, arenaId);
                 if (usesPostFx()) window.HIL_POSTFX.boostEmitters(builtGroup);
                 if (getActiveQualityPreset().ultra) applyUltraShadows(builtGroup);
@@ -5787,19 +5789,31 @@
         };
         const arenaBuilders = {};
         const arenaModulePromises = {};
+        // finestre, ringhiere, giunti degli archi, impalcatura (tools/generate_structures3d.py): solo per chi li usa
+        const STRUCTURE_ARENAS = ['cittadella', 'vicenza', 'biwi'];
+        let structuresPromise = null;
+        function loadStructures() {
+            return structuresPromise || (structuresPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'src/graphics/Structures3DModel.js';
+                s.onload = resolve;
+                s.onerror = () => { structuresPromise = null; reject(new Error('strutture non caricate')); };
+                document.head.appendChild(s);
+            }));
+        }
         function registerArenaBuilder(id, fn) { arenaBuilders[id] = fn; }
         function loadArenaModule(arenaId) {
             const id = ARENA_MODULE_FILES[arenaId] ? arenaId : 'cittadella';
             if (arenaBuilders[id]) return Promise.resolve(arenaBuilders[id]);
             if (!arenaModulePromises[id]) {
-                arenaModulePromises[id] = new Promise((resolve, reject) => {
+                arenaModulePromises[id] = (STRUCTURE_ARENAS.includes(id) ? loadStructures() : Promise.resolve()).then(() => new Promise((resolve, reject) => {
                     const s = document.createElement('script');
                     s.src = ARENA_MODULE_FILES[id];
                     s.async = true;
                     s.onload = () => arenaBuilders[id] ? resolve(arenaBuilders[id]) : reject(new Error('arena ' + id + ' non registrata'));
                     s.onerror = () => { delete arenaModulePromises[id]; reject(new Error('arena ' + id + ' non caricata')); };
                     document.head.appendChild(s);
-                }).catch(err => { console.warn('[arena]', err.message); throw err; });
+                })).catch(err => { console.warn('[arena]', err.message); delete arenaModulePromises[id]; throw err; });
             }
             return arenaModulePromises[id];
         }
@@ -6177,8 +6191,13 @@
                 document.head.appendChild(tag);
             }));
         }
-        const CIT_DOG_Z = 0.875;       // il labrador in prima fila, dietro Todd (src/arenas/cittadella.js)
-        const CIT_TV_TOWER_Z = 1.25;   // torre delle riprese TV al centro della tribuna (file 3 e 4 senza pubblico lì)
+        // PalaHockey di Cittadella (src/arenas/cittadella.js): due tribune da due file, in mezzo il tavolo e l'impalcatura delle riprese
+        const CIT_STAND = {
+            ends: [[-24.6, -3.55], [3.55, 27.9]], front: -20.8, back: -23.72, aisle: 0.85,      // ends: da z a z di ogni tribuna
+            rows: [{ edge: -21.72, y: 1.18 }, { edge: -22.7, y: 1.51 }]                          // bordo e quota del gradone di ogni fila
+        };
+        const CIT_DOG_X = -20.8, CIT_DOG_Z = 0.875;       // il labrador, sulla sua pedana dietro Todd
+        const CIT_TV_TOWER_X = -21.65;                    // fronte dell'impalcatura
         let arenaSwayItems = [];
         let arenaMascot = null;        // mascotte a bordo pista registrata dal modulo dell'arena (es. Rino a Milano): { mesh, headGroup, waving, update(t, dt) }
         // (x, z) => altezza massima della telecamera di gioco: i palazzetti col tetto basso (cupole, tensostrutture) la tengono
@@ -6643,33 +6662,29 @@
             if (arenaId === 'milano' || arenaId === 'forli' || arenaId === 'asiago' || arenaId === 'fox_legnaro' || arenaId === 'edera_trieste' || arenaId === 'kraken_camaiore' || arenaId === 'villeneuve' || arenaId === 'rethel' || arenaId === 'valladolid' || arenaId === 'roma' || arenaId === 'treviso' || arenaId === 'novi' || arenaId === 'empoli' || arenaId === 'time42' || arenaId === 'molina' || arenaId === 'ferrara' || arenaId === 'piacenza' || arenaId === 'kemarin' || arenaId === 'torre_pellice' || arenaId === 'parma' || arenaId === 'padova' || arenaId === 'monleale' || arenaId === 'tres_cantos' || arenaId === 'arona' || arenaId === 'espanya' || arenaId === 'sagunto' || arenaId === 'metropolitano' || arenaId === 'castellon' || arenaId === 'aranda' || arenaId === 'rubi' || arenaId === 'anglet' || arenaId === 'angers' || arenaId === 'grenoble' || arenaId === 'caen' || arenaId === 'epernay' || arenaId === 'vierzon' || arenaId === 'metz' || arenaId === 'valence' || arenaId === 'palermo' || arenaId === 'riccione' || arenaId === 'bari' || arenaId === 'samb' || arenaId === 'beroun' || arenaId === 'prague_rats' || arenaId === 'zlin' || arenaId === 'roana' || arenaId === 'irvine' || arenaId === 'montague' || arenaId === 'dubnica' || arenaId === 'carpentier' || arenaId === 'biwi' || arenaId === 'dome') return;   // pubblico costruito dall'architettura del palazzetto
 
             // Spalti laterali dietro il tavolo cronometristi (con spazio sull'angolo destro per la casetta bar a Cittadella)
-            for (let row = 0; row < 4; row++) {
-                const rowX = -rinkWidth / 2 - 2.35 - row * 1.25;
-                const rowY = 0.55 * (row + 1);
-                const tribuneLen = arenaId === 'cittadella' ? 53.5 : 56;
-                const tribuneCenterZ = arenaId === 'cittadella' ? 1.25 : 0;
-
-                const step = new THREE.Mesh(SURF.box(1.3, rowY, tribuneLen, 'concrete'), stepMat);
-                step.position.set(rowX, rowY / 2, tribuneCenterZ);
-                step.receiveShadow = true;
-                targetGroup.add(step);
+            const cit = arenaId === 'cittadella' ? CIT_STAND.rows : null;
+            for (let row = 0; row < (cit ? cit.length : 4); row++) {
+                // Cittadella: i gradoni li costruisce il modulo; si sta seduti sul bordo, coi piedi sul piano di sotto
+                const rowX = cit ? cit[row].edge - 0.17 : -rinkWidth / 2 - 2.35 - row * 1.25;
+                const rowY = cit ? cit[row].y - 0.31 : 0.55 * (row + 1);
+                const tribuneLen = 56, tribuneCenterZ = 0;
 
                 const spots = [];
-                if (arenaId === 'cittadella') {
-                    // Cittadella: seggiolini blu scuro al posto dell'asse (piano di seduta alla stessa altezza)
-                    for (let z = tribuneCenterZ - tribuneLen / 2 + 0.45; z <= tribuneCenterZ + tribuneLen / 2 - 0.4; z += 0.525) {
-                        if (row >= 2 && Math.abs(z - CIT_TV_TOWER_Z) < 1.35) continue;       // torre TV
-                        if (!row && Math.abs(z - CIT_DOG_Z) < 0.5) continue;                  // qui, sul gradino, sta il labrador
-                        spots.push([rowX - 0.12, rowY, z]);
-                    }
-                    HIL_SEATS.add(targetGroup, spots, window.HIL_LINEAR ? 0x3558c4 : 0x182c70, { seatH: 0.38 });   // blu scuro: in resa lineare la stessa tinta sarebbe quasi nera
+                if (cit) {
+                    // seggiolini blu avvitati sul gradone
+                    CIT_STAND.ends.forEach(([z0, z1]) => { for (let z = z0 + 0.45; z <= z1 - 0.35; z += 0.525) spots.push([rowX, cit[row].y, z]); });
+                    HIL_SEATS.add(targetGroup, spots, window.HIL_LINEAR ? 0x3558c4 : 0x182c70, { seatH: 0.07 });   // blu scuro: in resa lineare la stessa tinta sarebbe quasi nera
                 } else {
+                    const step = new THREE.Mesh(SURF.box(1.3, rowY, tribuneLen, 'concrete'), stepMat);
+                    step.position.set(rowX, rowY / 2, tribuneCenterZ);
+                    step.receiveShadow = true;
+                    targetGroup.add(step);
                     const benchPlank = new THREE.Mesh(SURF.box(0.45, 0.08, tribuneLen - 0.5, 'bench_wood'), plankMat);
                     benchPlank.position.set(rowX - 0.15, rowY + 0.34, tribuneCenterZ);
                     targetGroup.add(benchPlank);
                 }
 
-                if (row === 0) {
+                if (row === 0 && !cit) {
                     // ringhiera interrotta sulle panche puniti, dai montanti di un lato a quelli dell'altro: lì passerebbe attraverso chi è seduto
                     const r0 = tribuneCenterZ - tribuneLen / 2 + 0.25, r1 = tribuneCenterZ + tribuneLen / 2 - 0.25;
                     const gaps = [penaltyBoxZ('home'), penaltyBoxZ('guest')].sort((a, b) => a - b);
@@ -6681,19 +6696,17 @@
                     });
                 }
 
-                const zStartFans = arenaId === 'cittadella' ? -24.5 : -26;
                 const freeSeats = spots.slice();
-                for (let z = zStartFans; z <= 26; z += 1.45) {
+                for (let z = -26; z <= (cit ? 27.6 : 26); z += cit ? 0.76 : 1.45) {        // due file invece di quattro: più fitte
                     if (Math.random() > crowdKeepRatio) continue;
                     // coi seggiolini ognuno ne occupa uno, a caso fra quelli liberi lì attorno
                     let seat = null;
                     if (spots.length) {
-                        const near = freeSeats.filter(s => Math.abs(s[2] - z) < 0.8);
+                        const near = freeSeats.filter(s => Math.abs(s[2] - z) < 0.6);
                         if (!near.length) continue;
                         seat = near[Math.floor(Math.random() * near.length)];
                         freeSeats.splice(freeSeats.indexOf(seat), 1);
                     }
-                    if (arenaId === 'cittadella' && row >= 2 && Math.abs(z - CIT_TV_TOWER_Z) < 1.35) continue;   // torre TV
 
                     const style = outfitStyles[Math.floor(Math.random() * outfitStyles.length)];
                     const faceMat = getCrowdHeadPlaceholderMaterial();
@@ -12162,7 +12175,9 @@
                 const backGlass = new THREE.Mesh(window.HIL_SURFACES.box(0.05, 1.0, 2.6, 'glass'), glass);
                 backGlass.position.set(-20.65, 1.65, cz);
                 grp.add(floor, seat, back);
-                if (boxGlass) {
+                if (arenaId === 'cittadella') {      // tettoia di tubi neri con le lastre, come nelle foto
+                    window.HIL_FITTINGS.place(grp, 'tettoia', [new THREE.Matrix4().makeTranslation(-20.57, 0, cz)], { near: 14, cast: true });
+                } else if (boxGlass) {
                     grp.add(backGlass);
                     [-1.3, 1.3].forEach(dz => {
                         const side = new THREE.Mesh(window.HIL_SURFACES.box(2.4, 2.15, 0.05, 'glass'), glass);
@@ -12225,6 +12240,59 @@
             crowdMembers.push({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, baseY: 0.12, phase: out * 1.3, standing: true, doorTeam: team, doorSide: out });
             return root;
         }
+        // --- CROCE ROSSA ---
+        // In ogni palazzetto italiano due volontari, un uomo e una donna (modelli di Tripo dalle foto, tools/generate_people3d.py),
+        // seguono la partita in piedi a bordo pista: di norma oltre la panca puniti; a Cittadella dietro il tavolo dei
+        // cronometristi, davanti all'impalcatura. [x, z] di ognuno e verso dello sguardo (0 = verso +x).
+        const RED_CROSS_SPOTS = {
+            cittadella: [[-20.78, -0.9, 0], [-20.8, -1.72, 0]]
+        };
+        const RED_CROSS_DEFAULT = [[-19.0, 7.35, 0], [-19.05, 8.2, 0]];
+        function buildRedCross(targetGroup, arenaId) {
+            const info = ARENA_CATALOG[arenaId], C3 = window.HIL_CROWD3D;
+            if (!info || !/Italia|\([A-Z]{2}\)/.test(info.location || '') || !C3) return;      // "Italia" o la sigla della provincia
+            const spots = RED_CROSS_SPOTS[arenaId] || RED_CROSS_DEFAULT;
+            [{ model: 'red_cross_man', height: 1.81 }, { model: 'red_cross_woman', height: 1.69 }].forEach((who, i) => {
+                loadPersonModel(who.model).then(ok => {
+                    if (!ok || arenaGroup !== targetGroup) return;          // intanto si può aver cambiato palazzetto
+                    const root = new THREE.Group(), k = who.height / 1.8, [x, z0, ry] = spots[i];
+                    // se lì c'è già qualcuno in piedi, tutti e due un passo più in là
+                    const folk = crowdMembers.filter(m => !m.calm).map(m => m.mesh.getWorldPosition(new THREE.Vector3()));
+                    const busy = d => spots.some(p => folk.some(q => Math.hypot(q.x - p[0], q.z - p[1] - d) < 0.85));
+                    let z = z0;
+                    for (let d = 0; d <= 4 && arenaId !== 'cittadella'; d += 0.4) if (!busy(d)) { z += d; break; }
+                    root.position.set(x, 0, z);
+                    root.rotation.y = ry;
+                    const bodyPivot = new THREE.Group(), headGroup = new THREE.Group();
+                    bodyPivot.position.y = 0.84 * k;
+                    headGroup.position.y = 0.72 * k;
+                    bodyPivot.add(headGroup);
+                    const [leftArmPivot, rightArmPivot] = [-0.25, 0.25].map(sz => { const a = new THREE.Group(); a.position.set(0, 0.53 * k, sz); bodyPivot.add(a); return a; });
+                    root.add(bodyPivot);
+                    root.userData.isRedCross = true;
+                    C3.dress({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot }, { model: who.model, height: who.height, seated: false, lod: 'lo', shadow: true });
+                    targetGroup.add(root);
+                    // composti anche dopo un gol: seguono il disco con lo sguardo e ogni tanto si scambiano una parola
+                    let yaw = 0;
+                    const toward = Math.sign(spots[1 - i][1] - z), ph = i * 2.1;
+                    crowdMembers.push({
+                        mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, baseY: 0, phase: ph, standing: true, calm: true, isStaff: true,
+                        idleFn: (f, t) => {
+                            const chat = Math.sin(t * 0.21) > 0.72 ? 1 : 0, p = puck ? puck.position : null, breath = Math.sin(t * 1.5 + ph);
+                            const look = chat ? -toward * 1.0 : p ? Math.atan2(-(p.z - z), p.x - x) - ry : 0;
+                            yaw += (Math.max(-1.05, Math.min(1.05, look)) - yaw) * 0.06;
+                            f.headGroup.rotation.set(0, yaw * 0.75, chat && Math.sin(t * 2.3 + ph) > 0 ? Math.sin(t * 5) * 0.03 : 0);
+                            f.bodyPivot.rotation.set(Math.sin(t * 0.37 + ph) * 0.018, yaw * 0.25, -0.01 + breath * 0.008);
+                            // mani raccolte davanti
+                            const g = chat && i === Math.floor(t * 0.4) % 2 ? Math.sin(t * 3.1) * 0.12 + 0.1 : 0;
+                            f.leftArmPivot.rotation.set(0.42, 0, 0.36 + breath * 0.01);
+                            f.rightArmPivot.rotation.set(-0.42, 0, 0.36 + g);
+                        }
+                    });
+                });
+            });
+        }
+
         function posePenaltyDoorAttendant(fan, time) {
             const d = penaltyDoors[fan.doorTeam], open = d ? d.open : 0, idle = Math.sin(time * 1.6 + fan.phase);
             fan.mesh.rotation.y = fan.doorSide * open * 0.75;      // verso la porta
@@ -16112,6 +16180,7 @@
 
                 crowdMembers.forEach(fan => {
                     if (fan.doorTeam) { posePenaltyDoorAttendant(fan, time); return; }
+                    if (fan.calm) { fan.idleFn(fan, time); return; }
                     if (fan.isTimekeeper && fan.waving) {
                         const w = Math.sin(time * 7.5);
                         fan.rightArmPivot.rotation.set(0.25 * w, 0, 2.55);
@@ -16169,6 +16238,7 @@
             } else {
                 crowdMembers.forEach(fan => {
                     if (fan.doorTeam) { posePenaltyDoorAttendant(fan, time); return; }
+                    if (fan.calm) { fan.idleFn(fan, time); return; }
                     if (fan.isTimekeeper && fan.waving) {
                         const w = Math.sin(time * 7.5);
                         fan.rightArmPivot.rotation.set(0.25 * w, 0, 2.55);
