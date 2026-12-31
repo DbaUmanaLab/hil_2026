@@ -15,7 +15,7 @@
 // giocatore nell'editor); chi la porta a una mano ci rimette la seconda col disco, nel tiro e da lento.
 // Sopra questa base si fondono cinque andature prese dalle partite vere (src/game/MatchMovesData.js, tools/generate_match_moves.py):
 //   scatto      busto basso e spinta lunga, accelerando o lanciati      incrocio  passo incrociato in curva (specchiato a destra): parte
-//               appena si gira, va col suo ritmo e finisce sempre il passo; la gamba esterna scavalca bene l'altra (stepOver)
+//               appena si gira, va col suo ritmo e finisce sempre il passo; il movimento è quello del video
 //   planata     piedi sfalsati quando ci si lascia andare                largo     difensore senza disco: basso, stecca avanti a una mano
 //   attesaalta  fermi e lontani dal disco: dritti, stecca appoggiata
 // Quelle che spingono seguono la fase della falcata, così passando dall'una all'altra le gambe non si incrociano.
@@ -147,26 +147,12 @@
         o.w += ((o.run ? able : 0) - o.w) * Math.min(1, dt * (o.run ? 15 : 9)); if (!o.run && o.w < 0.01) o.w = 0;
         return o.ph + (o.right && g.twin ? g.twinPeak : g.peak);
     }
-    // la gamba esterna passa davanti e atterra oltre l'altra, quella interna spinge sotto il corpo verso l'esterno
-    const OVER = new THREE.Euler();
-    function stepOver(s, o, w) {
-        const d = ((o.ph % 1) + 1.5) % 1 - 0.5, e = Math.cos(Math.PI * Math.min(1, Math.abs(d) / 0.34) / 2) ** 2 * w, open = Math.max(0, -Math.cos(2 * Math.PI * d)) * w, m = o.right ? -1 : 1;
-        const put = ([l, k, f], x, z) => {
-            const L = s[l].quaternion, K = s[k].quaternion, F = s[f].quaternion;
-            qc.copy(L).multiply(K).multiply(F);                         // verso del pattino: resta piatto, inclinato solo sul filo
-            L.premultiply(qa.setFromEuler(OVER.set(x, 0, z)));
-            F.copy(qa.copy(L).multiply(K).invert().multiply(qb.setFromEuler(OVER.set(0, 0, z * 0.5))).multiply(qc));
-        };
-        const [inner, outer] = o.right ? [SIDES[1], SIDES[0]] : SIDES;    // curva a sinistra: interna la sinistra
-        put(outer, 0.34 * e, m * (-0.44 * e + 0.22 * open));
-        put(inner, -0.34 * e, m * (0.3 * e - 0.12 * open));
-    }
     // le gambe del passo incrociato sotto un'altra mossa (conduzione, protezione del disco)
     function under(s) {
         const o = s.moGait && s.moGait.incrocio;
         if (!o || !(o.w > 0.01) || !s.body3D) return false;
         for (const k in LOWER) if (k !== 'hipGroup') s[k].quaternion.slerp(clipQuat(qa, o.c.tracks[LOWER[k]].q, o.x), o.w);
-        stepOver(s, o, o.w); ground(s); return true;
+        ground(s); return true;
     }
     function loadGaits() {
         const D = window.HIL_MATCH_MOVES, C = window.HIL_CLIPS;
@@ -214,7 +200,6 @@
     function lowerGaits(s) {
         eachGait(s, 'legs', (o, w) => {
             for (const k in LOWER) { const T = o.c.tracks[LOWER[k]]; s[k].quaternion.slerp(clipQuat(qa, T.q, o.x), w); if (T.p) s[k].position.lerp(clipVec(va, T.p, o.x), w); }
-            if (o.g.id === 'incrocio') stepOver(s, o, w);
         });
     }
     // busto e braccia: dalla posa già scritta verso quella del video, con peso s.moUp (busto) e s.moArm (braccia e stecca:
