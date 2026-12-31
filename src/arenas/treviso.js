@@ -107,13 +107,16 @@
 
         // ---------- 4. fianchi: pilastri in cemento con le vetrate verdi
         const concreteMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'concrete.jpg', { wrap: true }), roughness: 0.85 });
-        const glassMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'glass_green.jpg', { repeat: [2 * HL / 6, 1] }), roughness: 0.3, metalness: 0.2, side: THREE.DoubleSide });
-        glassMat.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
+        // vetro verde in telai verde scuro, un modulo fra un pilastro e l'altro (src/graphics/Windows3DModel.js)
+        const glassMat = HIL_WINDOWS.pane({ top: '#9cc9b2', bottom: '#5f9579', trees: '#2f5f49', glow: 0.3 });
+        const vetrate = [];
         [arch(0).x, arch(Math.PI).x].forEach(x => {
             const s = x > CX ? -1 : 1;
             const g = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, SPRING), glassMat);
             g.position.set(x + s * 0.05, SPRING / 2, 0);
             g.rotation.y = s * Math.PI / 2;
+            for (let k = 0; k < g.geometry.attributes.uv.count; k++) g.geometry.attributes.uv.setX(k, g.geometry.attributes.uv.getX(k) * 10);
+            for (let z = -HL + 3; z < HL; z += 6) vetrate.push([x + s * 0.14, 0, z, s * Math.PI / 2]);
             targetGroup.add(g);
             const pil = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, SPRING, 0.7), concreteMat, Math.floor(2 * HL / 6) + 1);
             let n = 0;
@@ -125,6 +128,7 @@
             beam.position.set(x + s * 0.3, SPRING - 0.25, 0);
             targetGroup.add(beam);
         });
+        HIL_WINDOWS.frames(targetGroup, 've_treviso', vetrate, { color: 0x1e4a38 });
 
         // ---------- 5. testate: pannelli grigi con il grigliato alto (sagoma della volta)
         const endShape = new THREE.Shape();

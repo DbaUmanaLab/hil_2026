@@ -94,7 +94,7 @@
         for (let k = 1; k <= 6; k++) [-1, 1].forEach(s => { const x = XR + s * H2 * k / 7; purl.push([V(x, roofY(x) - 0.12, -ZL), V(x, roofY(x) - 0.12, ZL), 0.2]); });
         ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(purl), woodPlain));
         // lucernario sul colmo, verso la testata sud (come nelle foto)
-        const skyMat = winLit(tex('skylight.jpg'), 0.9);
+        const skyMat = HIL_WINDOWS.pane({ top: '#b4cfe8', bottom: '#dce9f3', glow: 0.9 });
         [-1, 1].forEach(s => {
             const xa = XR + s * 0.4, xb = XR + s * 3.2;
             const g = new THREE.BufferGeometry();
@@ -103,6 +103,7 @@
             g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
             ceilGroup.add(new THREE.Mesh(g, skyMat));
         });
+        HIL_WINDOWS.frames(ceilGroup, 've_riccione', [23.5, 26.5, 29.5, 32.5].flatMap(z => [[XR, RIDGE, z, 0], [XR, RIDGE, z, Math.PI]]), { color: 0xc4c9cd, near: 40 });
         // lampade a campana appese (tre file) e faretti tondi nel tavolato
         const bells = [], spots = [];
         for (let k = 0; k < frameZ.length - 1; k++) {

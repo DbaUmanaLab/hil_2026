@@ -7,7 +7,7 @@
     // trasversali e fari rettangolari, pista azzurra a piastrelle con linee rosse,
     // balaustre bianche con la fascia CECCATO AUTOMOBILI e battiscopa giallo,
     // parete lunga con gli stendardi dei trofei arancioneri, vetrate verdi,
-    // galleria del bar dietro una porta con il pubblico in piedi dietro il vetro,
+    // dietro una porta il pubblico in piedi fra il vetro e la balaustra, sopra le vetrate verso il cielo,
     // rete fino al soffitto con gli striscioni dei tifosi, tabellone tra le fasce rosse.
     // Texture in assets/textures/asiago/ (tools/generate_asiago_textures.py).
     // =====================================================================
@@ -31,7 +31,6 @@
         // le pareti salgono oltre il soffitto: dalle telecamere alte (soffitto nascosto) l'impianto resta chiuso
         const WH = 16;
         plane(wallMat(LZ, WH), LZ, WH, XW, WH / 2, CZ, Math.PI / 2).receiveShadow = preset.shadows;
-        plane(wallMat(LZ, WH), LZ, WH, XE, WH / 2, CZ, -Math.PI / 2).receiveShadow = preset.shadows;
         plane(wallMat(LX, WH), LX, WH, CX, WH / 2, ZS, Math.PI);
         // fondo della galleria: intonaco con lo zoccolo di legno e le porte (il pubblico sta di qua dal vetro, vedi sotto)
         box(HIL_SURFACES.material('plaster', 0xd9cfba), LX, 2.7, 0.06, CX, 1.35, ZN);
@@ -64,24 +63,92 @@
         const fv = loadFileTexture(T + 'banners/fan_vipers.png');
         plane(new THREE.MeshStandardMaterial({ map: fv, transparent: true, alphaTest: 0.1, roughness: 0.9, side: THREE.DoubleSide }), 4.2, 1.23, 12.5, 3.45, ZS - 0.06, Math.PI);
 
-        // ---------- 3. lato panchine (+x): grandi vetrate con telai verdi
-        // telai modellati in Blender (src/graphics/Asiago3DModel.js); dietro il vetro il bosco dell'altopiano
+        // ---------- 3. lato panchine (+x): vetrate coi telai verdi sulla palestra comunale accanto
+        // modelli di src/graphics/Asiago3DModel.js (tools/generate_asiago3d.py); la palestra è fatta sulla foto
         const FIT = window.HIL_FITTINGS, green = new THREE.MeshStandardMaterial({ color: 0x1f6b3e, roughness: 0.45, metalness: 0.25, vertexColors: true });
         const trims = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
         const at = (x, y, z, ry) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
-        const winSide = loadFileTexture('assets/textures/zlin/outside.jpg');
-        const winSideMat = new THREE.MeshStandardMaterial({ map: winSide, emissive: 0xffffff, emissiveMap: winSide, emissiveIntensity: 0.4, roughness: 0.25 });
-        winSideMat.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
-        const sideList = [];
-        for (let z = -30, i = 0; z <= 30.01; z += 6, i++) {
-            const g = plane(winSideMat, 5.1, 2.5, XE - 0.03, 3.4, z, -Math.PI / 2), uv = g.geometry.attributes.uv;
-            for (let k = 0; k < uv.count; k++) uv.setXY(k, (i + uv.getX(k)) / 11, 0.12 + uv.getY(k) * 0.55);      // ogni finestra ne vede un pezzo
-            sideList.push(at(XE - 0.05, 2.1, z, -Math.PI / 2));
+        const sideZ = [];
+        for (let z = -30; z <= 30.01; z += 6) sideZ.push(z);
+        // parete forata (nel piano z, y)
+        const sideWall = new THREE.Shape([[ZN, 0], [ZS, 0], [ZS, WH], [ZN, WH]].map(p => new THREE.Vector2(...p)));
+        sideZ.forEach(z => sideWall.holes.push(new THREE.Path([[z - 2.6, 2.1], [z - 2.6, 4.7], [z + 2.6, 4.7], [z + 2.6, 2.1]].map(p => new THREE.Vector2(...p)))));
+        const eastWall = new THREE.Mesh(new THREE.ShapeGeometry(sideWall), texMat('wall_white.jpg', 0.5, 0.5));
+        eastWall.rotation.y = -Math.PI / 2; eastWall.position.x = XE; eastWall.receiveShadow = preset.shadows;
+        targetGroup.add(eastWall);
+        FIT.place(targetGroup, 'as_lato', sideZ.map(z => at(XE - 0.05, 2.1, z, -Math.PI / 2)), { cell: 14, near: 22, mats: { k: green, m: trims } });
+        const sideGlass = new THREE.MeshStandardMaterial({ color: 0xd3e6e0, transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.1, depthWrite: false });
+        sideZ.forEach(z => { plane(sideGlass, 5.1, 2.5, XE - 0.02, 3.4, z, -Math.PI / 2).renderOrder = 3; });
+        buildGym();
+        function buildGym() {
+            const gym = new THREE.Group(), GX = XE + 0.35 + 9.2, BAYS = 12, L = BAYS * 5.5, E = GX + 9.2;      // asse lungo z, 18,4 x 66 m
+            targetGroup.add(gym);
+            // la palestra di solito ha le luci spente: di giorno la rischiarano solo i suoi finestroni (testate e parete lunga),
+            // che si specchiano sul parquet; di sera è quasi al buio, con il chiarore della pista che passa dalle vetrate verdi
+            const gymLight = { value: new THREE.Vector4() };        // fondo, luce delle testate, luce della parete lunga, chiarore della pista
+            const indoor = m => {
+                m.onBeforeCompile = sh => {
+                    sh.uniforms.gymLight = gymLight;
+                    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 gymLight;').replace('#include <aomap_fragment>',
+                        `vec3 gymN = inverseTransformDirection(normal, viewMatrix), gymV = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz, gymP = cameraPosition + gymV;
+                        float gymE = ${(L / 2).toFixed(2)} - abs(gymP.z);
+                        float gymK = gymLight.x * (0.8 + 0.2 * gymN.y)
+                            + gymLight.y * exp(-max(gymE, 0.0) / 9.0) * (0.75 + 0.25 * gymN.y)
+                            + gymLight.z * exp(-max(${E.toFixed(2)} - gymP.x, 0.0) / 4.5) * (0.6 + 0.4 * gymN.y)
+                            + gymLight.w * exp(-max(gymP.x - ${XE.toFixed(2)}, 0.0) / 6.0) * (0.7 - 0.3 * gymN.x);
+                        reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular *= gymK;
+                        reflectedLight.indirectDiffuse = diffuseColor.rgb * gymK;
+                        if (gymN.y > 0.9 && gymP.y < 0.1) {               // parquet lucido: il riflesso sfumato della vetrata di testata
+                            vec3 gymR = reflect(normalize(gymV), vec3(0.0, 1.0, 0.0));
+                            vec3 gymH = gymP + gymR * ((sign(gymR.z) * ${(L / 2).toFixed(2)} - gymP.z) / gymR.z);
+                            float gx = abs(gymH.x - ${GX.toFixed(2)});
+                            reflectedLight.indirectDiffuse += vec3(0.8, 0.86, 0.9) * gymLight.y * 0.7 * (1.0 - smoothstep(2.8, 6.2, gx)) * smoothstep(0.8, 4.0, gymH.y) * (1.0 - smoothstep(4.8, 8.6, gymH.y));
+                        }
+                        #include <aomap_fragment>`);
+                };
+                m.customProgramCacheKey = () => 'palestra';
+                return m;
+            };
+            const wood = indoor(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+            const glassM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.3, side: THREE.DoubleSide });
+            const curtain = new THREE.MeshStandardMaterial({ color: 0xf3efe4, emissive: 0xfff4dc, emissiveIntensity: 0.4, roughness: 0.9, side: THREE.DoubleSide });
+            const bulbs = new THREE.MeshBasicMaterial({ color: 0xfff0cc });
+            const put = (piece, list) => FIT.place(gym, piece, list, { cell: 24, near: 26, mats: { m: wood, v: glassM, t: curtain, l: bulbs } });
+            const bayZ = Array.from({ length: BAYS }, (_, i) => (i + 0.5) * 5.5 - L / 2);
+            put('pa_campata', bayZ.map(z => at(GX, 0, z, 0)));
+            put('pa_finestra', bayZ.filter((z, i) => i % 2).map(z => at(E, 0, z, -Math.PI / 2)));
+            put('pa_finestrina', bayZ.filter((z, i) => i % 2 === 0).flatMap(z => [-1.1, 1.1].map(d => at(E, 0, z + d, -Math.PI / 2))));
+            put('pa_testata', [at(GX, 0, -L / 2, 0), at(GX, 0, L / 2, Math.PI)]);
+            put('pa_tribuna', bayZ.slice(3, 9).map(z => at(E, 0, z, -Math.PI / 2)));
+            put('pa_canestro', [at(GX - 1, 0, -L / 2, 0), at(GX - 1, 0, L / 2, Math.PI)]);
+            put('pa_spalliera', [-24, -21.5, 21.5, 24].map(z => at(E, 0, z, -Math.PI / 2)));
+            put('pa_porte', [at(GX + 4.6, 0, -L / 2, 0), at(E, 0, 28.8, -Math.PI / 2)]);
+            put('pa_campo', [at(GX - 1, 0.01, 0, 0)]);
+            // pavimento in legno lucido, pareti bianche con la fascia gialla in basso
+            const floor = new THREE.Mesh(HIL_SURFACES.box(18.96, 0.02, L, 'bench_wood'), indoor(HIL_SURFACES.material('bench_wood', 0xd9a765)));
+            floor.material.roughness = Math.min(floor.material.roughness, 0.45);
+            floor.position.set(GX, -0.01, 0); gym.add(floor);
+            const white = std2(0xe9e6dc), yellow = std2(0xd9d27e);
+            function std2(c) { return indoor(new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })); }
+            [[white, 2.0, 5.7], [yellow, 0, 2.0]].forEach(([m, y0, y1]) => plane(m, L, y1 - y0, E + 0.02, (y0 + y1) / 2, 0, -Math.PI / 2, gym));
+            plane(white, L, 0.95, XE + 0.12, 5.2, 0, Math.PI / 2, gym);                 // sopra le vetrate, dal lato della palestra
+            [-1, 1].forEach(s => {
+                const sh = new THREE.Shape([[-9.2, 2], [9.2, 2], [9.2, 5.6], [0, 8.7], [-9.2, 5.6]].map(p => new THREE.Vector2(...p))), g = new THREE.Mesh(new THREE.ShapeGeometry(sh), white);
+                g.position.set(GX, 0, s * (L / 2 + 0.02)); g.rotation.y = s > 0 ? Math.PI : 0; gym.add(g);
+                plane(yellow, 18.4, 2, GX, 1, s * (L / 2 + 0.02), s > 0 ? Math.PI : 0, gym);
+            });
+            // non fa parte del palazzetto per la luce del giorno: né ombre né ingombro (index.html)
+            gym.traverse(m => { if (m.isMesh) { m.userData.arenaOutside = true; m.castShadow = m.receiveShadow = false; } });
+            registerArenaNightHook(isNight => {
+                const k = window.HIL_LINEAR ? 0.55 : 1;
+                if (isNight) gymLight.value.set(0.10, 0, 0, 0.30).multiplyScalar(k); else gymLight.value.set(0.26, 0.55, 0.30, 0.06).multiplyScalar(k);
+                glassM.color.set(isNight ? 0x10182a : 0xffffff); glassM.emissive.set(isNight ? 0x080d18 : 0xffffff);
+                curtain.emissive.set(isNight ? 0x0a0c10 : 0xfff4dc); curtain.color.set(isNight ? 0x2a2c30 : 0xf3efe4);
+                bulbs.color.set(isNight ? 0x2c2d30 : 0x77756f);            // lampade spente
+            });
         }
-        FIT.place(targetGroup, 'as_lato', sideList, { cell: 14, near: 22, mats: { k: green, m: trims } });
-        registerArenaNightHook(isNight => [winSideMat.color, winSideMat.emissive].forEach(c => c.set(isNight ? 0x10182a : 0xffffff)));      // di sera fuori è buio
 
-        // ---------- 4. testata della galleria (-z): muretto + vetro, il pubblico davanti, vetrate del bar sopra, rete fino al soffitto
+        // ---------- 4. testata della galleria (-z): muretto + vetro, il pubblico davanti, vetrate verso il cielo sopra, rete fino al soffitto
         const gallery = new THREE.Mesh(HIL_SURFACES.box(LX, 0.4, ZG - ZN, 'concrete'), HIL_SURFACES.material('concrete', 0x6b6460));
         gallery.position.set(CX, 0.2, (ZG + ZN) / 2);
         targetGroup.add(gallery);
@@ -94,16 +161,15 @@
         for (let x = XW + 1; x <= XE - 0.99; x += 1.6) posts.push([V(x, 1.1, ZG), V(x, 2.7, ZG), 0.06]);
         posts.push([V(XW, 2.7, ZG), V(XE, 2.7, ZG), 0.08], [V(XW, 1.1, ZG), V(XE, 1.1, ZG), 0.06]);
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(posts), greyMetal));
-        // piano di sopra: il muro con le cinque vetrate del bar, e il bar dietro
-        const BARX = [-13.5, -6.75, 0, 6.75, 13.5], upper = new THREE.Shape([[XW, 2.7], [XE, 2.7], [XE, WH], [XW, WH]].map(p => new THREE.Vector2(...p)));
-        BARX.forEach(x => upper.holes.push(new THREE.Path([[x - 3.1, 2.955], [x - 3.1, 4.805], [x + 3.1, 4.805], [x + 3.1, 2.955]].map(p => new THREE.Vector2(...p)))));
+        // sopra la galleria: il muro con le cinque vetrate verdi verso il cielo, l'unico punto da cui di giorno entra il sole
+        const SKYX = [-13.5, -6.75, 0, 6.75, 13.5], upper = new THREE.Shape([[XW, 2.7], [XE, 2.7], [XE, WH], [XW, WH]].map(p => new THREE.Vector2(...p)));
+        SKYX.forEach(x => upper.holes.push(new THREE.Path([[x - 3.1, 2.955], [x - 3.1, 4.805], [x + 3.1, 4.805], [x + 3.1, 2.955]].map(p => new THREE.Vector2(...p)))));
         const upperWall = new THREE.Mesh(new THREE.ShapeGeometry(upper), texMat('wall_white.jpg', 0.5, 0.5));
         upperWall.position.z = ZG - 0.02;
         targetGroup.add(upperWall);
-        const barLamp = new THREE.MeshBasicMaterial({ color: 0xffdf9e });
-        FIT.place(targetGroup, 'as_bar', BARX.map(x => at(x, 2.955, ZG - 0.02, 0)), { cell: 14, near: 24, mats: { k: green, m: trims } });
-        FIT.place(targetGroup, 'as_stanza', BARX.map(x => at(x, 3.0, ZG - 0.2, 0)), { cell: 14, near: 24, mats: { m: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: 0x3a2a16, emissiveIntensity: 0.5 }), l: barLamp } });
-        BARX.forEach(x => plane(glassMatG, 6.05, 1.7, x, 3.88, ZG + 0.0, 0));
+        FIT.place(targetGroup, 'as_bar', SKYX.map(x => at(x, 2.955, ZG - 0.02, 0)), { cell: 14, near: 24, mats: { k: green, m: trims } });
+        const skyPane = HIL_WINDOWS.pane({ top: '#7fb0e2', bottom: '#d6e7f5', glow: 0.6 });
+        SKYX.forEach(x => plane(skyPane, 6.1, 1.8, x, 3.88, ZG - 0.06, 0));
         const netTex = loadFileTexture(CIT_TEX + 'netting.png', { repeat: [LX / 0.12, (CEIL - 1.2) / 0.12] });
         const netMat = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, depthWrite: false, opacity: 0.55 });
         const bigNet = new THREE.Mesh(new THREE.PlaneGeometry(LX - 1, CEIL - 1.2), netMat);
@@ -150,8 +216,6 @@
         [[-36.88, 0, 0.8], [ZG + 0.42, 0.28, 0.9]].forEach(([z, y, k], row) => {
             for (let x = -17.8 + row * 0.35; x <= 18.2; x += 0.7) if (Math.random() < keep * k) fan(x + (Math.random() - 0.5) * 0.08, y, z + (Math.random() - 0.5) * 0.08);
         });
-        // e qualcuno al bar, alle vetrate di sopra
-        BARX.forEach(x => { for (let k = -2.4; k <= 2.41; k += 0.8) if (Math.random() < keep * 0.45) fan(x + k + (Math.random() - 0.5) * 0.1, 3.0, ZG - 0.62 - Math.random() * 0.35); });
 
         // ---------- 5. soffitto basso: lastra, travi trasversali, fari rettangolari e faretti incassati
         // (si nasconde quando la telecamera sale sopra il soffitto, come nelle riprese dall'alto)

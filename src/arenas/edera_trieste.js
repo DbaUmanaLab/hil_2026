@@ -35,19 +35,14 @@
         // vetro vero (trasparente) col telaio verde: fuori si vedono gli alberi in 3D (sezione 1b)
         const glassWinMat = new THREE.MeshBasicMaterial({ color: 0xd6e8f4, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
         glassWinMat.userData.sunWindow = true;       // finestra verso l'esterno: di giorno ci entra il sole (index.html)
-        const winFrameMat = new THREE.MeshStandardMaterial({ color: 0x24563c, roughness: 0.55, metalness: 0.3 });
-        const winFrames = [];
-        const glassPane = (x, y0, y1, rotY, step, transoms) => {
-            plane(glassWinMat, 2 * HL, y1 - y0, x, (y0 + y1) / 2, 0, rotY).renderOrder = 3;
-            const fx = x + Math.sign(x) * 0.06;      // telaio appena fuori dal vetro
-            for (let z = -HL, i = 0; z <= HL + 0.01; z += step, i++) winFrames.push([V(fx, y0, z), V(fx, y1, z), step > 3 ? 0.09 : i % 2 ? 0.05 : 0.07]);
-            transoms.forEach(y => winFrames.push([V(fx, y, -HL), V(fx, y, HL), 0.07]));
-        };
-        glassPane(XE, 5.6, 7.4, -Math.PI / 2, 2.4, [5.6, 7.4]);
+        const glassPane = (x, y0, y1, rotY) => { plane(glassWinMat, 2 * HL, y1 - y0, x, (y0 + y1) / 2, 0, rotY).renderOrder = 3; };
+        const bays = (n, x, y, ry) => Array.from({ length: n }, (_, i) => [x, y, -HL + (i + 0.5) * 2 * HL / n, ry]);
+        glassPane(XE, 5.6, 7.4, -Math.PI / 2);
+        HIL_WINDOWS.frames(targetGroup, 've_nastro', bays(33, XE - 0.02, 5.6, -Math.PI / 2), { color: 0x24563c });
         plane(texMat('wall_blue.jpg', 2 * HL / 4, 0.6 / 4), 2 * HL, 0.6, XE, 7.7, 0, -Math.PI / 2);
         // lato tribuna (-x): vetrata a tutta altezza sugli alberi, moduli larghi con il traverso in alto (come nella foto)
-        glassPane(XW, 0, WALL_H, Math.PI / 2, 2 * HL / 18, [0.05, WALL_H * 0.82, WALL_H - 0.05]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(winFrames), winFrameMat));
+        glassPane(XW, 0, WALL_H, Math.PI / 2);
+        HIL_WINDOWS.frames(targetGroup, 've_trieste', bays(18, XW + 0.02, 0, Math.PI / 2), { color: 0x24563c });
         // testate in intonaco azzurro
         [-1, 1].forEach(dir => plane(texMat('wall_blue.jpg', LX / 4, WALL_H / 4), LX, WALL_H, CX, WALL_H / 2, dir * HL, dir > 0 ? Math.PI : 0));
         void wallMat;

@@ -64,15 +64,14 @@
         const ceilMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'ceiling.jpg', { wrap: true }), roughness: 0.9, side: THREE.DoubleSide });
         slab(XW, EAVE, -RX, RIDGE, ceilMat, 6, ceilGroup);
         slab(RX, RIDGE, XE, EAVE, ceilMat, 6, ceilGroup);
-        const skyMat = winLit(loadFileTexture(T + 'skylight.jpg', { wrap: true }), 0.6);
+        const skyMat = HIL_WINDOWS.pane({ top: '#b4cfe8', bottom: '#dce9f3', glow: 0.6 });
         slab(-RX, RIDGE, -LX2, LANT, skyMat, 6, ceilGroup);
         slab(LX2, LANT, RX, RIDGE, skyMat, 6, ceilGroup);
         slab(-LX2, LANT, LX2, LANT, skyMat, 6, ceilGroup);
         // telai bianchi del lucernario
-        const lant = [];
-        for (let z = ZN; z <= ZS + 0.01; z += 3) [-1, 1].forEach(s => lant.push([V(s * RX, RIDGE, z), V(s * LX2, LANT, z), 0.08], [V(s * LX2, LANT, z), V(0, LANT, z), 0.08]));
-        [-RX, -LX2, LX2, RX].forEach(x => lant.push([V(x, Math.abs(x) === RX ? RIDGE : LANT, ZN), V(x, Math.abs(x) === RX ? RIDGE : LANT, ZS), 0.12]));
-        ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(lant), white));
+        const lant = [], NL = 29, SL = LEN / NL;
+        for (let i = 0; i < NL; i++) lant.push([0, 0, ZN + (i + 0.5) * SL, 0, 1, SL / 3]);
+        HIL_WINDOWS.frames(ceilGroup, 've_praga', lant, { color: 0xe8eaec, near: 45 });
 
         // ---------- 3. travi trasversali "a ventre": corrente inferiore curvo, montanti a V, fari appesi
         const XM = (XW + XE) / 2, HALF = (XE - XW) / 2;

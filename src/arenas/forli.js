@@ -45,9 +45,9 @@
         });
 
         // ---------- 2. telaio verde: pilastri, correnti, controventi a croce e finestroni
-        const winMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'window.jpg'), emissive: 0xffffff, emissiveMap: loadFileTexture(T + 'window.jpg'), emissiveIntensity: 0.55, roughness: 0.3 });
-        winMat.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
-        const blindMat = new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'blind.jpg'), emissive: 0xfff4d0, emissiveMap: loadFileTexture(T + 'blind.jpg'), emissiveIntensity: 0.45, roughness: 0.8 });
+        // finestroni in ferro verde, uno sì e uno no con la veneziana abbassata: modelli di src/graphics/Windows3DModel.js
+        const winMat = HIL_WINDOWS.pane({ top: '#a9c8e6', bottom: '#dfeaf2', trees: '#7f9a82' }), winList = [], blindList = [];
+        const window3 = (blind, x, z, ry) => { plane(winMat, 2.3, 3.5, x, 7.7, z, ry); (blind ? blindList : winList).push([x + Math.sin(ry) * 0.05, 5.9, z + Math.cos(ry) * 0.05, ry]); };
         const beams = [];
         const V = (x, y, z) => new THREE.Vector3(x, y, z);
         const longWall = (x, inward) => {
@@ -60,7 +60,7 @@
                     beams.push([V(x + inward * 0.15, LOW_H + BAND_H, z), V(x + inward * 0.15, 9.8, z + 6), 0.1]);
                     beams.push([V(x + inward * 0.15, 9.8, z), V(x + inward * 0.15, LOW_H + BAND_H, z + 6), 0.1]);
                 } else {
-                    plane(bay % 4 === 1 ? blindMat : winMat, 2.4, 3.6, x + inward * 0.06, 7.7, zc, inward > 0 ? Math.PI / 2 : -Math.PI / 2);
+                    window3(bay % 4 === 1, x + inward * 0.06, zc, inward > 0 ? Math.PI / 2 : -Math.PI / 2);
                 }
                 beams.push([V(x + inward * 0.15, 9.8, z), V(x + inward * 0.15, WALL_TOP, z + 6), 0.09]);
                 beams.push([V(x + inward * 0.15, WALL_TOP, z), V(x + inward * 0.15, 9.8, z + 6), 0.09]);
@@ -74,10 +74,12 @@
             [LOW_H + BAND_H, 9.8, WALL_TOP].forEach(y => beams.push([V(XW, y, z), V(XE, y, z), 0.18]));
             for (let k = 0; k < 6; k++) {
                 const x0 = XW + (XE - XW) * k / 6, x1 = XW + (XE - XW) * (k + 1) / 6;
-                if (k === 1 || k === 4) plane(k === 1 ? winMat : blindMat, 2.4, 3.6, (x0 + x1) / 2, 7.7, dir * HL - dir * 0.06, dir < 0 ? 0 : Math.PI);
+                if (k === 1 || k === 4) window3(k === 4, (x0 + x1) / 2, dir * HL - dir * 0.06, dir < 0 ? 0 : Math.PI);
                 else { beams.push([V(x0, 9.8, z), V(x1, WALL_TOP, z), 0.09]); beams.push([V(x0, WALL_TOP, z), V(x1, 9.8, z), 0.09]); }
             }
         });
+        HIL_WINDOWS.frames(targetGroup, 've_forli', winList, { color: 0x1f4a33, near: 30 });
+        HIL_WINDOWS.frames(targetGroup, 've_tenda', blindList, { color: 0x1f4a33, near: 30 });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(beams), greenSteel));
 
         // ---------- 3. copertura: capriate scure, arcarecci, lamiera
