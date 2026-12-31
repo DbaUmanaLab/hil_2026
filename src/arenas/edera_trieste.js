@@ -324,7 +324,7 @@
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         rows.forEach(rw => {
-            for (let z = Z0 + 0.6; z <= Z1 - 0.6; z += 0.85) if (Math.random() < keep * 0.45) fan(rw.x + 0.02, rw.y, z + (Math.random() - 0.5) * 0.2);
+            for (let z = Z0 + 0.6; z <= Z1 - 0.6; z += 0.85) HIL_STANDS.offer(keep * 0.45, fan, rw.x + 0.02, rw.y, z + (Math.random() - 0.5) * 0.2);
         });
 
         // ---------- 8. pavimento di servizio attorno alla pista

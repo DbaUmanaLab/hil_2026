@@ -10,7 +10,7 @@
     // si vedono la città e tre grattacieli) e la fascia scura fino al tetto; il maxischermo lo mette index.html. Lato -x:
     // tribuna telescopica rossa e blu sotto la parete scura con le uscite di sicurezza e la fila di bandiere. Testata -z:
     // tribuna telescopica rossa e blu; testata +z: parete scura con gli ingressi e i pannelli traslucidi sopra.
-    // Al centro, l'americana sospesa con gli striscioni. Pista: lo stesso stilmat azzurro di Cittadella.
+    // Al centro, l'americana sospesa con gli striscioni. Pista: le stesse piastrelle azzurre di Cittadella.
     // Pubblicità e striscioni generici. Texture in assets/textures/carpentier/ (tools/generate_carpentier_textures.py).
     // =====================================================================
     function buildCarpentierArchitecture(targetGroup) {

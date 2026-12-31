@@ -219,10 +219,10 @@
             const h = RISE * (r + 1) + 0.07, fx = FX - r * DEPTH;
             for (let z = Z0 + 0.6; z <= Z1 - 0.6; z += 0.66) {
                 if ([-16, 0, 16].some(a => Math.abs(z - a) < 0.6)) continue;          // scalette
-                if (Math.random() < keep * (0.62 - r * 0.04)) fan(fx - DEPTH + 0.43, h, z + (Math.random() - 0.5) * 0.12, true);
+                HIL_STANDS.offer(keep * (0.62 - r * 0.04), fan, fx - DEPTH + 0.43, h, z + (Math.random() - 0.5) * 0.12, true);
             }
         }
-        for (let z = -38; z <= 38; z += 0.8) if (Math.random() < keep * 0.35) fan(GX0 - 0.5 + (Math.random() - 0.5) * 0.3, GY, z + (Math.random() - 0.5) * 0.2, false);
+        for (let z = -38; z <= 38; z += 0.8) HIL_STANDS.offer(keep * 0.35, fan, GX0 - 0.5 + (Math.random() - 0.5) * 0.3, GY, z + (Math.random() - 0.5) * 0.2, false);
     }
 
     registerArenaBuilder('padova', buildPadovaArchitecture);

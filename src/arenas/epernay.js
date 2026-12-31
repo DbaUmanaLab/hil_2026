@@ -286,16 +286,16 @@
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         // tribuna: seduti sui gradoni, guardano verso +x (la pista); più gente verso il centro
-        seatSpots.forEach(([x, y, z]) => { if (Math.random() < keep * 0.5 * (1 - Math.abs(z) / 60)) fan(x, y + 0.02, z, 0, true); });
+        seatSpots.forEach(([x, y, z]) => { HIL_STANDS.offer(keep * 0.5 * (1 - Math.abs(z) / 60), fan, x, y + 0.02, z, 0, true); });
         // in piedi dietro la ringhiera in tubo, lontano dal tavolo
         for (let z = -32; z <= 32; z += 0.9) {
             if (Math.abs(z) < 5) continue;
-            if (Math.random() < keep * 0.14) fan(railX - 0.8, 0, z, 0, false);
+            HIL_STANDS.offer(keep * 0.14, fan, railX - 0.8, 0, z, 0, false);
         }
         // in piedi lungo la parete est, oltre le panchine
         for (let z = -34; z <= 34; z += 0.9) {
             if (Math.abs(z) < 17.5) continue;
-            if (Math.random() < keep * 0.18) fan(XE - 1.0, 0, z, Math.PI, false);
+            HIL_STANDS.offer(keep * 0.18, fan, XE - 1.0, 0, z, Math.PI, false);
         }
     }
 

@@ -387,8 +387,8 @@
             crowdMembers.push({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, baseY: y + childLift, phase: Math.random() * Math.PI * 2, standing: true });
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
-        benchSpots.forEach(({ x, y }) => { for (let z = BZ0 + 0.6; z <= BZ1 - 0.6; z += 0.75) if (Math.random() < keep * 0.32) fan(x + 0.12, y, z + (Math.random() - 0.5) * 0.2); });
-        for (let z = -30; z <= 30; z += 1.1) if (Math.abs(z) > 9 && Math.random() < keep * 0.06) fan(-19.6, 0, z);
+        benchSpots.forEach(({ x, y }) => { for (let z = BZ0 + 0.6; z <= BZ1 - 0.6; z += 0.75) HIL_STANDS.offer(keep * 0.32, fan, x + 0.12, y, z + (Math.random() - 0.5) * 0.2); });
+        for (let z = -30; z <= 30; z += 1.1) if (Math.abs(z) > 9) HIL_STANDS.offer(keep * 0.06, fan, -19.6, 0, z);
         // qualcuno al bancone del bar e a passeggio nel corridoio
         [[BX - 1.2, BZ - 2.4, Math.PI / 2], [BX + 0.2, BZ - 2.5, Math.PI / 2], [BX + 2.6, BZ + 0.6, Math.PI]].forEach(([x, z, f]) => fan(x, 0, z, f));
         for (let i = 0; i < 6; i++) if (Math.random() < 0.3 + keep * 0.4) fan(CONX + (Math.random() - 0.5) * 6, 0, -30 + Math.random() * 60, Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);

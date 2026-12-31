@@ -5,7 +5,7 @@ Richiede numpy e Pillow; usa i font di Windows (C:/Windows/Fonts).
 Riferimento: le foto del palazzetto (copertura piana con le grandi travi reticolari nere e l'intradosso grigio a
 greche coi lucernari, file di fari, condotte d'aria argentate coi diffusori quadrati, la parete lunga in pannelli
 traslucidi bianchi con le sagome nere degli atleti, tribune telescopiche rosse e blu, la grande americana sospesa
-con gli striscioni, le bandiere). Pista: lo stesso stilmat azzurro di Cittadella. Fuori dalla vetrata, tre grattacieli.
+con gli striscioni, le bandiere). Pista: le stesse piastrelle azzurre di Cittadella. Fuori dalla vetrata, tre grattacieli.
 Pubblicità e striscioni generici, senza marchi reali.
 """
 import sys, os, math, random
@@ -34,7 +34,7 @@ def resized_noise(h, w, beta, H, W):
     return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
 
 
-# ================================================================== 1. PISTA: lo stesso stilmat azzurro di Cittadella
+# ================================================================== 1. PISTA: le stesse piastrelle azzurre di Cittadella
 print('pista')
 RW, RL = 36.0, 72.0
 CIT = os.path.join(ROOT, 'assets', 'textures', 'cittadella')
@@ -46,7 +46,7 @@ cx, cz = W // 2, H // 2
 R = int(4.35 * S)                                          # dentro il cerchio centrale (r 4.5 m): via lo stemma del club
 yy, xx = np.mgrid[-R:R, -R:R]
 inside = (xx ** 2 + yy ** 2) < R ** 2
-patch = arr[cz - R + int(9 * S): cz + R + int(9 * S), cx - R: cx + R].copy()   # stilmat pulito 9 m più in là
+patch = arr[cz - R + int(9 * S): cz + R + int(9 * S), cx - R: cx + R].copy()   # pavimento pulito 9 m più in là
 win = arr[cz - R: cz + R, cx - R: cx + R]
 win[inside] = patch[inside]
 band = arr[cz - 12:cz + 12, int(2 * S): int(2 * S) + 2 * R].copy()   # linea rossa centrale presa dove non c'è niente sopra

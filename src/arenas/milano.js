@@ -185,8 +185,7 @@
         rowsX.forEach((rx, r) => {
             const ry = 1.55 + r * 0.55;
             for (let z = TRIB_Z0 + 0.6; z <= TRIB_Z1 - 0.6; z += 0.95) {
-                if (Math.random() > keep) continue;
-                addFan(rx - 0.12, ry, z + (Math.random() - 0.5) * 0.25, -Math.atan2(z, 22) * 0.3);   // guardano la pista (+x)
+                HIL_STANDS.offer(keep, addFan, rx - 0.12, ry, z + (Math.random() - 0.5) * 0.25, -Math.atan2(z, 22) * 0.3);   // guardano la pista (+x)
             }
         });
 
@@ -203,8 +202,7 @@
             seat.position.set(0, ry + 0.34, rz - 0.15);
             targetGroup.add(seat);
             for (let x = CURVA_X0 + 0.6; x <= CURVA_X1 - 0.6; x += 0.9) {
-                if (Math.random() > Math.min(1, keep + 0.1)) continue;
-                addFan(x + (Math.random() - 0.5) * 0.2, ry, rz - 0.1, -Math.PI / 2 + Math.atan2(x, 30) * 0.4);   // guardano la pista (+z)
+                HIL_STANDS.offer(keep + 0.1, addFan, x + (Math.random() - 0.5) * 0.2, ry, rz - 0.1, -Math.PI / 2 + Math.atan2(x, 30) * 0.4);   // guardano la pista (+z)
             }
         });
         [CURVA_X0 - 0.8, CURVA_X1 + 0.8].forEach(x => {

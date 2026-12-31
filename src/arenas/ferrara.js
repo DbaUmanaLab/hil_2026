@@ -8,7 +8,7 @@
     // bianco-azzurro con i cavi di controvento incrociati, drappi bianchi appesi sotto la volta,
     // lampade a campana su lunghi cavi, testate con la fascia verde e la rete bianca, tribuna a
     // gradoni dietro la ringhiera bianca con lo striscione rosa FERRARA SPORT FESTIVAL,
-    // striscioni degli sponsor e pista SportCourt azzurra a piastrelle.
+    // striscioni degli sponsor e pista azzurra a piastrelle.
     // Texture in assets/textures/ferrara/ (tools/generate_ferrara_textures.py).
     // =====================================================================
     function buildFerraraArchitecture(targetGroup) {
@@ -304,7 +304,7 @@
         for (let r = 0; r < ROWS; r++) {
             const top = RISE * (r + 1), fx = FX - r * DEPTH;
             for (let z = Z0 + 0.6; z <= Z1 - 0.6; z += 0.72) {
-                if (Math.random() < keep * (0.55 - r * 0.07)) fan(fx - DEPTH + 0.43, top, z + (Math.random() - 0.5) * 0.15);
+                HIL_STANDS.offer(keep * (0.55 - r * 0.07), fan, fx - DEPTH + 0.43, top, z + (Math.random() - 0.5) * 0.15);
             }
         }
     }

@@ -214,11 +214,11 @@
         // tribunetta nord: guardano verso +z (la pista)
         seatSpots.forEach(([x, y, z]) => { if (Math.random() < keep * 0.4) fan(x, y + 0.04, z + 0.05, -Math.PI / 2, true); });
         // panche del ballatoio (guardano verso +x) e gente in piedi alla ringhiera
-        benchSpots.forEach(([x, z]) => { if (Math.random() < keep * 0.34 * (1 - Math.abs(z) / 50)) fan(x - 0.05, GAL_H + 0.04, z, 0, true); });
-        for (let z = -ZG + 1; z <= ZG - 1; z += 0.8) if (Math.random() < keep * 0.24) fan(GAL_X - 0.4, GAL_H, z, 0, false);
+        benchSpots.forEach(([x, z]) => { HIL_STANDS.offer(keep * 0.34 * (1 - Math.abs(z) / 50), fan, x - 0.05, GAL_H + 0.04, z, 0, true); });
+        for (let z = -ZG + 1; z <= ZG - 1; z += 0.8) HIL_STANDS.offer(keep * 0.24, fan, GAL_X - 0.4, GAL_H, z, 0, false);
         for (let z = -34; z <= 34; z += 0.9) {
             if (Math.abs(z) < 17.5) continue;
-            if (Math.random() < keep * 0.2) fan(XE - 1.0, 0, z, Math.PI, false);
+            HIL_STANDS.offer(keep * 0.2, fan, XE - 1.0, 0, z, Math.PI, false);
         }
     }
 

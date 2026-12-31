@@ -299,12 +299,12 @@
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         // gradoni ovest: in piedi o seduti sul cemento, guardano verso +x
-        terraceSpots.forEach(([x, y, z]) => { if (Math.random() < keep * 0.4 * (1 - Math.abs(z) / 70)) fan(x, y, z, 0, Math.random() < 0.55); });
-        for (let z = -35; z <= 35; z += 0.8) if (Math.random() < keep * 0.22) fan(TOP_X - 0.5, TOP_H, z, 0, false);
+        terraceSpots.forEach(([x, y, z]) => { HIL_STANDS.offer(keep * 0.4 * (1 - Math.abs(z) / 70), fan, x, y, z, 0, Math.random() < 0.55); });
+        for (let z = -35; z <= 35; z += 0.8) HIL_STANDS.offer(keep * 0.22, fan, TOP_X - 0.5, TOP_H, z, 0, false);
         // tribunetta rossa est: seduti, guardano verso -x
-        benchSpots.forEach(([x, y, z]) => { if (Math.random() < keep * 0.42 * (1 - Math.abs(z) / 70)) fan(x, y + 0.02, z, Math.PI, true); });
+        benchSpots.forEach(([x, y, z]) => { HIL_STANDS.offer(keep * 0.42 * (1 - Math.abs(z) / 70), fan, x, y + 0.02, z, Math.PI, true); });
         // soppalco sud: qualcuno alla ringhiera
-        for (let x = MX0 + 0.6; x <= MX1 - 7; x += 0.9) if (Math.random() < keep * 0.5) fan(x, MZ_Y, MZ0 + 0.5, Math.PI / 2, false);   // guardano verso -z
+        for (let x = MX0 + 0.6; x <= MX1 - 7; x += 0.9) HIL_STANDS.offer(keep * 0.5, fan, x, MZ_Y, MZ0 + 0.5, Math.PI / 2, false);   // guardano verso -z
     }
 
     registerArenaBuilder('vierzon', buildVierzonArchitecture);

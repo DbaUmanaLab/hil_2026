@@ -263,7 +263,7 @@
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         for (let k = 0; k < TIERS; k++) {
             const h = (k + 1) * STEP_H, x = X0 - k * STEP_D - STEP_D * 0.45;
-            for (let z = ZS0 + 0.6; z <= ZS1 - 0.6; z += 0.75) if (Math.random() < keep * 0.55) fan(x + (Math.random() - 0.5) * 0.2, h, z + (Math.random() - 0.5) * 0.2, Math.atan2(z, 30) * 0.3);
+            for (let z = ZS0 + 0.6; z <= ZS1 - 0.6; z += 0.75) HIL_STANDS.offer(keep * 0.55, fan, x + (Math.random() - 0.5) * 0.2, h, z + (Math.random() - 0.5) * 0.2, Math.atan2(z, 30) * 0.3);
         }
         for (let i = 0; i < 5; i++) if (Math.random() < keep) fan(BX + 2.3 + Math.random() * 0.8, 0, BZ0 + 1.5 + i * 2.1, -Math.PI);
     }

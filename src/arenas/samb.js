@@ -307,9 +307,9 @@
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         rowsAt.forEach(([xf, h, z0, z1], k) => {
             const kk = k % ROWS;
-            for (let z = z0 + 0.5; z <= z1 - 0.5; z += 0.6) if (Math.random() < keep * (0.5 - kk * 0.06)) fan(xf - 0.25, h, z, 0, true);
+            for (let z = z0 + 0.5; z <= z1 - 0.5; z += 0.6) HIL_STANDS.offer(keep * (0.5 - kk * 0.06), fan, xf - 0.25, h, z, 0, true);
         });
-        for (let z = -22; z <= 20; z += 0.8) if (Math.random() < keep * 0.25) fan(A_OUT + 0.9 + Math.random() * 0.6, 0, z, Math.PI, false);
+        for (let z = -22; z <= 20; z += 0.8) HIL_STANDS.offer(keep * 0.25, fan, A_OUT + 0.9 + Math.random() * 0.6, 0, z, Math.PI, false);
 
         // ---------- 10. sostegni del tabellone, dietro la rete nord
         beams([[V(-1.8, 0, -40.75), V(-1.8, 5.6, -40.75), 0.07], [V(1.8, 0, -40.75), V(1.8, 5.6, -40.75), 0.07]], galv);

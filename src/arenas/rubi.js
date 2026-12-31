@@ -248,17 +248,17 @@
         // seduti sul bordo di ogni gradone, le gambe sul gradino sotto
         tierFront.forEach(([xf, h], k) => {
             for (let z = -ZT + 1.2; z <= ZT - 1.2; z += 0.6) {
-                if (Math.random() < keep * (0.38 - k * 0.05) * (1 - Math.abs(z) / 50)) fan(xf - 0.15, h - 0.42 + 0.04, z, 0, true);
+                HIL_STANDS.offer(keep * (0.38 - k * 0.05) * (1 - Math.abs(z) / 50), fan, xf - 0.15, h - 0.42 + 0.04, z, 0, true);
             }
         });
         // in piedi alla ringhiera, sul passaggio
-        for (let z = -ZT + 1; z <= ZT - 1; z += 0.8) if (Math.random() < keep * 0.22) fan(FRONT - 0.45, WALK_H, z, 0, false);
+        for (let z = -ZT + 1; z <= ZT - 1; z += 0.8) HIL_STANDS.offer(keep * 0.22, fan, FRONT - 0.45, WALK_H, z, 0, false);
         for (let z = -33; z <= 33; z += 0.9) {
             if (Math.abs(z) < 17.5) continue;
-            if (Math.random() < keep * 0.2) fan(XE - 1.2, 0, z, Math.PI, false);
+            HIL_STANDS.offer(keep * 0.2, fan, XE - 1.2, 0, z, Math.PI, false);
         }
         // qualcuno affacciato dal ballatoio della testata sud (guarda verso -z)
-        for (let x = BX0 + 5; x <= BX1 - 5; x += 0.9) if (Math.random() < keep * 0.2) fan(x, BAL_Y, balFront + 0.5, Math.PI / 2, false);
+        for (let x = BX0 + 5; x <= BX1 - 5; x += 0.9) HIL_STANDS.offer(keep * 0.2, fan, x, BAL_Y, balFront + 0.5, Math.PI / 2, false);
     }
 
     registerArenaBuilder('rubi', buildRubiArchitecture);

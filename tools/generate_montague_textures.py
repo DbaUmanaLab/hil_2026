@@ -4,7 +4,7 @@ Uso (dalla cartella del progetto): python tools/generate_montague_textures.py .
 Richiede numpy e Pillow; usa i font di Windows (C:/Windows/Fonts).
 Riferimento: le foto del palazzetto (capannone in acciaio a due falde con le travi grigio chiaro e le lampade lineari,
 tribuna di seggiolini blu dietro la rete, parete lunga piena di cartelloni pubblicitari con le targhe ovali nere,
-balaustre bianche con lo zoccolo giallo). Il ghiaccio è sostituito da uno stilmat azzurro come quello di Cittadella,
+balaustre bianche con lo zoccolo giallo). Il ghiaccio è sostituito da una pavimentazione azzurra a piastrelle come quello di Cittadella,
 con le linee del centro pista della foto (linea rossa a scaletta, cerchio blu, "WELCOME TO MONTAGUE").
 Pubblicità, targhe e striscioni sono generici, senza marchi reali.
 """
@@ -34,7 +34,7 @@ def resized_noise(h, w, beta, H, W):
     return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
 
 
-# ================================================================== 1. PISTA: stilmat azzurro (come Cittadella) con le linee della foto
+# ================================================================== 1. PISTA: piastrelle azzurre (come Cittadella) con le linee della foto
 print('pista')
 RW, RL = 36.0, 72.0
 W, H = 2048, 4096
@@ -46,7 +46,7 @@ col += ((n1 - 0.5) * 8)[..., None]
 col += ((n2 - 0.5) * 8)[..., None]
 X = (np.arange(W)[None, :] + 0.5) / S - RW / 2
 Z = (np.arange(H)[:, None] + 0.5) / S - RL / 2
-TILE = 0.25                                               # moduli dello stilmat, giunture chiare appena visibili
+TILE = 0.25                                               # moduli delle piastrelle, giunture chiare appena visibili
 grid = np.broadcast_to((((X + RW / 2) / TILE) % 1.0) < 0.04, (H, W)) | np.broadcast_to((((Z + RL / 2) / TILE) % 1.0) < 0.04, (H, W))
 col[grid] = col[grid] * 0.9 + np.array([200, 222, 240], np.float32) * 0.1
 ti = np.floor((X + RW / 2) / TILE).astype(int), np.floor((Z + RL / 2) / TILE).astype(int)

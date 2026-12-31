@@ -187,7 +187,7 @@
         seats.forEach(([x, h, z, s]) => {
             // più gente nelle file basse e al centro
             const k = keep * (1 - Math.abs(z) / 45) * (1 - (Math.abs(x) - X0) / 14);
-            if (Math.random() < k) fan(x, h, z, s < 0 ? 0 : Math.PI);
+            HIL_STANDS.offer(k, fan, x, h, z, s < 0 ? 0 : Math.PI);
         });
     }
 

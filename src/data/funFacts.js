@@ -41,7 +41,7 @@ window.FUN_FACTS = [
     },
     {
         title: "Quando si giocava sotto il sole o con la condensa",
-        text: "Nei primi anni del movimento italiano (fine anni '90 - inizi 2000), molte partite di Serie A e Coppa Italia si disputavano in impianti all'aperto o in tendostrutture non climatizzate. Non era raro che le partite primaverili dei playoff venissero sospese o diventassero \"pattinaggio sul sapone\" a causa dell'umidità serale che creava una patina d'acqua sulle piastrelle in plastica (Sport Court), rendendo impossibile frenare o cambiare direzione."
+        text: "Nei primi anni del movimento italiano (fine anni '90 - inizi 2000), molte partite di Serie A e Coppa Italia si disputavano in impianti all'aperto o in tendostrutture non climatizzate. Non era raro che le partite primaverili dei playoff venissero sospese o diventassero \"pattinaggio sul sapone\" a causa dell'umidità serale che creava una patina d'acqua sulle piastrelle in plastica, rendendo impossibile frenare o cambiare direzione."
     },
     {
         title: "Rimonte impossibili in 4 contro 4",

@@ -4,7 +4,7 @@
 (function () {
     // =====================================================================
     // PALAFERRARIN DI VICENZA — capannone con pareti in blocchi verniciati,
-    // pilastri, fascia finestrata, copertura in lamiera su travi reticolari bianche,
+    // pilastri, fascia finestrata, copertura a pannelli chiari su travi color crema,
     // proiettori LED, tabellone a parete, stendardi e transenne gialle.
     // Texture in assets/textures/vicenza/ (tools/generate_vicenza_textures.py).
     // =====================================================================
@@ -19,7 +19,6 @@
         const tmpM = new THREE.Matrix4();
 
         // ---------- materiali
-        const steelWhite = new THREE.MeshStandardMaterial({ color: 0xe9edf0, metalness: 0.3, roughness: 0.45 });
         const darkSteel = new THREE.MeshStandardMaterial({ color: 0x23272d, metalness: 0.5, roughness: 0.45 });
         const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
         // blocchi 40 x 20 cm: l'immagine copre 4 x 2 m (tools/generate_structure_textures.py)
@@ -79,7 +78,7 @@
             lower.receiveShadow = preset.shadows;
             targetGroup.add(lower);
             const upperH = DECK_BASE + DECK_RISE - WIN_Y1 + 0.2;
-            wallPlane(wallMatFor(sd.len, upperH, 0xb9bcc0), sd.len, upperH, sd.x, WIN_Y1 + upperH / 2, sd.z, sd.rot);
+            wallPlane(wallMatFor(sd.len, upperH, 0x8f8a83), sd.len, upperH, sd.x, WIN_Y1 + upperH / 2, sd.z, sd.rot);
             // finestre modellate (tools/generate_structures3d.py), una per campata fra i pilastri; quelle in fondo sono più strette
             const cuts = si < 2 ? [-HL] : [XW], long = si < 2;
             if (long) for (let z = -36; z <= 36; z += 6) cuts.push(z); else for (let x = -21; x <= 21; x += 6) cuts.push(x);
@@ -112,18 +111,19 @@
         pillarMesh.receiveShadow = preset.shadows;
         targetGroup.add(pillarMesh);
 
-        // ---------- 2. copertura in lamiera grecata leggermente centinata
-        const nX = 40;
+        // ---------- 2. copertura come nella foto: pannelli chiari e caldi, attraversati per tutta la lunghezza dagli
+        // arcarecci più scuri a distanza regolare (una campata = una ripetizione dell'immagine)
+        const LIN = window.HIL_LINEAR, BAYS = 26, NEAR = !lowQ;
+        const paint = (c, linear, rough, metal = 0.1) => new THREE.MeshStandardMaterial({ color: LIN ? linear : c, metalness: metal, roughness: rough });
+        const cream = paint(0xf6ecda, 0xe8dab6, 0.55, 0), purlinMat = paint(0x7c7066, 0x82766a, 0.7, 0), zinc = paint(0xd3d9de, 0xc9d0d6, 0.5, 0.1);
+        const bayX = i => XW + (XE - XW) * i / BAYS;
         const dPos = [], dUv = [], dIdx = [];
-        for (let j = 0; j <= 1; j++) {
-            const z = j === 0 ? -HL : HL;
-            for (let i = 0; i <= nX; i++) {
-                const x = XW + (XE - XW) * i / nX;
-                dPos.push(x, deckY(x), z);
-                dUv.push(x, z);
-            }
+        for (let j = 0; j <= 1; j++) for (let i = 0; i <= BAYS; i++) {
+            const z = j ? HL : -HL;
+            dPos.push(bayX(i), deckY(bayX(i)), z);
+            dUv.push(i, z / 4);
         }
-        for (let i = 0; i < nX; i++) dIdx.push(i, i + nX + 1, i + 1, i + 1, i + nX + 1, i + nX + 2);
+        for (let i = 0; i < BAYS; i++) dIdx.push(i, i + BAYS + 1, i + 1, i + 1, i + BAYS + 1, i + BAYS + 2);
         const deckGeo = new THREE.BufferGeometry();
         deckGeo.setAttribute('position', new THREE.Float32BufferAttribute(dPos, 3));
         deckGeo.setAttribute('uv', new THREE.Float32BufferAttribute(dUv, 2));
@@ -132,83 +132,102 @@
         targetGroup.add(new THREE.Mesh(deckGeo, new THREE.MeshStandardMaterial({
             map: loadFileTexture(T + 'ceiling_deck.jpg', { wrap: true }),
             normalMap: loadFileTexture(T + 'ceiling_deck_n.jpg', { wrap: true }),
-            roughness: 0.6, metalness: 0.25, side: THREE.DoubleSide
+            // il tetto prende poca luce dal basso: un filo di chiarore proprio, come nella foto coi fari accesi
+            emissive: 0xffffff, emissiveMap: loadFileTexture(T + 'ceiling_deck.jpg', { wrap: true }), emissiveIntensity: LIN ? 0.05 : 0.2, color: LIN ? 0xf0e4c2 : 0xffffff,
+            roughness: 0.75, metalness: 0, side: THREE.DoubleSide
         })));
+        const PUR = 0.2, purlins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, PUR, 2 * HL), purlinMat, BAYS + 1);
+        for (let i = 0; i <= BAYS; i++) { tmpM.makeTranslation(bayX(i), deckY(bayX(i)) - PUR / 2, 0); purlins.setMatrixAt(i, tmpM); }
+        purlins.instanceMatrix.needsUpdate = true;
+        targetGroup.add(purlins);
 
-        // ---------- 3. travi reticolari: 9 trasversali (centinate) + 3 longitudinali
+        // ---------- 3. travi reticolari color crema, una per pilastro: sezione a triangolo, due correnti in alto e uno
+        // doppio in basso, uniti dalle aste a V; aste e corrente basso sono coppie di profili coi calastrelli
         const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
-        const tBeams = [];
-        const NP = 24;
+        const beams = [], NP = 16, SPREAD = 0.72, PAIR = 0.09, topAt = x => deckY(x) - PUR - 0.07;
+        const twin = (p, q, t, gap, plates) => {               // due profili affiancati, distanti `gap` lungo la pista o lungo la trave
+            const off = gap.clone().multiplyScalar(0.5);
+            beams.push([p.clone().add(off), q.clone().add(off), t], [p.clone().sub(off), q.clone().sub(off), t]);
+            for (let k = 1; k <= plates; k++) { const c = p.clone().lerp(q, k / (plates + 1)); beams.push([c.clone().add(off), c.clone().sub(off), t * 0.95]); }
+        };
         for (let i = 0; i < NP; i++) {
-            const x0 = XW + (XE - XW) * i / NP, x1 = XW + (XE - XW) * (i + 1) / NP;
-            const t0 = deckY(x0) - 0.25, t1 = deckY(x1) - 0.25;
-            tBeams.push([V(x0, BOTTOM_CHORD), V(x1, BOTTOM_CHORD), 0.17]);
-            tBeams.push([V(x0, t0), V(x1, t1), 0.19]);
-            tBeams.push([V(x0, BOTTOM_CHORD), V(x0, t0), 0.08]);
-            tBeams.push(i % 2 === 0 ? [V(x0, BOTTOM_CHORD), V(x1, t1), 0.07] : [V(x0, t0), V(x1, BOTTOM_CHORD), 0.07]);
+            const x0 = XW + (XE - XW) * i / NP, x1 = XW + (XE - XW) * (i + 1) / NP, xm = (x0 + x1) / 2;
+            twin(V(x0, BOTTOM_CHORD), V(x1, BOTTOM_CHORD), 0.085, V(0, 0, 0.2), NEAR ? 2 : 0);
+            [-SPREAD, SPREAD].forEach(z => {
+                beams.push([V(x0, topAt(x0), z), V(x1, topAt(x1), z), 0.12]);
+                [x0, x1].forEach(xt => {
+                    const lo = V(xm, BOTTOM_CHORD + 0.03, Math.sign(z) * 0.08), hi = V(xt + (xm - xt) * 0.08, topAt(xt), z);
+                    if (NEAR) twin(lo, hi, 0.038, V(PAIR, 0, 0), 4); else beams.push([lo, hi, 0.07]);
+                });
+            });
+            beams.push([V(x0, topAt(x0), -SPREAD), V(x0, topAt(x0), SPREAD), 0.06]);
         }
-        const trussZ = [-36, -27, -18, -9, 0, 9, 18, 27, 36];
-        const tTruss = new THREE.InstancedMesh(mergeBeamGeometry(tBeams), steelWhite, trussZ.length);
-        trussZ.forEach((z, i) => { tmpM.makeTranslation(0, 0, z); tTruss.setMatrixAt(i, tmpM); });
-        tTruss.instanceMatrix.needsUpdate = true;
-        targetGroup.add(tTruss);
+        const trussZ = [];
+        for (let z = -36; z <= 36; z += 6) trussZ.push(z);
+        const trusses = new THREE.InstancedMesh(mergeBeamGeometry(beams), cream, trussZ.length);
+        trussZ.forEach((z, i) => { tmpM.makeTranslation(0, 0, z); trusses.setMatrixAt(i, tmpM); });
+        trusses.instanceMatrix.needsUpdate = true;
+        targetGroup.add(trusses);
 
-        const lBeams = [];
-        const NL = 40, LTOP = BOTTOM_CHORD + 1.2;
-        for (let i = 0; i < NL; i++) {
-            const z0 = -HL + 2 * HL * i / NL, z1 = -HL + 2 * HL * (i + 1) / NL;
-            lBeams.push([V(0, BOTTOM_CHORD + 0.02, z0), V(0, BOTTOM_CHORD + 0.02, z1), 0.12]);
-            lBeams.push([V(0, LTOP, z0), V(0, LTOP, z1), 0.12]);
-            lBeams.push([V(0, BOTTOM_CHORD, z0), V(0, LTOP, z0), 0.06]);
-            lBeams.push(i % 2 === 0 ? [V(0, BOTTOM_CHORD, z0), V(0, LTOP, z1), 0.05] : [V(0, LTOP, z0), V(0, BOTTOM_CHORD, z1), 0.05]);
-        }
-        const longX = [-14.25, -1.25, 11.75];
-        const lTruss = new THREE.InstancedMesh(mergeBeamGeometry(lBeams), steelWhite, longX.length);
-        longX.forEach((x, i) => { tmpM.makeTranslation(x, 0, 0); lTruss.setMatrixAt(i, tmpM); });
-        lTruss.instanceMatrix.needsUpdate = true;
-        targetGroup.add(lTruss);
-
-        // ---------- 4. proiettori LED sotto le travi + alone
-        const lampXs = [-20, -12, -4, 4, 12, 20];
-        const lampCount = trussZ.length * lampXs.length;
-        const housings = new THREE.InstancedMesh(new THREE.BoxGeometry(1.15, 0.16, 0.6), darkSteel, lampCount);
-        const lensGeo = new THREE.PlaneGeometry(1.0, 0.46);
+        // ---------- 4. fari: tre per ogni capo di trave, contro le pareti lunghe, inclinati verso la pista
+        const lampCount = trussZ.length * 6;
+        const housings = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.14, 0.62), darkSteel, lampCount);
+        const lensGeo = new THREE.PlaneGeometry(0.42, 0.54);
         lensGeo.rotateX(Math.PI / 2);
         const lenses = new THREE.InstancedMesh(lensGeo, lightMat, lampCount);
-        const glowTex = loadFileTexture(CIT_TEX + 'glow.png');
+        const glowTex = loadFileTexture(CIT_TEX + 'glow.png'), arm = [], LY = BOTTOM_CHORD - 0.42;
         let li = 0;
-        trussZ.forEach(z => lampXs.forEach(x => {
-            const lz = z + (li % 2 === 0 ? 0.6 : -0.6);
-            tmpM.makeTranslation(x, BOTTOM_CHORD - 0.22, lz);
-            housings.setMatrixAt(li, tmpM);
-            tmpM.makeTranslation(x, BOTTOM_CHORD - 0.31, lz);
-            lenses.setMatrixAt(li, tmpM);
-            if (!lowQ) {
-                const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xf4f8ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
-                spr.scale.set(2.4, 2.4, 1);
-                spr.position.set(x, BOTTOM_CHORD - 0.45, lz);
-                targetGroup.add(spr);
-            }
-            li++;
+        [-1, 1].forEach(side => trussZ.forEach(z => {
+            const x = side < 0 ? XW + 2.7 : XE - 2.7, tilt = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -side * 0.42);
+            arm.push([V(x, LY + 0.22, z - 1.1), V(x, LY + 0.22, z + 1.1), 0.06], [V(x, LY + 0.22, z), V(x, BOTTOM_CHORD, z), 0.06]);
+            [-0.8, 0, 0.8].forEach(dz => {
+                const c = V(x, LY, z + dz), down = V(0, -0.09, 0).applyQuaternion(tilt), one = V(1, 1, 1);
+                housings.setMatrixAt(li, tmpM.compose(c, tilt, one));
+                lenses.setMatrixAt(li, tmpM.compose(c.clone().add(down), tilt, one));
+                if (!lowQ) {
+                    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xf4f8ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+                    spr.scale.set(2, 2, 1);
+                    spr.position.copy(c).addScaledVector(down, 2.2);
+                    targetGroup.add(spr);
+                }
+                li++;
+            });
         }));
         housings.instanceMatrix.needsUpdate = true;
         lenses.instanceMatrix.needsUpdate = true;
-        targetGroup.add(housings, lenses);
+        targetGroup.add(housings, lenses, new THREE.Mesh(mergeBeamGeometry(arm), cream));
 
-        // altoparlanti / diffusori neri appesi e condotti dell'aria lungo le pareti
-        [[-7, -13.5], [6, -13.5], [-7, 13.5], [6, 13.5]].forEach(([x, z]) => {
+        // apparecchi neri tondi appesi alle travi
+        [[-7, -12], [6, -12], [-7, 12], [6, 12]].forEach(([x, z]) => {
             const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.55, 16), darkSteel);
             drum.position.set(x, BOTTOM_CHORD - 0.7, z);
             const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), darkSteel);
             rod.position.set(x, BOTTOM_CHORD - 0.2, z);
             targetGroup.add(drum, rod);
         });
-        [XW + 1.0, XE - 1.0].forEach(x => {
-            const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 2 * HL - 1, 18), new THREE.MeshStandardMaterial({ color: 0xc7ccd2, metalness: 0.6, roughness: 0.35 }));
-            duct.rotation.x = Math.PI / 2;
-            duct.position.set(x, 11.4, 0);
-            targetGroup.add(duct);
-        });
+        // condotto dell'aria rettangolare in lamiera zincata, sopra le finestre e tutt'attorno, con le flange dei giunti
+        const ductY = 11.35, DW = 0.9, DH = 0.9, dx0 = XW + 1.35, dx1 = XE - 1.35, dz1 = HL - 1.35, duct = [], flange = [];
+        const run = (x0, z0, x1, z1) => {
+            const alongX = z0 === z1, len = Math.abs(alongX ? x1 - x0 : z1 - z0), n = Math.round(len / 1.5);
+            duct.push(alongX ? [len + DW, DH, DW, (x0 + x1) / 2, ductY, z0] : [DW, DH, len - DW, x0, ductY, (z0 + z1) / 2]);
+            for (let i = 1; i < n; i++) {
+                const k = i / n, x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k;
+                flange.push(alongX ? [0.04, DH + 0.06, DW + 0.06, x, ductY, z] : [DW + 0.06, DH + 0.06, 0.04, x, ductY, z]);
+            }
+        };
+        run(dx0, -dz1, dx0, dz1); run(dx1, -dz1, dx1, dz1); run(dx0, -dz1, dx1, -dz1); run(dx0, dz1, dx1, dz1);
+        targetGroup.add(new THREE.Mesh(HIL_SURFACES.boxes(duct, 'metal'), zinc), new THREE.Mesh(HIL_SURFACES.boxes(flange, 'metal'), zinc));
+        // lampade di servizio a disco, spente, una per campata sotto il condotto
+        const discs = [];
+        for (let z = -33; z <= 33; z += 6) discs.push([dx0 + 0.85, z], [dx1 - 0.85, z]);
+        const disc = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.36, 0.2, 18), cream, discs.length);
+        discs.forEach(([x, z], i) => { tmpM.makeTranslation(x, ductY - 0.3, z); disc.setMatrixAt(i, tmpM); });
+        disc.instanceMatrix.needsUpdate = true;
+        targetGroup.add(disc);
+        // fascia scura fra le finestre e il tetto
+        const lintel = [[0.12, 0.34, 2 * HL, XW + 0.07, WIN_Y1 + 0.17, 0], [0.12, 0.34, 2 * HL, XE - 0.07, WIN_Y1 + 0.17, 0],
+            [XE - XW, 0.34, 0.12, CXH, WIN_Y1 + 0.17, -HL + 0.07], [XE - XW, 0.34, 0.12, CXH, WIN_Y1 + 0.17, HL - 0.07]];
+        targetGroup.add(new THREE.Mesh(HIL_SURFACES.boxes(lintel, 'metal'), paint(0x3a4250, 0x333b49, 0.6)));
 
         // ---------- 5. porte, tabellone, stendardi e striscioni
         const addDoor = (x, z, ry, w = 2.5) => HIL_DOORS.add(targetGroup, { x, z, ry, w });

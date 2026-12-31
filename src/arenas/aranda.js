@@ -267,19 +267,19 @@
         // la tribunetta è una panca a gradoni: si siede sul bordo del gradino (seduta a 0,42 m dal piano di sotto)
         benchSpots.forEach(([x, h], k) => {
             for (let z = -ZT + 0.6; z <= ZT - 0.6; z += 0.6) {
-                if (Math.random() < keep * (0.42 - k * 0.08) * (1 - Math.abs(z) / 45)) fan(x, h - 0.42 + 0.04, z, 0, true);
+                HIL_STANDS.offer(keep * (0.42 - k * 0.08) * (1 - Math.abs(z) / 45), fan, x, h - 0.42 + 0.04, z, 0, true);
             }
         });
         // galleria sopra gli spogliatoi, piena come nelle foto (guarda verso +z)
         for (let x = GX0 + 0.5; x <= GX1 - 0.5; x += 0.55) {
-            if (Math.random() < keep * 0.75) fan(x, GY, ZB - 0.5 - Math.random() * 0.4, -Math.PI / 2, false);
-            if (Math.random() < keep * 0.35) fan(x + 0.25, GY, ZB - 1.4 - Math.random() * 0.6, -Math.PI / 2, false);
+            HIL_STANDS.offer(keep * 0.75, fan, x, GY, ZB - 0.5 - Math.random() * 0.4, -Math.PI / 2, false);
+            HIL_STANDS.offer(keep * 0.35, fan, x + 0.25, GY, ZB - 1.4 - Math.random() * 0.6, -Math.PI / 2, false);
         }
         for (let z = -33; z <= 33; z += 0.9) {
             if (Math.abs(z) < 17.5) continue;
-            if (Math.random() < keep * 0.25) fan(XE - 1.2, 0, z, Math.PI, false);
+            HIL_STANDS.offer(keep * 0.25, fan, XE - 1.2, 0, z, Math.PI, false);
         }
-        for (let z = -33; z <= 33; z += 1.2) if (Math.abs(z) > ZT && Math.random() < keep * 0.3) fan(-20.6, 0, z, 0, false);
+        for (let z = -33; z <= 33; z += 1.2) if (Math.abs(z) > ZT) HIL_STANDS.offer(keep * 0.3, fan, -20.6, 0, z, 0, false);
     }
 
     registerArenaBuilder('aranda', buildArandaArchitecture);

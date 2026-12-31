@@ -4,7 +4,7 @@
 (function () {
     // =====================================================================
     // ARENA DI ASIAGO (Asiago Vipers) — soffitto basso in cemento bianco con travi
-    // trasversali e fari rettangolari, pista SportCourt azzurra con linee rosse,
+    // trasversali e fari rettangolari, pista azzurra a piastrelle con linee rosse,
     // balaustre bianche con la fascia CECCATO AUTOMOBILI e battiscopa giallo,
     // parete lunga con gli stendardi dei trofei arancioneri, vetrate verdi,
     // galleria del bar dietro una porta con il pubblico in piedi dietro il vetro,

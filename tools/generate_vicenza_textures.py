@@ -1,7 +1,7 @@
 """Genera le texture del PalaFerrarin di Vicenza in assets/textures/vicenza/.
 Uso (dalla cartella del progetto): python tools/generate_vicenza_textures.py .
 Richiede numpy e Pillow; usa i font di Windows (C:/Windows/Fonts).
-La normal map della pista è condivisa con Cittadella (stesse piastrelle SportCourt).
+La normal map della pista è condivisa con Cittadella (stesse piastrelle).
 """
 import sys, os, math, random
 import numpy as np
@@ -208,8 +208,8 @@ for i, c in enumerate([(30, 150, 70), (240, 242, 238), (204, 50, 46)]):
     a, b = (13.0 + RW / 2) * S, (z0 + RL / 2) * S
     col[int(b):int(b + 1.2 * S), int(a):int(a + 1.0 * S)] = np.array(c, np.float32) + (TR[int(b):int(b + 1.2 * S), int(a):int(a + 1.0 * S)] * 3)[..., None]
 
-# scritta STILMAT dipinta, leggibile dalla tribuna (lato -x)
-txt = text_layer('STILMAT', 'ariblk.ttf', (255, 255, 255, 255), size=400, spacing=20)
+# scritta RINKORA (nome di fantasia) dipinta, leggibile dalla tribuna (lato -x)
+txt = text_layer('RINKORA', 'ariblk.ttf', (255, 255, 255, 255), size=400, spacing=20)
 txt = txt.resize((int(17.0 * S), int(2.5 * S)), Image.LANCZOS).rotate(-90, expand=True)   # 17 m x 2,5 m
 alpha = np.asarray(txt).astype(np.float32)[..., 3:4] / 255 * 0.9
 x0 = int((-6.2 + RW / 2) * S) - txt.width // 2
@@ -231,16 +231,30 @@ save(img.convert('RGB'), 'rink_color.jpg', quality=90)
 
 # ================================================================== 2-3. PARETI E FINESTRE: le genera tools/generate_structure_textures.py
 
-# ================================================================== 4. LAMIERA GRECATA DELLA COPERTURA
+# ================================================================== 4. PANNELLI DELLA COPERTURA
+# chiari e caldi come nella foto: una campata fra due arcarecci (u = 0..1, 2 m) per 4 m di lunghezza (v)
 print('copertura')
-W = H = 512   # 1 m x 1 m
-period = 102
-prof = np.array([1.0 if (x % period) < 50 else (0.0 if (x % period) < 80 else 0.5) for x in range(W)], np.float32)
-deck = np.zeros((H, W, 3), np.float32) + np.array([168, 184, 200], np.float32)
-deck *= (0.9 + 0.12 * prof)[None, :, None]
-deck += ((fft_noise(H, W, beta=2.4) - 0.5) * 12)[..., None]
+W, H = 512, 1024
+S4 = H / 4.0                                                 # pixel per metro lungo la pista
+yy = np.arange(H) / S4                                       # metri
+u = (np.arange(W) + 0.5) / W
+deck = np.zeros((H, W, 3), np.float32) + np.array([205, 198, 186], np.float32)
+rib = 0.5 + 0.5 * np.cos(2 * math.pi * yy / 0.25)            # nervature leggere, ogni 25 cm
+deck *= (0.975 + 0.025 * rib)[:, None, None]
+for k in range(4):                                           # giunti fra i pannelli, uno al metro
+    d = np.abs(yy - (k + 0.5))
+    deck *= (1 - 0.2 * np.exp(-(d / 0.012) ** 2) - 0.05 * np.exp(-(d / 0.07) ** 2))[:, None, None]
+    deck[int((k - 0.5) * S4) % H if k else 0:int((k + 0.5) * S4)] *= 0.985 + 0.03 * (k % 2)
+edge = np.minimum(u, 1 - u)                                  # ombra e polvere accanto agli arcarecci
+deck *= (1 - 0.3 * np.exp(-(edge / 0.055)) - 0.06 * np.exp(-(edge / 0.2)))[None, :, None]
+grime = fft_noise(H, W, beta=2.6)
+deck *= (0.95 + 0.1 * grime)[..., None]
+deck += ((fft_noise(H, W, beta=1.2) - 0.5) * 7)[..., None]
 save(to_img(deck), 'ceiling_deck.jpg')
-save(normal_from_height(np.tile(prof * 5, (H, 1)), 1.0), 'ceiling_deck_n.jpg')
+hgt = np.tile((rib * 2.0)[:, None], (1, W)).astype(np.float32)
+for k in range(4):
+    hgt -= (3.0 * np.exp(-(np.abs(yy - (k + 0.5)) / 0.012) ** 2))[:, None]
+save(normal_from_height(hgt, 1.0), 'ceiling_deck_n.jpg')
 
 # ================================================================== 5. BALAUSTRE
 print('balaustre')

@@ -2,7 +2,7 @@
 Uso (dalla cartella del progetto): python tools/generate_ferrara_textures.py .
 Richiede numpy e Pillow; usa i font di Windows (C:/Windows/Fonts).
 Riferimento: assets/arenas/ferrara.jpg e le foto della tensostruttura: archi reticolari grigio scuro, telo
-bianco-azzurro con i cavi incrociati, drappi bianchi appesi, pista SportCourt azzurra a piastrelle con la
+bianco-azzurro con i cavi incrociati, drappi bianchi appesi, pista azzurra a piastrelle con la
 riga centrale rossa larga, cerchi neri, balaustre bianche con lo zoccolo giallo, tribuna dietro la ringhiera
 con lo striscione rosa FERRARA SPORT FESTIVAL, striscioni degli sponsor e testate con la fascia verde.
 """
@@ -41,7 +41,7 @@ def resized_noise(h, w, beta, H, W):
     return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
 
 
-# ================================================================== 1. PISTA: SportCourt azzurro a piastrelle
+# ================================================================== 1. PISTA: piastrelle azzurre
 print('pista')
 RW, RL = 36.0, 72.0
 W, H = 2048, 4096

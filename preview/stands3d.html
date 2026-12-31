@@ -4420,7 +4420,7 @@ void main() {
             brickBump.wrapT = THREE.RepeatWrapping;
             brickBump.repeat.set(6, 3);
 
-            // 4. Micro-rugosità pista SportCourt (segni di pattinaggio e riflessi)
+            // 4. Micro-rugosità pista a piastrelle (segni di pattinaggio e riflessi)
             const roughCanvas = document.createElement('canvas');
             roughCanvas.width = 256;
             roughCanvas.height = 256;
@@ -4442,7 +4442,7 @@ void main() {
             surfaceRough.wrapT = THREE.RepeatWrapping;
             surfaceRough.repeat.set(8, 16);
 
-            // 5. Normal map piastrelle SportCourt ad incastro
+            // 5. Normal map piastrelle ad incastro
             const tileH = document.createElement('canvas');
             tileH.width = 256;
             tileH.height = 256;
@@ -4463,7 +4463,7 @@ void main() {
                     tCtx.fill();
                 }
             }
-            const sportCourtNormal = createNormalMapFromHeightCanvas(tileH, 2.2, 18, 36);
+            const tileNormal = createNormalMapFromHeightCanvas(tileH, 2.2, 18, 36);
 
             // 6. Normal map tessuto traforato maglie Air-Knit
             const fabricH = document.createElement('canvas');
@@ -4489,7 +4489,7 @@ void main() {
                 woodRough,
                 brickBump,
                 surfaceRough,
-                sportCourtNormal,
+                tileNormal,
                 jerseyNormal
             };
             return window.pbrMapsCache;

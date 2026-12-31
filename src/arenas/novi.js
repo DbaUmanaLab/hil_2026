@@ -5,7 +5,7 @@
     // =====================================================================
     // PATTINODROMO COMUNALE "G. PARODI" — NOVI LIGURE (Novi Hockey). Pallone pressostatico
     // allungato color crema che scende fino a terra, trattenuto da una rete di cavi scuri a triangoli
-    // con gli anelli ai nodi; file di fari tondi incassati nel telo. Pista SportCourt verde acqua con
+    // con gli anelli ai nodi; file di fari tondi incassati nel telo. Pista a piastrelle verde acqua con
     // la fascia blu fuori dal campo, balaustre bianche a pannelli con la rete nera sopra, striscioni
     // del Novi Hockey, un gazebo bianco e il corridoio con la ringhiera nera da cui guarda il pubblico.
     // Texture in assets/textures/novi/ (tools/generate_novi_textures.py).

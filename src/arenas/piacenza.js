@@ -282,7 +282,7 @@
         for (let r = 0; r < ROWS; r++) {
             const top = RISE * (r + 1), fx = FX - r * DEPTH;
             for (let z = Z0 + 0.6; z <= Z1 - 0.6; z += 0.66) {
-                if (Math.random() < keep * (0.8 - r * 0.1)) fan(fx - DEPTH + 0.43, top, z + (Math.random() - 0.5) * 0.12);
+                HIL_STANDS.offer(keep * (0.8 - r * 0.1), fan, fx - DEPTH + 0.43, top, z + (Math.random() - 0.5) * 0.12);
             }
         }
     }

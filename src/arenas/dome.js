@@ -339,11 +339,11 @@
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         fanSpots.forEach(p => {
             const mid = 1 - Math.min(1, Math.abs(p.z) / 30);
-            if (Math.random() < keep * (0.35 + 0.3 * mid)) fan(p.x, p.y, p.z, 0);
+            HIL_STANDS.offer(keep * (0.35 + 0.3 * mid), fan, p.x, p.y, p.z, 0);
         });
         for (let x = GX0 + 2; x < GX1 - 2; x += 0.9) {
-            if (Math.random() < keep * 0.5) fan(x + (Math.random() - 0.5) * 0.3, G_Y + 0.3, ZG - 0.6, -Math.PI / 2);
-            if (Math.random() < keep * 0.2) fan(x + (Math.random() - 0.5) * 0.5, G_Y + 0.3, ZG - 1.6, -Math.PI / 2);
+            HIL_STANDS.offer(keep * 0.5, fan, x + (Math.random() - 0.5) * 0.3, G_Y + 0.3, ZG - 0.6, -Math.PI / 2);
+            HIL_STANDS.offer(keep * 0.2, fan, x + (Math.random() - 0.5) * 0.5, G_Y + 0.3, ZG - 1.6, -Math.PI / 2);
         }
     }
 

@@ -300,10 +300,7 @@
             const dens = keep * (0.55 - k * 0.025);
             for (let z = ZS0 + 0.6; z <= ZS1 - 0.6; z += 0.7) {
                 if (onStair(z)) continue;
-                if (Math.random() < dens * (1 - Math.abs(z) / 60)) {
-                    const sit = Math.random() < 0.55;
-                    fan(x + (Math.random() - 0.5) * 0.12, sit ? h + 0.0 : h, z + (Math.random() - 0.5) * 0.2, Math.atan2(z, 30) * 0.3, sit);
-                }
+                HIL_STANDS.offer(dens * (1 - Math.abs(z) / 60), fan, x + (Math.random() - 0.5) * 0.12, h, z + (Math.random() - 0.5) * 0.2, Math.atan2(z, 30) * 0.3, Math.random() < 0.55);
             }
         }
     }

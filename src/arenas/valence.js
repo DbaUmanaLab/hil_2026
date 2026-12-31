@@ -222,13 +222,13 @@
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         // tribuna: tanta gente, metà in piedi, guardano verso +x (la pista)
-        seatSpots.forEach(([x, y, z]) => { if (Math.random() < keep * 0.55 * (1 - Math.abs(z) / 70)) fan(x, y, z, 0, Math.random() < 0.5); });
+        seatSpots.forEach(([x, y, z]) => { HIL_STANDS.offer(keep * 0.55 * (1 - Math.abs(z) / 70), fan, x, y, z, 0, Math.random() < 0.5); });
         // ballatoio: in piedi appoggiati alla ringhiera
-        for (let z = -ZL + 1; z <= ZL - 1; z += 0.7) if (Math.random() < keep * 0.38) fan(FX - 0.5, GAL_H, z, 0, false);
+        for (let z = -ZL + 1; z <= ZL - 1; z += 0.7) HIL_STANDS.offer(keep * 0.38, fan, FX - 0.5, GAL_H, z, 0, false);
         // piano terra, dietro la rete (lontano dal tavolo dei cronometristi)
-        for (let z = -34; z <= 34; z += 1.1) if (Math.abs(z) > 5 && Math.random() < keep * 0.12) fan(FX + 0.5, 0, z, 0, false);
+        for (let z = -34; z <= 34; z += 1.1) if (Math.abs(z) > 5) HIL_STANDS.offer(keep * 0.12, fan, FX + 0.5, 0, z, 0, false);
         // lato est, oltre le panchine
-        for (let z = -34; z <= 34; z += 0.9) if (Math.abs(z) > 17.5 && Math.random() < keep * 0.14) fan(XE - 1.0, 0, z, Math.PI, false);
+        for (let z = -34; z <= 34; z += 0.9) if (Math.abs(z) > 17.5) HIL_STANDS.offer(keep * 0.14, fan, XE - 1.0, 0, z, Math.PI, false);
     }
 
     registerArenaBuilder('valence', buildValenceArchitecture);

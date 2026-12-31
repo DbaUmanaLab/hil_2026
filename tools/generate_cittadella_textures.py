@@ -299,7 +299,7 @@ wall += ((grime - 0.5) * 18)[..., None]
 save(to_img(wall), 'wall_maroon.jpg')
 save(normal_from_height(np.tile(prof * 6.0, (H, 1)) + grime * 0.6, 1.0), 'wall_maroon_n.jpg')
 
-# ================================================================== 4. PISTA (colore + rilievo piastrelle SportCourt)
+# ================================================================== 4. PISTA (colore + rilievo piastrelle)
 print('pista')
 RW, RL = 36.0, 72.0
 W, H = 2048, 4096

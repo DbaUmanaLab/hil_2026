@@ -5,7 +5,7 @@ Richiede numpy e Pillow; usa i font di Windows (C:/Windows/Fonts).
 Riferimento: le foto del palazzetto (vecchio impianto anni '70: copertura in lamiera grecata scura sulle travi reticolari,
 lanterna di luce lungo il colmo, enorme vetrata a griglia irregolare su una testata, gradinate in cemento con le panche
 blu e le scale gialle a strisce nere, ringhiere blu col corrimano giallo, reti nere tutt'attorno, balaustre bianche).
-Il ghiaccio è sostituito da uno stilmat azzurro come quello di Cittadella; pubblicità, stendardi e striscioni generici.
+Il ghiaccio è sostituito da una pavimentazione azzurra a piastrelle come quello di Cittadella; pubblicità, stendardi e striscioni generici.
 """
 import sys, os, math, random
 import numpy as np
@@ -33,7 +33,7 @@ def resized_noise(h, w, beta, H, W):
     return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
 
 
-# ================================================================== 1. PISTA: stilmat azzurro con le linee e i loghi sbiaditi della foto
+# ================================================================== 1. PISTA: piastrelle azzurre con le linee e i loghi sbiaditi della foto
 print('pista')
 RW, RL = 36.0, 72.0
 W, H = 2048, 4096

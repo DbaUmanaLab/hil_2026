@@ -2,7 +2,7 @@
 Uso (dalla cartella del progetto): python tools/generate_novi_textures.py .
 Richiede numpy e Pillow; usa i font di Windows (C:/Windows/Fonts).
 Riferimento: assets/arenas/novi.png (pallone pressostatico color crema tenuto da una rete di cavi,
-file di fari tondi, pista SportCourt verde acqua a piastrelle con le linee rosse dell'hockey, gialle
+file di fari tondi, pista verde acqua a piastrelle con le linee rosse dell'hockey, gialle
 e i cerchi neri del pattinaggio, fascia blu fuori dalla pista, balaustre bianche con la rete sopra).
 """
 import sys, os, math, random
@@ -36,7 +36,7 @@ def resized_noise(h, w, beta, H, W):
     return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
 
 
-# ================================================================== 1. PISTA: SportCourt verde acqua a piastrelle
+# ================================================================== 1. PISTA: piastrelle verde acqua
 print('pista')
 RW, RL = 36.0, 72.0
 W, H = 2048, 4096

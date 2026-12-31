@@ -322,8 +322,8 @@
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         for (let z = -26; z <= 26; z += 0.75) {
             if (Math.abs(z) < 7.6) continue;   // tavolo cronometristi e panche puniti                     // tavolo cronometristi
-            if (Math.random() < keep * 0.4) fan(-19.6 + (Math.random() - 0.5) * 0.3, 0, z + (Math.random() - 0.5) * 0.2);
-            if (Math.random() < keep * 0.22) fan(-22.6 + (Math.random() - 0.5) * 0.2, 0.45, z);
+            HIL_STANDS.offer(keep * 0.4, fan, -19.6 + (Math.random() - 0.5) * 0.3, 0, z + (Math.random() - 0.5) * 0.2);
+            HIL_STANDS.offer(keep * 0.22, fan, -22.6 + (Math.random() - 0.5) * 0.2, 0.45, z);
         }
     }
 

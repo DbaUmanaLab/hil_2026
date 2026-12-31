@@ -247,11 +247,11 @@
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         tierFront.forEach(([xf, h], k) => {
             for (let z = -ZT + 1.2; z <= ZT - 1.2; z += 0.6) {
-                if (Math.random() < keep * (0.42 - k * 0.05) * (1 - Math.abs(z) / 50)) fan(xf - 0.15, h - STEP_H + 0.04, z, 0, true);
+                HIL_STANDS.offer(keep * (0.42 - k * 0.05) * (1 - Math.abs(z) / 50), fan, xf - 0.15, h - STEP_H + 0.04, z, 0, true);
             }
         });
         // in piedi sul primo gradone, alla ringhiera sopra i locali
-        for (let z = -ZT + 1; z <= ZT - 1; z += 0.8) if (Math.random() < keep * 0.15) fan(FRONT - 0.35, ROOM_H, z, 0, false);
+        for (let z = -ZT + 1; z <= ZT - 1; z += 0.8) HIL_STANDS.offer(keep * 0.15, fan, FRONT - 0.35, ROOM_H, z, 0, false);
     }
 
     registerArenaBuilder('anglet', buildAngletArchitecture);

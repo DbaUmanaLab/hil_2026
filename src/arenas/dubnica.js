@@ -11,7 +11,7 @@
     // irregolare di telai beige, il tabellone (lo mette index.html), le maglie ritirate viola e le bandiere slovacca ed
     // europea; negli angoli i locali bianchi col bufet. Testata est (+z): muro bianco con il portone blu, sopra la sala
     // VIP vetrata dal telaio blu e, più su, lo striscione della squadra. Reti nere tutt'attorno alla pista.
-    // Pista: stilmat azzurro come Cittadella con lo stemma generico al centro e le scritte sbiadite.
+    // Pista: piastrelle azzurre come Cittadella con lo stemma generico al centro e le scritte sbiadite.
     // Pubblicità e striscioni generici. Texture in assets/textures/dubnica/ (tools/generate_dubnica_textures.py).
     // =====================================================================
     function buildDubnicaArchitecture(targetGroup) {
@@ -322,7 +322,7 @@
         // più gente nelle file basse e al centro, come nelle foto
         fanSpots2.forEach(({ p, face }) => {
             const mid = 1 - Math.min(1, Math.abs(face === -Math.PI / 2 ? p.x : p.z) / 40);
-            if (Math.random() < keep * (0.12 + 0.22 * mid)) fan(p.x, p.y, p.z, face);
+            HIL_STANDS.offer(keep * (0.12 + 0.22 * mid), fan, p.x, p.y, p.z, face);
         });
     }
 

@@ -253,12 +253,12 @@
         // sedute: la panca è a 0,45 m sopra il piano della fila; il tifoso guarda verso +x (la pista)
         [[X1 - 0.3, 0.04, 0.55], [X1 - D1 - 0.3, STEP + 0.04, 0.42]].forEach(([x, y, dens]) => {
             for (let z = -ZT + 0.8; z <= ZT - 0.8; z += 0.62) {
-                if (Math.random() < keep * dens * (1 - Math.abs(z) / 60)) fan(x, y, z + (Math.random() - 0.5) * 0.15, 0, true);
+                HIL_STANDS.offer(keep * dens * (1 - Math.abs(z) / 60), fan, x, y, z + (Math.random() - 0.5) * 0.15, 0, true);
             }
         });
         for (let z = -34; z <= 34; z += 0.9) {
             if (Math.abs(z) < 17.5) continue;
-            if (Math.random() < keep * 0.25) fan(XE - 0.7, 0, z, Math.PI, false);
+            HIL_STANDS.offer(keep * 0.25, fan, XE - 0.7, 0, z, Math.PI, false);
         }
     }
 

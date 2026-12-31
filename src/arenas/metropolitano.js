@@ -204,16 +204,16 @@
         benchSpots.forEach(([x, h], k) => {
             for (let z = -ZT + 0.6; z <= ZT - 0.6; z += 0.6) {
                 // più gente nelle file basse e al centro, come nelle foto
-                if (Math.random() < keep * (0.5 - k * 0.07) * (1 - Math.abs(z) / 50)) fan(x, h + 0.04, z + (Math.random() - 0.5) * 0.15, 0, true);
+                HIL_STANDS.offer(keep * (0.5 - k * 0.07) * (1 - Math.abs(z) / 50), fan, x, h + 0.04, z + (Math.random() - 0.5) * 0.15, 0, true);
             }
         });
         // in piedi sul passaggio in alto
         for (let z = -ZT + 1; z <= ZT - 1; z += 1.1) {
-            if (Math.random() < keep * 0.12) fan(xBack - 0.6, topH, z, 0, false);
+            HIL_STANDS.offer(keep * 0.12, fan, xBack - 0.6, topH, z, 0, false);
         }
         for (let z = -34; z <= 34; z += 0.9) {
             if (Math.abs(z) < 17.5) continue;
-            if (Math.random() < keep * 0.18) fan(XE - 1.0, 0, z, Math.PI, false);
+            HIL_STANDS.offer(keep * 0.18, fan, XE - 1.0, 0, z, Math.PI, false);
         }
     }
 

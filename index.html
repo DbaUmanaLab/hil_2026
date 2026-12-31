@@ -60,6 +60,7 @@
     <script src="src/graphics/Fittings3D.js"></script>
     <script src="src/graphics/Equipment3DModel.js"></script>
     <script src="src/graphics/EquipmentSpots.js"></script>
+    <script src="src/game/CrowdGroups.js"></script>
     <script src="src/graphics/Equipment3D.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
@@ -1212,7 +1213,7 @@
                 clubBadge: 'Casa: Cittadella HP • Pike • Asiago',
                 desc: 'Struttura geodetica con arconi in legno lamellare, condotto centrale dell\'aria, striscioni PROMEC / DIprint.it / StudioMarcon, casetta bar in legno, pista regolamentare azzurra e tribuna tifo caldo.',
                 capacity: '850 Spettatori',
-                surface: 'Piastrelle SportCourt Azzurre',
+                surface: 'Piastrelle Azzurre',
                 roof: 'Arconi in Legno Lamellare'
             },
             vicenza: {
@@ -1221,9 +1222,9 @@
                 shortTitle: 'PalaFerrarin Vicenza',
                 location: 'Vicenza (VI) • Veneto, Italia',
                 clubBadge: 'Casa: Diavoli Vicenza',
-                desc: 'Storico impianto dei Diavoli Vicenza: pareti in blocchi bianchi con pilastri, fascia finestrata alta, copertura in lamiera su travi reticolari bianche, pista azzurra con la scritta STILMAT, tabellone a parete e stendardo Coppa Italia 2019.',
+                desc: 'Storico impianto dei Diavoli Vicenza: pareti in blocchi bianchi con pilastri, fascia finestrata alta, copertura a pannelli chiari su travi reticolari color crema, pista azzurra con la scritta RINKORA, tabellone a parete e stendardo Coppa Italia 2019.',
                 capacity: '1.100 Spettatori',
-                surface: 'Piastrelle SportCourt Azzurre',
+                surface: 'Piastrelle Azzurre',
                 roof: 'Travi Reticolari in Acciaio'
             },
             milano: {
@@ -1234,7 +1235,7 @@
                 clubBadge: 'Casa: HC Milano Quanta',
                 desc: 'Pallone pressostatico del Quanta Club illuminato da lampade appese ai cavi, pista azzurra con la linea centrale rossa, tribuna alle spalle delle panchine con tettoia trasparente, stendardi degli scudetti HCM e la curva che canta.',
                 capacity: '900 Spettatori',
-                surface: 'Pista SportCourt Azzurra',
+                surface: 'Pista Azzurra a Piastrelle',
                 roof: 'Tensostruttura Pressostatica Bianca'
             },
             asiago: {
@@ -1243,9 +1244,9 @@
                 shortTitle: 'Arena Via Cinque Asiago',
                 location: 'Via Cinque • Asiago (VI), Veneto',
                 clubBadge: 'Casa: Asiago Vipers • Black-Out • Newts',
-                desc: 'Soffitto basso in cemento bianco con travi e fari rettangolari, pista SportCourt azzurra con le linee rosse, balaustre con la fascia Ceccato Automobili, la parete degli stendardi dei trofei arancioneri, vetrate verdi e il pubblico in piedi dietro il vetro del bar, con gli striscioni dei tifosi appesi alla rete.',
+                desc: 'Soffitto basso in cemento bianco con travi e fari rettangolari, pista azzurra a piastrelle con le linee rosse, balaustre con la fascia Ceccato Automobili, la parete degli stendardi dei trofei arancioneri, vetrate verdi e il pubblico in piedi dietro il vetro del bar, con gli striscioni dei tifosi appesi alla rete.',
                 capacity: '450 Spettatori (In piedi dietro il vetro)',
-                surface: 'Piastrelle SportCourt Azzurre',
+                surface: 'Piastrelle Azzurre',
                 roof: 'Solaio in Cemento con Travi a Vista'
             },
             cus_verona: {
@@ -1289,7 +1290,7 @@
                 clubBadge: 'Casa: Edera Trieste',
                 desc: 'Capannone basso con copertura reticolare in acciaio, pareti azzurre con finestre a nastro dal telaio verde, reti di protezione scure appese al tetto, pista azzurra con le linee sottili, balaustre bianche con lo zoccolo blu, le bandiere italiana e slovena e una tribunetta in legno con le ringhiere arancioni davanti alla grande vetrata sugli alberi.',
                 capacity: '200 Spettatori',
-                surface: 'Piastrelle SportCourt Azzurre',
+                surface: 'Piastrelle Azzurre',
                 roof: 'Copertura Reticolare in Acciaio'
             },
             kraken_camaiore: {
@@ -1364,9 +1365,9 @@
                 shortTitle: 'Pattinodromo G. Parodi',
                 location: 'Novi Ligure (AL) • Piemonte, Italia',
                 clubBadge: 'Casa: Novi Hockey',
-                desc: 'Pallone pressostatico color crema che scende fino a terra, trattenuto da una rete di cavi scuri a triangoli con gli anelli ai nodi e costellato di fari tondi, pista SportCourt verde acqua con la fascia blu, balaustre bianche con la rete nera sopra, gli striscioni del Novi Hockey, un gazebo bianco e il corridoio con la ringhiera da cui guarda il pubblico.',
+                desc: 'Pallone pressostatico color crema che scende fino a terra, trattenuto da una rete di cavi scuri a triangoli con gli anelli ai nodi e costellato di fari tondi, pista a piastrelle verde acqua con la fascia blu, balaustre bianche con la rete nera sopra, gli striscioni del Novi Hockey, un gazebo bianco e il corridoio con la ringhiera da cui guarda il pubblico.',
                 capacity: '200 Spettatori (In piedi)',
-                surface: 'Piastrelle SportCourt Verde Acqua',
+                surface: 'Piastrelle Verde Acqua',
                 roof: 'Pallone Pressostatico con Rete di Cavi'
             },
             empoli: {
@@ -1408,9 +1409,9 @@
                 shortTitle: 'Pattinodromo Giorgio Burani',
                 location: 'Ferrara (FE) • Emilia-Romagna, Italia',
                 clubBadge: 'Casa: Ferrara Warriors',
-                desc: 'Tensostruttura con archi reticolari grigio scuro che scendono fino a terra, telo bianco-azzurro con i cavi di controvento incrociati e drappi bianchi appesi sotto la volta, lampade a campana su lunghi cavi. Testate con la fascia verde e la rete bianca dietro le porte, tribuna a gradoni dietro la ringhiera con lo striscione rosa Ferrara Sport Festival, striscioni degli sponsor. Pista SportCourt azzurra a piastrelle con la riga centrale rossa, balaustre bianche con lo zoccolo giallo.',
+                desc: 'Tensostruttura con archi reticolari grigio scuro che scendono fino a terra, telo bianco-azzurro con i cavi di controvento incrociati e drappi bianchi appesi sotto la volta, lampade a campana su lunghi cavi. Testate con la fascia verde e la rete bianca dietro le porte, tribuna a gradoni dietro la ringhiera con lo striscione rosa Ferrara Sport Festival, striscioni degli sponsor. Pista azzurra a piastrelle con la riga centrale rossa, balaustre bianche con lo zoccolo giallo.',
                 capacity: 'Tribuna a Gradoni',
-                surface: 'SportCourt Azzurro a Piastrelle',
+                surface: 'Piastrelle Azzurre',
                 roof: 'Tensostruttura con Archi Reticolari'
             },
             piacenza: {
@@ -1760,9 +1761,9 @@
                 shortTitle: 'Cavendish Farms Wellness Centre',
                 location: 'Montague • Isola del Principe Edoardo, Canada',
                 clubBadge: 'Casa: Nazionale Canadese',
-                desc: 'Il palazzetto di Montague sull\'Isola del Principe Edoardo: capannone in acciaio a due falde con i portali grigio chiaro, file fitte di lampade lineari e il grappolo di altoparlanti al centro, parete bianca a blocchi piena di cartelloni degli sponsor locali con le targhe ovali nere, tribuna rialzata di seggiolini blu dietro la ringhiera, stendardi dei titoli, lo striscione bordeaux dei Marauders e le bandiere sulla testata. Il ghiaccio lascia il posto a uno stilmat azzurro con la linea rossa a scaletta e la scritta di benvenuto. Casa della nazionale canadese.',
+                desc: 'Il palazzetto di Montague sull\'Isola del Principe Edoardo: capannone in acciaio a due falde con i portali grigio chiaro, file fitte di lampade lineari e il grappolo di altoparlanti al centro, parete bianca a blocchi piena di cartelloni degli sponsor locali con le targhe ovali nere, tribuna rialzata di seggiolini blu dietro la ringhiera, stendardi dei titoli, lo striscione bordeaux dei Marauders e le bandiere sulla testata. Il ghiaccio lascia il posto a una pavimentazione azzurra a piastrelle con la linea rossa a scaletta e la scritta di benvenuto. Casa della nazionale canadese.',
                 capacity: 'Tribuna di Seggiolini Blu',
-                surface: 'Stilmat Azzurro',
+                surface: 'Piastrelle Azzurre',
                 roof: 'Capannone in Acciaio a Due Falde'
             },
             dubnica: {
@@ -1771,9 +1772,9 @@
                 shortTitle: 'Zimný štadión Dubnica',
                 location: 'Dubnica nad Váhom • Slovacchia',
                 clubBadge: 'Casa: Nazionale Slovacca',
-                desc: 'Il vecchio stadio del ghiaccio di Dubnica nad Váhom: copertura in lamiera grecata scura sulle travi reticolari ad arco con la lanterna di luce lungo il colmo, l\'enorme vetrata a griglia irregolare sulla testata ovest con le maglie ritirate e le bandiere, la sala VIP vetrata dal telaio blu sull\'altra testata, gradinate in cemento sui due lati con le panche blu, le scale gialle a strisce nere e le ringhiere blu col corrimano giallo, reti nere tutt\'attorno alla pista. Il ghiaccio lascia il posto a uno stilmat azzurro. Casa della nazionale slovacca.',
+                desc: 'Il vecchio stadio del ghiaccio di Dubnica nad Váhom: copertura in lamiera grecata scura sulle travi reticolari ad arco con la lanterna di luce lungo il colmo, l\'enorme vetrata a griglia irregolare sulla testata ovest con le maglie ritirate e le bandiere, la sala VIP vetrata dal telaio blu sull\'altra testata, gradinate in cemento sui due lati con le panche blu, le scale gialle a strisce nere e le ringhiere blu col corrimano giallo, reti nere tutt\'attorno alla pista. Il ghiaccio lascia il posto a una pavimentazione azzurra a piastrelle. Casa della nazionale slovacca.',
                 capacity: 'Gradinate con Panche Blu',
-                surface: 'Stilmat Azzurro',
+                surface: 'Piastrelle Azzurre',
                 roof: 'Travi Reticolari e Lanterna di Luce'
             },
             carpentier: {
@@ -1782,9 +1783,9 @@
                 shortTitle: 'Halle Georges Carpentier',
                 location: 'Parigi • Francia',
                 clubBadge: 'Casa: Nazionale Francese',
-                desc: 'La Halle Georges Carpentier, nel 13e arrondissement di Parigi: tetto piano sorretto da grandi travi reticolari nere, intradosso grigio coi lucernari, file di fari appesi e condotte d\'aria argentate. Sopra la tribuna principale coi seggiolini rossi e il settore in legno corre la lunga vetrata con le sagome degli atleti, da cui si vedono la città e tre grattacieli; di fronte e in testata le tribune telescopiche rosse e blu, al centro l\'americana con gli striscioni. In pista lo stesso stilmat azzurro di Cittadella. Casa della nazionale francese.',
+                desc: 'La Halle Georges Carpentier, nel 13e arrondissement di Parigi: tetto piano sorretto da grandi travi reticolari nere, intradosso grigio coi lucernari, file di fari appesi e condotte d\'aria argentate. Sopra la tribuna principale coi seggiolini rossi e il settore in legno corre la lunga vetrata con le sagome degli atleti, da cui si vedono la città e tre grattacieli; di fronte e in testata le tribune telescopiche rosse e blu, al centro l\'americana con gli striscioni. In pista la stessa pista azzurra a piastrelle di Cittadella. Casa della nazionale francese.',
                 capacity: 'Tribune Rosse, Blu e in Legno',
-                surface: 'Stilmat Azzurro',
+                surface: 'Piastrelle Azzurre',
                 roof: 'Tetto Piano su Travi Reticolari Nere'
             },
             biwi: {
@@ -3742,7 +3743,7 @@
             brickBump.wrapT = THREE.RepeatWrapping;
             brickBump.repeat.set(6, 3);
 
-            // 4. Micro-rugosità pista SportCourt (segni di pattinaggio e riflessi)
+            // 4. Micro-rugosità pista a piastrelle (segni di pattinaggio e riflessi)
             const roughCanvas = document.createElement('canvas');
             roughCanvas.width = 256;
             roughCanvas.height = 256;
@@ -3764,7 +3765,7 @@
             surfaceRough.wrapT = THREE.RepeatWrapping;
             surfaceRough.repeat.set(8, 16);
 
-            // 5. Normal map piastrelle SportCourt ad incastro
+            // 5. Normal map piastrelle ad incastro
             const tileH = document.createElement('canvas');
             tileH.width = 256;
             tileH.height = 256;
@@ -3785,7 +3786,7 @@
                     tCtx.fill();
                 }
             }
-            const sportCourtNormal = createNormalMapFromHeightCanvas(tileH, 2.2, 18, 36);
+            const tileNormal = createNormalMapFromHeightCanvas(tileH, 2.2, 18, 36);
 
             // 6. Normal map tessuto traforato maglie Air-Knit
             const fabricH = document.createElement('canvas');
@@ -3811,7 +3812,7 @@
                 woodRough,
                 brickBump,
                 surfaceRough,
-                sportCourtNormal,
+                tileNormal,
                 jerseyNormal
             };
             return window.pbrMapsCache;
@@ -4395,8 +4396,9 @@
         const CROWD_SEAT_HIP_Y = 0.36;
         // Ogni arena la chiama per ciascun tifoso: qui si decide anche l'aspetto (uomo/donna, capelli,
         // barba, tifo per casa/ospiti, maglia, felpa, bandierina) tramite src/game/People.js.
+        let crowdNextChild = null;      // sulle tribune senza seggiolini lo decide il gruppo (src/game/CrowdGroups.js)
         function maybeMakeCrowdChild(root, headGroup, seated) {
-            const isChild = Math.random() < CROWD_CHILD_RATIO;
+            const isChild = crowdNextChild != null ? crowdNextChild : Math.random() < CROWD_CHILD_RATIO;
             if (window.HIL_PEOPLE) window.HIL_PEOPLE.decorateCrowdMember(root, headGroup, isChild);
             if (!isChild) return 0;
             const s = 0.62 + Math.random() * 0.1;
@@ -5449,7 +5451,7 @@
                 : preset.usePhysicalMat
                 ? new THREE.MeshPhysicalMaterial({
                     map: rinkTex,
-                    normalMap: pbr.sportCourtNormal,
+                    normalMap: pbr.tileNormal,
                     normalScale: new THREE.Vector2(0.45, 0.45),
                     roughnessMap: pbr.surfaceRough,
                     roughness: isVicenza ? 0.24 : 0.28,
@@ -5710,7 +5712,9 @@
             const finishArena = () => {
                 if (arenaGroup !== builtGroup) return;   // nel frattempo è stato scelto un altro palazzetto
                 const builder = arenaBuilders[archId];
+                window.HIL_STANDS.clear();
                 if (builder) builder(builtGroup);
+                window.HIL_STANDS.flush();                     // pubblico a gruppetti sulle tribune senza seggiolini
                 window.HIL_FITTINGS.flush(builtGroup);         // montanti dei vetri: solo sui tratti che hanno il vetro
                 window.HIL_FITTINGS.lamps(builtGroup);         // fari del palazzetto con i modelli 3D
                 buildTimekeepersTable(builtGroup);
@@ -5718,6 +5722,7 @@
                 window.HIL_EQUIPMENT.build(builtGroup, arenaId);      // estintori e casse acustiche
                 buildRedCross(builtGroup, arenaId);
                 buildArenaCrowd(builtGroup, arenaId);
+                window.HIL_STANDS.flush();
                 if (usesPostFx()) window.HIL_POSTFX.boostEmitters(builtGroup);
                 if (getActiveQualityPreset().ultra) applyUltraShadows(builtGroup);
                 applyScoreboardLayout();
@@ -6257,13 +6262,13 @@
             roma: { dir: 'assets/textures/roma/', normal: 'assets/textures/roma/rink_normal.jpg', floorTint: 0xaaa49a, floorTintLow: 0x9a948b },
             // Pattinodromo delle Acquette: cemento lucidato, niente vetro sopra le balaustre
             treviso: { dir: 'assets/textures/treviso/', normal: 'assets/textures/treviso/rink_normal.jpg', floorTint: 0x969b9f, floorTintLow: 0x8b9094, noGlass: true },
-            // Pattinodromo G. Parodi: SportCourt verde acqua, rete nera (nel modulo) al posto del vetro
+            // Pattinodromo G. Parodi: piastrelle verde acqua, rete nera (nel modulo) al posto del vetro
             novi: { dir: 'assets/textures/novi/', normal: 'assets/textures/novi/rink_normal.jpg', floorTint: 0xb4bcbb, floorTintLow: 0xa4acab, noGlass: true },
             // Palaramini: resina chiara, pannelli trasparenti sopra le balaustre (telaio metallico nel modulo)
             empoli: { dir: 'assets/textures/empoli/', normal: 'assets/textures/empoli/rink_normal.jpg', floorTint: 0xa6a49e, floorTintLow: 0x9a9893 },
             // The Rinks Irvine: piastrelle chiare, vetro solo sul lato del pubblico e reti nere (nel modulo)
             irvine: { dir: 'assets/textures/irvine/', normal: 'assets/textures/irvine/rink_normal.jpg', floorTint: 0xb8bcc0, floorTintLow: 0xaaaeb2, noGlass: true },
-            // Cavendish Farms Montague: stilmat azzurro come Cittadella, vetro tutt'attorno e reti dietro le porte
+            // Cavendish Farms Montague: piastrelle azzurre come Cittadella, vetro tutt'attorno e reti dietro le porte
             // Forum Biwi: parquet col campo blu, balaustre senza vetro, reti dietro le porte
             // The Dome: piastrelle grigio chiaro, vetro sui lati lunghi e reti dietro le porte
             dome: { dir: 'assets/textures/dome/', normal: 'assets/textures/dome/rink_normal.jpg', floorTint: 0xc4c6c8, floorTintLow: 0xb8babc, endNets: true },
@@ -6277,7 +6282,7 @@
             time42: { dir: 'assets/textures/time42/', normal: 'assets/textures/time42/rink_normal.jpg', floorTint: 0xb4b6b8, floorTintLow: 0xa6a8aa, noGlass: true },
             // Polideportivo Carlos García: resina azzurra multisport, nessun vetro (reti bianche dietro le porte, nel modulo)
             molina: { dir: 'assets/textures/molina/', normal: 'assets/textures/molina/rink_normal.jpg', floorTint: 0xb2b8bc, floorTintLow: 0xa4aaae, noGlass: true },
-            // Pattinodromo Giorgio Burani: SportCourt azzurro, niente vetro (ringhiera e reti bianche nel modulo)
+            // Pattinodromo Giorgio Burani: piastrelle azzurre, niente vetro (ringhiera e reti bianche nel modulo)
             ferrara: { dir: 'assets/textures/ferrara/', normal: 'assets/textures/ferrara/rink_normal.jpg', floorTint: 0x9ea6aa, floorTintLow: 0x939b9f, noGlass: true },
             // Pattinodromo B. Metti: resina terracotta, niente vetro (ringhiera della tribuna e reti nere nel modulo)
             piacenza: { dir: 'assets/textures/piacenza/', normal: 'assets/textures/piacenza/rink_normal.jpg', floorTint: 0x8e8a88, floorTintLow: 0x84807e, noGlass: true },
@@ -6701,18 +6706,7 @@
                     });
                 }
 
-                const freeSeats = spots.slice();
-                for (let z = -26; z <= (cit ? 27.6 : 26); z += cit ? 0.76 : 1.45) {        // due file invece di quattro: più fitte
-                    if (Math.random() > crowdKeepRatio) continue;
-                    // coi seggiolini ognuno ne occupa uno, a caso fra quelli liberi lì attorno
-                    let seat = null;
-                    if (spots.length) {
-                        const near = freeSeats.filter(s => Math.abs(s[2] - z) < 0.6);
-                        if (!near.length) continue;
-                        seat = near[Math.floor(Math.random() * near.length)];
-                        freeSeats.splice(freeSeats.indexOf(seat), 1);
-                    }
-
+                const addFan = (fanX, fanY, fanZ, rotY) => {
                     const style = outfitStyles[Math.floor(Math.random() * outfitStyles.length)];
                     const faceMat = getCrowdHeadPlaceholderMaterial();
                     const jacketMat = new THREE.MeshStandardMaterial({ color: style.jacket, roughness: 0.6 });
@@ -6763,9 +6757,8 @@
                     const leftArmPivot = buildFanArm(-0.25);
                     const rightArmPivot = buildFanArm(0.25);
 
-                    const fanZ = seat ? seat[2] : z + (Math.random() - 0.5) * 0.3;
-                    fanRoot.position.set(seat ? seat[0] + 0.02 : rowX, rowY, fanZ);
-                    fanRoot.rotation.y = Math.atan2(-fanZ, 18) * (seat ? 0.12 : 0.35);
+                    fanRoot.position.set(fanX, fanY, fanZ);
+                    fanRoot.rotation.y = rotY;
                     const childLift = maybeMakeCrowdChild(fanRoot, headGroup, true);
                     targetGroup.add(fanRoot);
 
@@ -6775,10 +6768,23 @@
                         headGroup,
                         leftArmPivot,
                         rightArmPivot,
-                        baseY: rowY + childLift,
+                        baseY: fanY + childLift,
                         phase: Math.random() * Math.PI * 2,
                         standing: false
                     });
+                };
+
+                // panche: a gruppetti (src/game/CrowdGroups.js)
+                if (!cit) for (let z = -26; z <= 26; z += 1.45) HIL_STANDS.offer(crowdKeepRatio, addFan, rowX, rowY, z, Math.atan2(-z, 18) * 0.35);
+                // coi seggiolini ognuno ne occupa uno, a caso fra quelli liberi lì attorno
+                const freeSeats = spots.slice();
+                if (cit) for (let z = -26; z <= 27.6; z += 0.76) {        // due file invece di quattro: più fitte
+                    if (Math.random() > crowdKeepRatio) continue;
+                    const near = freeSeats.filter(s => Math.abs(s[2] - z) < 0.6);
+                    if (!near.length) continue;
+                    const seat = near[Math.floor(Math.random() * near.length)];
+                    freeSeats.splice(freeSeats.indexOf(seat), 1);
+                    addFan(seat[0] + 0.02, rowY, seat[2], Math.atan2(-seat[2], 18) * 0.12);
                 }
             }
         }

@@ -33,7 +33,7 @@ def save(img, name, quality=88):
     print('  ', name, img.size, os.path.getsize(path) // 1024, 'KB')
 
 
-# ================================================================== 1. PISTA (piastrelle SportCourt azzurre, linee rosse)
+# ================================================================== 1. PISTA (piastrelle azzurre, linee rosse)
 print('pista')
 RW, RL = 36.0, 72.0
 W, H = 2048, 4096

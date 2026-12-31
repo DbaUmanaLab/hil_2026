@@ -175,7 +175,7 @@ export const ARENA_CATALOG = {
         clubBadge: 'Casa: Cittadella HP • Cittadella Pike',
         desc: "Struttura geodetica con arconi in legno lamellare, condotto centrale dell'aria, striscioni PROMEC / DIprint.it / StudioMarcon, casetta bar in legno, pista regolamentare azzurra e tribuna tifo caldo.",
         capacity: '850 Spettatori',
-        surface: 'Piastrelle SportCourt Azzurre',
+        surface: 'Piastrelle Azzurre',
         roof: 'Arconi in Legno Lamellare'
     },
     vicenza: {
@@ -197,7 +197,7 @@ export const ARENA_CATALOG = {
         clubBadge: 'Casa: HC Milano Quanta',
         desc: 'Tensostruttura bianca del Quanta Club con pista azzurra, panchine con tettoia curva trasparente, cabina segnapunti rosso-blu, piccola curva dietro la porta e gli stendardi degli Scudetti HCM.',
         capacity: '900 Spettatori',
-        surface: 'Pista SportCourt Azzurra',
+        surface: 'Pista Azzurra a Piastrelle',
         roof: 'Tensostruttura Pressostatica Bianca'
     },
     asiago: {
@@ -206,9 +206,9 @@ export const ARENA_CATALOG = {
         shortTitle: 'Arena Via Cinque Asiago',
         location: 'Via Cinque • Asiago (VI), Veneto',
         clubBadge: 'Casa: Asiago Vipers',
-        desc: "Impianto indoor dell'Altopiano di Asiago con soffitto a griglia luminosa, pista azzurra SportCourt con logo Asiago Vipers, stendardi trofei arancioneri e pubblico in piedi in fondo alla pista senza tribune.",
+        desc: "Impianto indoor dell'Altopiano di Asiago con soffitto a griglia luminosa, pista azzurra a piastrelle con logo Asiago Vipers, stendardi trofei arancioneri e pubblico in piedi in fondo alla pista senza tribune.",
         capacity: '450 Spettatori (In piedi a bordo pista)',
-        surface: 'Piastrelle SportCourt Azzurre',
+        surface: 'Piastrelle Azzurre',
         roof: 'Copertura a Griglia con Faretti Incassati'
     }
 };

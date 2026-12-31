@@ -223,9 +223,9 @@
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         rowsAt.forEach(([xf, h], k) => {
-            for (let z = Z0 - ZT + 0.5; z <= Z0 + ZT - 0.5; z += 0.6) if (Math.random() < keep * (0.5 - k * 0.08)) fan(xf - 0.2, h, z, 0, true);
+            for (let z = Z0 - ZT + 0.5; z <= Z0 + ZT - 0.5; z += 0.6) HIL_STANDS.offer(keep * (0.5 - k * 0.08), fan, xf - 0.2, h, z, 0, true);
         });
-        for (let z = 20; z <= 36; z += 0.9) if (Math.random() < keep * 0.2) fan(-rinkWidth / 2 - 1.3 - Math.random(), 0, z, 0, false);
+        for (let z = 20; z <= 36; z += 0.9) HIL_STANDS.offer(keep * 0.2, fan, -rinkWidth / 2 - 1.3 - Math.random(), 0, z, 0, false);
     }
 
     registerArenaBuilder('bari', buildBariArchitecture);

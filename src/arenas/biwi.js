@@ -299,10 +299,10 @@
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         fanSpots.forEach(p => {
             const mid = 1 - Math.min(1, Math.abs(p.z) / 40);
-            if (Math.random() < keep * (0.3 + 0.35 * mid)) fan(p.x, p.y, p.z, 0);
+            HIL_STANDS.offer(keep * (0.3 + 0.35 * mid), fan, p.x, p.y, p.z, 0);
         });
         // qualcuno in piedi al parapetto della galleria
-        for (let z = ZW + 3; z < ZS - 3; z += 1.1) if (Math.random() < keep * 0.35) fan(XW - 0.7, G_Y, z + (Math.random() - 0.5) * 0.4, 0);
+        for (let z = ZW + 3; z < ZS - 3; z += 1.1) HIL_STANDS.offer(keep * 0.35, fan, XW - 0.7, G_Y, z + (Math.random() - 0.5) * 0.4, 0);
     }
 
     registerArenaBuilder('biwi', buildBiwiArchitecture);

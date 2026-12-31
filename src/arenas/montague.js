@@ -11,7 +11,7 @@
     // blu, poi la tribuna rialzata di seggiolini blu divisa dalle scalette, le scale laterali, gli stendardi dei titoli
     // e l'orologio sulla parete di fondo. Testata nord: tabellone (lo mette index.html), striscione di benvenuto, porta
     // della macchina pulisci-pista; testata sud: sala con le vetrate, lo striscione bordeaux dei Marauders e le bandiere.
-    // Pista: stilmat azzurro come Cittadella con le linee della foto (linea rossa a scaletta, cerchio blu, scritta ad arco).
+    // Pista: piastrelle azzurre come Cittadella con le linee della foto (linea rossa a scaletta, cerchio blu, scritta ad arco).
     // Pubblicità e striscioni generici. Texture in assets/textures/montague/ (tools/generate_montague_textures.py).
     // =====================================================================
     function buildMontagueArchitecture(targetGroup) {

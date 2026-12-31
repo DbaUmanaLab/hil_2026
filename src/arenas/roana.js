@@ -234,7 +234,7 @@
         };
         const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
         seatSpots.forEach(p => { if (Math.random() < keep * 0.35) fan(p.x + 0.32, p.y, p.z); });
-        benchRows.forEach(({ xa, h }) => { for (let z = Z0 + 0.6; z <= Z1 - 0.6; z += 0.75) if (Math.random() < keep * 0.3) fan(xa - 0.18, h, z + (Math.random() - 0.5) * 0.2); });
+        benchRows.forEach(({ xa, h }) => { for (let z = Z0 + 0.6; z <= Z1 - 0.6; z += 0.75) HIL_STANDS.offer(keep * 0.3, fan, xa - 0.18, h, z + (Math.random() - 0.5) * 0.2); });
     }
 
     registerArenaBuilder('roana', buildRoanaArchitecture);
