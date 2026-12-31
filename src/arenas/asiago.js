@@ -96,8 +96,6 @@
         const fanMat = f => { const t = loadFileTexture(T + 'banners/' + f); return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.1, roughness: 0.95, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.1, side: THREE.DoubleSide }); };
         const zio = plane(fanMat('fan_zio.png'), 3.5, 2.2, -6.6, 3.75, ZG + 0.42, 0);
         zio.rotation.z = 0.02;
-        const fed = plane(fanMat('fan_federazione.png'), 3.8, 2.4, -2.2, 3.65, ZG + 0.42, 0);
-        fed.rotation.z = -0.025;
         // rete standard dietro la porta opposta
         const netTex2 = loadFileTexture(CIT_TEX + 'netting.png', { repeat: [24 / 0.12, 2.6 / 0.12] });
         const net2 = new THREE.Mesh(new THREE.PlaneGeometry(24, 2.6), new THREE.MeshBasicMaterial({ map: netTex2, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, depthWrite: false, opacity: 0.5 }));
