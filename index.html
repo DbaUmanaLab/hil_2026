@@ -62,6 +62,8 @@
     <script src="src/graphics/EquipmentSpots.js"></script>
     <script src="src/game/CrowdGroups.js"></script>
     <script src="src/graphics/Equipment3D.js"></script>
+    <script src="src/graphics/Rinkside3DModel.js"></script>
+    <script src="src/graphics/Rinkside3D.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
     <style>
@@ -5666,6 +5668,7 @@
                     door.castShadow = preset.shadows;
                     pivot.add(door);
                     arenaGroup.add(pivot);
+                    window.HIL_RINKSIDE.door(arenaGroup, pivot, rightX, b.gateZ - ext * 0.75, 1, ext);
                     benchDoors.push({ pivot, sign: ext, open: 0, z: b.gateZ, team: b.gateZ > 0 ? 'home' : 'guest' });
                 }
 
@@ -5831,7 +5834,7 @@
         function preloadArenaModule(arenaId) { loadArenaModule(arenaId).catch(() => {}); }
 
         // --- TAVOLO CRONOMETRISTI SUL LATO OPPOSTO ALLE PANCHINE CON 3 CRONOMETRISTI E LAPTOP ---
-        let timekeeperDesk = null;   // i cronometristi al tavolo [{ mesh, headGroup, member }], solo al PalaHockey di Cittadella
+        let timekeeperDesk = null;   // i cronometristi al tavolo [{ mesh, headGroup, member }]
         // --- CONSOLE DI COMANDO DEL TABELLONE (tavolo cronometristi) ---
         // Chi la usa sta verso -X e guarda +X: il pannello sale verso +X, la sua sinistra è -Z.
         function drawTimekeeperConsolePanel() {
@@ -5932,55 +5935,6 @@
         }
 
         let timekeeperConsoleTex = null;
-        function createTimekeeperConsole() {
-            const group = new THREE.Group();
-            // profilo laterale (X = profondità, Y = altezza), estruso sulla larghezza Z
-            const D = 0.27, Wd = 0.47;
-            const prof = [[-D / 2, 0], [D / 2, 0], [D / 2, 0.118], [D / 2 - 0.03, 0.128], [-D / 2 + 0.018, 0.036], [-D / 2, 0.03]];
-            const shape = new THREE.Shape(prof.map(([x, y]) => new THREE.Vector2(x, y)));
-            const shell = new THREE.Mesh(
-                new THREE.ExtrudeGeometry(shape, { depth: Wd, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 2 }),
-                new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.45, metalness: 0.2 })
-            );
-            shell.position.z = -Wd / 2;
-            shell.castShadow = true;
-            group.add(shell);
-
-            // pannello inclinato: dal bordo basso davanti al bordo alto dietro
-            const a0 = new THREE.Vector3(-D / 2 + 0.018, 0.036, 0), a1 = new THREE.Vector3(D / 2 - 0.03, 0.128, 0);
-            const slope = a1.clone().sub(a0);
-            const len = slope.length();
-            const d = slope.normalize();
-            const n = new THREE.Vector3(-d.y, d.x, 0);              // normale verso l'alto e verso chi usa la console
-            if (!timekeeperConsoleTex) timekeeperConsoleTex = drawTimekeeperConsolePanel();
-            const panel = new THREE.Mesh(
-                new THREE.PlaneGeometry(Wd - 0.02, len - 0.012),
-                new THREE.MeshStandardMaterial({ map: timekeeperConsoleTex, roughness: 0.5, emissive: 0xffffff, emissiveMap: timekeeperConsoleTex, emissiveIntensity: 0.08 })
-            );
-            // assi del pannello: larghezza della texture lungo +Z (da sinistra a destra di chi la usa), altezza su per la pendenza
-            const basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), d, n);
-            panel.quaternion.setFromRotationMatrix(basis);
-            panel.position.copy(a0).add(a1).multiplyScalar(0.5).addScaledVector(n, 0.0075);
-            group.add(panel);
-
-            // piedini in gomma
-            [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
-                const f = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.006, 8), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.9 }));
-                f.position.set(sx * (D / 2 - 0.03), -0.003, sz * (Wd / 2 - 0.03));
-                group.add(f);
-            });
-            // cavo che scende dietro il tavolo
-            const cable = new THREE.Mesh(
-                new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-                    new THREE.Vector3(D / 2, 0.04, 0.12), new THREE.Vector3(D / 2 + 0.08, 0.02, 0.16),
-                    new THREE.Vector3(D / 2 + 0.14, 0.005, 0.22), new THREE.Vector3(D / 2 + 0.16, 0.003, 0.4)
-                ]), 16, 0.006, 6),
-                new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.7 })
-            );
-            group.add(cable);
-            return group;
-        }
-
         // Schermo dei laptop: il referto della partita in corso (squadre, reti, tempo). Si ridisegna solo se inquadrato e
         // se è cambiato qualcosa, al massimo una volta al secondo.
         function makeRefertoScreen() {
@@ -6030,8 +5984,6 @@
             if (tkOnBenchSide) tkGroup.rotation.y = Math.PI;
 
             const platformMat = window.HIL_SURFACES.material('rubber');
-            const deskWoodMat = window.HIL_SURFACES.material('desk_wood');
-            const frameMat = window.HIL_SURFACES.material('metal', 0xb9bec6);
             const glassMat = getActiveQualityPreset().usePhysicalMat ? window.HIL_SURFACES.scratchGlass(window.HIL_ARENA_MATS.plexiglass()) : new THREE.MeshBasicMaterial({
                 color: 0xe0f2fe,
                 transparent: true,
@@ -6044,36 +5996,17 @@
             platform.receiveShadow = true;
             tkGroup.add(platform);
 
-            const tableTop = new THREE.Mesh(window.HIL_SURFACES.box(0.88, 0.08, 5.4, 'desk_wood'), deskWoodMat);
-            tableTop.position.set(0.28, 0.94, 0);
-            tableTop.castShadow = true;
-            tkGroup.add(tableTop);
-
-            // pannello davanti liscio, senza scritte
-            const frontPanel = new THREE.Mesh(
-                new THREE.BoxGeometry(0.08, 0.78, 5.36),
-                new THREE.MeshStandardMaterial({ color: 0x1b2536, roughness: 0.7, metalness: 0.05 })
-            );
-            frontPanel.position.set(0.66, 0.53, 0);
-            tkGroup.add(frontPanel);
+            // tavolo, sedie, consolle del tabellone e oggetti: src/graphics/Rinkside3D.js
+            if (!timekeeperConsoleTex) timekeeperConsoleTex = drawTimekeeperConsolePanel();
+            window.HIL_RINKSIDE.desk(tkGroup, timekeeperConsoleTex);
 
             [-2.75, 2.75].forEach(zEdge => {
-                const leg = new THREE.Mesh(window.HIL_SURFACES.box(0.84, 0.78, 0.08, 'metal'), frameMat);
-                leg.position.set(0.28, 0.53, zEdge * 0.96);
                 const sideGlass = new THREE.Mesh(window.HIL_SURFACES.box(1.65, 2.05, 0.06, 'glass'), glassMat);
                 sideGlass.position.set(0, 1.15, zEdge);
-                tkGroup.add(leg, sideGlass);
+                tkGroup.add(sideGlass);
             });
 
-            // Console di comando del tabellone: scocca nera a cuneo (bassa davanti, alta dietro) con il pannello
-            // inclinato verso i cronometristi: display LCD, pulsanti rossi tondi e gialli quadrati ai lati,
-            // fila gialla sotto il display, pulsanti verdi e tastierino numerico bianco.
-            const consoleGroup = createTimekeeperConsole();
-            consoleGroup.position.set(0.3, 0.98, 0.65);
-            tkGroup.add(consoleGroup);
-
             const laptopScreenMat = makeRefertoScreen();
-            const chairMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.65 });
             const officialJacketColors = [0x0f172a, 0x1e3a8a, 0x111827];
             const hairMat = new THREE.MeshStandardMaterial({ color: 0x181210, roughness: 0.75 });
             const pantsMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.75 });
@@ -6084,12 +6017,6 @@
                 laptopGroup.position.set(0.24, 0.98, zPos);
                 laptopGroup.screen.onBeforeRender = laptopScreenMat.userData.refresh;
                 tkGroup.add(laptopGroup);
-
-                const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.46), chairMat);
-                chairSeat.position.set(-0.34, 0.56, zPos);
-                const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.44), chairMat);
-                chairBack.position.set(-0.54, 0.84, zPos);
-                tkGroup.add(chairSeat, chairBack);
 
                 const official = new THREE.Group();
                 official.position.set(-0.30, 0.14, zPos);
@@ -6175,7 +6102,7 @@
                     isTimekeeper: true
                 };
                 crowdMembers.push(member);
-                if (matchConfig.arena === 'cittadella') (timekeeperDesk = timekeeperDesk || []).push({ mesh: official, headGroup, member });
+                (timekeeperDesk = timekeeperDesk || []).push({ mesh: official, headGroup, member });
             });
 
             targetGroup.add(tkGroup);
@@ -6677,7 +6604,7 @@
                 // Cittadella: i gradoni li costruisce il modulo; si sta seduti sul bordo, coi piedi sul piano di sotto
                 const rowX = cit ? cit[row].edge - 0.17 : -rinkWidth / 2 - 2.35 - row * 1.25;
                 const rowY = cit ? cit[row].y - 0.31 : 0.55 * (row + 1);
-                const tribuneLen = 56, tribuneCenterZ = 0;
+                const tribuneLen = 56, tribuneCenterZ = 0, STAND_GAP = 6.5;
 
                 const spots = [];
                 if (cit) {
@@ -6685,28 +6612,30 @@
                     CIT_STAND.ends.forEach(([z0, z1]) => { for (let z = z0 + 0.45; z <= z1 - 0.35; z += 0.525) spots.push([rowX, cit[row].y, z]); });
                     HIL_SEATS.add(targetGroup, spots, window.HIL_LINEAR ? 0x3558c4 : 0x182c70, { seatH: 0.07 });   // blu scuro: in resa lineare la stessa tinta sarebbe quasi nera
                 } else {
-                    const step = new THREE.Mesh(SURF.box(1.3, rowY, tribuneLen, 'concrete'), stepMat);
-                    step.position.set(rowX, rowY / 2, tribuneCenterZ);
-                    step.receiveShadow = true;
-                    targetGroup.add(step);
-                    const benchPlank = new THREE.Mesh(SURF.box(0.45, 0.08, tribuneLen - 0.5, 'bench_wood'), plankMat);
-                    benchPlank.position.set(rowX - 0.15, rowY + 0.34, tribuneCenterZ);
-                    targetGroup.add(benchPlank);
+                    // la prima fila si interrompe dietro il tavolo e le panche dei puniti, che occupano quello spazio
+                    (row ? [[-tribuneLen / 2, tribuneLen / 2]] : [[-tribuneLen / 2, -STAND_GAP], [STAND_GAP, tribuneLen / 2]]).forEach(([z0, z1]) => {
+                        const step = new THREE.Mesh(SURF.box(1.3, rowY, z1 - z0, 'concrete'), stepMat);
+                        step.position.set(rowX, rowY / 2, (z0 + z1) / 2);
+                        step.receiveShadow = true;
+                        const benchPlank = new THREE.Mesh(SURF.box(0.45, 0.08, z1 - z0 - 0.5, 'bench_wood'), plankMat);
+                        benchPlank.position.set(rowX - 0.15, rowY + 0.34, (z0 + z1) / 2);
+                        targetGroup.add(step, benchPlank);
+                    });
                 }
 
                 if (row === 0 && !cit) {
-                    // ringhiera interrotta sulle panche puniti, dai montanti di un lato a quelli dell'altro: lì passerebbe attraverso chi è seduto
+                    // ringhiera davanti alla prima fila; dove manca, davanti alla seconda
                     const r0 = tribuneCenterZ - tribuneLen / 2 + 0.25, r1 = tribuneCenterZ + tribuneLen / 2 - 0.25;
-                    const gaps = [penaltyBoxZ('home'), penaltyBoxZ('guest')].sort((a, b) => a - b);
-                    [[r0, gaps[0] - 1.3], [gaps[0] + 1.3, gaps[1] - 1.3], [gaps[1] + 1.3, r1]].forEach(([z0, z1]) => {
+                    [[r0, -STAND_GAP], [-STAND_GAP, STAND_GAP, 1], [STAND_GAP, r1]].forEach(([z0, z1, up]) => {
                         const topRail = new THREE.Mesh(SURF.tube(0.03, z1 - z0, 'metal'), railMat);
                         topRail.rotation.x = Math.PI / 2;
-                        topRail.position.set(rowX + 0.58, rowY + 0.85, (z0 + z1) / 2);
+                        topRail.position.set(rowX + 0.58 - (up ? 1.25 : 0), rowY + 0.85 + (up ? 0.55 : 0), (z0 + z1) / 2);
                         targetGroup.add(topRail);
                     });
                 }
 
                 const addFan = (fanX, fanY, fanZ, rotY) => {
+                    if (!cit && !row && Math.abs(fanZ) < STAND_GAP + 0.3) return;
                     const style = outfitStyles[Math.floor(Math.random() * outfitStyles.length)];
                     const faceMat = getCrowdHeadPlaceholderMaterial();
                     const jacketMat = new THREE.MeshStandardMaterial({ color: style.jacket, roughness: 0.6 });
@@ -6775,7 +6704,7 @@
                 };
 
                 // panche: a gruppetti (src/game/CrowdGroups.js)
-                if (!cit) for (let z = -26; z <= 26; z += 1.45) HIL_STANDS.offer(crowdKeepRatio, addFan, rowX, rowY, z, Math.atan2(-z, 18) * 0.35);
+                if (!cit) for (let z = -26; z <= 26; z += 1.45) if (row || Math.abs(z) > STAND_GAP + 0.6) HIL_STANDS.offer(crowdKeepRatio, addFan, rowX, rowY, z, Math.atan2(-z, 18) * 0.35);
                 // coi seggiolini ognuno ne occupa uno, a caso fra quelli liberi lì attorno
                 const freeSeats = spots.slice();
                 if (cit) for (let z = -26; z <= 27.6; z += 0.76) {        // due file invece di quattro: più fitte
@@ -9259,22 +9188,12 @@
             homeEquip.mesh.rotation.y = Math.PI / 2;
             benchStaff.push(homeEquip);
 
-            const rackGroup = new THREE.Group();
-            rackGroup.position.set(benchX + 0.45, 0.12, 14.3);
-            const toolBox = new THREE.Mesh(
-                new THREE.BoxGeometry(0.45, 0.36, 0.72),
-                new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 })
-            );
-            toolBox.position.y = 0.18;
-            rackGroup.add(toolBox);
-            [-0.18, 0, 0.18].forEach((sz, idx) => {
-                const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.48, 0.04), getStickBrandMaterial(['nexa', 'vortex', 'apex'][idx % 3]));
-                st.position.set(0.15, 0.74, sz);
-                st.rotation.z = 0.12 + idx * 0.03;
-                rackGroup.add(st);
+            // rastrelliera, secchio, borsa, borracce e asciugamani coi colori della squadra (src/graphics/Rinkside3D.js)
+            [['home', 9.5, matchConfig.homeClub], ['guest', -9.5, matchConfig.guestClub]].forEach(([team, z, clubId]) => {
+                const mesh = window.HIL_RINKSIDE.gear(rinkWidth / 2 + window.HIL_BOARDS.THICK / 2, z, team, clubId);
+                scene.add(mesh);
+                benchStaff.push({ mesh, isProp: true });
             });
-            scene.add(rackGroup);
-            benchStaff.push({ mesh: rackGroup, isProp: true });
 
             const guestCoach = createBenchStaffMember('coach', matchConfig.guestClub, 'guest');
             guestCoach.mesh.position.set(benchX, 0.12, -5.8);
@@ -11335,6 +11254,7 @@
         const SPOTLIGHT_DURATION = 3.4;
         const MASK_SPOTLIGHT_DURATION = 4.8;              // primo piano della maschera del portiere: un po' più lungo
         const DESK_SPOTLIGHT_DURATION = 5.6;              // il tavolo dei cronometristi, da un capo all'altro
+        const DESK_BACK_DURATION = 7;                     // lo stesso tavolo ripreso da dietro, con la pista davanti
         const PUCK_SPOTLIGHT_DURATION = 4.4;              // primo piano del disco a centro pista, prima dell'ingaggio
         const PUCK_CAM_FOV = 26;                          // obiettivo stretto: il disco (76 mm) riempie l'inquadratura
         let playerSpotlight = null;
@@ -11346,6 +11266,13 @@
             puckCamSavedFov = null;
         }
 
+        // ripresa da dietro il tavolo: [camera, punto guardato, obiettivo], in metri dal cronometrista di mezzo; x verso la pista, y da terra
+        const DESK_BACK_PATH = [
+            [-0.62, 1.78, -2.55, 0.62, 0.98, -0.95, 44],
+            [-0.70, 1.80, -1.05, 0.62, 1.00, -0.35, 44],
+            [-0.80, 1.94, 0.50, 0.85, 1.00, 0.38, 48],
+            [-0.92, 2.28, 0.42, 2.30, 0.92, 0.10, 60]
+        ];
         function startPlayerSpotlight() {
             const pick = team => {
                 const list = introLineupData.filter(it => it.team === team && !it.skater.isGoalie).map(it => it.skater);
@@ -11384,8 +11311,9 @@
                 if (scene) { if (!i) list.push({ isRefScene: true, ref, mesh: ref.mesh }); }
                 else list.push(i === atGlass && ref.body3D ? { isRefFans: true, ref, z: fanZ, mesh: ref.mesh } : ref);
             });
-            // al PalaHockey di Cittadella chiude le presentazioni il tavolo dei cronometristi (senza nomi)
-            if (matchConfig.arena === 'cittadella' && timekeeperDesk) list.push({ isDesk: true, mesh: timekeeperDesk[1].mesh, crew: timekeeperDesk });
+            // chiude le presentazioni il tavolo dei cronometristi (senza nomi), ripreso da dietro le loro spalle; al PalaHockey di
+            // Cittadella una volta su due da davanti, coi volti di Todd e Isabella
+            if (timekeeperDesk) list.push({ isDesk: true, back: matchConfig.arena !== 'cittadella' || Math.random() < 0.5, mesh: timekeeperDesk[1].mesh, crew: timekeeperDesk });
             // per ultimo, il disco della partita a centro pista: texture, bordo zigrinato e adesivo della squadra di casa
             if (puck) list.push({ isPuckCam: true });
             if (!list.length) { finishIntro(); return; }
@@ -11485,12 +11413,12 @@
         function showDeskSpotlightCard() {
             const card = document.getElementById('spot-card');
             card.style.setProperty('--team', '#7f1d1d');
-            document.getElementById('spot-logo').src = logoSrcOf('cittadella');
+            document.getElementById('spot-logo').src = logoSrcOf(matchConfig.homeClub);
             // icona cronometro
             document.getElementById('spot-num').innerHTML = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>';
-            document.getElementById('spot-kicker').textContent = 'Ufficiali di gara';
+            document.getElementById('spot-kicker').textContent = _t('Ufficiali di gara');
             document.getElementById('spot-name').textContent = _t('CRONOMETRISTI');
-            document.getElementById('spot-team').textContent = 'PalaHockey Cittadella';
+            document.getElementById('spot-team').textContent = (ARENA_CATALOG[matchConfig.arena] || {}).shortTitle || '';
             card.classList.remove('hidden', 'is-in');
             void card.offsetWidth;
             card.classList.add('is-in');
@@ -11535,7 +11463,7 @@
             const sk = sp.list[sp.idx];
             introLineupData.forEach(it => poseInLine(it, dt));
             const announce = refAnnounce(sk);
-            const dur = announce ? (announce.n - 1) / announce.fps : sk.isRefScene ? window.HIL_PREMATCH.refs.d : sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : sk.isDesk ? DESK_SPOTLIGHT_DURATION : sk.isCoach && sk.cuts ? HIL_COACH_SCENES.intro.d : SPOTLIGHT_DURATION;
+            const dur = announce ? (announce.n - 1) / announce.fps : sk.isRefScene ? window.HIL_PREMATCH.refs.d : sk.isRefFans ? window.HIL_FANMEET.SCENES.arbitro.d : sk.isMaskCam ? MASK_SPOTLIGHT_DURATION : sk.isPuckCam ? PUCK_SPOTLIGHT_DURATION : sk.isDesk ? (sk.back ? DESK_BACK_DURATION : DESK_SPOTLIGHT_DURATION) : sk.isCoach && sk.cuts ? HIL_COACH_SCENES.intro.d : SPOTLIGHT_DURATION;
             const k = Math.min(1, sp.t / dur);
             if (sk.isRefScene) updateRefScene(sk, Math.min(sp.t, dur), dt);
             else if (sk.isRefFans) {
@@ -11580,6 +11508,20 @@
                 camera.position.lerp(camTarget, 1 - Math.exp(-dt * (sp.t < 0.6 ? 5 : 10)));
                 camera.lookAt(head.x, head.y - 0.02, head.z);
                 focusCameraOn(head.x, head.y, head.z);
+            } else if (sk.isDesk && sk.back) {
+                // da dietro il tavolo: la camera scorre alle spalle dei tre, sopra consolle, referto e laptop, poi si alza e scopre la
+                // pista con le squadre schierate. Stacco netto in entrata; resta fra le loro spalle e la prima fila della tribuna
+                if (puckCamSavedFov === null) puckCamSavedFov = camera.fov;
+                const [a, b, c] = sk.crew.map(q => q.mesh.getWorldPosition(new THREE.Vector3())), rink = -Math.sign(b.x), dir = Math.sign(c.z - a.z);
+                const e = k * k * (3 - 2 * k), P = DESK_BACK_PATH, u = e * (P.length - 1), i = Math.min(P.length - 2, Math.floor(u));
+                const at = j => P[Math.max(0, Math.min(P.length - 1, j))], f = u - i;
+                const v = [0, 1, 2, 3, 4, 5, 6].map(q => { const p0 = at(i - 1)[q], p1 = at(i)[q], p2 = at(i + 1)[q], p3 = at(i + 2)[q]; return p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0))); });
+                camera.fov = v[6]; camera.updateProjectionMatrix();
+                camera.position.set(b.x + rink * v[0], v[1], b.z + dir * v[2]);
+                const look = new THREE.Vector3(b.x + rink * v[3], v[4], b.z + dir * v[5]);
+                camera.lookAt(look);
+                focusCameraOn(b.x + rink * Math.min(v[3], 0.7), look.y, look.z);
+                sk.crew[1].member.lookYaw = 0;
             } else if (sk.isDesk) {
                 // il tavolo dei cronometristi: Todd saluta, gli altri due scrivono. La camera sta dalla loro parte del vetro (x = ±18), sopra il tavolo:
                 // dalla pista si vedrebbero i riflessi. Parte da un capo, col tavolo d'infilata, e scorre fino a Todd e Isabella
@@ -11628,7 +11570,7 @@
             if (sp.t >= dur) {
                 if (sk.isRefFans) { endFans(); sk.ref.mesh.position.set(12.0, 0, referees.indexOf(sk.ref) === 0 ? -1.3 : 1.3); }
                 if (sk.isRefScene) { window.HIL_PREMATCH.refs.end(); puck.visible = true; }
-                if (sk.isPuckCam || sk.isRefScene) restorePuckCamFov();
+                if (sk.isPuckCam || sk.isRefScene || sk.back) restorePuckCamFov();
                 if (sk.isCoach && sk.cuts) HIL_COACH_SCENES.intro.end(sk);
                 nextSpotlight();
             }
@@ -12112,6 +12054,7 @@
                 door.position.set(0, boardHeight / 2, ext * PENALTY_DOOR_HALF);
                 pivot.add(door);
                 arenaGroup.add(pivot);
+                window.HIL_RINKSIDE.door(arenaGroup, pivot, leftX, hingeZ, -1, ext);
                 penaltyDoors[team] = { pivot, sign: -ext, open: 0, z: dz };
             });
         }
@@ -12170,32 +12113,24 @@
             const fa = ARENA_FILE_TEX[arenaId];
             const boxGlass = !(fa && (fa.glassBoards || fa.noSideGlass || fa.noGlass));
             const floorMat = window.HIL_SURFACES.material('rubber');
-            const seatMat = window.HIL_SURFACES.material('bench_wood');
-            const backMat = window.HIL_SURFACES.material('painted_wood', 0x222a38);
             const glass = window.HIL_SURFACES.scratchGlass(window.HIL_ARENA_MATS.plexiglass());
-            const frameMat = window.HIL_SURFACES.material('metal', 0xb9bec6);
             ['home', 'guest'].forEach(team => {
                 const cz = penaltyBoxZ(team);
                 const grp = new THREE.Group();
                 const floor = new THREE.Mesh(window.HIL_SURFACES.box(2.4, 0.12, 2.6, 'rubber'), floorMat);
                 floor.position.set(-19.45, 0.06, cz);
-                const seat = new THREE.Mesh(window.HIL_SURFACES.box(0.62, 0.1, 2.3, 'bench_wood'), seatMat);
-                seat.position.set(-20.28, 0.52, cz);
-                const back = new THREE.Mesh(window.HIL_SURFACES.box(0.1, 1.15, 2.6, 'painted_wood'), backMat);
-                back.position.set(-20.65, 0.58, cz);
-                const backGlass = new THREE.Mesh(window.HIL_SURFACES.box(0.05, 1.0, 2.6, 'glass'), glass);
+                const backGlass = new THREE.Mesh(window.HIL_SURFACES.box(0.012, 1.0, 2.6, 'glass'), glass);
                 backGlass.position.set(-20.65, 1.65, cz);
-                grp.add(floor, seat, back);
+                grp.add(floor);
+                window.HIL_RINKSIDE.penalty(grp, -18.085, cz, boxGlass && arenaId !== 'cittadella');
                 if (arenaId === 'cittadella') {      // tettoia di tubi neri con le lastre, come nelle foto
                     window.HIL_FITTINGS.place(grp, 'tettoia', [new THREE.Matrix4().makeTranslation(-20.57, 0, cz)], { near: 14, cast: true });
                 } else if (boxGlass) {
                     grp.add(backGlass);
                     [-1.3, 1.3].forEach(dz => {
-                        const side = new THREE.Mesh(window.HIL_SURFACES.box(2.4, 2.15, 0.05, 'glass'), glass);
-                        side.position.set(-19.45, 1.08, cz + dz);
-                        const post = new THREE.Mesh(window.HIL_SURFACES.box(0.06, 2.15, 0.06, 'metal'), frameMat);
-                        post.position.set(-20.65, 1.08, cz + dz);
-                        grp.add(side, post);
+                        const side = new THREE.Mesh(window.HIL_SURFACES.box(2.4, 2.0, 0.012, 'glass'), glass);
+                        side.position.set(-19.45, 1.15, cz + dz);
+                        grp.add(side);
                     });
                 }
                 grp.add(createPenaltyDoorAttendant(team));
@@ -16724,7 +16659,7 @@
             const id = ++matchPrepId;
             gameState = 'lineup_loading';
             window.LineupShow.open({
-                home: matchConfig.homeClub, guest: matchConfig.guestClub, arena: (ARENA_CATALOG[matchConfig.arena] || {}).name || '',
+                home: matchConfig.homeClub, guest: matchConfig.guestClub, arena: (ARENA_CATALOG[matchConfig.arena] || {}).shortTitle || '',
                 onBack: () => { matchPrepId++; matchPrepHold = false; returnToMatchOrigin(); },
                 onStart: finishPreMatchLineupScreen
             });

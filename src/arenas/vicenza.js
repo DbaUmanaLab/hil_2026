@@ -282,21 +282,24 @@
             targetGroup.add(net);
         }));
 
-        // ---------- 7. transenne gialle davanti alla tribuna (interrotte al tavolo cronometristi)
+        // ---------- 7. transenne gialle davanti alla tribuna (interrotte al tavolo cronometristi e alle panche dei puniti)
         const fenceTex = loadFileTexture(T + 'fence.png', { repeat: [1, 1] });
         const fenceMat = new THREE.MeshStandardMaterial({ map: fenceTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.3 });
         const fenceGeo = new THREE.PlaneGeometry(2.2, 1.1);
         const fenceZs = [];
-        for (let z = -25.3; z <= 25.3; z += 2.3) if (Math.abs(z) > 3.6) fenceZs.push(z);
+        for (let z = -25.3; z <= 25.3; z += 2.3) if (Math.abs(z) > 7.6) fenceZs.push(z);
         const fences = new THREE.InstancedMesh(fenceGeo, fenceMat, fenceZs.length);
         const rotQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
         fenceZs.forEach((z, i) => { tmpM.compose(new THREE.Vector3(-19.62, 0.6, z), rotQ, new THREE.Vector3(1, 1, 1)); fences.setMatrixAt(i, tmpM); });
         fences.instanceMatrix.needsUpdate = true;
         targetGroup.add(fences);
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 50.6, 8), new THREE.MeshStandardMaterial({ color: 0x24703c, metalness: 0.4, roughness: 0.4 }));
-        rail.rotation.x = Math.PI / 2;
-        rail.position.set(-19.62, 1.18, 0);
-        targetGroup.add(rail);
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x24703c, metalness: 0.4, roughness: 0.4 });
+        [-1, 1].forEach(s => {
+            const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 18.3, 8), railMat);
+            rail.rotation.x = Math.PI / 2;
+            rail.position.set(-19.62, 1.18, s * 17.2);
+            targetGroup.add(rail);
+        });
     }
 
     registerArenaBuilder('vicenza', buildPalaFerrarinArchitecture);
