@@ -440,12 +440,11 @@
             });
         });
 
-        // ---------- 11. montanti dei vetri (lato tribuna) e paletti della rete bassa sui fondi (dietro le porte
-        //            non ci sono vetri, solo le reti: index.html, ARENA_FILE_TEX.cittadella.endNets)
+        // ---------- 11. paletti della rete bassa sui fondi (i montanti dei vetri li mette src/graphics/Fittings3D.js; dietro le
+        //            porte non ci sono vetri, solo le reti: index.html, ARENA_FILE_TEX.cittadella.endNets)
         const postPositions = [];
-        for (let z = -28.5; z <= 28.51; z += 2.375) postPositions.push([-18.085, 1.13, z, 1.09]);
         [-1, 1].forEach(dir => { for (let x = -10.5; x <= 10.51; x += 5.25) postPositions.push([x, 1.15, dir * 36.13, 1.35]); });
-        const glassPosts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 1, 0.06), steelMat, postPositions.length)       /* più spessi del vetro (6 cm): a filo sfarfallavano */;
+        const glassPosts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 1, 0.06), steelMat, postPositions.length);
         postPositions.forEach(([x, y, z, h], i) => {
             tmpM.makeScale(1, h, 1).setPosition(x, y + h / 2, z);
             glassPosts.setMatrixAt(i, tmpM);

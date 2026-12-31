@@ -193,11 +193,11 @@
         const glassMat = window.HIL_ARENA_MATS.plexiglass();
         const frames = [];
         [-1, 1].forEach(s => {
-            const z = s * (rinkLength / 2 + 0.05);
-            const g = new THREE.Mesh(new THREE.BoxGeometry(24, 1.7, 0.03), glassMat);
+            const z = s * (rinkLength / 2 + 0.085);
+            const g = new THREE.Mesh(new THREE.BoxGeometry(24, 1.7, window.HIL_FITTINGS.GLASS_T), glassMat);
             g.position.set(0, 1.15 + 0.85, z);
             targetGroup.add(g);
-            for (let x = -12; x <= 12.01; x += 2) frames.push([V(x, 1.15, z), V(x, 2.85, z), 0.035]);
+            window.HIL_FITTINGS.glass(targetGroup, { x0: -12, x1: 12, z0: z, z1: z, nx: 0, nz: s, h: 1.7 });       // montanti
             frames.push([V(-12, 2.85, z), V(12, 2.85, z), 0.04]);
         });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(frames), std(0xc8cdd2, 0.4, 0.6)));

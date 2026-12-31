@@ -56,6 +56,8 @@
     <script src="src/graphics/Scoreboard.js"></script>
     <script src="src/graphics/Scoreboard3DModel.js"></script>
     <script src="src/graphics/Scoreboard3D.js"></script>
+    <script src="src/graphics/Fittings3DModel.js"></script>
+    <script src="src/graphics/Fittings3D.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
     <style>
@@ -5351,6 +5353,7 @@
                 // della geometria, le altre (piena e semplificate) restano qui e vanno contate anch'esse
                 const lp = o.userData && o.userData.lodParts;
                 if (lp && geos) lp.forEach(p => { if (p.hi) geos.add(p.hi); (p.lo || []).forEach(g => { if (g) geos.add(g); }); });
+                if (o.skeleton) addTex(o.skeleton.boneTexture);          // pose del pubblico: una piccola texture a persona
                 if (!o.material) return;
                 (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
                     if (!m) return;
@@ -5521,8 +5524,9 @@
                 b.receiveShadow = preset.shadows;
                 arenaGroup.add(b);
 
-                const g = new THREE.Mesh(window.HIL_SURFACES.box(0.06, glassH, sec.len, 'glass'), glassMat);
+                const g = new THREE.Mesh(window.HIL_SURFACES.box(window.HIL_FITTINGS.GLASS_T, glassH, sec.len, 'glass'), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noSideGlass || fileArena.noGlass)) g.visible = false;
+                else window.HIL_FITTINGS.glass(arenaGroup, { x0: leftX, x1: leftX, z0: sec.z - sec.len / 2, z1: sec.z + sec.len / 2, nx: -1, nz: 0, h: glassH });
                 g.position.set(leftX, boardHeight - GLASS_SINK + glassH / 2, sec.z);
                 arenaGroup.add(g);
             });
@@ -5542,8 +5546,9 @@
                     arenaGroup.add(endNet);
                     return;
                 }
-                const endG = new THREE.Mesh(window.HIL_SURFACES.box(straightEndLen, 1.35, 0.06, 'glass'), glassMat);
+                const endG = new THREE.Mesh(window.HIL_SURFACES.box(straightEndLen, 1.35, window.HIL_FITTINGS.GLASS_T, 'glass'), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noGlass)) endG.visible = false;
+                else window.HIL_FITTINGS.glass(arenaGroup, { x0: -straightEndLen / 2, x1: straightEndLen / 2, z0: endZ, z1: endZ, nx: 0, nz: dirZ, h: 1.35 });
                 endG.position.set(0, boardHeight - GLASS_SINK + 0.675, endZ);
                 arenaGroup.add(endG);
             });
@@ -5574,6 +5579,7 @@
                         const gl = new THREE.Mesh(window.HIL_SURFACES.fit(new THREE.CylinderGeometry(cornerRadius + 0.08, cornerRadius + 0.08, glassH, 8, 1, true, glassFrom, arc), arc * cornerRadius, glassH, 'glass'), glassMat);
                         gl.position.set(c.cx, boardHeight - GLASS_SINK + glassH / 2, c.cz);
                         arenaGroup.add(gl);
+                        window.HIL_FITTINGS.arc(arenaGroup, { cx: c.cx, cz: c.cz, r: cornerRadius + 0.08, from: glassFrom, arc, h: glassH });
                     }
                     if (fileArena.openCorner === name) return;
                     const netArc = leftSide ? Math.PI / 2 - arc : Math.PI / 2;
@@ -5590,6 +5596,7 @@
                 );
                 curveGlass.position.set(c.cx, boardHeight - GLASS_SINK + glassH / 2, c.cz);
                 if (fileArena && (fileArena.glassBoards || fileArena.noGlass)) curveGlass.visible = false;
+                else window.HIL_FITTINGS.arc(arenaGroup, { cx: c.cx, cz: c.cz, r: cornerRadius + 0.08, from: c.startAng, arc: Math.PI / 2, h: glassH });
                 arenaGroup.add(curveGlass);
             });
 
@@ -5605,8 +5612,9 @@
                 b.receiveShadow = preset.shadows;
                 arenaGroup.add(b);
 
-                const g = new THREE.Mesh(window.HIL_SURFACES.box(0.06, glassH, sec.len, 'glass'), glassMat);
+                const g = new THREE.Mesh(window.HIL_SURFACES.box(window.HIL_FITTINGS.GLASS_T, glassH, sec.len, 'glass'), glassMat);
                 if (fileArena && (fileArena.glassBoards || fileArena.noSideGlass || fileArena.noGlass || fileArena.noBenchGlass)) g.visible = false;
+                else window.HIL_FITTINGS.glass(arenaGroup, { x0: rightX, x1: rightX, z0: sec.z - sec.len / 2, z1: sec.z + sec.len / 2, nx: 1, nz: 0, h: glassH });
                 g.position.set(rightX, boardHeight - GLASS_SINK + glassH / 2, sec.z);
                 arenaGroup.add(g);
             });
@@ -5659,13 +5667,8 @@
                 floorB.position.set(rightX + 1.45, 0.06, centerZ);
                 arenaGroup.add(floorB);
 
-                const seat = new THREE.Mesh(window.HIL_SURFACES.box(0.65, 0.1, totalLen - 0.3, 'bench_wood'), benchSeatMat);
-                seat.position.set(rightX + 2.15, 0.52, centerZ);
-                arenaGroup.add(seat);
-
-                const backWall = new THREE.Mesh(window.HIL_SURFACES.box(0.25, 2.5, totalLen, isAsiago ? 'bench_wood' : 'painted_wood'), benchBackMat);
-                backWall.position.set(rightX + 2.8, 1.25, centerZ);
-                arenaGroup.add(backWall);
+                // panchina ad assi e parete a pannelli (src/graphics/Fittings3D.js)
+                window.HIL_FITTINGS.bench(arenaGroup, { x: rightX + 2.15, z: centerZ, len: totalLen - 0.3, wallX: rightX + 2.8, wallLen: totalLen, seatMat: benchSeatMat, wallMat: benchBackMat });
 
                 [b.zStart, b.zEnd].forEach(edgeZ => {
                     const sideDiv = new THREE.Mesh(window.HIL_SURFACES.box(2.8, 2.1, 0.08, 'glass'), glassMat);
@@ -5704,6 +5707,8 @@
                 if (arenaGroup !== builtGroup) return;   // nel frattempo è stato scelto un altro palazzetto
                 const builder = arenaBuilders[archId];
                 if (builder) builder(builtGroup);
+                window.HIL_FITTINGS.flush(builtGroup);         // montanti dei vetri: solo sui tratti che hanno il vetro
+                window.HIL_FITTINGS.lamps(builtGroup);         // fari del palazzetto con i modelli 3D
                 buildTimekeepersTable(builtGroup);
                 buildPenaltyBoxes(builtGroup, arenaId);
                 buildArenaCrowd(builtGroup, arenaId);
@@ -5952,6 +5957,45 @@
             return group;
         }
 
+        // Schermo dei laptop: il referto della partita in corso (squadre, reti, tempo). Si ridisegna solo se inquadrato e
+        // se è cambiato qualcosa, al massimo una volta al secondo.
+        function makeRefertoScreen() {
+            const c = document.createElement('canvas');
+            c.width = 640; c.height = 400;
+            const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c), font = (n, b) => (b ? '800 ' : '400 ') + n + "px 'Segoe UI', system-ui, Arial, sans-serif";
+            if (THREE.SRGBColorSpace && window.HIL_LINEAR) tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 4;
+            const mat = new THREE.MeshBasicMaterial({ map: tex });
+            mat.userData.noBoost = true;
+            const text = (t, x, y, f, col, align, max) => { g.font = f; g.fillStyle = col; g.textAlign = align || 'left'; g.fillText(t, x, y, max); };
+            const club = id => { const k = CLUB_ROSTERS[id]; return k ? (k.shortName || k.name || '') : ''; };
+            let key = '', last = -1e9;
+            const draw = () => {
+                const time = hudTimerEl ? hudTimerEl.textContent : '', now = [club(matchConfig.homeClub), club(matchConfig.guestClub), scoreHome, scoreGuest, currentPeriod, time].join('|');
+                if (now === key) return;
+                key = now;
+                g.fillStyle = '#eef1f5'; g.fillRect(0, 0, 640, 400);
+                g.fillStyle = '#13234a'; g.fillRect(0, 0, 640, 34);
+                text(_t('Referto di gara'), 14, 24, font(17, 1), '#fff');
+                text(_t('{0} periodo', I18N.ord(currentPeriod)), 626, 24, font(15), '#cfd8ea', 'right');
+                g.fillStyle = '#10131c'; g.fillRect(14, 46, 612, 96);
+                text(club(matchConfig.homeClub).toUpperCase(), 28, 76, font(19, 1), '#fff', 'left', 190);
+                text(club(matchConfig.guestClub).toUpperCase(), 612, 76, font(19, 1), '#fff', 'right', 190);
+                text(String(scoreHome), 28, 130, font(50, 1), '#ffb27d'); text(String(scoreGuest), 612, 130, font(50, 1), '#ffb27d', 'right');
+                text(time, 320, 112, font(48, 1), '#fff', 'center');
+                [['#c8102e', 14], ['#1d3fa8', 326]].forEach(([col, x]) => {
+                    g.fillStyle = col; g.fillRect(x, 154, 300, 20);
+                    for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#fff' : '#e0e5ee'; g.fillRect(x, 178 + k * 24, 300, 22); }
+                });
+                ['Rete', 'Penalità', 'Time-out', 'Tiri'].forEach((t, k) => { const x = 14 + k * 154.5; g.fillStyle = k ? '#3a3f50' : '#c9560f'; g.fillRect(x, 288, 148, 60); text(_t(t), x + 14, 325, font(18, 1), '#fff', 'left', 122); });
+                g.fillStyle = '#1a1f2b'; g.fillRect(0, 366, 640, 34);
+                ['#4a9eea', '#e8742a', '#53b36b', '#d9dde5', '#8a63c9', '#f0c33c'].forEach((col, k) => { g.fillStyle = col; g.fillRect(230 + k * 31, 372, 21, 21); });
+                tex.needsUpdate = true;
+            };
+            draw();
+            mat.userData.refresh = () => { const t = performance.now(); if (t - last > 1000) { last = t; draw(); } };
+            return mat;
+        }
         function buildTimekeepersTable(targetGroup) {
             timekeeperDesk = null;
             const tkGroup = new THREE.Group();
@@ -6004,34 +6048,7 @@
             consoleGroup.position.set(0.3, 0.98, 0.65);
             tkGroup.add(consoleGroup);
 
-            const screenCanvas = document.createElement('canvas');
-            screenCanvas.width = 256;
-            screenCanvas.height = 160;
-            const sCtx = screenCanvas.getContext('2d');
-            sCtx.fillStyle = '#0f172a';
-            sCtx.fillRect(0, 0, 256, 160);
-            sCtx.fillStyle = '#1e293b';
-            sCtx.fillRect(10, 10, 236, 32);
-            sCtx.fillStyle = '#38bdf8';
-            sCtx.font = 'bold 16px monospace';
-            sCtx.fillText(_t('FISR LIVE REFERTO 3D'), 18, 31);
-            sCtx.fillStyle = '#22c55e';
-            sCtx.fillRect(14, 54, 105, 42);
-            sCtx.fillStyle = '#09090b';
-            sCtx.font = '900 22px monospace';
-            sCtx.fillText('20:00', 26, 82);
-            sCtx.fillStyle = '#facc15';
-            sCtx.fillRect(132, 54, 110, 42);
-            sCtx.fillStyle = '#09090b';
-            sCtx.font = '900 16px Arial';
-            sCtx.fillText('GOAL / PEN', 140, 80);
-            sCtx.fillStyle = '#94a3b8';
-            sCtx.fillRect(14, 108, 228, 12);
-            sCtx.fillRect(14, 128, 175, 12);
-            const laptopScreenTex = new THREE.CanvasTexture(screenCanvas);
-
-            const laptopBodyMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.28 });
-            const laptopScreenMat = new THREE.MeshBasicMaterial({ map: laptopScreenTex });
+            const laptopScreenMat = makeRefertoScreen();
             const chairMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.65 });
             const officialJacketColors = [0x0f172a, 0x1e3a8a, 0x111827];
             const hairMat = new THREE.MeshStandardMaterial({ color: 0x181210, roughness: 0.75 });
@@ -6039,28 +6056,9 @@
             const handMat = new THREE.MeshStandardMaterial({ color: 0xecc4b0, roughness: 0.6 });
 
             [-1.7, 0, 1.7].forEach((zPos, idx) => {
-                const laptopGroup = new THREE.Group();
-                laptopGroup.position.set(0.24, 0.99, zPos);
-
-                const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.018, 0.44), laptopBodyMat);
-                const keyboard = new THREE.Mesh(
-                    new THREE.PlaneGeometry(0.26, 0.38),
-                    new THREE.MeshBasicMaterial({ color: 0x09090b })
-                );
-                keyboard.rotation.x = -Math.PI / 2;
-                keyboard.position.y = 0.011;
-
-                const lidPivot = new THREE.Group();
-                lidPivot.position.set(0.15, 0.01, 0);
-                lidPivot.rotation.z = -0.34;
-                const lid = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.28, 0.44), laptopBodyMat);
-                lid.position.set(0, 0.14, 0);
-                const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.24), laptopScreenMat);
-                screen.rotation.y = -Math.PI / 2;
-                screen.position.set(-0.01, 0.14, 0);
-                lidPivot.add(lid, screen);
-
-                laptopGroup.add(base, keyboard, lidPivot);
+                const laptopGroup = window.HIL_FITTINGS.laptop(laptopScreenMat);
+                laptopGroup.position.set(0.24, 0.98, zPos);
+                laptopGroup.screen.onBeforeRender = laptopScreenMat.userData.refresh;
                 tkGroup.add(laptopGroup);
 
                 const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.46), chairMat);
@@ -12074,8 +12072,9 @@
                 b.castShadow = preset.shadows;
                 b.receiveShadow = preset.shadows;
                 arenaGroup.add(b);
-                const g = new THREE.Mesh(window.HIL_SURFACES.box(0.06, glassH, z1 - z0, 'glass'), glassMat);
+                const g = new THREE.Mesh(window.HIL_SURFACES.box(window.HIL_FITTINGS.GLASS_T, glassH, z1 - z0, 'glass'), glassMat);
                 g.visible = !hideGlass;
+                if (!hideGlass) window.HIL_FITTINGS.glass(arenaGroup, { x0: leftX, x1: leftX, z0, z1, nx: -1, nz: 0, h: glassH });
                 g.position.set(leftX, boardHeight - GLASS_SINK + glassH / 2, (z0 + z1) / 2);
                 arenaGroup.add(g);
             });

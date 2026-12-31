@@ -145,12 +145,12 @@
 
         // ---------- 6. vetro sopra le balaustre davanti alla tribuna (-x), con i montanti
         const glassMat = window.HIL_ARENA_MATS.plexiglass();
-        const GX = -rinkWidth / 2 - 0.13, G0 = -27.5, G1 = 27.5;
-        const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.0, G1 - G0), glassMat);
+        const GX = -rinkWidth / 2 - 0.085, G0 = -27.5, G1 = 27.5;
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(window.HIL_FITTINGS.GLASS_T, 1.0, G1 - G0), glassMat);
         glass.position.set(GX, 1.14 + 0.5, 0);
         targetGroup.add(glass);
         const frame = [[V(GX, 2.15, G0), V(GX, 2.15, G1), 0.04]];
-        for (let z = G0; z <= G1 + 0.01; z += 2.5) frame.push([V(GX, 1.15, z), V(GX, 2.15, z), 0.05]);
+        window.HIL_FITTINGS.glass(targetGroup, { x0: GX, x1: GX, z0: G0, z1: G1, nx: -1, nz: 0, h: 1.0 });       // montanti
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(frame), new THREE.MeshStandardMaterial({ color: 0xc8cdd2, roughness: 0.4, metalness: 0.6 })));
 
         // ---------- 7. tribuna ovest: quattro gradoni in cemento con le panche bianche, passaggio con la ringhiera

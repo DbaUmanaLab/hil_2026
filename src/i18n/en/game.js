@@ -2,6 +2,10 @@
 I18N.add('en', {
     // avviso iniziale e finto caricamento con i fun fact
     'Avvio tra {0} s': 'Starting in {0} s',
+    'Referto di gara': 'Match report',
+    'Rete': 'Goal',
+    'Time-out': 'Time-out',
+    'Tiri': 'Shots',
     'Caricamento…': 'Loading…',
     'Nastrando i bastoni': 'Taping the sticks',
     'Montando le ruote dei pattini': 'Mounting the skate wheels',
@@ -70,7 +74,6 @@ I18N.add('en', {
     '(o Chrome) dal Play Store e riapri il gioco.': '(or Chrome) from the Play Store and reopen the game.',
 
     // cartelli e tabelloni disegnati nel palazzetto
-    'FISR LIVE REFERTO 3D': 'FISR LIVE SCORESHEET 3D',
     'CASA': 'HOME',
     'OSPITI': 'AWAY',
     'OSP': 'AWY',

@@ -153,14 +153,12 @@
 
         // ---------- 5. vetro sopra le balaustre verso il corridoio (nostra pista e seconda pista)
         const glassMat = window.HIL_ARENA_MATS.plexiglass();
-        const posts = [];
         [-rinkWidth / 2 - 0.08, R2 + rinkWidth / 2 + 0.08].forEach(GX => {
-            const glass = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.2, 54), glassMat);
+            const glass = new THREE.Mesh(new THREE.BoxGeometry(window.HIL_FITTINGS.GLASS_T, 1.2, 54), glassMat);
             glass.position.set(GX, 1.15 + 0.6, 0);
             targetGroup.add(glass);
-            for (let z = -27; z <= 27.01; z += 1.8) posts.push([V(GX, 1.15, z), V(GX, 2.35, z), 0.04]);
+            window.HIL_FITTINGS.glass(targetGroup, { x0: GX, x1: GX, z0: -27, z1: 27, nx: GX > -rinkWidth ? -1 : 1, nz: 0, h: 1.2 });       // montanti
         });
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(posts), std(0xe8eaec, 0.4, 0.5)));
 
         // ---------- 6. seconda pista: pavimento, balaustre con le pubblicità, porte, qualche giocatore
         const floor2 = new THREE.Mesh(new THREE.PlaneGeometry(rinkWidth, rinkLength), new THREE.MeshStandardMaterial({ map: loadFileTexture(T + 'rink_color.jpg'), roughness: 0.55 }));
