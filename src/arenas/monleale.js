@@ -218,7 +218,7 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(postBeams), steelMat));
 
         // ---------- 7. pavimento di servizio in cemento attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * HW, 2 * HL), new THREE.MeshStandardMaterial({ color: 0x9a968e, roughness: 0.85 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * HW, 2 * HL), HIL_WALLS.floor(0x9a968e, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.y = -0.01;
         targetGroup.add(apron);

@@ -27,16 +27,8 @@
             emissiveIntensity: 0.2,
             roughness: 0.88, side: THREE.DoubleSide
         });
-        const wallMat = new THREE.MeshStandardMaterial({
-            map: loadFileTexture(CIT_TEX + 'wall_maroon.jpg', { repeat: [80, 3.2] }),
-            normalMap: loadFileTexture(CIT_TEX + 'wall_maroon_n.jpg', { repeat: [80, 3.2] }),
-            roughness: 0.55, metalness: 0.35
-        });
-        const endWallMat = new THREE.MeshStandardMaterial({
-            map: loadFileTexture(CIT_TEX + 'wall_maroon.jpg', { repeat: [51, 3.2] }),
-            normalMap: loadFileTexture(CIT_TEX + 'wall_maroon_n.jpg', { repeat: [51, 3.2] }),
-            roughness: 0.55, metalness: 0.35
-        });
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a1215, roughness: 0.7, metalness: 0.2 });       // dietro la lamiera
+        const sheet = (x0, z0, x1, z1) => HIL_WALLS.run(targetGroup, 'pa_grecata', { x0, z0, x1, z1, color: 0x7a2024, metal: 0.3, rough: 0.5 });
         const steelMat = new THREE.MeshStandardMaterial({ color: 0x3f454e, metalness: 0.7, roughness: 0.35 });
         const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });       // LED a luce fredda
 
@@ -45,12 +37,7 @@
         // pista. Senza, fuori dalle balaustre si vedeva il vuoto (di giorno bianco, con i fasci di sole sopra).
         const serviceFloor = new THREE.Mesh(
             new THREE.PlaneGeometry(2 * A, 2 * HL),
-            new THREE.MeshStandardMaterial({
-                color: 0x721d21,                   // illuminato dall'alto risulta un filo più chiaro delle pareti
-                normalMap: loadFileTexture(CIT_TEX + 'rink_normal.jpg', { repeat: [2 * A / 36, 2 * HL / 72] }),
-                normalScale: new THREE.Vector2(0.5, 0.5),
-                roughness: 0.82, metalness: 0
-            })
+            HIL_WALLS.floor(0x721d21, 0.82)            // illuminato dall'alto risulta un filo più chiaro delle pareti
         );
         serviceFloor.rotation.x = -Math.PI / 2;
         serviceFloor.position.set(CX, -0.015, 0);
@@ -174,7 +161,8 @@
         // ---------- 4. pareti grecate bordeaux sui lati lunghi e in testata
         const WALL_H = 3.2;
         [-26.2, 23.0].forEach(wx => {
-            const w = new THREE.Mesh(new THREE.BoxGeometry(0.3, WALL_H, 2 * HL), wallMat);
+            const w = new THREE.Mesh(new THREE.BoxGeometry(0.2, WALL_H, 2 * HL), wallMat), face = wx > 0 ? wx - 0.102 : wx + 0.102;
+            sheet(face, wx > 0 ? HL : -HL, face, wx > 0 ? -HL : HL);
             w.position.set(wx, WALL_H / 2, 0);
             w.receiveShadow = preset.shadows;
             targetGroup.add(w);
@@ -215,8 +203,9 @@
             targetGroup.add(endMembrane);
             dayCasters.push(endMembrane);
 
-            const lowWall = new THREE.Mesh(new THREE.BoxGeometry(2 * A, WALL_H, 0.3), endWallMat);
-            lowWall.position.set(CX, WALL_H / 2, ez - dir * 0.15);
+            const lowWall = new THREE.Mesh(new THREE.BoxGeometry(2 * A, WALL_H, 0.2), wallMat);
+            lowWall.position.set(CX, WALL_H / 2, ez - dir * 0.13);
+            sheet(CX + dir * -A, ez - dir * 0.232, CX + dir * A, ez - dir * 0.232);
             targetGroup.add(lowWall);
             dayCasters.push(lowWall);
 

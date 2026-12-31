@@ -56,7 +56,7 @@
         };
 
         // ---------- 1. pavimento attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, LEN), std(0x8c8f92, 0.75));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, LEN), HIL_WALLS.floor(0x8c8f92, 0.75));
         apron.rotation.x = -Math.PI / 2; apron.position.set((XW + XE) / 2, -0.01, ZM);
         targetGroup.add(apron);
 

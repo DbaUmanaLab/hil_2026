@@ -234,7 +234,7 @@
         panel('ads_wall_0.jpg', 6.2, 3.1, 15, 5.0, ZE - 0.08, Math.PI, 0.5, 1);
 
         // ---------- 7. pavimento in cemento attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, 2 * ZE), std(0xa9aaa7, 0.85));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, 2 * ZE), HIL_WALLS.floor(0xa9aaa7, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

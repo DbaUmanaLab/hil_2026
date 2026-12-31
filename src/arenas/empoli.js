@@ -207,7 +207,7 @@
         hang('banner_uisp.jpg', 4.0, 1.0, -rinkWidth / 2 - 0.2, 2.8, 14, Math.PI / 2);
 
         // ---------- 7. pavimento di servizio in cemento
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * HL), new THREE.MeshStandardMaterial({ color: 0x8f9296, roughness: 0.85 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * HL), HIL_WALLS.floor(0x8f9296, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.y = -0.01;
         targetGroup.add(apron);

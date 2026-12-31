@@ -79,17 +79,19 @@
         });
 
         // ---------- 3. pareti in pannelli OSB, fascia di finestre in alto, timpani
-        const osbTex = loadFileTexture(T + 'osb.jpg', { wrap: true });
-        const osbMat = new THREE.MeshStandardMaterial({ map: osbTex, color: 0xe2cfb2, roughness: 0.85, side: THREE.DoubleSide });
+        const OSB = 0xf0dcc0, osbMat = HIL_WALLS.osb(OSB), backMat = std(0x4a3520, 0.95, { side: THREE.DoubleSide });      // pannelli; fondo delle fughe
+        const sheets = (x0, z0, x1, z1, y, h, rows) => HIL_WALLS.run(targetGroup, 'pa_osb', { x0, z0, x1, z1, y, step: 2.44, rows, dy: h / rows, sy: h / rows / 1.22, mat: osbMat, cell: 12, near: 14 });
         const WINY = 4.6, WTOP = 6.4;                           // fascia di finestre, poi di nuovo OSB fino alla gronda
         const winMat = new THREE.MeshStandardMaterial({ color: 0xdfe8ee, emissive: 0xc8d6e0, emissiveIntensity: 0.55, roughness: 0.3, side: THREE.DoubleSide });
         winMat.userData.sunWindow = true;            // finestra verso l'esterno: di giorno ci entra il sole (index.html)
         [[XE, -Math.PI / 2], [XW, Math.PI / 2]].forEach(([x, rot]) => {
-            const w = meterPlane(osbMat, ZS - ZN, WINY, 2.44, 1.22);
-            w.position.set(x, WINY / 2, 0); w.rotation.y = rot; targetGroup.add(w);
+            const w = meterPlane(backMat, ZS - ZN, WINY, 2.44, 1.22), za = x > 0 ? ZS : ZN, xp = x + Math.sign(x) * 0.018;      // la faccia dei pannelli resta sul filo della parete
+            sheets(xp, za, xp, -za, 0, WINY, 4); sheets(xp, za, xp, -za, WTOP, EAVE - WTOP, 5);
+            HIL_WALLS.run(targetGroup, 'pa_cordolo', { x0: x, z0: za, x1: x, z1: -za });
+            w.position.set(x + Math.sign(x) * 0.019, WINY / 2, 0); w.rotation.y = rot; targetGroup.add(w);
             plane(winMat, ZS - ZN, WTOP - WINY, x, (WINY + WTOP) / 2, 0, rot);
-            const u = meterPlane(osbMat, ZS - ZN, EAVE - WTOP, 2.44, 1.22);
-            u.position.set(x, (WTOP + EAVE) / 2, 0); u.rotation.y = rot; targetGroup.add(u);
+            const u = meterPlane(backMat, ZS - ZN, EAVE - WTOP, 2.44, 1.22);
+            u.position.set(x + Math.sign(x) * 0.019, (WTOP + EAVE) / 2, 0); u.rotation.y = rot; targetGroup.add(u);
         });
         const mull = [];
         for (let z = ZN; z <= ZS + 0.01; z += 2) [XE - 0.05, XW + 0.05].forEach(x => mull.push([V(x, WINY, z), V(x, WTOP, z), 0.08]));
@@ -102,13 +104,17 @@
             const g = new THREE.ShapeGeometry(shape);
             const uv = g.attributes.uv, pa = g.attributes.position;
             for (let i = 0; i < uv.count; i++) uv.setXY(i, pa.getX(i) / 2.44, pa.getY(i) / 1.22);
-            const m = new THREE.Mesh(g, osbMat);
-            m.position.z = z;
+            const m = new THREE.Mesh(g, osbMat), xa = z < 0 ? XE : XW, xb = z < 0 ? XW : XE;
             targetGroup.add(m);
+            m.position.z = z + Math.sign(z) * 0.03;
+            const zp = z + Math.sign(z) * 0.018;
+            plane(backMat, XE - XW, EAVE, CX, EAVE / 2, z + Math.sign(z) * 0.019, z < 0 ? 0 : Math.PI);
+            sheets(xa, zp, xb, zp, 0, EAVE, 11);
+            HIL_WALLS.run(targetGroup, 'pa_cordolo', { x0: xa, z0: z, x1: xb, z1: z });
         });
 
         // ---------- 4. pavimento attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, ZS - ZN), std(0x8e8f8c, 0.85));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, ZS - ZN), HIL_WALLS.floor(0x8e8f8c, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

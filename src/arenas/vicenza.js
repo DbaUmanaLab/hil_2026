@@ -38,7 +38,7 @@
         // verniciato grigio, appena sotto la pista. Senza, fuori dalle balaustre si vedeva il vuoto
         const serviceFloor = new THREE.Mesh(
             new THREE.PlaneGeometry(XE - XW + 1, 2 * HL + 1),       // un poco oltre le pareti: niente fessura alla base
-            new THREE.MeshStandardMaterial({ color: 0x74797e, roughness: 0.78, metalness: 0 })
+            HIL_WALLS.floor(0x74797e, 0.78)
         );
         serviceFloor.rotation.x = -Math.PI / 2;
         serviceFloor.position.set(CXH, -0.015, 0);

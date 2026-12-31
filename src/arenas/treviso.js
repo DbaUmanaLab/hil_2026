@@ -152,7 +152,7 @@
         targetGroup.add(cb);
 
         // ---------- 6. pavimento in cemento attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * HL), new THREE.MeshStandardMaterial({ color: 0xbfc3c5, roughness: 0.35, metalness: 0.05 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * HL), HIL_WALLS.floor(0xbfc3c5, 0.35));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

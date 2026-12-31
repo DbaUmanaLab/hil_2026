@@ -299,7 +299,7 @@
         }));
 
         // ---------- 9. pavimento di servizio tra balaustre e tribune (gomma scura)
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * (HL + C)), new THREE.MeshStandardMaterial({ color: 0x3d4148, roughness: 0.95 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * (HL + C)), HIL_WALLS.floor(0x3d4148, 0.95));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

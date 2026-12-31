@@ -267,7 +267,7 @@
         });
 
         // ---------- 9. pavimento di servizio in cemento lucidato
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * XW, 2 * ZE), new THREE.MeshStandardMaterial({ color: 0xb2b4b6, roughness: 0.3, metalness: 0.05 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * XW, 2 * ZE), HIL_WALLS.floor(0xb2b4b6, 0.3));
         apron.rotation.x = -Math.PI / 2;
         apron.position.y = -0.01;
         targetGroup.add(apron);

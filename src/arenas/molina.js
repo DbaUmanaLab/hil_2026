@@ -200,7 +200,7 @@
         });
 
         // ---------- 9. pavimento di servizio
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * XW, 2 * ZE), new THREE.MeshStandardMaterial({ color: 0x8fa9bd, roughness: 0.6 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * XW, 2 * ZE), HIL_WALLS.floor(0x8fa9bd, 0.6));
         apron.rotation.x = -Math.PI / 2;
         apron.position.y = -0.01;
         targetGroup.add(apron);

@@ -32,16 +32,19 @@
             { len: XE - XW, x: CXH, z: HL, rot: Math.PI }
         ];
         const plane = (mat, w, h, x, y, z, rot) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = rot; targetGroup.add(m); return m; };
+        const plasterMat = HIL_WALLS.plaster(0xe9e9e4), backMat = new THREE.MeshStandardMaterial({ color: 0x8b8d8a, roughness: 0.8 });
+        const bandMat = HIL_WALLS.skin(new THREE.MeshStandardMaterial({ color: 0xc9ccd1, vertexColors: true, metalness: 0.45, roughness: 0.34, side: THREE.DoubleSide }), { wear: 0.5 });
+        const panelMat = HIL_WALLS.skin(new THREE.MeshStandardMaterial({ color: 0xc3c5be, vertexColors: true, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide }), { wear: 0.8, drip: 1 });
         sides.forEach(sd => {
             const n = new THREE.Vector3(Math.sin(sd.rot), 0, Math.cos(sd.rot));
-            const lower = plane(texMat('wall_lower.jpg', sd.len / 2, LOW_H / 2), sd.len, LOW_H, sd.x, LOW_H / 2, sd.z, sd.rot);
+            const lower = plane(plasterMat, sd.len, LOW_H, sd.x, LOW_H / 2, sd.z, sd.rot);
             lower.receiveShadow = preset.shadows;
-            const band = plane(texMat('silver_band.jpg', sd.len / 4, 1, { metalness: 0.5, roughness: 0.4 }), sd.len, BAND_H, sd.x + n.x * 0.3, LOW_H + BAND_H / 2, sd.z + n.z * 0.3, sd.rot);
-            const ledge = new THREE.Mesh(new THREE.BoxGeometry(sd.rot === 0 || sd.rot === Math.PI ? sd.len : 0.6, 0.08, sd.rot === 0 || sd.rot === Math.PI ? 0.6 : sd.len), new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 0.5, roughness: 0.4 }));
-            ledge.position.set(sd.x + n.x * 0.3, LOW_H, sd.z + n.z * 0.3);
-            targetGroup.add(ledge);
-            plane(texMat('wall_panel.jpg', sd.len / 2, (WALL_TOP - LOW_H - BAND_H) / 2, { normalMap: loadFileTexture(T + 'wall_panel_n.jpg', { repeat: [sd.len / 2, (WALL_TOP - LOW_H - BAND_H) / 2] }) }),
-                sd.len, WALL_TOP - LOW_H - BAND_H + 2.6, sd.x, (LOW_H + BAND_H + WALL_TOP + 2.6) / 2, sd.z, sd.rot);
+            plane(backMat, sd.len, WALL_TOP - LOW_H + 2.6, sd.x, (LOW_H + WALL_TOP + 2.6) / 2, sd.z, sd.rot);
+            // moduli in lamiera: zoccolo, fascia a punte di diamante con la mensola, due ordini di pannelli nervati
+            const tx = Math.cos(sd.rot) * sd.len / 2, tz = -Math.sin(sd.rot) * sd.len / 2, at = d => ({ x0: sd.x + tx + n.x * d, z0: sd.z + tz + n.z * d, x1: sd.x - tx + n.x * d, z1: sd.z - tz + n.z * d });
+            HIL_WALLS.run(targetGroup, 'pa_zoccolo', at(0));
+            HIL_WALLS.run(targetGroup, 'pa_fascia', Object.assign(at(0), { y: LOW_H, mat: bandMat, near: 26 }));
+            HIL_WALLS.run(targetGroup, 'pa_pannello', Object.assign(at(0.003), { y: LOW_H + BAND_H, rows: 2, dy: 5.2, mat: panelMat, near: 18 }));
         });
 
         // ---------- 2. telaio verde: pilastri, correnti, controventi a croce e finestroni
@@ -246,7 +249,7 @@
         for (let z = Z0 + 1; z <= Z1 - 1; z += 1.6) HIL_STANDS.offer(keep * 0.35, fan, -22.0, 0.9, z, true);
 
         // ---------- 9. pavimento di servizio attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, 2 * HL), new THREE.MeshStandardMaterial({ color: 0x8e9196, roughness: 0.85 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, 2 * HL), HIL_WALLS.floor(0x8e9196, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CXH, -0.01, 0);
         targetGroup.add(apron);

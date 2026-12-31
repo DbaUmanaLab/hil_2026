@@ -239,7 +239,7 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry([[V(XL + 0.3, 12.05, -30), V(XL + 0.3, 12.05, 30), 0.03]]), std(0x2a2c30, 0.5, 0.5)));
 
         // ---------- 7. pavimento di servizio
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LZ), std(0x6f7276, 0.85));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LZ), HIL_WALLS.floor(0x6f7276, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, CZ);
         targetGroup.add(apron);

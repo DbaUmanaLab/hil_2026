@@ -207,7 +207,7 @@
         ['banner_cus.jpg', 'banner_avelia.jpg', 'banner_promopost.jpg'].forEach((f, i) => wallBanner(f, 4.0, 1.0, CX - A + 0.75, 3.5, -12 + i * 12, Math.PI / 2));
 
         // ---------- 10. pavimento di servizio attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * HL), new THREE.MeshStandardMaterial({ color: 0x9a9da1, roughness: 0.85 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * HL), HIL_WALLS.floor(0x9a9da1, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

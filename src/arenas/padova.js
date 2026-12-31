@@ -148,7 +148,7 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(frames), std(0x2c4a38, 0.6)));
 
         // ---------- 5. pavimento verde attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - W0, ZS - ZN), std(0x2f8a4c, 0.7));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - W0, ZS - ZN), HIL_WALLS.floor(0x2f8a4c, 0.7));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

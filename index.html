@@ -68,6 +68,7 @@
     <script src="src/graphics/Stands3D.js"></script>
     <script src="src/graphics/Outdoor3D.js"></script>
     <script src="src/graphics/Windows3D.js"></script>
+    <script src="src/graphics/Walls3D.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
     <style>
@@ -5811,6 +5812,8 @@
         const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'] };
         // finestre, vetrate e lucernari (src/graphics/Windows3D.js)
         ['edera_trieste', 'forli', 'treviso', 'prague_rats', 'riccione'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Windows3DModel.js'));
+        // pareti (src/graphics/Walls3D.js)
+        ['edera_trieste', 'cittadella', 'torre_pellice', 'forli'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Walls3DModel.js'));
         // alberi e palazzi all'aperto o oltre le vetrate (src/graphics/Outdoor3D.js)
         ['palermo', 'kemarin', 'samb', 'carpentier', 'zlin', 'edera_trieste', 'time42', 'dome'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Outdoor3DModel.js'));
         const modelPromises = {};

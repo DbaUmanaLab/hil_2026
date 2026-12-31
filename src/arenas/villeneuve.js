@@ -42,7 +42,7 @@
         const lit = (t, k) => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k || 0.15, roughness: 0.8, side: THREE.DoubleSide });
 
         // ---------- 1. pavimento sportivo azzurro attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, 2 * ZL), new THREE.MeshStandardMaterial({ color: 0x6188ba, roughness: 0.6 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, 2 * ZL), HIL_WALLS.floor(0x6188ba, 0.6));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(XC, -0.01, 0);
         targetGroup.add(apron);

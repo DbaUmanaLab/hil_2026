@@ -200,7 +200,7 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(frames), std(0xc8cdd2, 0.4, 0.6)));
 
         // ---------- 8. pavimento di servizio (corridoi attorno alla pista)
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, 2 * ZE), std(0x9aa3aa, 0.8));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, 2 * ZE), HIL_WALLS.floor(0x9aa3aa, 0.8));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

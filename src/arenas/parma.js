@@ -158,7 +158,7 @@
         [-35, 35].forEach(z => { door(CX - xWall + 0.08, z, Math.PI / 2); door(CX + xWall - 0.08, z, -Math.PI / 2); });
 
         // ---------- 7. pavimento attorno alla pista (stesso cemento)
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * ZE), std(0x6f7c7b, 0.85));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * ZE), HIL_WALLS.floor(0x6f7c7b, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

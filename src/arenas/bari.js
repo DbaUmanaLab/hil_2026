@@ -44,7 +44,7 @@
         arenaCeilingHide = { group: ceilGroup, y: CEIL - 0.6 };
 
         // ---------- 1. pavimento attorno alla pista (stesse piastrelle, un po' più scure)
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LEN), std(0xc9c4b2, 0.6));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LEN), HIL_WALLS.floor(0xc9c4b2, 0.6));
         apron.rotation.x = -Math.PI / 2; apron.position.set(XR, -0.01, 0);
         targetGroup.add(apron);
 

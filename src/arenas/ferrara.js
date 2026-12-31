@@ -208,7 +208,7 @@
         [shade, bulb, cab].forEach(m => { m.instanceMatrix.needsUpdate = true; targetGroup.add(m); });
 
         // ---------- 6. pavimento attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, 2 * HL), new THREE.MeshStandardMaterial({ color: 0x8f9496, roughness: 0.85 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, 2 * HL), HIL_WALLS.floor(0x8f9496, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

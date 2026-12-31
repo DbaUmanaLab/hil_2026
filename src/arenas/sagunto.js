@@ -51,7 +51,7 @@
         arenaCeilingHide = { group: ceilGroup, y: 14.5 };      // solo la vista dall'alto col telefono in verticale (15 m) sale fra le capriate
 
         // ---------- 1. pavimento in cemento grigio attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LEN), new THREE.MeshStandardMaterial({ color: 0x8c8e8e, roughness: 0.75 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LEN), HIL_WALLS.floor(0x8c8e8e, 0.75));
         apron.rotation.x = -Math.PI / 2;
         apron.position.y = -0.01;
         targetGroup.add(apron);

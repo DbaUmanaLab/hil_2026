@@ -235,7 +235,7 @@
         arenaSwayItems.push({ obj: flagPivot, amp: 0.03, speed: 0.6 + Math.random() * 0.3, phase: Math.random() * 6 });
 
         // ---------- 9. pavimento di servizio attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * HL), new THREE.MeshStandardMaterial({ color: 0x8e9195, roughness: 0.85 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * HL), HIL_WALLS.floor(0x8e9195, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

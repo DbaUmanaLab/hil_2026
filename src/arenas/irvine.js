@@ -221,7 +221,7 @@
         });
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(frame), aluDark));
         // pavimento in cemento di tutto il capannone (corridoio compreso)
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, 2 * ZE), std(0xa8a9a6, 0.85));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, 2 * ZE), HIL_WALLS.floor(0xa8a9a6, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

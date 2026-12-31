@@ -183,7 +183,7 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(hang), steelMat));
 
         // ---------- 6. pavimento attorno alla pista (stessa resina, più scura)
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, 2 * (HM + E)), new THREE.MeshStandardMaterial({ color: 0x7e544b, roughness: 0.7 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, 2 * (HM + E)), HIL_WALLS.floor(0x7e544b, 0.7));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

@@ -1,6 +1,6 @@
 // Superfici con texture reali per gli elementi uguali in tutti i palazzetti: panchine, panca puniti, tavolo dei
 // cronometristi, balaustre e plexiglass; spalti e gradoni. Immagini: tools/generate_common_textures.py (ambientCG, CC0).
-//   HIL_SURFACES.material(nome, colore)          rubber, bench_wood, painted_wood, desk_wood, metal, concrete, plaster; il colore tinge
+//   HIL_SURFACES.material(nome, colore)          rubber, bench_wood, painted_wood, desk_wood, metal, concrete, plaster, osb; il colore tinge
 //   HIL_SURFACES.box(w, h, d, nome)              parallelepipedo con la texture in misura reale (metri), venature lungo il lato lungo
 //   HIL_SURFACES.geo(w, h, d, mat)               come box, ma sceglie da sé secondo il materiale (moduli in src/arenas/)
 //   HIL_SURFACES.boxes(elenco, nome)            tanti box in una geometria sola
@@ -19,6 +19,7 @@
         metal: { size: 0.5, grain: 'u', bump: 0.4, metalness: 0.35, flat: 0.4 },
         concrete: { size: 3.2, grain: 'u', bump: 0.9, metalness: 0, flat: 0.85 },
         plaster: { size: 3, grain: 'u', bump: 0.8, metalness: 0, flat: 0.9 },
+        osb: { size: 1.3, grain: 'v', bump: 0.9, metalness: 0, flat: 0.8 },
         glass: { size: 1.6, grain: 'u' }
     };
     const LIFT = { painted_wood: [1.17, 1.4], concrete: [1.25, 1.6], plaster: [1.1, 1.24] };      // Media, colore lineare

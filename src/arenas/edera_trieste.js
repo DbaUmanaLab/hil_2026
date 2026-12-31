@@ -29,9 +29,12 @@
         const plane = (mat, w, h, x, y, z, rotY) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = rotY; targetGroup.add(m); return m; };
 
         // ---------- 1. pareti
-        const wallMat = texMat('wall_blue.jpg', 1, 1);
+        const wallMat = HIL_WALLS.plaster(0xbfdcf4);     // intonaco azzurro
+        const RUN = (p, x0, z0, x1, z1, o) => HIL_WALLS.run(targetGroup, p, Object.assign({ x0, z0, x1, z1 }, o));
+        RUN('pa_zoccolo', XE, HL, XE, -HL); RUN('pa_zoccolo', XE, -HL, XW, -HL); RUN('pa_zoccolo', XW, HL, XE, HL);
+        [[XE, 5.6, HL, -HL], [null, WALL_H, -HL, HL]].forEach(([x, h, a, b]) => x === null ? (RUN('pa_giunto', XE, a, XW, a, { step: 7.5, sy: h }), RUN('pa_giunto', XW, b, XE, b, { step: 7.5, sy: h })) : RUN('pa_giunto', x, a, x, b, { step: 7.9, sy: h }));
         // lato panchine (+x): intonaco, fascia di finestre a nastro, intonaco
-        plane(texMat('wall_blue.jpg', 2 * HL / 4, 5.6 / 4), 2 * HL, 5.6, XE, 2.8, 0, -Math.PI / 2);
+        plane(wallMat, 2 * HL, 5.6, XE, 2.8, 0, -Math.PI / 2);
         // vetro vero (trasparente) col telaio verde: fuori si vedono gli alberi in 3D (sezione 1b)
         const glassWinMat = new THREE.MeshBasicMaterial({ color: 0xd6e8f4, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
         glassWinMat.userData.sunWindow = true;       // finestra verso l'esterno: di giorno ci entra il sole (index.html)
@@ -39,13 +42,12 @@
         const bays = (n, x, y, ry) => Array.from({ length: n }, (_, i) => [x, y, -HL + (i + 0.5) * 2 * HL / n, ry]);
         glassPane(XE, 5.6, 7.4, -Math.PI / 2);
         HIL_WINDOWS.frames(targetGroup, 've_nastro', bays(33, XE - 0.02, 5.6, -Math.PI / 2), { color: 0x24563c });
-        plane(texMat('wall_blue.jpg', 2 * HL / 4, 0.6 / 4), 2 * HL, 0.6, XE, 7.7, 0, -Math.PI / 2);
+        plane(wallMat, 2 * HL, 0.6, XE, 7.7, 0, -Math.PI / 2);
         // lato tribuna (-x): vetrata a tutta altezza sugli alberi, moduli larghi con il traverso in alto (come nella foto)
         glassPane(XW, 0, WALL_H, Math.PI / 2);
         HIL_WINDOWS.frames(targetGroup, 've_trieste', bays(18, XW + 0.02, 0, Math.PI / 2), { color: 0x24563c });
         // testate in intonaco azzurro
-        [-1, 1].forEach(dir => plane(texMat('wall_blue.jpg', LX / 4, WALL_H / 4), LX, WALL_H, CX, WALL_H / 2, dir * HL, dir > 0 ? Math.PI : 0));
-        void wallMat;
+        [-1, 1].forEach(dir => plane(wallMat, LX, WALL_H, CX, WALL_H / 2, dir * HL, dir > 0 ? Math.PI : 0));
 
         // ---------- 1b. fuori dalle vetrate: prato, alberi in 3D e il fondale della collina
         // userData.arenaOutside: il giorno generico (index.html) non li conta nell'ingombro del palazzetto.
@@ -110,12 +112,10 @@
 
         // ---------- 3. copertura reticolare a due falde
         // fascia d'intonaco tra la cima delle pareti e la gronda, timpani sulle testate
-        [[XE, -Math.PI / 2], [XW, Math.PI / 2]].forEach(([x, r]) => plane(texMat('wall_blue.jpg', 2 * HL / 4, (EAVE - WALL_H) / 4), 2 * HL, EAVE - WALL_H, x, (WALL_H + EAVE) / 2, 0, r));
+        [[XE, -Math.PI / 2], [XW, Math.PI / 2]].forEach(([x, r]) => plane(wallMat, 2 * HL, EAVE - WALL_H, x, (WALL_H + EAVE) / 2, 0, r));
         const gable = new THREE.Shape();
         gable.moveTo(XW, WALL_H); gable.lineTo(XE, WALL_H); gable.lineTo(XE, EAVE); gable.lineTo(CX, RIDGE); gable.lineTo(XW, EAVE); gable.lineTo(XW, WALL_H);
-        const gableTex = loadFileTexture(T + 'wall_blue.jpg', { repeat: [0.25, 0.25] });
-        const gableMat = new THREE.MeshStandardMaterial({ map: gableTex, roughness: 0.88, side: THREE.DoubleSide });
-        [-1, 1].forEach(dir => { const g = new THREE.Mesh(new THREE.ShapeGeometry(gable), gableMat); g.position.z = dir * HL; targetGroup.add(g); });
+        [-1, 1].forEach(dir => { const g = new THREE.Mesh(new THREE.ShapeGeometry(gable), wallMat); g.position.z = dir * HL; targetGroup.add(g); });
         const ceilGroup = new THREE.Group();
         targetGroup.add(ceilGroup);
         const roofMat = new THREE.MeshStandardMaterial({ color: 0xd9dde0, emissive: 0xc9ced3, emissiveIntensity: 0.25, roughness: 0.85, side: THREE.DoubleSide });
@@ -285,7 +285,7 @@
         });
 
         // ---------- 8. pavimento di servizio attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, 2 * HL), new THREE.MeshStandardMaterial({ color: 0x8fa3b2, roughness: 0.85 }));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, 2 * HL), HIL_WALLS.floor(0x8fa3b2, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, 0);
         targetGroup.add(apron);

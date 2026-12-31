@@ -274,7 +274,7 @@
         ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(cables), std(0x111214, 0.6, 0.3)));
 
         // ---------- 8. pavimento di servizio in cemento
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LZ), std(0x9fa09c, 0.85));
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LZ), HIL_WALLS.floor(0x9fa09c, 0.85));
         apron.rotation.x = -Math.PI / 2;
         apron.position.set(CX, -0.01, CZ);
         targetGroup.add(apron);
