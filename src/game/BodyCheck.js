@@ -6,15 +6,15 @@
 //   pair(a, b)          i due si stanno scontrando: non si respingono come due che si sfiorano
 //   radius(v)           quanto può avvicinarsi alla sponda chi è stato colpito
 //   pose(v, f, dt)      clip e istante della caduta (src/game/ContactAnimator.js)
-// Interruttore: ?contrasti=1 / ?contrasti=0 nell'indirizzo (resta memorizzato), o HIL_CHECK.on.
+// Acceso per tutti; ?contrasti=0 / ?contrasti=1 nell'indirizzo lo spegne e riaccende (resta memorizzato), come HIL_CHECK.on.
 (function () {
     const F = window.HIL_FOUL_MOVES, K = window.HIL_CONTACT_MOVES, C = window.HIL_CLIPS;
     if (!F || !K || !C || typeof THREE === 'undefined') return;
-    let on = false;
+    let on = true;
     try {
         const m = /[?&]contrasti=([01])/.exec(location.search);
         if (m) localStorage.setItem('hil_contrasti', m[1]);
-        on = localStorage.getItem('hil_contrasti') === '1';
+        on = localStorage.getItem('hil_contrasti') !== '0';
     } catch (e) { /* senza memoria del browser resta com'è */ }
     const TOUCH = 0.66, CLOSE = 0.42, KEEP = 0.7;           // m: distanza dei corpi al contatto; s: tempo massimo per arrivarci; s: poi non si attraversano
     const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), end = c => (c.n - 1) / c.fps;
