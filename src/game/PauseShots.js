@@ -38,7 +38,7 @@
     }
     function circle() {
         const team = Math.random() < 0.5 ? 'home' : 'guest', gk = keeper(team), list = men(team); if (!gk || list.length < 3) return null;
-        const G = team === 'home' ? goalOffsetZ : -goalOffsetZ, o = G > 0 ? -1 : 1, cz = G + o * 3.0, R = 1.12, n = list.length + 1;
+        const G = ownEnd(team) * goalOffsetZ, o = G > 0 ? -1 : 1, cz = G + o * 3.0, R = 1.12, n = list.length + 1;
         // il portiere dalla parte della porta, gli altri attorno, tutti chinati verso il centro
         const seat = list.map((s, i) => { const a = (i + 1) / n * Math.PI * 2, x = Math.sin(a) * R, z = cz - o * Math.cos(a) * R; return { x, z, yaw: face(x, z, 0, cz) }; }), gz = cz - o * (R + 0.12);
         const step = t => { list.forEach((s, i) => put(s, seat[i].x, seat[i].z, seat[i].yaw, i % 2 ? 'piegato' : 'rginocchia', t + i * 0.7, i > 1)); put(gk, 0, gz, face(0, gz, 0, cz), 'gkrialza', 9); };

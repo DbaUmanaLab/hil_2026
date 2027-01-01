@@ -64,12 +64,12 @@
         },
         crease(team, a) {
             if (!a || !a.body3D) return null;
-            const d = team === 'home' ? 1 : -1, z = d * (goalOffsetZ - 0.75), yaw = d > 0 ? 0 : Math.PI, step = (t, dt) => { put(a, 0, z, yaw + d * 0.42, 'gkconcentra', t); rest(dt, [a]); };
+            const d = ownEnd(team), z = d * (goalOffsetZ - 0.75), yaw = d > 0 ? 0 : Math.PI, step = (t, dt) => { put(a, 0, z, yaw + d * 0.42, 'gkconcentra', t); rest(dt, [a]); };
             return mk({ tag: 'IN PORTA', title: '', sub: `${clubOf(a)} • ${scoreHome}-${scoreGuest}`, goalieSkater: a, duration: 3.5, cam: zoom({ at: () => V(0, 1.36 + 0.10 * ss(0.05, 0.75, step.k || 0), z), size: k => (step.k = k, 1.7 - 0.72 * ss(0.05, 0.75, k)), side: -1, dz: -d * 13, y: 2.6, skip: [a], face: () => yaw }) }, [a], step);
         },
         post(team, a, tag) {
             if (!a || !a.body3D) return null;
-            const d = team === 'home' ? 1 : -1, z = d * (goalOffsetZ - 0.40), out = d > 0 ? 0 : Math.PI, g = M.gktraversa.giro, x0 = -0.35;
+            const d = ownEnd(team), z = d * (goalOffsetZ - 0.40), out = d > 0 ? 0 : Math.PI, g = M.gktraversa.giro, x0 = -0.35;
             const step = (t, dt) => { const w = ss(g[0], g[1], t); put(a, x0, z - d * 0.30 * w, out - Math.PI * (1 - w) + d * (0.1 + 0.32 * w), 'gktraversa', t); rest(dt, [a]); };
             return mk({ tag: tag || 'IL PORTIERE', title: '', sub: `${clubOf(a)} • ${did(a)}`, goalieSkater: a, duration: 5.0, cam: zoom({ at: () => V(x0 - 0.08, 0.98 + 0.56 * ss(0.42, 0.85, step.k || 0), z), size: k => (step.k = k, 2.3 - 1.05 * ss(0.42, 0.85, k)), side: -1, dz: -d * 14, y: 2.7, skip: [a], face: () => out }) }, [a], step);
         }

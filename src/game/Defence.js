@@ -24,7 +24,7 @@
     function annotate(team, plan, ctx) {
         const c = plan && plan.carrier;
         if (!plan || plan.mode !== 'defend' || !c || !plan.tac) return;
-        const dir = team === 'home' ? -1 : 1, goal = -dir * goalOffsetZ, m = memo[team];
+        const dir = -ownEnd(team), goal = -dir * goalOffsetZ, m = memo[team];
         const depth = p => (p.z - goal) * dir, at = (x, d) => new THREE.Vector3(clamp(x, -rinkWidth / 2 + 1.5, rinkWidth / 2 - 1.5), 0, goal + dir * d);
         const cp = c.mesh.position, cd = depth(cp), T = window.HIL_TACTICS, id = plan.tac.kind;
         const gk = skaters.find(s => s.team === team && s.isGoalie && !s.pulled), away = gk ? Math.hypot(gk.mesh.position.x - clamp(cp.x * 0.2, -1.2, 1.2), Math.max(0, depth(gk.mesh.position) - 1.4)) : 9;

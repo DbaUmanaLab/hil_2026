@@ -39,7 +39,7 @@
         currentPuckCarrier = g; carrierHoldTimer = 0.45; puckReleaseCooldown = 0; lastScoringSkater = g; lastPassInfo = null;
         puckPhysics.velocity.set(0, 0, 0);
     }
-    const goalZ = g => (g.team === 'home' ? goalOffsetZ : -goalOffsetZ), outOf = g => (g.team === 'home' ? -1 : 1);
+    const goalZ = g => ownEnd(g.team) * goalOffsetZ, outOf = g => -ownEnd(g.team);
     // compagno a cui darla: smarcato, con la linea libera; meglio di lato e non troppo lontano
     function mate(g) {
         const O = foes(g), z = goalZ(g), out = outOf(g); let best = null, bs = 0.12;

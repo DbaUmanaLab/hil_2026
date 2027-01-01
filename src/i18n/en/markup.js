@@ -88,6 +88,7 @@ I18N.add('en', {
     'ATTENDI...': 'WAIT...',
     'premi': 'press',
     'TIRO': 'SHOOT',
+    'PASSAGGIO': 'PASS',
     'al via': 'on the drop',
     // comandi touch e replay
     'Cambia linea': 'Change line',

@@ -97,6 +97,11 @@
         const b = s.brakeAmt || 0;
         s._skidCd = Math.max(0, (s._skidCd || 0) - dt);
         const sk = [s.leftSkate, s.rightSkate];
+        // rimesso al suo posto (ingaggio, inizio periodo, cambio): la frenata in corso non vale più, altrimenti la striscia
+        // andrebbe dal punto di prima a quello nuovo, da una parte all'altra della pista
+        const p = s.mesh.position, jump = s._skidAt ? Math.hypot(p.x - s._skidAt.x, p.z - s._skidAt.z) : 0;
+        (s._skidAt = s._skidAt || { x: 0, z: 0 }).x = p.x; s._skidAt.z = p.z;
+        if (jump > 0.5 + 20 * dt) { s._skid = null; s._skidPrev = b; return; }
         if (!s._skid && b > 0.45 && (s._skidPrev || 0) <= 0.45 && speed > 4 && s._skidCd <= 0 && s.mesh.position.y < 0.05) {
             s._skid = { t: 0, starts: sk.map(k => k ? k.getWorldPosition(new THREE.Vector3()) : null) };
         } else if (s._skid) {
@@ -107,7 +112,7 @@
                     if (!k || !a) return;
                     k.getWorldPosition(_w);
                     const dx = _w.x - a.x, dz = _w.z - a.z, len = Math.hypot(dx, dz);
-                    if (len < 0.25) return;
+                    if (len < 0.25 || len > 0.6 + 14 * s._skid.t) return;      // più di quanto si possa strisciare in quel tempo
                     _c.set((a.x + _w.x) / 2, 0, (a.z + _w.z) / 2);
                     emit(_c, dx, dz, len + 0.15);
                 });

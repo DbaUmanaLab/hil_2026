@@ -13,7 +13,7 @@
 (function () {
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, sig = x => 1 / (1 + Math.exp(-x));
     const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), P = s => s.mesh.position, now = () => clock.getElapsed();
-    const dirOf = team => (team === 'home' ? -1 : 1), other = team => (team === 'home' ? 'guest' : 'home');
+    const dirOf = team => -ownEnd(team), other = team => (team === 'home' ? 'guest' : 'home');
     const own = (team, z) => (z + dirOf(team) * goalOffsetZ) * dirOf(team);          // metri dalla propria porta
     const at = (team, x, d) => new THREE.Vector3(clamp(x, -rinkWidth / 2 + 1.4, rinkWidth / 2 - 1.4), 0, dirOf(team) * (clamp(d, -3.4, 65.4) - goalOffsetZ));
     const LEN = () => goalOffsetZ * 2;

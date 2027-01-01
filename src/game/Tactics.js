@@ -103,8 +103,8 @@
         const r = RT[clubId] || { off: 70, def: 70, goa: 70 };
         const avg = (r.off + r.def + r.goa) / 3, h = hash(String(clubId));
         const off = r.off >= r.def + 3 ? 'diamond' : r.def >= r.off + 3 ? 'box22' : ['diamond', 'cycle', 'giveandgo'][h % 3];
-        const def = avg >= 78 ? 'forecheck_high' : avg < 64 ? 'box_passive' : r.def > r.off ? 'box_aggressive' : (h >> 3) % 4 === 0 ? 'man_to_man' : 'forecheck_neutral';
-        return { off, def, pp: ['pp13', 'umbrella', 'pp_deep', 'umbrella'][(h >> 5) % 4], pk: avg >= 78 ? 'triangle_aggressive' : 'triangle' };
+        const def = avg >= 78 ? 'forecheck_high' : avg < 64 ? 'box_passive' : r.def > r.off ? 'box_aggressive' : (h >>> 3) % 4 === 0 ? 'man_to_man' : 'forecheck_neutral';
+        return { off, def, pp: ['pp13', 'umbrella', 'pp_deep', 'umbrella'][(h >>> 5) % 4], pk: avg >= 78 ? 'triangle_aggressive' : 'triangle' };
     }
     function initialFor(clubId) {
         const t = defaultsFor(clubId), saved = loadSaved()[clubId];
@@ -147,9 +147,9 @@
     // =====================================================================
     // GEOMETRIA
     // =====================================================================
-    const dirOf = team => (team === 'home' ? -1 : 1);                 // verso d'attacco (come aiAttackDir)
+    const dirOf = team => -ownEnd(team);                 // verso d'attacco (come aiAttackDir)
     const goalZ = () => G('goalOffsetZ') || 31;
-    const sideSign = team => (team === 'home' ? 1 : -1);              // come le corsie delle ali nell'AI
+    const sideSign = team => ownEnd(team);              // come le corsie delle ali nell'AI
     // posto (x, d) nella zona d'attacco o nella propria zona → coordinate della pista
     function attackPoint(team, x, d, v) {
         const dir = dirOf(team);

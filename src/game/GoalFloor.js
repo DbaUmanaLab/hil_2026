@@ -91,7 +91,7 @@
     function play(team, style) {
         if (!mesh) build();
         if (!(style in STYLE)) { const K = Object.keys(STYLE); style = K[Math.floor(Math.random() * K.length)]; }
-        const U = mesh.material.uniforms, side = team === 'home' ? -1 : 1, [a, b] = colours(team), f = camera.getWorldDirection(new THREE.Vector3());
+        const U = mesh.material.uniforms, side = -ownEnd(team), [a, b] = colours(team), f = camera.getWorldDirection(new THREE.Vector3());
         setLabel(); mesh.userData.style = style;
         const alongX = Math.abs(f.x) > Math.abs(f.z) * 1.3, up = alongX ? new THREE.Vector2(Math.sign(f.x), 0) : new THREE.Vector2(0, Math.sign(f.z) || 1);
         U.uUp.value.copy(up); U.uRight.value.set(-up.y, up.x);

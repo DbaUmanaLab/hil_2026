@@ -18,7 +18,7 @@
     const count = { slide: 0, knee: 0, hit: 0, foul: 0 }, rest = { home: 0, guest: 0 };
     const A = new THREE.Vector3(), B = new THREE.Vector3(), H = new THREE.Vector3();
     const level = team => (team === getUserTeam() ? 'normal' : normDifficulty(matchConfig.difficulty));
-    const ownZ = team => (team === 'home' ? goalOffsetZ : -goalOffsetZ);
+    const ownZ = team => ownEnd(team) * goalOffsetZ;
 
     function can(s) {
         return s.onIce && !s.isGoalie && !s.isRef && s.body3D && !(s.stunTimer > 0) && !s.block && !(s.blockRest > 0) && s.lineChangeState === 'none' && currentPuckCarrier !== s;

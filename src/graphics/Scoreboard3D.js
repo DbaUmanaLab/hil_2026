@@ -17,7 +17,7 @@
         cittadella: { n: 1.6, s: 3.45 }, vicenza: { n: [4.05, 4.05, 4.45, 4.45], s: [4.05, 4.05, 4.45, 4.45] },
         cus_verona: { n: 0.25, s: 3.45 },
         roma: { n: [3.74, 3.44, 4.76, 4.49] }, novi: { n: [8.08, 8.49, 8.88, 9.29] }, piacenza: { n: [1.24, 1.19, 2.27, 2.21] },
-        asiago: { n: 0.3 }, forli: { n: 0.45 }, fox_legnaro: { n: 0.2 }, edera_trieste: { n: 0.1 }, kraken_camaiore: { n: 0.1 },
+        asiago: { n: 0.3 }, fox_legnaro: { n: 0.2 }, edera_trieste: { n: 0.1 }, kraken_camaiore: { n: 0.1 },
         villeneuve: { n: 0.2 }, treviso: { n: 0.2 }, empoli: { n: 0.6 }, ferrara: { n: [0.11, 0.11, 0.2, 0.2] }, parma: { n: 0.6 },
         padova: { n: 0.6 }, espanya: { n: [0.05, 0.05, 0.4, 0.4] }, aranda: { n: 0.5 }, anglet: { n: 0.36 }, angers: { n: 0.7 },
         vierzon: { n: [0.4, 0.4, 0.34, 0.34] }, metz: { n: [0.4, 0.4, 0.34, 0.34] }, riccione: { n: 0.3 }, bari: { n: 0.3 },

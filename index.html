@@ -425,6 +425,8 @@
         .hint-chip.is-charging .hint-bar { width: 54px; }
         #shot-power-wrap.hint-chip.is-michigan { background: rgba(214,160,40,.72); border-color: rgba(255,226,150,.9); }
         .hint-bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #facc15, #ef4444); }
+        #shot-power-wrap.hint-chip.is-pass { background: rgba(20,110,150,.6); border-color: rgba(125,225,255,.85); }
+        .hint-chip.is-pass .hint-bar > span { background: linear-gradient(90deg, #a5f3fc, #06b6d4); }
         /* ingaggio: pillola compatta in alto */
         .fo-pill { display: flex; align-items: center; gap: 12px; padding: 7px 16px; border-radius: 999px; background: rgba(12,16,26,.72); border: 1.5px solid rgba(250,204,21,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: 'Oswald', sans-serif; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.35); transition: border-color .2s, transform .2s; }
         .fo-pill.is-go { border-color: #34d399; transform: scale(1.06); }
@@ -2028,8 +2030,11 @@
             matchConfig.userTeam = team === 'guest' ? 'guest' : 'home';
             try { localStorage.setItem('hil_user_team', matchConfig.userTeam); } catch (e) {}
         }
-        // +1 se l'utente gioca in casa (attacca verso -z), -1 se ospite: orienta le telecamere
-        function userSideSign() { return getUserTeam() === 'home' ? 1 : -1; }
+        // Le squadre cambiano campo a ogni periodo. ownEnd: segno di z della porta difesa dalla squadra; nei periodi dispari la casa
+        // difende a +z e attacca verso -z, nei pari il contrario. Panchine e panche puniti restano sempre al loro posto.
+        function ownEnd(team) { return (team === 'home') === (currentPeriod % 2 === 1) ? 1 : -1; }
+        // da che parte stanno le telecamere: dietro la porta dell'utente (+1: guarda verso -z)
+        function userSideSign() { return ownEnd(getUserTeam()); }
 
         // Statistiche Partita e Periodi
         let currentPeriod = 1;
@@ -2587,6 +2592,8 @@
             carpentier: { side: '+x', elev: 34 },
             // Forum Biwi: il sole entra dalle finestre basse e dal policarbonato del lato delle panchine
             biwi: { side: '+x', elev: 30 },
+            // Forlì: finestroni su tutti i lati e tende chiare, la sala è luminosa; sole più alto, chiazze corte
+            forli: { elev: 48, intensity: 1.9, ambient: 0.8, hemi: 1.35, exposure: 0.84 },
             // The Dome: luce diffusa dal telo bianco, sole alto
             dome: { side: '+x', elev: 72 }
         };
@@ -2869,9 +2876,9 @@
                 sunRadius: ov.veil ? 5 : 1.6,
                 sunIntensity: ov.intensity || (outdoor ? 1.6 : 2.6),
                 sunIntensityFlat: outdoor ? 1.6 : 1.0,
-                ambient: outdoor || ov.veil ? 0.75 : 0.45,
-                hemi: ov.veil ? 1.25 : outdoor ? 1.0 : 0.85,
-                exposure: 0.74,
+                ambient: ov.ambient || (outdoor || ov.veil ? 0.75 : 0.45),
+                hemi: ov.hemi || (ov.veil ? 1.25 : outdoor ? 1.0 : 0.85),
+                exposure: ov.exposure || 0.74,
                 apply(mode, info) {
                     const day = mode === 'day';
                     shell.visible = day && info.shadows && !ov.veil;
@@ -3480,6 +3487,8 @@
         const joyInput = { active: false, x: 0, y: 0, touchId: null };
         let shotCharging = false;
         let shotChargePower = 0;
+        let passCharge = null;               // passaggio tenuto premuto: { s: chi passa, t: secondi, power: 0..1 }
+        let passFlight = null;               // passaggio forte in viaggio: { from, team, power, t, tried: avversario -> lo manca }
         let puckReleaseCooldown = 0;
 
         // disco da hockey in linea vero: 76 mm di diametro, 25 mm di spessore (prima era circa sei volte più grande)
@@ -3603,6 +3612,7 @@
         const goalMessage = document.getElementById('goal-message');
         const shotPowerWrap = document.getElementById('shot-power-wrap');
         const shotHintLabel = document.getElementById('shot-hint-label');
+        const shotHintKey = shotPowerWrap.querySelector('.hint-key');
         const shotPowerPct = document.getElementById('shot-power-pct');
         const shotPowerFill = document.getElementById('shot-power-fill');
         const actionControlsBar = document.getElementById('action-controls-bar');
@@ -5321,9 +5331,9 @@
                 n.position.set(-9.5, 4.6, -39.8);
                 n.scale.setScalar(0.4);
             } else if (matchConfig.arena === 'forli') {
-                n.position.set(24.05, 7.1, 0);
+                n.position.set(23.95, 7.08, -40 + 7.5 * 80 / 17);      // nella campata col controvento, sopra l'ingresso (src/arenas/forli.js)
                 n.rotation.y = -Math.PI / 2;
-                n.scale.setScalar(0.45);
+                n.scale.setScalar(1);
             } else if (matchConfig.arena === 'asiago') {
                 n.position.set(0, 3.55, 38.3);
                 n.rotation.y = Math.PI;
@@ -5534,7 +5544,7 @@
                 { z: 19.25, len: 18.5, mat: cleanBoardMat }
             ].forEach((sec, si) => {
                 if (si === 1) { buildPenaltyBoxBoards(sec, leftX, boardHeight, boardThick, glassH, glassMat, fileArena, preset, arenaId); return; }
-                const citMat = fileArena && fileBoardMat(fileArena, ['boards_a.jpg', 'boards_center.jpg', 'boards_b.jpg'][si], sec.len, 0);
+                const citMat = fileArena && (fileArena.clearWest ? getPolyBoardMat() : fileBoardMat(fileArena, ['boards_a.jpg', 'boards_center.jpg', 'boards_b.jpg'][si], sec.len, 0));
                 const b = window.HIL_BOARDS.straight(sec.len, -1, 0, citMat || sec.mat, arenaId);
                 b.position.set(leftX, boardHeight / 2, sec.z);
                 b.castShadow = preset.shadows;
@@ -5813,7 +5823,7 @@
         const arenaModulePromises = {};
         // finestre, ringhiere, giunti degli archi, impalcatura (tools/generate_structures3d.py) e casetta del bar: solo per chi li usa
         const STRUCTURES = 'src/graphics/Structures3DModel.js';
-        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'], milano: ['src/graphics/Milano3DModel.js'] };
+        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'], milano: ['src/graphics/Milano3DModel.js'], forli: ['src/graphics/Forli3DModel.js'] };
         // finestre, vetrate e lucernari (src/graphics/Windows3D.js)
         ['edera_trieste', 'forli', 'treviso', 'prague_rats', 'riccione'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Windows3DModel.js'));
         // pareti (src/graphics/Walls3D.js)
@@ -6192,7 +6202,7 @@
             vicenza: { dir: VIC_TEX, normal: CIT_TEX + 'rink_normal.jpg', floorTint: 0x88aadb, floorTintLow: 0x7d9cc6 },
             milano: { dir: 'assets/textures/milano/', normal: CIT_TEX + 'rink_normal.jpg', floorTint: 0xa4bedf, floorTintLow: 0x8aa6cc },
             cus_verona: { dir: 'assets/textures/cus_verona/', normal: 'assets/textures/cus_verona/rink_normal.jpg', floorTint: 0xb4b6b9, floorTintLow: 0x86888c, glassBoards: true },
-            forli: { dir: 'assets/textures/forli/', normal: 'assets/textures/forli/rink_normal.jpg', floorTint: 0xa6a49f, floorTintLow: 0x8a8884, noSideGlass: true },
+            forli: { dir: 'assets/textures/forli/', normal: 'assets/textures/forli/rink_normal.jpg', floorTint: 0xc6bba8, floorTintLow: 0x8c8880, noSideGlass: true, clearWest: true },
             asiago: { dir: 'assets/textures/asiago/', normal: 'assets/textures/asiago/rink_normal.jpg', floorTint: 0x8fa3b2, floorTintLow: 0x7d909e },
             // Fox Arena: niente vetro sopra le balaustre, solo le reti di protezione
             fox_legnaro: { dir: 'assets/textures/fox_legnaro/', normal: 'assets/textures/fox_legnaro/rink_normal.jpg', floorTint: 0xa4a6a8, floorTintLow: 0x96989a, noGlass: true },
@@ -6290,7 +6300,7 @@
             zlin: { dir: 'assets/textures/zlin/', normal: 'assets/textures/zlin/rink_normal.jpg', floorTint: 0xf2f4f6, floorTintLow: 0xe4e6ea }
         };
 
-        // Balaustre: ogni striscia rappresenta 18,5 m di pannelli pubblicitari
+        // Balaustre: ogni striscia rappresenta 18,5 m di pannelli pubblicitari. clearWest: lato tribuna in lastre trasparenti
         let polyBoardMat = null;
         function getPolyBoardMat() {
             if (!polyBoardMat) polyBoardMat = window.HIL_ARENA_MATS.plexiglass({ color: 0xe6eef4 });
@@ -9521,9 +9531,9 @@
             backup.stunTimer = 0;
             backup.shootAnim = 0;
             backup.velocity.set(0, 0, 0);
-            const gz = team === 'home' ? goalOffsetZ - 0.65 : -goalOffsetZ + 0.65;
+            const gz = ownEnd(team) * (goalOffsetZ - 0.65);
             backup.mesh.position.set(0, 0, gz);
-            backup.rotationY = team === 'home' ? 0 : Math.PI;
+            backup.rotationY = ownEnd(team) > 0 ? 0 : Math.PI;
             backup.mesh.rotation.set(0, backup.rotationY, 0);
             setSkaterHockeyReadyPose(backup, 0, 0);
             if (window.HIL_POSE) window.HIL_POSE.reset(backup);
@@ -10084,7 +10094,7 @@
             refSignsFor = state;
             const near = (x, z) => referees.slice().sort((a, b) => Math.hypot(a.mesh.position.x - x, a.mesh.position.z - z) - Math.hypot(b.mesh.position.x - x, b.mesh.position.z - z))[0];
             if (state === 'goal_celebration') {                // indica la porta, poi va al tavolo
-                const z = replayGoalSide === 'home' ? -goalOffsetZ : goalOffsetZ, r = near(0, z);
+                const z = aiOppGoalZ(replayGoalSide), r = near(0, z);
                 if (r) R.point(r, 0, z, 'indica', { hold: 0.3 });
             } else if (state === 'goalie_freeze' && goalieFreeze) {      // fischia e indica il punto d'ingaggio
                 const r = near(puck.position.x, puck.position.z);
@@ -11025,25 +11035,76 @@
             hudToastTimer = setTimeout(() => el.classList.remove('is-on'), 1800);
         }
 
-        function getPlayerChevron() {
-            if (playerChevron) return playerChevron;
+        // Segnaposto: triangolo pieno su chi si comanda, triangolo vuoto sul compagno che riceverebbe il passaggio (o che si
+        // prenderebbe col tasto del passaggio, senza disco), doppia freccia a terra nel verso in cui si pattina. I colori sono quelli della squadra, smorzati.
+        // colore della squadra: il primo, o il secondo se il primo è nero, bianco o grigio; saturazione e luminosità contenute
+        function markerColor(clubId) {
+            const th = ROSTER_THEMES[clubId] || {}, hsl = h => new THREE.Color(h || '#8a94a6').getHSL({}, THREE.SRGBColorSpace);
+            const a = hsl(th.primary), b = hsl(th.secondary), vivid = c => c.s * (1 - Math.abs(2 * c.l - 1)) > 0.16;
+            const c = vivid(a) ? a : vivid(b) ? b : { h: 0.6, s: 0.1, l: 0.6 };
+            return new THREE.Color().setHSL(c.h, Math.min(c.s, 0.66), Math.max(0.42, Math.min(0.56, c.l)), THREE.SRGBColorSpace);
+        }
+        function markerSprite(full) {
             const c = document.createElement('canvas');
             c.width = c.height = 128;
-            const ctx = c.getContext('2d');
-            ctx.beginPath();
-            ctx.moveTo(18, 30); ctx.lineTo(64, 92); ctx.lineTo(110, 30); ctx.lineTo(86, 30); ctx.lineTo(64, 60); ctx.lineTo(42, 30);
-            ctx.closePath();
-            ctx.lineJoin = 'round';
-            ctx.lineWidth = 9;
-            ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-            ctx.stroke();
-            ctx.fillStyle = '#e11d2e';
-            ctx.fill();
-            playerChevron = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
-            playerChevron.scale.set(0.62, 0.62, 1);
-            playerChevron.position.y = 2.5;
-            playerChevron.renderOrder = 999;
-            return playerChevron;
+            const ctx = c.getContext('2d'), map = new THREE.CanvasTexture(c);
+            if (THREE.ColorManagement.enabled) map.colorSpace = THREE.SRGBColorSpace;
+            const tri = (x, y, h) => { ctx.beginPath(); ctx.moveTo(64 - x, y); ctx.lineTo(64 + x, y); ctx.lineTo(64, y + h); ctx.closePath(); };
+            const edge = (w, col) => { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke(); };
+            const paint = col => {
+                ctx.clearRect(0, 0, 128, 128);
+                ctx.lineJoin = 'round';
+                if (full) { tri(40, 32, 66); edge(20, 'rgba(12,18,28,0.55)'); edge(12, '#f4f6f8'); ctx.fillStyle = col; ctx.fill(); }
+                else { tri(36, 34, 58); edge(20, 'rgba(12,18,28,0.5)'); edge(13, '#f4f6f8'); edge(7, col); }
+                map.needsUpdate = true;
+            };
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, toneMapped: false, opacity: full ? 1 : 0.9 }));
+            const k = full ? 0.66 : 0.58;
+            sp.scale.set(k, k, 1);
+            sp.position.y = 2.5;
+            sp.renderOrder = 999;
+            sp.userData.paint = paint;
+            return sp;
+        }
+        function getPlayerChevron() { return playerChevron || (playerChevron = markerSprite(true)); }
+        let nextMarker = null, runArrow = null, markerClub = null, nextMate = null, nextMateT = 0;
+        function getRunArrow() {
+            if (runArrow) return runArrow;
+            const pos = [], idx = [], V = (pts, z0) => {                       // gallone spesso disteso a terra, punta verso -z
+                const n = pos.length / 3; pts.forEach(([x, z]) => pos.push(x, 0, z + z0)); idx.push(n, n + 1, n + 2, n, n + 2, n + 3, n, n + 3, n + 4, n, n + 4, n + 5);
+            };
+            const L = [[0, -0.42], [-0.44, 0.12], [-0.44, 0.40], [0, -0.06], [0.44, 0.40], [0.44, 0.12]];
+            V(L, 0); V(L, -0.48);
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            g.setIndex(idx);
+            runArrow = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+            runArrow.renderOrder = 3; runArrow.frustumCulled = false;
+            scene.add(runArrow);
+            return runArrow;
+        }
+        function updateControlMarkers(playing, bob) {
+            const arrow = getRunArrow();
+            if (!nextMarker) nextMarker = markerSprite(false);
+            if (player && player.clubId !== markerClub) {
+                markerClub = player.clubId;
+                const col = markerColor(markerClub), css = col.getStyle(THREE.SRGBColorSpace);
+                getPlayerChevron().userData.paint(css); nextMarker.userData.paint(css); arrow.material.color.copy(col);
+            }
+            const on = playing && player && player.stunTimer <= 0 && player.onIce;
+            // la scelta si ricalcola qualche volta al secondo: se cambiasse a ogni fotogramma il segnaposto salterebbe
+            const now = clock.getElapsed();
+            if (!on) nextMate = null;
+            else if (now > nextMateT || now < nextMateT - 1 || !nextMate || !nextMate.onIce || nextMate === player) { nextMateT = now + 0.2; nextMate = hasPuck(player) ? smartPassMate() : closestMateToPuck(); }
+            nextMarker.visible = !!nextMate;
+            if (nextMate) { if (nextMarker.parent !== nextMate.mesh) nextMate.mesh.add(nextMarker); nextMarker.position.y = 2.5 + bob; }
+            const v = on ? Math.hypot(player.velocity.x, player.velocity.z) : 0, want = v > 2 ? Math.min(0.7, (v - 2) / 3) : 0;
+            arrow.material.opacity += (want - arrow.material.opacity) * 0.2;
+            arrow.visible = !!on && arrow.material.opacity > 0.03;
+            if (!arrow.visible) return;
+            const ux = player.velocity.x / (v || 1), uz = player.velocity.z / (v || 1), d = 1.55;
+            arrow.position.set(player.mesh.position.x + ux * d, 0.03, player.mesh.position.z + uz * d);
+            if (v > 0.5) arrow.rotation.y = Math.atan2(-ux, -uz);
         }
 
         function getAimCone() {
@@ -11078,6 +11139,7 @@
             const playing = gameState === 'playing';
             chev.visible = !!player && (playing || gameState === 'faceoff') && player.stunTimer <= 0;
             chev.position.y = 2.5 + Math.sin(t * 5) * 0.06;
+            updateControlMarkers(playing, 0);
 
             const cone = getAimCone();
             const hasPuck = playing && player && currentPuckCarrier === player && carrierHoldTimer > 0;
@@ -11098,12 +11160,16 @@
             }
 
             const chip = shotPowerWrap;
-            const showChip = playing && player && (shotCharging || hasPuck);
+            const passing = !shotCharging && passBarOn();          // il tocco breve non fa lampeggiare la barra
+            const showChip = playing && player && (shotCharging || hasPuck || passing);
             chip.classList.toggle('hidden', !showChip);
-            chip.classList.toggle('is-charging', !!shotCharging);
+            chip.classList.toggle('is-charging', !!shotCharging || passing);
+            chip.classList.toggle('is-pass', passing);
             if (showChip) {
                 // dietro la porta avversaria il tiro è il gol alla Michigan
-                const mi = !!(window.HIL_MICHIGAN && window.HIL_MICHIGAN.can(player)), label = mi ? 'MICHIGAN' : _t('TIRO');
+                const mi = !passing && !!(window.HIL_MICHIGAN && window.HIL_MICHIGAN.can(player)), label = passing ? _t('PASSAGGIO') : mi ? 'MICHIGAN' : _t('TIRO');
+                const key = keyCodeLabel(keyBindings[passing ? 'pass' : 'shoot']).slice(0, 2);
+                if (shotHintKey.textContent !== key) shotHintKey.textContent = key;
                 if (shotHintLabel.textContent !== label) shotHintLabel.textContent = label;
                 chip.classList.toggle('is-michigan', mi);
                 hudProj.set(player.mesh.position.x, 2.35, player.mesh.position.z).project(camera);
@@ -11672,20 +11738,8 @@
             puck.position.set(faceoffSpot.x, puckPhysics.height / 2, faceoffSpot.z);
             puckPhysics.velocity.set(0, 0, 0);
 
-            const roleCoordsHome = {
-                C: [0, 1.35],
-                LW: [-7.5, 4.2],
-                RW: [7.5, 4.2],
-                D: [0, 13.5],
-                G: [0, goalOffsetZ - 0.65]
-            };
-            const roleCoordsGuest = {
-                C: [0, -1.35],
-                LW: [-7.5, -4.2],
-                RW: [7.5, -4.2],
-                D: [0, -13.5],
-                G: [0, -goalOffsetZ + 0.65]
-            };
+            // posti visti da chi guarda verso la porta avversaria; nell'altra metà campo lo schieramento è girato di mezzo giro
+            const ROLE_COORDS = { C: [0, 1.35], LW: [-7.5, 4.2], RW: [7.5, 4.2], D: [0, 13.5], G: [0, goalOffsetZ - 0.65] };
 
             // chi ha finito la penalità durante il gioco fermo rientra adesso; poi le formazioni secondo le forze in campo
             skaters.forEach(k => { if (k.waitInBox) k.waitInBox = false; k.enterFrom = null; });
@@ -11699,9 +11753,9 @@
                 if (s.penaltyBox || s.expelled) { s.onIce = false; return; }
 
                 if (s.isGoalie) {
-                    const [gx, gz] = s.team === 'home' ? roleCoordsHome.G : roleCoordsGuest.G;
-                    s.mesh.position.set(gx, 0, gz);
-                    s.rotationY = s.team === 'home' ? 0 : Math.PI;
+                    const sd = ownEnd(s.team);
+                    s.mesh.position.set(0, 0, sd * ROLE_COORDS.G[1]);
+                    s.rotationY = sd > 0 ? 0 : Math.PI;
                     s.mesh.rotation.y = s.rotationY;
                     setSkaterHockeyReadyPose(s, 0, 0);
                     return;
@@ -11712,17 +11766,17 @@
                 if (!isActive) s.fillRole = null;
 
                 if (isActive) {
-                    const role = s.fillRole || s.role;
-                    let coords = s.team === 'home' ? roleCoordsHome[role] : roleCoordsGuest[role];
+                    const role = s.fillRole || s.role, sd = ownEnd(s.team);
+                    let coords = (ROLE_COORDS[role] || ROLE_COORDS.D).map(v => v * sd);
                     if (!isCenterFaceoff()) {
                         // ingaggio di zona: lo schieramento si sposta attorno al punto, dentro la pista
-                        const fx = faceoffSpot.x, fz = faceoffSpot.z, sd = s.team === 'home' ? 1 : -1;
+                        const fx = faceoffSpot.x, fz = faceoffSpot.z;
                         const lim = rinkLength / 2 - 4.5;
-                        const rel = { C: [fx, fz + sd * 1.35], LW: [fx - 4.2, fz + sd * 3.0], RW: [fx + 4.2, fz + sd * 3.0], D: [fx * 0.15, fz + sd * 7.5] }[role] || [fx, fz + sd * 3];
+                        const rel = { C: [fx, fz + sd * 1.35], LW: [fx - sd * 4.2, fz + sd * 3.0], RW: [fx + sd * 4.2, fz + sd * 3.0], D: [fx * 0.15, fz + sd * 7.5] }[role] || [fx, fz + sd * 3];
                         coords = [Math.max(-15.5, Math.min(15.5, rel[0])), Math.max(-lim, Math.min(lim, rel[1]))];
                     }
                     s.mesh.position.set(coords[0], 0, coords[1]);
-                    s.rotationY = s.team === 'home' ? 0 : Math.PI;
+                    s.rotationY = sd > 0 ? 0 : Math.PI;
                     s.mesh.rotation.y = s.rotationY;
                     setSkaterHockeyReadyPose(s, 0, 0);
                 }
@@ -11769,14 +11823,14 @@
         let lastGoalieFreezeVariant = null;
         let goalieFreeze = null;
         function startGoalieFreeze(g) {
-            const ownGoalZ = g.team === 'home' ? goalOffsetZ : -goalOffsetZ;
+            const ownGoalZ = ownEnd(g.team) * goalOffsetZ;
             const side = Math.abs(puck.position.x) > 0.3 ? Math.sign(puck.position.x) : (Math.random() < 0.5 ? -1 : 1);
             const vOpts = GOALIE_FREEZE_VARIANTS.filter(v => v !== lastGoalieFreezeVariant);
             const variant = lastGoalieFreezeVariant = vOpts[Math.floor(Math.random() * vOpts.length)];
             goalieFreeze = {
                 g, t: 0, variant, clip: GOALIE_FREEZE_CLIPS[variant],
                 spot: { x: side * FACEOFF_DOT_X, z: Math.sign(ownGoalZ) * FACEOFF_DOT_Z },
-                face: g.team === 'home' ? 0 : Math.PI          // verso il centro pista
+                face: ownGoalZ > 0 ? 0 : Math.PI          // verso il centro pista
             };
             if (window.HIL_LIFE) HIL_LIFE.begin('freeze', { g, consegna: variant === 'gkconsegna' });      // che cosa fanno gli altri (src/game/PauseLife.js)
             gameState = 'goalie_freeze';
@@ -11989,7 +12043,7 @@
             const Z0 = sec.z - sec.len / 2, Z1 = sec.z + sec.len / 2;
             const pieceMat = (z0, z1) => {
                 const len = z1 - z0;
-                if (fileArena) return fileBoardMat(fileArena, 'boards_center.jpg', len, (Z1 - z1) / 18.5);
+                if (fileArena) return fileArena.clearWest ? getPolyBoardMat() : fileBoardMat(fileArena, 'boards_center.jpg', len, (Z1 - z1) / 18.5);
                 const m = sec.mat.clone();
                 if (m.map) {
                     m.map = m.map.clone();
@@ -12320,7 +12374,7 @@
             shotCharging = false;
             shotChargePower = 0;
             shotPowerWrap.classList.add('hidden');
-            const ownZ = team === 'home' ? 1 : -1;            // l'ingaggio va nella zona di difesa di chi ha commesso fallo
+            const ownZ = ownEnd(team);            // l'ingaggio va nella zona di difesa di chi ha commesso fallo
             const side = Math.abs(puck.position.x) > 0.3 ? Math.sign(puck.position.x) : (Math.random() < 0.5 ? -1 : 1);
             penaltyCall = { s: offender, by, pn, ruled, team, type, kind, t: 0, stage: 'whistle', sitT: 0, view: Math.random() < 0.3 ? 'player' : 'ref', high: !!window.HIL_TV && Math.random() < 0.55, spot: { x: side * FACEOFF_DOT_X, z: ownZ * FACEOFF_DOT_Z } };
             const F = window.HIL_FOULS, act = F && victim && F.pick(type, offender, victim, foulInside);
@@ -12883,7 +12937,7 @@
                     const g = skaters.find(k => k.team === team && k.isGoalie);
                     if (!g) return null;
                     const club = CLUB_ROSTERS[g.clubId];
-                    const gp = g.mesh.position, dir = team === 'home' ? -1 : 1;
+                    const gp = g.mesh.position, dir = -ownEnd(team);
                     return { title: `#${g.jerseyNum} ${skaterFullName(g)}`, sub: _t('Portiere • {0}', club.name),
                         from: [V(gp.x + 1.6, 1.25, gp.z + dir * 3.6), V(gp.x, 0.95, gp.z)], to: [V(gp.x + 0.6, 1.15, gp.z + dir * 2.5), V(gp.x, 1.0, gp.z)], goalie: g };
                 }
@@ -13598,7 +13652,7 @@
             gamePaused = false;
             pauseCine = null;
             // camera del replay verso la porta più vicina al disco
-            startReplay(puck.position.z < 0 ? 'home' : 'guest', { fromPause: true });
+            startReplay(puck.position.z * ownEnd('home') < 0 ? 'home' : 'guest', { fromPause: true });
         }
         function syncReplayPlayBtn() {
             if (!replayPlayPauseBtn) return;
@@ -13737,7 +13791,7 @@
         // l'ultima ripresa della Regia TV è sempre il gol dall'alto, a metà della velocità scelta; poi il replay ricomincia
         let replayTop = false;
         const REPLAY_TOP_FROM = 55, REPLAY_TOP_TO = 45;                  // fotogrammi prima e dopo il gol
-        const replayGoalAt = () => { replayCutAt(replayGoalSide === 'home' ? -goalOffsetZ : goalOffsetZ); return replayCut.end; };
+        const replayGoalAt = () => { replayCutAt(aiOppGoalZ(replayGoalSide)); return replayCut.end; };
         function updateReplay(dt) {
             if (!replayFrames.length) return;
             if (replayTop && replayCameraAngle !== 'tv') replayTop = false;
@@ -13841,8 +13895,8 @@
         }
 
         function updateReplayCamera() {
-            const targetGoalZ = (replayGoalSide === 'home') ? -goalOffsetZ : goalOffsetZ;
-            const goalDir = (replayGoalSide === 'home') ? 1 : -1;
+            const targetGoalZ = aiOppGoalZ(replayGoalSide);
+            const goalDir = ownEnd(replayGoalSide);
             let desiredPos, look, k;
             const track = replayTrack(), eyeOn = new THREE.Vector3(trackAt(track.px, replayIndex), trackAt(track.py, replayIndex), trackAt(track.pz, replayIndex));     // il disco, senza i suoi scatti
             setRefCamHeadHidden(replayCameraAngle === 'refcam');
@@ -13961,21 +14015,21 @@
         function getZoneTargetForSkater(s) {
             const pX = puck.position.x;
             const pZ = puck.position.z;
-            const atkDir = s.team === 'home' ? -1 : 1;
+            const side = ownEnd(s.team), atkDir = -side;
 
             if (s.role === 'C') return new THREE.Vector3(pX, 0, pZ);
             if (s.role === 'LW') {
-                const laneX = s.team === 'home' ? -10.5 : 10.5;
+                const laneX = -10.5 * side;
                 const targetZ = Math.max(-28, Math.min(28, pZ + atkDir * 5.0));
                 return new THREE.Vector3((laneX * 0.72 + pX * 0.28), 0, targetZ);
             }
             if (s.role === 'RW') {
-                const laneX = s.team === 'home' ? 10.5 : -10.5;
+                const laneX = 10.5 * side;
                 const targetZ = Math.max(-28, Math.min(28, pZ + atkDir * 5.0));
                 return new THREE.Vector3((laneX * 0.72 + pX * 0.28), 0, targetZ);
             }
-            const defMinZ = s.team === 'home' ? 2.0 : -26.0;
-            const defMaxZ = s.team === 'home' ? 26.0 : -2.0;
+            const defMinZ = side > 0 ? 2.0 : -26.0;
+            const defMaxZ = side > 0 ? 26.0 : -2.0;
             const targetZ = Math.max(defMinZ, Math.min(defMaxZ, pZ - atkDir * 11.5));
             return new THREE.Vector3(pX * 0.45, 0, targetZ);
         }
@@ -13991,7 +14045,8 @@
         function aiTune(team) { return team === getUserTeam() ? AI_TUNING.user : difficultyLevel().cpu; }
         const aiPlan = { timer: 0, home: null, guest: null };
 
-        function aiAttackDir(team) { return team === 'home' ? -1 : 1; }
+        function aiAttackDir(team) { return -ownEnd(team); }
+        function scorerAt(end) { return ownEnd('home') === end ? 'guest' : 'home'; }      // chi segna nella porta da quella parte
         function aiOppGoalZ(team) { return aiAttackDir(team) * goalOffsetZ; }
         function aiOtherTeam(team) { return team === 'home' ? 'guest' : 'home'; }
         function aiOnIce(team) {
@@ -14137,7 +14192,7 @@
             const pos = s.mesh.position;
             const out = { target: new THREE.Vector3(), speed: 1.0 };
             const opps = aiOnIce(aiOtherTeam(team));
-            const sideSign = team === 'home' ? 1 : -1;
+            const sideSign = ownEnd(team);
 
             if (!plan) {
                 out.target.copy(getZoneTargetForSkater(s));
@@ -14313,12 +14368,14 @@
             });
         }
         // direzione e forza di un passaggio dal punto from al compagno, nel punto in cui sarà quando il disco arriva
-        function passAim(from, mate, power, spread) {
+        // boost (0..1): forza caricata tenendo premuto il tasto, fino al 70% in più
+        const PASS_BOOST = 0.7;
+        function passAim(from, mate, power, spread, boost = 0) {
             const m = mate.mesh.position, v = mate.velocity;
             let dx = m.x - from.x, dz = m.z - from.z, speed = 0;
             for (let i = 0; i < 3; i++) {
                 const d = Math.max(1, Math.hypot(dx, dz));
-                speed = Math.max(15, Math.min(26, d * 1.15 + 10)) * power;
+                speed = Math.max(15, Math.min(26, d * 1.15 + 10)) * power * (1 + PASS_BOOST * boost);
                 const t = Math.min(0.9, d / speed);
                 dx = m.x + v.x * t - from.x;
                 dz = m.z + v.z * t - from.z;
@@ -14525,11 +14582,11 @@
 
         // che cosa ha davanti il portiere, per scegliere la mossa da mostrare (src/game/GoalieAnimator.js)
         function goalieMoves(g, dt, swing) {
-            const home = g.team === 'home', right = home ? 1 : -1, goalZ = home ? goalOffsetZ : -goalOffsetZ, v = puckPhysics.velocity;
+            const right = ownEnd(g.team), goalZ = right * goalOffsetZ, v = puckPhysics.velocity;
             const dist = Math.hypot(puck.position.x, puck.position.z - goalZ), away = (g.mesh.position.z - puck.position.z) / (v.z || 1e-6);
             const incoming = v.z * right > 5 && away > 0 && away < 0.8 * gamePace, c = currentPuckCarrier;
             window.HIL_GOALIE_ANIM.update(g, dt, {
-                danger: Math.max(0, Math.min(1, (40 - dist) / 24)), dist, incoming, out: home ? 0 : Math.PI, swing, near: g.gkNear !== false, step: g.gkStep,
+                danger: Math.max(0, Math.min(1, (40 - dist) / 24)), dist, incoming, out: right > 0 ? 0 : Math.PI, swing, near: g.gkNear !== false, step: g.gkStep,
                 side: (puck.position.x - g.mesh.position.x) * right, depth: (goalZ - puck.position.z) * right,
                 lateral: incoming ? (puck.position.x + v.x * away - g.mesh.position.x) * right : 0,
                 close: !!c && c.team !== g.team && !c.isGoalie && carrierHoldTimer > 0
@@ -14538,7 +14595,7 @@
 
         function goalieButterflyCovers(g, dt) {
             const gz = g.mesh.position.z;
-            const goalZ = g.team === 'home' ? goalOffsetZ : -goalOffsetZ;
+            const goalZ = ownEnd(g.team) * goalOffsetZ;
             const toward = Math.sign(goalZ - gz) || 1;
             if (puckPhysics.velocity.z * toward <= 0.5) return false;
             const z1 = puck.position.z, z0 = z1 - puckPhysics.velocity.z * (dt || 0);
@@ -14904,8 +14961,8 @@
                 } else if (s.isGoalie) {
                     if (s.saveCooldown > 0) s.saveCooldown = Math.max(0, s.saveCooldown - dt);
 
-                    const homeGoalZ = s.team === 'home' ? goalOffsetZ : -goalOffsetZ;
-                    const outDir = s.team === 'home' ? -1 : 1;
+                    const homeGoalZ = ownEnd(s.team) * goalOffsetZ;
+                    const outDir = aiAttackDir(s.team);
                     const gT = goalieTune(s.team, s);    // livello: portiere CPU secondo la difficoltà + valori del portiere
 
                     // dove stare e quando scendere (src/game/GoalieBrain.js)
@@ -14954,7 +15011,7 @@
                     } else s.rotationY = Math.atan2(-(puck.position.x - s.mesh.position.x), -(puck.position.z - s.mesh.position.z));
                     s.mesh.rotation.y = s.rotationY;
                 } else {
-                    const targetGoalZ = s.team === 'home' ? -goalOffsetZ : goalOffsetZ;
+                    const targetGoalZ = aiOppGoalZ(s.team);
                     const distToPuck = s.mesh.position.distanceTo(puck.position);
 
                     const botPlan = getBotMovePlan(s);
@@ -15202,6 +15259,7 @@
             } else {
                 shotPowerWrap.classList.add('hidden');
             }
+            updatePassCharge(dt);
 
             if (window.HIL_CHECK) window.HIL_CHECK.update(dt);
             window.HIL_PUCK.update(dt / (gamePace || 1));          // tiri e passaggi già comandati: partono quando la stecca colpisce
@@ -15259,8 +15317,8 @@
                     const butterflyHit = (s.butterfly || 0) > 0.6 && goalieButterflyCovers(s, dt);
                     // avversario che arriva col disco sul bastone fin sotto la porta: il portiere allunga la
                     // stecca (poke check) e allontana il disco, oppure ci si butta sopra e lo blocca
-                    const gGoalZ = s.team === 'home' ? goalOffsetZ : -goalOffsetZ;
-                    const gOut = s.team === 'home' ? -1 : 1;
+                    const gGoalZ = ownEnd(s.team) * goalOffsetZ;
+                    const gOut = aiAttackDir(s.team);
                     const pc = currentPuckCarrier;
                     const carriedByOpp = pc && pc !== s && !pc.isGoalie && pc.team !== s.team && carrierHoldTimer > 0 && puckReleaseCooldown <= 0;
                     const pokeReach = carriedByOpp && gameState === 'playing' && puck.position.y < 0.5 && distBody < goalieTune(s.team, s).pokeReach
@@ -15307,7 +15365,7 @@
                         currentPuckCarrier = s;
                         carrierHoldTimer = 0.45;
 
-                        const clearDirZ = s.team === 'home' ? -1 : 1;
+                        const clearDirZ = aiAttackDir(s.team);
                         const cornerSign = window.HIL_GOALIE_BRAIN.reboundSide(s);
                         puckPhysics.velocity.set(
                             cornerSign * (6 + Math.random() * 4),
@@ -15322,7 +15380,7 @@
                     return;
                 }
 
-                if (puckReleaseCooldown > 0) return;
+                if (puckReleaseCooldown > 0 || missesPass(s)) return;
 
                 // disco sul bastone di un avversario: non basta arrivarci con la lama, è un contrasto. Lo si vince con una
                 // probabilità che cresce col tempo di contatto (difficoltà, difesa contro forza), e vale per tutti, anche per il
@@ -15364,7 +15422,7 @@
                             setControlledPlayer(s);
                         }
 
-                        const targetGoalZ = s.team === 'home' ? -goalOffsetZ : goalOffsetZ;
+                        const targetGoalZ = aiOppGoalZ(s.team);
                         const distToGoal = Math.abs(targetGoalZ - s.mesh.position.z);
 
                         if (!window.HIL_PUCK.pending(s) && s.team === getCpuTeam() && aiCarrierDecision(s, stickTip, dt)) {
@@ -15398,11 +15456,11 @@
         }
         const onBlade = s => window.HIL_PUCK.lag(s) < 0.5 && !(FLUID() && s.flBehind > 0.35);               // in possesso, ma sta ancora scivolando verso la pala: si aspetta che arrivi
         // true: ci pensa puckWish (il disco sta arrivando, o si sta contendendo)
-        function wishPuck(s, power) {
+        function wishPuck(s, power, boost) {
             const p = s.mesh.position, c = carrierHoldTimer > 0 ? currentPuckCarrier : null;
             if (power == null && c && !c.isGoalie && c.team !== s.team) return false;       // ce l'ha un avversario: il tasto cambia giocatore
             if (window.HIL_PUCK.meet(s, PUCK_WISH) == null && Math.hypot(puck.position.x - p.x, puck.position.z - p.z) > 2.1) return false;
-            puckWish = { s, power, t: PUCK_WISH };
+            puckWish = { s, power, boost, t: PUCK_WISH };
             updatePuckWish(0);
             return true;
         }
@@ -15414,7 +15472,7 @@
             w.meet = at != null;                                          // finché può colpirlo non lo raccoglie: lo aspetta
             if (had ? !onBlade(w.s) : at == null || at > 0.125) return;
             puckWish = null;
-            if (w.power == null) performSmartPass(!had); else shootNow(w.s, w.power, !had);
+            if (w.power == null) performSmartPass(!had, w.boost); else shootNow(w.s, w.power, !had);
         }
         const wishLoad = s => shotCharging ? shotChargePower : puckWish && puckWish.s === s && puckWish.power ? puckWish.power : 0;      // resta caricato
 
@@ -15474,16 +15532,51 @@
             });
         }
 
-        function performSmartPass(free) {
-            if (!player || gameState !== 'playing' || (window.HIL_MICHIGAN && window.HIL_MICHIGAN.active)) return;
-            if (window.HIL_GOALIE_PLAY && window.HIL_GOALIE_PLAY.call()) return;      // il disco ce l'ha il suo portiere: lo dà subito
-            if (window.HIL_PUCK.pending(player)) return;
-            window.HIL_PUCK.hide(puck);
+        // Tasto del passaggio: col disco sulla stecca si carica finché resta premuto e parte quando si lascia (tocco breve: la forza di
+        // sempre); senza disco agisce subito, come prima (cambio giocatore, passaggio al volo, rinvio del portiere).
+        const PASS_TAP = 0.16, PASS_FULL = 0.62;            // secondi: fino a qui è un tocco; dopo altri PASS_FULL la barra è piena
+        const passBarOn = () => !!passCharge && passCharge.t > PASS_TAP;
+        function pressPass() {
+            if (passCharge || gameState !== 'playing') return;
+            const G = window.HIL_GOALIE_PLAY;
+            if (player && !shotCharging && hasPuck(player) && !window.HIL_PUCK.pending(player) && !(window.HIL_MICHIGAN && window.HIL_MICHIGAN.active) && !(G && G.busy && G.busy())) passCharge = { s: player, t: 0, power: 0 };
+            else performSmartPass();
+        }
+        function releasePass() {
+            const c = passCharge;
+            passCharge = null;
+            if (c && player === c.s && gameState === 'playing' && !gamePaused) performSmartPass(false, c.power);
+        }
+        function updatePassCharge(dt) {
+            if (passFlight && ((passFlight.t -= dt) <= 0 || (carrierHoldTimer > 0 && puckReleaseCooldown <= 0 && currentPuckCarrier !== passFlight.from))) passFlight = null;
+            const c = passCharge;
+            if (!c) return;
+            const mine = currentPuckCarrier === c.s && carrierHoldTimer > 0;
+            if (player !== c.s || gameState !== 'playing' || shotCharging || c.s.stunTimer > 0 || !mine) { passCharge = null; return; }      // disco perso: niente passaggio
+            c.t += dt / (gamePace || 1);
+            c.power = Math.max(0, Math.min(1, (c.t - PASS_TAP) / PASS_FULL));
+            shotPowerFill.style.width = Math.round(c.power * 100) + '%';
+        }
+        // un passaggio forte è difficile da fermare al volo: l'avversario che ci arriva ha un tentativo solo
+        function missesPass(s) {
+            const f = passFlight;
+            if (!f || s.team === f.team || s.isGoalie) return false;
+            if (!f.tried.has(s)) f.tried.set(s, Math.random() < 0.72 * f.power / pEff(s, 'defense', 0.3));
+            return f.tried.get(s);
+        }
 
+        const freeMates = () => skaters.filter(s => s.team === player.team && s !== player && s.onIce && !s.isGoalie && s.stunTimer <= 0);
+        function closestMateToPuck() {
+            let best = null, min = Infinity;
+            freeMates().forEach(t => { const d = Math.hypot(t.mesh.position.x - puck.position.x, t.mesh.position.z - puck.position.z); if (d < min) { min = d; best = t; } });
+            return best;
+        }
+        // a chi va il passaggio: il compagno verso cui si guarda, a parità il più vicino
+        function smartPassMate() {
             const forward = new THREE.Vector3(-Math.sin(player.rotationY), 0, -Math.cos(player.rotationY));
 
-            const teammates = skaters.filter(s => s.team === player.team && s !== player && s.onIce && !s.isGoalie && s.stunTimer <= 0);
-            if (!teammates.length) return;
+            const teammates = freeMates();
+            if (!teammates.length) return null;
 
             let bestTeammate = null;
             let bestScore = -Infinity;
@@ -15504,6 +15597,17 @@
             if (!bestTeammate) {
                 bestTeammate = teammates[0];
             }
+            return bestTeammate;
+        }
+
+        function performSmartPass(free, boost = 0) {
+            if (!player || gameState !== 'playing' || (window.HIL_MICHIGAN && window.HIL_MICHIGAN.active)) return;
+            if (window.HIL_GOALIE_PLAY && window.HIL_GOALIE_PLAY.call()) return;      // il disco ce l'ha il suo portiere: lo dà subito
+            if (window.HIL_PUCK.pending(player)) return;
+            window.HIL_PUCK.hide(puck);
+
+            const bestTeammate = smartPassMate();
+            if (!bestTeammate) return;
 
             if (free === true || (hasPuck(player) && onBlade(player))) {
                 const passer = player, spread = pSpread(passer, 'passing', 0.07), power = pEff(passer, 'passing', 0.1);
@@ -15511,30 +15615,23 @@
                 currentPuckCarrier = passer;
                 carrierHoldTimer = 0.4;
                 puckReleaseCooldown = 0;
-                const d0 = passAim(puck.position, bestTeammate, power, spread).dir;
+                const d0 = passAim(puck.position, bestTeammate, power, spread, boost).dir;
                 passer.shootAnim = 0.75;
                 passer.playNext = { kind: 'pass', free: free === true, x: d0.x, z: d0.z };
                 window.HIL_PUCK[free === true ? 'strike' : 'release'](passer, from => {
-                    const a = passAim(from, bestTeammate, power, spread);
+                    const a = passAim(from, bestTeammate, power, spread, boost);
                     puck.position.x = from.x;
                     puck.position.z = from.z;
                     puckPhysics.velocity.set(a.dir.x * a.speed, 0.4, a.dir.z * a.speed);
+                    passFlight = boost > 0 ? { from: passer, team: passer.team, power: boost, t: 1.3, tried: new Map() } : null;
                     puckReleaseCooldown = 0.22;
                     notePass(passer, bestTeammate);
                     if (window.gameAudio) window.gameAudio.playPass();
                     setControlledPlayer(bestTeammate);
                     autoSwitchCooldown = 0.9;
                 });
-            } else if (!wishPuck(player, null)) {
-                let closestToPuck = teammates[0];
-                let minD = Infinity;
-                teammates.forEach(t => {
-                    const d = Math.hypot(t.mesh.position.x - puck.position.x, t.mesh.position.z - puck.position.z);
-                    if (d < minD) {
-                        minD = d;
-                        closestToPuck = t;
-                    }
-                });
+            } else if (!wishPuck(player, null, boost)) {
+                const closestToPuck = closestMateToPuck();
                 setControlledPlayer(closestToPuck);
                 autoSwitchCooldown = 0.7;
             }
@@ -15721,20 +15818,20 @@
                     && Math.abs(puck.position.x) < halfGoalW && puck.position.y < goalH;
                 const sideIn = side || (inside(1) ? 1 : inside(-1) ? -1 : 0);
                 if (sideIn) {
-                    if (!goalCooldown) handleGoal(sideIn > 0 ? 'guest' : 'home');
+                    if (!goalCooldown) handleGoal(scorerAt(sideIn));
                     puckPhysics.velocity.multiplyScalar(0.45);
                 }
                 return;
             }
             if (viaMouth(-1) && puck.position.z < -goalOffsetZ && puck.position.z > -goalOffsetZ - goalD) {
                 if (Math.abs(puck.position.x) < halfGoalW && puck.position.y < goalH) {
-                    if (!goalCooldown) handleGoal('home');
+                    if (!goalCooldown) handleGoal(scorerAt(-1));
                     puckPhysics.velocity.multiplyScalar(0.45);
                 }
             }
             if (viaMouth(1) && puck.position.z > goalOffsetZ && puck.position.z < goalOffsetZ + goalD) {
                 if (Math.abs(puck.position.x) < halfGoalW && puck.position.y < goalH) {
-                    if (!goalCooldown) handleGoal('guest');
+                    if (!goalCooldown) handleGoal(scorerAt(1));
                     puckPhysics.velocity.multiplyScalar(0.45);
                 }
             }
@@ -17741,7 +17838,7 @@
                         }
                         keys.s = true;
                         break;
-                    case 'pass': e.preventDefault(); if (!e.repeat) performSmartPass(); break;
+                    case 'pass': e.preventDefault(); if (!e.repeat) pressPass(); break;
                     case 'check': if (!e.repeat) performBodycheck(); break;
                     case 'camera': if (!e.repeat) cycleCameraMode(); break;
                     case 'pull': if (!e.repeat && window.HIL_PULL) window.HIL_PULL.pull(getUserTeam()); break;
@@ -17773,6 +17870,7 @@
                 if (act === 'down') keys.down = false;
                 if (act === 'left') keys.left = false;
                 if (act === 'right') keys.right = false;
+                if (act === 'pass') releasePass();
                 if (act === 'shoot') {
                     keys.s = false;
                     if (shotCharging && !gamePaused) releaseChargedShot();
@@ -17994,6 +18092,7 @@
             window.addEventListener('blur', () => {
                 keys.up = keys.down = keys.left = keys.right = keys.s = false;
                 if (shotCharging) releaseChargedShot();
+                passCharge = null;
                 resetJoystick();
             });
 
@@ -18020,7 +18119,7 @@
                 if (shotCharging) releaseChargedShot();
             });
 
-            bindHoldBtn('btn-pass', () => performSmartPass(), null);
+            bindHoldBtn('btn-pass', () => pressPass(), () => releasePass());
             bindHoldBtn('btn-tackle', () => performBodycheck(), null);
             bindHoldBtn('btn-line-cycle', () => requestLineChange(getUserTeam(), (getActiveLine(getUserTeam()) + 1) % 3), null);
         }

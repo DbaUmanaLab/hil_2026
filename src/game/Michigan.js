@@ -11,7 +11,7 @@
     const S = window.HIL_GOAL_SCENES, M = window.HIL_GOAL_MOVES, A = window.HIL_GOAL_AFTER; if (!S || !M || !A) return;
     const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     const HIT = S.T_HIT - S.CARRY, LEN = S.secs('michigan'), IN = 0.09;          // IN: secondi dal rilascio in cui il disco passa la linea
-    const enemyGoal = s => s.team === 'home' ? -goalOffsetZ : goalOffsetZ, foes = s => skaters.filter(o => o.team !== s.team && o.onIce && !o.isGoalie && !o.penaltyBox);
+    const enemyGoal = s => -ownEnd(s.team) * goalOffsetZ, foes = s => skaters.filter(o => o.team !== s.team && o.onIce && !o.isGoalie && !o.penaltyBox);
     const CHANCE = 0.13;       // non sempre poi capita l'occasione: ne esce circa una ogni dieci partite
     let m = null, left = 0;
     function begin() { m = null; left = Math.random() < CHANCE ? 1 : 0; }

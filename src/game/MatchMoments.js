@@ -124,7 +124,7 @@
         },
         traversa(ctx) {
             const team = ctx && ctx.gk || any(['home', 'guest']), g = skaters.find(k => k.team === team && k.isGoalie && !k.pulled && k.body3D), L = men(team).slice(0, 2); if (!g || L.length < 2) return null;
-            const s = team === 'home' ? 1 : -1, yaw = s > 0 ? 0 : Math.PI, gx = s * any([0.25, 0.7]), c = g.mesh.position.clone(), at = (lx, lz) => V(gx + s * lx, 0, s * (goalOffsetZ - 0.25) + s * lz), folk = [g, ...L];
+            const s = ownEnd(team), yaw = s > 0 ? 0 : Math.PI, gx = s * any([0.25, 0.7]), c = g.mesh.position.clone(), at = (lx, lz) => V(gx + s * lx, 0, s * (goalOffsetZ - 0.25) + s * lz), folk = [g, ...L];
             const A = at(-1.02, -0.52), B = at(0.94, -0.50);
             const step = (t, dt) => {
                 const p = at(0, 0); put(g, p.x, p.z, yaw, 'gktraversa', t);
@@ -158,7 +158,7 @@
     function pile(g) {
         const sk = g.skater && skaters.includes(g.skater) ? g.skater : null; if (!sk || !sk.body3D || sk.isGoalie) return null;
         const mates = men(g.team).filter(k => k !== sk).slice(0, 3); if (mates.length < 2) return null;
-        const G = g.team === 'home' ? -goalOffsetZ : goalOffsetZ, side = -1, bx = side * (rinkWidth / 2 - 0.72), cz = clamp(G * 0.55, -17, 17), folk = [sk, ...mates], dir = any([1, -1]);      // steso lungo la sponda, la testa verso dir
+        const G = -ownEnd(g.team) * goalOffsetZ, side = -1, bx = side * (rinkWidth / 2 - 0.72), cz = clamp(G * 0.55, -17, 17), folk = [sk, ...mates], dir = any([1, -1]);      // steso lungo la sponda, la testa verso dir
         const yaw = dir > 0 ? 0 : Math.PI;                                       // di schiena: la testa sta dietro, verso +z locale
         const at = (dx, dz) => V(bx - side * dx, 0, cz + dir * dz);
         const step = t => {

@@ -19,7 +19,7 @@
 
     // ---------------------------------------------------------------- reazioni in pista
     let plan = null;
-    const goalOf = team => team === 'home' ? goalOffsetZ : -goalOffsetZ;        // la porta difesa
+    const goalOf = team => ownEnd(team) * goalOffsetZ;        // la porta difesa
     function makePlan(team) {
         const G = goalOf(team), F = frame(G), who = new Map();
         const list = skaters.filter(s => s.team === team && s.onIce && !s.isGoalie && !s.penaltyBox && !s.waitInBox && !s.expelled)

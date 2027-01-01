@@ -15,6 +15,9 @@
     // panchine e puniti (tratti "gate"): lì il bordo si aggiunge qui, nel colore del corrimano
     const GATE_CAP = { riccione: 0xece2c8, samb: 0x34363a, espanya: GREY };
 
+    // Lastre trasparenti nel telaio di sempre: montanti, correnti, corrimano e zoccolo colorati (Forlì, lato tribuna)
+    const CLEAR_FRAME = { forli: 0x2a66b4 };
+
     // zoccolo: la fascia colorata in basso, che ogni palazzetto ha già nelle sue immagini, sporge di 9 mm (altezza in metri)
     const KICK = { angers: 0.207, anglet: 0.153, aranda: 0.171, arona: 0.135, asiago: 0.088, bari: 0.081, beroun: 0.135, biwi: 0.099, caen: 0.063, carpentier: 0.099, castellon: 0.099,
         cittadella: 0.234, dome: 0.18, dubnica: 0.117, edera_trieste: 0.13, empoli: 0.099, epernay: 0.072, ferrara: 0.193, forli: 0.063, fox_legnaro: 0.117, grenoble: 0.063,
@@ -71,14 +74,14 @@
     }
 
     // corrimano e telaio in una geometria sola, coi colori sui vertici. bolts: dadi delle piastre (non in Bassa)
-    function backFrame(pts, ends, wear0, capColor, bolts) {
+    function backFrame(pts, ends, wear0, capColor, bolts, clear) {
         const parts = [], total = pts[pts.length - 1].s;
         const tint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g); };
         const lin = c => [c.r, c.g, c.b], tone = c => window.HIL_LINEAR ? c.map(v => Math.pow(v, 1.25)) : c;
         tint(extrude(pts, ROUND, false, ends, wear0), lin(new THREE.Color(capColor)));
-        const back = extrude(pts, [[SKIN, 0], [SKIN, 0.001], [SKIN + 0.001, HEIGHT - CAP], [SKIN + 0.001, 0]], false, false, wear0);
-        tint(back, tone(SHEET));
-        [0.06, 0.58, 1.06].forEach(y => tint(extrude(pts, BAR(y), false, ends, wear0), tone(ZINC)));
+        const back = clear ? extrude(pts, [[-KICK_OUT, 0], [-KICK_OUT, 0.13], [SKIN, 0.13], [SKIN, 0]], false, ends, wear0) : extrude(pts, [[SKIN, 0], [SKIN, 0.001], [SKIN + 0.001, HEIGHT - CAP], [SKIN + 0.001, 0]], false, false, wear0);
+        tint(back, clear ? lin(new THREE.Color(capColor)) : tone(SHEET));
+        (clear ? [0.06, 1.06] : [0.06, 0.58, 1.06]).forEach(y => tint(extrude(pts, BAR(y), false, ends, wear0), tone(ZINC)));
         // punto e direzioni del filo interno a s metri dall'inizio
         const at = s => {
             let i = 1; while (i < pts.length - 1 && pts[i].s < s) i++;
@@ -203,6 +206,22 @@
     function build(pts, mat, arenaId, ends, gate) {
         const w0 = (piece++ * 3.37) % 9.2;                                    // ogni tratto comincia in un punto diverso dei segni
         const S = window.HIL_SURFACES, shadows = getActiveQualityPreset().shadows, low = getActiveQualityPreset().id === 'low';
+        const frame = () => {
+            if (!frameMat) {
+                frameMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
+                frameMat.defines = Object.assign(frameMat.defines || {}, { HIL_BACK: '' });
+                wear(frameMat);
+            }
+            return frameMat;
+        };
+        if (mat.transparent && CLEAR_FRAME[arenaId]) {                        // la lastra sta sul filo interno, davanti al telaio
+            const m = new THREE.Mesh(extrude(pts, [[0, 0.1], [0, HEIGHT - CAP + 0.01], [0.008, HEIGHT - CAP + 0.01], [0.008, 0.1]], true, false, w0), wear(S ? S.scratchBoard(mat) : mat));
+            const f = new THREE.Mesh(backFrame(pts, ends, w0, CLEAR_FRAME[arenaId], !low, true), frame());
+            f.name = 'board_cap';
+            f.receiveShadow = f.castShadow = shadows;
+            m.add(f);
+            return m;
+        }
         if (mat.transparent) {                                                // lastra trasparente: spessore e corrimano di sempre
             const m = new THREE.Mesh(extrude(pts, PANEL, true, ends, w0), wear(S ? S.scratchBoard(mat) : mat)), color = gate ? GATE_CAP[arenaId] : undefined;
             if (color !== undefined) {
@@ -217,12 +236,7 @@
         // nelle curve l'immagine si ripete 2,6 volte
         const skin = wear(S ? S.scratchBoard(mat) : mat, low ? null : { scale: ends ? STRIP : len / 2.6, step: ends ? step : step && len / 2.6, len, kick });
         const m = new THREE.Mesh(extrude(pts, front(kick), true, ends, w0), skin);
-        if (!frameMat) {
-            frameMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
-            frameMat.defines = Object.assign(frameMat.defines || {}, { HIL_BACK: '' });
-            wear(frameMat);
-        }
-        const back = new THREE.Mesh(backFrame(pts, ends, w0, BLUE_CAP.has(arenaId) ? BLUE : GREY, !low), frameMat);
+        const back = new THREE.Mesh(backFrame(pts, ends, w0, BLUE_CAP.has(arenaId) ? BLUE : GREY, !low), frame());
         back.name = 'board_cap';
         back.receiveShadow = back.castShadow = shadows;
         m.add(back);

@@ -112,7 +112,7 @@
         },
         netcam(ctx) {
             const team = ctx && ctx.gk || any(['home', 'guest']), g = skaters.find(s => s.team === team && s.isGoalie && !s.pulled && s.body3D); if (!g) return null;
-            const s = team === 'home' ? 1 : -1, c = g.mesh.position.clone(), out = s > 0 ? 0 : Math.PI, id = any(['gksistema', 'gkrialza']), sx = any([-1, 1]);
+            const s = ownEnd(team), c = g.mesh.position.clone(), out = s > 0 ? 0 : Math.PI, id = any(['gksistema', 'gkrialza']), sx = any([-1, 1]);
             const step = (t, dt) => { put(g, sx * 0.75, s * (goalOffsetZ - 0.55), out + sx * 0.25, id, t); rest(dt, [g]); };
             return mk({ resetPlayers: false, tag: 'DALLA PORTA', title: who(g), sub: _t('Si rimette in posizione'), duration: 4, cam: TV.net(s, { x: -sx * 0.9 }), onEnd: () => { TV.free(); g.mesh.position.copy(c); g.rotationY = out; g.mesh.rotation.set(0, out, 0); reset([g]); setSkaterHockeyReadyPose(g, 0, 0); } }, [g], step);
         }

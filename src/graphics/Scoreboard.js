@@ -306,11 +306,49 @@
         }
     };
 
-    const STYLES = { multisport, modular, quanta };
+    // ---------------------------------------------------------------- stile 4: Pattinodromo di Forlì
+    // Dalle foto: due tabelloni uno sopra l'altro. Sopra il pannello blu (qui periodo e penalità), sotto quello nero con LOCALI,
+    // OSPITI e tempo. La cassa è il pezzo fo_tabellone di src/graphics/Forli3DModel.js.
+    const pattinodromo = {
+        id: 'pattinodromo', own: 'fo_tabellone', cut: true,
+        canvas: [768, 930],
+        size: [3.1, 3.75],
+        draw(ctx, s) {
+            const W = 768, H = 930, B = 453;
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = '#0d3f9e'; ctx.fillRect(12, 0, W - 24, 403); ctx.fillStyle = '#1550bd'; ctx.fillRect(20, 8, W - 40, 387);
+            ctx.fillStyle = '#0a0b0e'; ctx.fillRect(0, B, W, H - B); ctx.fillStyle = '#15171b'; ctx.fillRect(8, B + 8, W - 16, H - B - 16);
+            const t = (x, y, a, size, al, c) => label(ctx, x, y, a, size, c || '#dfe3ea', al, 700);
+            const well = (x, y, w, h, c) => { ctx.fillStyle = c || '#050608'; ctx.fillRect(x, y, w, h); };
+            // blu: periodo in mezzo, due penalità per parte
+            well(W / 2 - 62, 26, 124, 132, '#06112c'); drawDigits(ctx, s.period, 1, W / 2 + 32, 40, 62, 104, 0, RED);
+            t('PERIODO', W / 2, 180, 24, 'center', '#ffffff');
+            [[s.penHome, 30], [s.penGuest, 420]].forEach(([list, x]) => {
+                t('PENALITÀ', x + 159, 232, 24, 'center', '#ffffff');
+                [0, 1].forEach(i => {
+                    const p = (list || [])[i], y = 252 + i * 70, [m, sec] = p ? String(p.time).split(':') : ['', ''];
+                    well(x, y, 318, 62, '#06112c');
+                    drawDigits(ctx, p ? p.num : '', 2, x + 96, y + 7, 36, 48, 8, YELLOW);
+                    drawDigits(ctx, m, 1, x + 186, y + 7, 36, 48, 8, RED); if (p) drawColon(ctx, x + 204, y + 7, 48, RED, 6); drawDigits(ctx, sec, 2, x + 300, y + 7, 36, 48, 8, RED);
+                });
+            });
+            [0, 1].forEach(i => { ringLed(ctx, 110 + i * 44, 100, 13, GREEN, i < (s.toHome == null ? 2 : s.toHome)); ringLed(ctx, W - 154 + i * 44, 100, 13, GREEN, i < (s.toGuest == null ? 2 : s.toGuest)); });
+            t('T.OUT', 132, 150, 22, 'center', '#ffffff'); t('T.OUT', W - 132, 150, 22, 'center', '#ffffff');
+            // nero: punteggi in alto, tempo in mezzo
+            t('LOCALI', 168, B + 40, 42, 'center'); t('OSPITI', W - 168, B + 40, 42, 'center');
+            well(56, B + 70, 224, 168); well(W - 280, B + 70, 224, 168);
+            drawDigits(ctx, s.home, 2, 262, B + 86, 82, 136, 16, RED); drawDigits(ctx, s.guest, 2, W - 74, B + 86, 82, 136, 16, RED);
+            well(142, B + 276, 484, 172);
+            const [mm, ss] = String(s.time).split(':');
+            drawDigits(ctx, mm, 2, 362, B + 292, 88, 140, 16, YELLOW); drawColon(ctx, 384, B + 292, 140, YELLOW, 13); drawDigits(ctx, ss, 2, 602, B + 292, 88, 140, 16, YELLOW);
+        }
+    };
+
+    const STYLES = { multisport, modular, quanta, pattinodromo };
     // impianto -> stile. Il modulare (marchio francese) negli impianti francesi e in una parte degli altri;
     // per cambiare il tabellone di un impianto basta scriverlo qui.
     const ARENA_STYLE = {
-        milano: 'quanta',
+        milano: 'quanta', forli: 'pattinodromo',
         angers: 'modular', anglet: 'modular', caen: 'modular', epernay: 'modular', grenoble: 'modular',
         metz: 'modular', rethel: 'modular', valence: 'modular', vierzon: 'modular', villeneuve: 'modular',
         vicenza: 'modular', asiago: 'modular', padova: 'modular', treviso: 'modular', ferrara: 'modular',

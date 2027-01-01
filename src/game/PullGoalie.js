@@ -84,12 +84,12 @@
         ['home', 'guest'].forEach(team => {
             const s = st[team];
             if (!s) return;
-            const g = s.goalie, dir = team === 'home' ? 1 : -1;
+            const g = s.goalie, dir = ownEnd(team);
             st[team] = null;
             Object.assign(g, { pulled: false, onIce: true, lineChangeState: 'none', exitStage: null, exitPath: null, butterfly: 0, leanZ: 0, saveCooldown: 0, partyClip: null, clipFrame: null });
             g.velocity.set(0, 0, 0);
             g.mesh.position.set(0, 0, dir * (goalOffsetZ - 0.65));
-            g.rotationY = team === 'home' ? 0 : Math.PI;
+            g.rotationY = dir > 0 ? 0 : Math.PI;
             g.mesh.rotation.set(0, g.rotationY, 0);
             setSkaterHockeyReadyPose(g, 0, 0);
             if (window.HIL_POSE) window.HIL_POSE.reset(g);

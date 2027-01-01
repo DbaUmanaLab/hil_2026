@@ -35,7 +35,7 @@ W, H = 2048, 4096
 S = W / RW
 base = fft_noise(1024, 512, beta=2.3)
 base = np.asarray(Image.fromarray((base * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
-col = np.zeros((H, W, 3), np.float32) + np.array([196, 194, 188], np.float32)
+col = np.zeros((H, W, 3), np.float32) + np.array([208, 200, 187], np.float32)
 col += ((base - 0.5) * 26)[..., None]
 CR = 7.5
 X = (np.arange(W)[None, :] + 0.5) / S - RW / 2
@@ -45,7 +45,7 @@ outside = (np.abs(X) > cx_) & (np.abs(Z) > cz_) & (((np.abs(X) - cx_) ** 2 + (np
 col[outside] *= 0.85
 
 SS = 2
-masks = {k: Image.new('L', (W * SS, H * SS), 0) for k in ('red', 'blue', 'white')}
+masks = {k: Image.new('L', (W * SS, H * SS), 0) for k in ('red', 'sky', 'white')}
 drw = {k: ImageDraw.Draw(m) for k, m in masks.items()}
 P = lambda x, z: ((x + RW / 2) * S * SS, (z + RL / 2) * S * SS)
 
@@ -61,14 +61,13 @@ def ring(k, x, z, r, wdt):
 
 
 rect('red', -RW / 2, -0.05, RW / 2, 0.05)
-ring('blue', 0, 0, 4.5, 0.06)
+ring('sky', 0, 0, 4.5, 0.05)
 for sgn in (-1, 1):
     rect('red', -RW / 2, sgn * 31 - 0.04, RW / 2, sgn * 31 + 0.04)
-    rect('blue', -RW / 2, sgn * 12.5 - 0.05, RW / 2, sgn * 12.5 + 0.05)
-    c = P(0, sgn * 31); R = 1.8 * S * SS
-    drw['red'].arc([c[0] - R, c[1] - R, c[0] + R, c[1] + R], 180 if sgn > 0 else 0, 360 if sgn > 0 else 180, fill=255, width=int(0.06 * S * SS))
+    for x0, z0, x1, z1 in ((-1.75, 29.55, 1.75, 29.60), (-1.75, 29.55, -1.70, 31), (1.70, 29.55, 1.75, 31)):      # area del portiere rettangolare
+        rect('red', x0, sgn * z0, x1, sgn * z1)
     for x in (-8.5, 8.5):
-        ring('blue', x, sgn * 21, 4.3, 0.05)
+        ring('sky', x, sgn * 21, 4.3, 0.045)
         rect('red', x - 0.15, sgn * 21 - 0.15, x + 0.15, sgn * 21 + 0.15)
         rect('red', x - 0.15, sgn * 9.5 - 0.15, x + 0.15, sgn * 9.5 + 0.15)
 # cerchi bianchi del pattinaggio artistico e puntini di riferimento
@@ -77,7 +76,7 @@ for (x, z, r) in [(-9, -18, 6), (9, 18, 6), (0, 0, 8), (-9, 18, 6), (9, -18, 6)]
 for _ in range(90):
     x, z = random.uniform(-16, 16), random.uniform(-33, 33)
     rect('white', x - 0.05, z - 0.05, x + 0.05, z + 0.05)
-for k, colr, a in (('blue', (40, 90, 170), 0.85), ('red', (200, 40, 40), 0.85), ('white', (240, 240, 240), 0.6)):
+for k, colr, a in (('sky', (92, 142, 176), 0.7), ('red', (190, 62, 54), 0.8), ('white', (240, 240, 240), 0.6)):
     m = np.asarray(masks[k].resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255
     col = col * (1 - m * a) + np.array(colr, np.float32) * m * a
 img = to_img(col).convert('RGBA')
@@ -278,11 +277,76 @@ def wide(name, w=1024, h=256):
         paste_fit(img, LOGO, (m, m // 2, m + h - m, h - m // 2))
         paste_fit(img, text_layer('LIBERTAS FORLÌ', 'ariblk.ttf', NAVY), (h + m, int(h * 0.12), w - m, int(h * 0.6)), 'left')
         paste_fit(img, text_layer('WAR PIGS • HOCKEY IN LINE', 'arialbd.ttf', SKY, spacing=4), (h + m, int(h * 0.64), w - m, int(h * 0.86)), 'left')
+    elif name == 'artistico':
+        for x in range(w):
+            k = x / w; d.line([(x, 0), (x, h)], fill=(int(250 - 20 * k), int(214 - 60 * k), int(228 - 20 * k)))
+        paste_fit(img, text_layer('PATTINAGGIO ARTISTICO', 'ariblk.ttf', (88, 60, 130)), (m, int(h * 0.12), int(w * 0.8), int(h * 0.55)), 'left')
+        paste_fit(img, text_layer('FORLÌ  •  CAMPIONATI A ROTELLE', 'arialbd.ttf', (190, 40, 100)), (m, int(h * 0.62), int(w * 0.66), int(h * 0.86)), 'left')
+        for k in range(5):
+            d.arc([w - h * 1.3 - k * 22, h * 0.1 + k * 9, w - m - k * 22, h * 1.5 + k * 9], 185, 300, fill=((88, 60, 130), (230, 60, 120), (120, 90, 190))[k % 3], width=9)
+    elif name == 'scuola':
+        paste_fit(img, text_layer('SCUOLA DI PATTINAGGIO', 'ariblk.ttf', (50, 60, 70)), (m, int(h * 0.12), w - m, int(h * 0.48)))
+        paste_fit(img, text_layer('ARTISTICO  •  CORSA  •  HOCKEY IN LINE', 'arialbd.ttf', (40, 130, 90)), (m, int(h * 0.56), w - m, int(h * 0.84)))
     return banner_finish(img)
 
 
-for nm in ['libertas', 'fisr100', 'coppa_u19', 'campionesse', 'roday', 'adjutor', 'rizzoli', 'forli_banner']:
+for nm in ['libertas', 'fisr100', 'coppa_u19', 'campionesse', 'roday', 'adjutor', 'rizzoli', 'forli_banner', 'artistico', 'scuola']:
     save(wide(nm), f'banners/{nm}.jpg', quality=86)
+
+# stemma, bandiera bianca e rossa della città, teli del ballatoio, bacheche con fogli e fotografie
+def eagle(d, x, y, r, c=(25, 25, 28)):      # aquila stilizzata
+    d.ellipse([x - r * .22, y - r * .95, x + r * .22, y - r * .5], fill=c)
+    d.polygon([(x - r * .25, y - r * .55), (x + r * .25, y - r * .55), (x + r * .2, y + r * .45), (x, y + r * .95), (x - r * .2, y + r * .45)], fill=c)
+    for s_ in (-1, 1):
+        for k in range(5):
+            a = -.95 + k * .42
+            d.line([(x + s_ * r * .1, y - r * .25), (x + s_ * r * .95 * math.cos(a), y + r * .75 * math.sin(a))], fill=c, width=max(3, int(r * .17)))
+
+
+def crest(w, h, fill=(244, 196, 46)):
+    im = Image.new('RGBA', (w, h), (*fill, 255)); d = ImageDraw.Draw(im); m = w // 14
+    d.rectangle([m // 2, m // 2, w - m // 2, h - m // 2], outline=(150, 96, 20), width=max(3, m // 2))
+    paste_fit(im, text_layer('FORLÌ', 'georgiab.ttf', (60, 40, 20)), (m * 2, m, w - m * 2, int(h * .2)))
+    eagle(d, w / 2, h * .58, h * .32)
+    return im
+
+
+save(crest(320, 400), 'banners/stemma.jpg')
+ct = Image.new('RGB', (560, 624), (236, 236, 232)); d = ImageDraw.Draw(ct); d.rectangle([280, 0, 560, 624], fill=(188, 24, 36))
+fold = np.asarray(ct).astype(np.float32) * (1 + .09 * np.sin(np.arange(560) / 560 * 34 + 1))[None, :, None]
+save(to_img(fold), 'banners/citta.jpg')
+bt = Image.new('RGBA', (1408, 256), (24, 74, 168, 255))
+tiles = ['fisr100', 'libertas', 'crest', 'logo', 'fisr100']
+for i, k in enumerate(tiles):
+    w0 = 262; t = Image.new('RGBA', (w0, 244), (246, 246, 244, 255))
+    if k == 'crest': t = crest(w0, 244)
+    elif k == 'logo': paste_fit(t, LOGO, (20, 12, w0 - 20, 232))
+    elif k == 'libertas':
+        paste_fit(t, text_layer('LIBERTAS', 'georgiab.ttf', (30, 30, 30)), (16, 60, w0 - 16, 130)); paste_fit(t, text_layer('FORLÌ', 'arialbd.ttf', (190, 30, 40)), (60, 140, w0 - 60, 190))
+    else:
+        paste_fit(t, text_layer('FISR', 'ariblk.ttf', BLUE, shear=-0.2), (20, 60, w0 - 20, 150)); paste_fit(t, text_layer('1922 - 2022', 'arialbd.ttf', (220, 50, 40)), (50, 164, w0 - 50, 196))
+    bt.paste(t, (10 + i * 281, 6))
+save(bt, 'banners/ballatoio.jpg')
+rb = random.Random(69)
+for n in (0, 1):
+    im = Image.new('RGBA', (1024, 384), (0, 0, 0, 0)); d = ImageDraw.Draw(im); x = 10
+    while x < 960:
+        w0 = rb.choice((54, 64, 78, 96, 120)); y = rb.randint(6, 40)
+        while y < 330:
+            h0 = int(w0 * rb.choice((.72, 1.0, 1.38))); h0 = min(h0, 380 - y)
+            if h0 < 34: break
+            if rb.random() < .8:
+                c = rb.choice(((250, 250, 248), (250, 250, 248), (244, 236, 210), (214, 228, 244), (250, 214, 90), (226, 90, 70), (60, 110, 180), (120, 170, 120), (240, 190, 210)))
+                d.rectangle([x, y, x + w0, y + h0], fill=c, outline=(120, 120, 120))
+                if sum(c) > 600 and rb.random() < .75:          # foglio scritto
+                    d.rectangle([x + 7, y + 7, x + w0 * .7, y + 13], fill=rb.choice(((180, 40, 40), (40, 70, 140), (50, 50, 50))))
+                    for yy in range(y + 20, y + h0 - 8, 7): d.line([(x + 7, yy), (x + w0 - rb.randint(7, 24), yy)], fill=(150, 150, 150), width=2)
+                else:                                          # fotografia di squadra
+                    d.rectangle([x + 5, y + 5, x + w0 - 5, y + h0 - 5], fill=(70, 86, 104))
+                    for px in range(x + 12, x + w0 - 10, 11): yy = y + h0 * .55; d.ellipse([px - 3, yy - 9, px + 3, yy - 3], fill=(226, 190, 165)); d.rectangle([px - 4, yy - 2, px + 4, y + h0 - 7], fill=c)
+            y += h0 + rb.randint(8, 18)
+        x += w0 + rb.randint(8, 20)
+    save(im, f'banners/bacheca{n}.png')
 
 # bandiere nazionali (semplificate)
 def tri(cols, vertical=True):

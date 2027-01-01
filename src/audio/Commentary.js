@@ -595,7 +595,7 @@
     const shotTimes = { home: [], guest: [] };   // tiri recenti per squadra: la pressione
     const saveMilestone = {};     // squadra del portiere → ultima soglia di parate annunciata
     function inAttack(sk) {
-        const goalZ = G('goalOffsetZ') || 31, dir = sk.team === 'home' ? -1 : 1;
+        const goalZ = G('goalOffsetZ') || 31, dir = -ownEnd(sk.team);
         return dir * sk.mesh.position.z > goalZ * 0.2;
     }
     let lastRelease = 0;          // tiro o passaggio appena partito (per non scambiarlo per un recupero)
@@ -906,7 +906,7 @@
             }
             poss.lastSeen = t;
             // contropiede: verso la porta avversaria con nessun difensore tra sé e il portiere
-            const dir = carrier.team === 'home' ? -1 : 1;
+            const dir = -ownEnd(carrier.team);
             const z = carrier.mesh.position.z, x = carrier.mesh.position.x;
             const toGoal = (dir * goalZ - z) * dir;            // distanza dalla porta avversaria, positiva se davanti
             const speedTo = carrier.velocity ? carrier.velocity.z * dir : 0;

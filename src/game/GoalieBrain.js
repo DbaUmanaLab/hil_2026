@@ -20,7 +20,7 @@
     function depthFor(r) { for (let i = 1; i < DEPTH.length; i++) if (r < DEPTH[i][0]) { const [a, x] = DEPTH[i - 1], [b, y] = DEPTH[i]; return mix(x, y, (r - a) / (b - a)); } return 1.35; }
 
     function update(s, dt, tune) {
-        const g = s.gb || (s.gb = { x: 0, d: 5, shot: null, post: 0 }), home = s.team === 'home', goalZ = home ? goalOffsetZ : -goalOffsetZ, out = home ? -1 : 1;
+        const g = s.gb || (s.gb = { x: 0, d: 5, shot: null, post: 0 }), out = -ownEnd(s.team), goalZ = -out * goalOffsetZ;
         const P = puck.position, v = puckPhysics.velocity, me = s.mesh.position;
         // segue il disco con un piccolo ritardo, tanto più quanto è lento di riflessi
         // un passaggio davanti alla porta lo legge in anticipo: si sposta verso dove arriva, non dove si trova
@@ -104,7 +104,7 @@
     }
     // da che lato mandare la respinta: quello con meno avversari, lontano dallo slot
     function reboundSide(s) {
-        const own = s.team === 'home' ? goalOffsetZ : -goalOffsetZ; let l = puck.position.x >= 0 ? 0.6 : -0.6;
+        const own = ownEnd(s.team) * goalOffsetZ; let l = puck.position.x >= 0 ? 0.6 : -0.6;
         skaters.forEach(o => { if (!o.onIce || o.isGoalie) return; const p = o.mesh.position; if (Math.abs(p.z - own) < 13) l += (o.team === s.team ? 0.7 : -1) * Math.sign(p.x) * clamp(1.4 - Math.hypot(p.x, p.z - own) * 0.06, 0.2, 1.4); });
         return l >= 0 ? 1 : -1;
     }

@@ -29,7 +29,7 @@
         const free = (team, r) => all.filter(s => !used.has(s) && (!team || s.team === team) && flat(s.mesh.position, C) < r && !(s.stunTimer > 0)).sort((a, b) => flat(a.mesh.position, C) - flat(b.mesh.position, C));
         if (g) {
             // la scena sta da una parte del portiere, la telecamera del primo piano dall'altra (side: verso x della scena)
-            const left = own === 'home' ? -1 : 1, near = free(null, 6)[0]; P.side = ctx.consegna ? left : near ? Math.sign(near.mesh.position.x - C.x) || 1 : 1;
+            const left = -ownEnd(own), near = free(null, 6)[0]; P.side = ctx.consegna ? left : near ? Math.sign(near.mesh.position.x - C.x) || 1 : 1;
             const out = -Math.sign(C.z), foes = own === 'home' ? 'guest' : 'home', a = free(foes, 8)[0], d = free(own, 8)[0];
             // davanti alla porta: chi difende va a muso duro da chi ha disturbato il portiere
             if (a && d && Math.random() < 0.55) {
@@ -143,7 +143,7 @@
 
     // ---------------------------------------------------------------- l'arbitro prende il disco dal portiere
     function takePuck(g) {
-        const yaw = g.team === 'home' ? 0 : Math.PI, f = V(-Math.sin(yaw), 0, -Math.cos(yaw)), l = V(-Math.cos(yaw), 0, Math.sin(yaw));      // davanti e a sinistra del portiere
+        const yaw = ownEnd(g.team) > 0 ? 0 : Math.PI, f = V(-Math.sin(yaw), 0, -Math.cos(yaw)), l = V(-Math.cos(yaw), 0, Math.sin(yaw));      // davanti e a sinistra del portiere
         const r = referees.filter(k => k.body3D).sort((a, b) => flat(a.mesh.position, g.mesh.position) - flat(b.mesh.position, g.mesh.position))[0]; if (!r) return;
         P.ref = { r, at: g.mesh.position.clone().addScaledVector(l, 1.02).addScaledVector(f, 0.62).setY(0), g };
     }

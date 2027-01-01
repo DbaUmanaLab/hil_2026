@@ -11,7 +11,7 @@
 // Misure nel sistema dell'uscita: x verso il lato scelto (s = +1/-1), d metri dalla propria linea di fondo (negativi dietro la porta).
 (function () {
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sig = x => 1 / (1 + Math.exp(-x)), P = s => s.mesh.position, now = () => clock.getElapsed();
-    const dirOf = team => (team === 'home' ? -1 : 1), other = team => (team === 'home' ? 'guest' : 'home');
+    const dirOf = team => -ownEnd(team), other = team => (team === 'home' ? 'guest' : 'home');
     const own = (team, z) => (z + dirOf(team) * goalOffsetZ) * dirOf(team), Zof = (team, d) => dirOf(team) * (d - goalOffsetZ);
     const K = { mine: 0.65, near: 0.62, mid: 0.7, when: 1.6, room: 0.3, help: 0.06, fresh: 1.6 };          // quanto dev'essere sicuro un passaggio, secondo quanto è vicina la pressione (s): prima si gioca, meno si rilancia
     const RUN = 9.2, PASS = 18, STICK = 1.15, FOE = 11.2, END = 20;
