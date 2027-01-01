@@ -504,8 +504,9 @@
             .sbc-name { font-size: 12px; max-width: 60vw; }
         }
 
-        /* --- INTRO PARTITA: copertina chiara (logo esteso del gioco e stemmi delle squadre) che si apre in due ante --- */
-        #logo-intro-overlay { --li2-navy: #13234a; background: transparent; }
+        /* --- INTRO PARTITA: piastrelle chiare con gli stemmi grandi, il logo del gioco e la fascia coi nomi nello stile di
+           src/ui/matchscreen.css (riquadri scuri squadrati, colori delle squadre, arancio); si apre in due ante --- */
+        #logo-intro-overlay { --u: min(1vw, 1.78vh); --acc: #e8742a; --li2-ease: cubic-bezier(.16, 1, .3, 1); background: transparent; color: #fff; font-family: var(--c-font, system-ui, 'Segoe UI', Roboto, Arial, sans-serif); }
         .li2-door { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; will-change: transform;
             transition: transform 1.05s cubic-bezier(.72, 0, .18, 1), box-shadow 1.05s ease; }
         .li2-door.is-left { left: 0; }
@@ -517,9 +518,9 @@
         #logo-intro-overlay.is-open .li2-door.is-left { transform: translateX(-101%); box-shadow: 24px 0 60px rgba(0,0,0,.45); }
         #logo-intro-overlay.is-open .li2-door.is-right { transform: translateX(101%); box-shadow: -24px 0 60px rgba(0,0,0,.45); }
         .li2-seam { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%); pointer-events: none; opacity: 0;
-            background: linear-gradient(180deg, transparent, #fff 20%, #dbeafe 50%, #fff 80%, transparent); box-shadow: 0 0 24px 8px rgba(219,234,254,.8); }
+            background: #fff; }
         #logo-intro-overlay.is-open .li2-seam { animation: li2Seam .55s ease-out both; }
-        @keyframes li2Seam { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; width: 40px; } }
+        @keyframes li2Seam { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; width: 26px; } }
 
         /* fondo: le piastrelle modulari delle piste in-line (tools/generate_inline_tiles.py), schiarite al centro
            dove stanno stemmi e logo e appena scurite ai bordi */
@@ -527,41 +528,59 @@
             background: radial-gradient(120% 95% at 50% 40%, rgba(255,255,255,.62) 0%, rgba(255,255,255,.3) 48%, rgba(30,60,110,.14) 100%),
                 url('assets/backgrounds/inline_tiles.jpg') center / clamp(150px, 22vmin, 260px) repeat, #c8ddf2; }
 
-        .li2-content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: clamp(14px, 3.2vh, 38px); padding: 4vh 4vw; }
-        .li2-teams { display: flex; align-items: center; gap: clamp(16px, 5vw, 84px); }
-        .li2-team { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.2vh, 12px); }
-        .li2-badge { width: clamp(78px, 15vmin, 168px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
-            background: radial-gradient(circle at 35% 28%, #ffffff 0%, #f2f6fa 62%, #dae4ee 100%);
-            box-shadow: 0 0 0 clamp(3px, .5vmin, 6px) var(--ring, var(--li2-navy)), 0 14px 32px rgba(25, 45, 85, .28); }
-        .li2-badge img { width: 74%; height: 74%; object-fit: contain; }
-        .li2-team b { font: 900 clamp(11px, 1.5vw, 19px)/1.15 'Montserrat', sans-serif; text-transform: uppercase; letter-spacing: .04em;
-            color: var(--li2-navy); max-width: 28vw; text-align: center; }
-        .li2-vs { font: 900 italic clamp(18px, 2.6vw, 36px)/1 'Montserrat', sans-serif; color: #c8102e; }
-        .li2-logo { width: min(76vw, 840px); height: auto; filter: drop-shadow(0 12px 22px rgba(20, 35, 74, .22)); }
-        .li2-arena { font: 700 clamp(10px, 1.05vw, 14px)/1.3 'Oswald', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #4b6385; text-align: center; }
-        .li2-shine { position: absolute; top: -10%; bottom: -10%; left: 0; width: 26vw; pointer-events: none; opacity: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); mix-blend-mode: soft-light; transform: skewX(-18deg); }
+        .li2-content { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; }
+        /* stemmi e logo del gioco, sopra la fascia: mai sui nomi */
+        .li2-top { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; margin-bottom: calc(var(--u) * 2.2); }
+        .li2-crest { justify-self: center; width: calc(var(--u) * 29); height: calc(var(--u) * 29); }
+        .li2-crest.is-home { margin-right: calc(var(--u) * 7); } .li2-crest.is-guest { margin-left: calc(var(--u) * 7); }      /* in asse coi nomi */
+        .li2-crest img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 calc(var(--u) * .7) calc(var(--u) * 1) rgba(16, 24, 44, .34)); }
+        .li2-logo { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 25); height: auto; translate: -50% -50%; filter: drop-shadow(0 calc(var(--u) * .4) calc(var(--u) * .7) rgba(16, 24, 44, .26)); }
+        /* fascia: metà casa e metà ospiti, ognuna col suo colore e lo stemma in filigrana */
+        .li2-band { position: relative; display: grid; grid-template-columns: 1fr 1fr; box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 2.4) rgba(10, 16, 32, .34); }
+        .li2-side { --base: #10131c; --light: #94a3b8; position: relative; overflow: hidden; min-width: 0; min-height: calc(var(--u) * 10.4); display: grid; align-content: center; justify-items: center; gap: .1em;
+            padding: calc(var(--u) * .6) calc(var(--u) * 2); text-align: center; background: linear-gradient(90deg, color-mix(in srgb, var(--light) 34%, var(--base)), var(--base) 62%, #0b0d14); border-top: max(3px, calc(var(--u) * .5)) solid var(--light); }
+        .li2-side.is-home { padding-right: calc(var(--u) * 9); }
+        .li2-side.is-guest { padding-left: calc(var(--u) * 9); background: linear-gradient(270deg, color-mix(in srgb, var(--light) 34%, var(--base)), var(--base) 62%, #0b0d14); }
+        .li2-side > img { position: absolute; top: 50%; left: -3%; height: 210%; aspect-ratio: 1; object-fit: contain; transform: translateY(-50%); filter: grayscale(1) brightness(1.8); opacity: .1; }
+        .li2-side.is-guest > img { left: auto; right: -3%; }
+        .li2-side b { position: relative; max-width: 100%; font-size: max(17px, calc(var(--u) * 3.5)); font-weight: 800; line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; }
+        .li2-side small { position: relative; font-size: max(12px, calc(var(--u) * 1.15)); font-weight: 600; color: rgba(255, 255, 255, .82); }
+        .li2-vs { position: absolute; z-index: 1; top: 0; bottom: 0; left: 50%; width: calc(var(--u) * 9); margin-left: calc(var(--u) * -4.5); display: grid; place-items: center; background: #eceef2; color: #14161c; font-size: max(20px, calc(var(--u) * 3.3)); font-weight: 800; }
+        /* palazzetto: la barra arancio si riempie fino all'apertura delle ante */
+        .li2-arena { position: relative; align-self: center; max-width: 92vw; padding: calc(var(--u) * .8) calc(var(--u) * 2.2) calc(var(--u) * 1.1); background: rgba(9, 11, 18, .9); text-align: center; font-size: max(13px, calc(var(--u) * 1.3)); font-weight: 700; line-height: 1.25; }
+        .li2-arena i { position: absolute; left: 0; right: 0; bottom: 0; height: max(3px, calc(var(--u) * .35)); background: var(--acc); }
 
-        #logo-intro-overlay.is-play .li2-team.is-home { animation: li2InL .75s cubic-bezier(.2, 1.15, .3, 1) .12s both; }
-        #logo-intro-overlay.is-play .li2-team.is-guest { animation: li2InR .75s cubic-bezier(.2, 1.15, .3, 1) .26s both; }
-        #logo-intro-overlay.is-play .li2-vs { animation: li2Pop .5s cubic-bezier(.2, 1.5, .4, 1) .6s both; }
-        #logo-intro-overlay.is-play .li2-logo { animation: li2Rise .85s cubic-bezier(.2, 1, .3, 1) .42s both; }
-        #logo-intro-overlay.is-play .li2-arena { animation: li2Fade .6s ease 1.1s both; }
-        #logo-intro-overlay.is-play .li2-shine { animation: li2Shine 1.2s ease-in-out 1.45s both; }
-        @keyframes li2InL { from { opacity: 0; transform: translateX(-34vw) scale(.85); } to { opacity: 1; transform: none; } }
-        @keyframes li2InR { from { opacity: 0; transform: translateX(34vw) scale(.85); } to { opacity: 1; transform: none; } }
-        @keyframes li2Pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
-        @keyframes li2Rise { from { opacity: 0; transform: translateY(34px) scale(.9); } to { opacity: 1; transform: none; } }
-        @keyframes li2Fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-        @keyframes li2Shine { 0% { opacity: 0; left: -30vw; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; left: 110vw; } }
+        #logo-intro-overlay.is-play .li2-side.is-home { animation: li2FromL .6s var(--li2-ease) .05s both; }
+        #logo-intro-overlay.is-play .li2-side.is-guest { animation: li2FromR .6s var(--li2-ease) .05s both; }
+        #logo-intro-overlay.is-play .li2-crest.is-home { animation: li2FromL .75s var(--li2-ease) .22s both; }
+        #logo-intro-overlay.is-play .li2-crest.is-guest { animation: li2FromR .75s var(--li2-ease) .22s both; }
+        #logo-intro-overlay.is-play .li2-crest img { animation: li2Push 4.4s linear both; }
+        #logo-intro-overlay.is-play .li2-vs { animation: li2Wipe .35s var(--li2-ease) .5s both; }
+        #logo-intro-overlay.is-play .li2-side > :is(b, small) { animation: li2Up .5s var(--li2-ease) .55s both; }
+        #logo-intro-overlay.is-play .li2-logo { animation: li2Up .6s var(--li2-ease) .7s both; }
+        #logo-intro-overlay.is-play .li2-arena { animation: li2Drop .45s var(--li2-ease) .85s both; }
+        #logo-intro-overlay.is-play .li2-arena i { animation: li2Fill 1.9s linear 1.1s both; }      /* piena a LOGO_INTRO_OPEN_AT */
+        @keyframes li2FromL { from { transform: translateX(-52vw); } to { transform: none; } }
+        @keyframes li2FromR { from { transform: translateX(52vw); } to { transform: none; } }
+        @keyframes li2Push { from { transform: scale(.95); } to { transform: scale(1.03); } }
+        @keyframes li2Wipe { from { clip-path: inset(50% 0); } to { clip-path: inset(0); } }
+        @keyframes li2Up { from { opacity: 0; transform: translateY(calc(var(--u) * 1.6)); } to { opacity: 1; transform: none; } }
+        @keyframes li2Drop { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+        @keyframes li2Fill { from { transform: scaleX(0); } to { transform: none; } }
         @media (orientation: portrait) {
-            .li2-teams { gap: clamp(12px, 6vw, 40px); }
-            .li2-logo { width: 86vw; }
+            .li2-top { row-gap: 5vh; padding: 0 4vw; margin-bottom: 3vh; }
+            .li2-logo { position: static; translate: none; grid-area: 1 / 1 / 2 / 3; justify-self: center; width: min(78vw, 560px); }
+            .li2-crest:is(.is-home, .is-guest) { margin: 0; width: min(40vw, 30vh); height: min(40vw, 30vh); }
+            .li2-side { min-height: max(84px, 11vh); padding: 8px 3vw; }
+            .li2-side.is-home { padding-right: 9vw; } .li2-side.is-guest { padding-left: 9vw; }
+            .li2-side b { font-size: clamp(16px, 4.4vw, 34px); overflow-wrap: normal; }
+            .li2-vs { width: 13vw; margin-left: -6.5vw; font-size: clamp(18px, 5vw, 38px); }
+            .li2-side small { font-size: clamp(12px, 2.1vw, 18px); }
+            .li2-arena { padding: 8px 16px 11px; font-size: clamp(13px, 2.3vw, 20px); }
         }
+        @media (max-height: 520px) and (orientation: landscape) { .li2-content { padding-bottom: 30px; } }      /* "Salta" resta sotto la fascia */
         @media (prefers-reduced-motion: reduce) {
-            #logo-intro-overlay.is-play .li2-shine { animation: none; }
-            #logo-intro-overlay.is-play .li2-team, #logo-intro-overlay.is-play .li2-vs, #logo-intro-overlay.is-play .li2-logo, #logo-intro-overlay.is-play .li2-arena { animation-duration: .01ms; animation-delay: 0ms; }
+            #logo-intro-overlay.is-play :is(.li2-side, .li2-crest, .li2-crest img, .li2-side > *, .li2-vs, .li2-logo, .li2-arena) { animation: none !important; }
         }
 
         /* ═══ SCELTA DEL RITMO AL PRIMO AVVIO: stesso aspetto della richiesta sulla privacy che la segue ═══ */
@@ -856,15 +875,18 @@
         <template id="li2-cover">
             <div class="li2-bg"></div>
             <div class="li2-content">
-                <div class="li2-teams">
-                    <div class="li2-team is-home"><span class="li2-badge"><img data-li="home-logo" alt="" draggable="false"></span><b data-li="home-name" translate="no"></b></div>
-                    <span class="li2-vs">VS</span>
-                    <div class="li2-team is-guest"><span class="li2-badge"><img data-li="guest-logo" alt="" draggable="false"></span><b data-li="guest-name" translate="no"></b></div>
+                <div class="li2-top">
+                    <div class="li2-crest is-home"><img data-li="home-logo" alt="" draggable="false"></div>
+                    <img class="li2-logo" src="assets/logos/game%20extended.png" alt="HIL 2026 - Hockey in line" draggable="false">
+                    <div class="li2-crest is-guest"><img data-li="guest-logo" alt="" draggable="false"></div>
                 </div>
-                <img class="li2-logo" src="assets/logos/game%20extended.png" alt="HIL 2026 - Hockey in line" draggable="false">
-                <div class="li2-arena" data-li="arena"></div>
+                <div class="li2-band">
+                    <div class="li2-side is-home"><img data-li="home-logo" alt="" draggable="false"><b data-li="home-name" translate="no"></b><small>Casa</small></div>
+                    <div class="li2-side is-guest"><img data-li="guest-logo" alt="" draggable="false"><b data-li="guest-name" translate="no"></b><small>Ospiti</small></div>
+                    <span class="li2-vs">VS</span>
+                </div>
+                <div class="li2-arena"><span data-li="arena"></span><i></i></div>
             </div>
-            <div class="li2-shine"></div>
         </template>
         <div class="bx-skip-at"><button type="button" id="skip-logo-intro-btn" class="bx-skip"><b>Salta</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg></button></div>
     </div>
@@ -10268,7 +10290,7 @@
 
         // --- INTRO PARTITA: COPERTINA CHIARA CHE SI APRE IN DUE ANTE ---
         // Copertina in HTML/CSS (niente renderer dedicato): fondo chiaro a piastrelle da pista in-line, gli stemmi
-        // delle due squadre col VS, il logo esteso del gioco e il nome del palazzetto. Dopo LOGO_INTRO_OPEN_AT secondi
+        // delle due squadre col logo del gioco, la fascia coi nomi nei colori delle squadre e il palazzetto. Dopo LOGO_INTRO_OPEN_AT secondi
         // si divide a metà: le due ante scorrono ai lati e dietro è già partita la panoramica del palazzetto (di sera
         // coi fari che si accendono, src/game/LightsUp.js). "Salta" apre subito le ante.
         const LOGO_INTRO_OPEN_AT = 3.0, LOGO_INTRO_OPEN_MS = 1100;
@@ -10278,7 +10300,7 @@
         const LI2_TILES_IMG = new Image();
         LI2_TILES_IMG.src = 'assets/backgrounds/inline_tiles.jpg';
         if (LI2_TILES_IMG.decode) LI2_TILES_IMG.decode().catch(() => {});
-        const logoIntro = { t0: 0, opened: false, timer: null };
+        const logoIntro = { t0: 0, opened: false, bar: null, timer: null };
 
         function getClubLogoSrc(clubId) {
             const m = getClubLogoSVG(clubId).match(/src="([^"]+)"/);
@@ -10310,17 +10332,21 @@
             // le due ante: ognuna con la sua copia della copertina (si vede la metà che le spetta)
             const ov = document.getElementById('logo-intro-overlay');
             const tpl = document.getElementById('li2-cover');
-            const ring = id => (ROSTER_THEMES[id] && ROSTER_THEMES[id].primary) || '#13234a';
+            const colors = (el, id) => {
+                const th = ROSTER_THEMES[id] || { primary: '#1e293b', secondary: '#0b1020' }, P = window.HIL_PLAYER_STAGE.palette(th.primary, th.secondary);
+                el.style.setProperty('--base', P.base); el.style.setProperty('--light', P.light);
+            };
             ov.querySelectorAll('.li2-face').forEach(face => {
                 face.replaceChildren(tpl.content.cloneNode(true));
                 const set = (key, fn) => face.querySelectorAll('[data-li="' + key + '"]').forEach(fn);
-                set('home-logo', el => { el.src = getClubLogoSrc(homeClub.id); el.alt = homeClub.name; });
-                set('guest-logo', el => { el.src = getClubLogoSrc(guestClub.id); el.alt = guestClub.name; });
+                set('home-logo', el => { el.src = getClubLogoSrc(homeClub.id); });
+                set('guest-logo', el => { el.src = getClubLogoSrc(guestClub.id); });
                 set('home-name', el => { el.textContent = homeClub.shortName || homeClub.name; });
                 set('guest-name', el => { el.textContent = guestClub.shortName || guestClub.name; });
                 set('arena', el => { el.textContent = arenaInfo.name + ' • ' + _t(arenaInfo.location); });
-                face.querySelector('.li2-team.is-home .li2-badge').style.setProperty('--ring', ring(homeClub.id));
-                face.querySelector('.li2-team.is-guest .li2-badge').style.setProperty('--ring', ring(guestClub.id));
+                face.querySelectorAll('.li2-side small').forEach(el => { el.textContent = _t(el.textContent); });
+                colors(face.querySelector('.li2-side.is-home'), homeClub.id);
+                colors(face.querySelector('.li2-side.is-guest'), guestClub.id);
             });
             clearTimeout(logoIntro.timer);
             ov.classList.remove('is-open', 'is-play');
@@ -10329,14 +10355,17 @@
             ov.classList.add('is-play');
 
             logoIntro.t0 = performance.now();
+            logoIntro.bar = ov.querySelector('.li2-arena i').getAnimations()[0] || null;      // resta anche con le animazioni ridotte
             logoIntro.opened = false;
             gameState = 'logo_intro';
             if (window.gameAudio) window.gameAudio.playSkateSwish(1.4);
         }
 
-        // tempo reale: le animazioni CSS non rallentano con i fotogrammi, l'apertura deve andare con loro
+        // il tempo è quello della barra arancio: se il primo fotogramma tarda, le ante aspettano comunque che sia piena
         function updateLogoIntro() {
-            if (!logoIntro.opened && performance.now() - logoIntro.t0 >= LOGO_INTRO_OPEN_AT * 1000) openLogoIntro();
+            if (logoIntro.opened) return;
+            const ms = performance.now() - logoIntro.t0, shown = logoIntro.bar ? logoIntro.bar.currentTime || 0 : ms;
+            if (shown >= LOGO_INTRO_OPEN_AT * 1000 || ms >= LOGO_INTRO_OPEN_AT * 2000) openLogoIntro();
         }
 
         // le ante si aprono ai lati; dietro parte subito la panoramica del palazzetto
