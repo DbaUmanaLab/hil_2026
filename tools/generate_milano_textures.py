@@ -203,12 +203,33 @@ save(atlas, 'pennants.png')
 
 # ================================================================== 5. STRISCIONI
 print('striscioni')
-um = Image.new('RGBA', (2048, 256), (24, 30, 92, 255))
-ud = ImageDraw.Draw(um)
-ud.rectangle([0, 0, 2047, 255], outline=(200, 22, 40), width=14)
-ud.rectangle([16, 16, 2031, 239], outline=(255, 255, 255), width=4)
-paste_fit(um, text_layer('UMBERTO PRESIDENTE PER SEMPRE', 'impact.ttf', (255, 255, 255), spacing=14), (80, 40, 1968, 216))
-save(banner_finish(um), 'umberto.jpg', quality=86)
+def curva_nord():
+    # striscione e teli della curva, dalla foto (src/arenas/milano.js)
+    R=(196,30,46);N=(22,34,96)
+    def sv(i,n): save(i,n)
+    um=Image.new('RGBA',(2048,256),(*N,255));d=ImageDraw.Draw(um);d.rectangle([0,0,2047,255],outline=R,width=16);paste_fit(um,text_layer('UMBERTO PRESIDENTE PER SEMPRE','arialbd.ttf',(226,230,238),stroke=3,stroke_fill=(226,230,238)),(70,52,1978,204));sv(banner_finish(um),'umberto.jpg')
+    m=Image.new('RGBA',(1280,416),(240,240,238,255));d=ImageDraw.Draw(m);d.rectangle([0,0,1279,34],fill=R);d.rectangle([0,381,1279,415],fill=R)
+    for t,y in(('MICHELA e CARLO',60),('SEMPRE con NOI',220)): paste_fit(m,text_layer(t,'arialbd.ttf',(52,54,66)),(60,y,1220,y+138))
+    sv(banner_finish(m),'banner_michela.jpg')
+    def fl(a,b,n,diag=0):
+        i=Image.new('RGB',(768,384),a);d=ImageDraw.Draw(i)
+        d.polygon([(384+diag,0),(768,0),(768,384),(384-diag,384)],fill=b);sv(i,n)
+    fl((44,46,120),R,'flag_blurossa.jpg');fl(R,(40,44,112),'flag_bluerossa.jpg');fl((26,24,30),R,'flag_rossonera.jpg',190)
+    # telo bianco col giocatore arancione
+    g=Image.new('RGBA',(1024,610),(242,242,240,255));L=Image.new('RGBA',(1024,1220),(0,0,0,0));d=ImageDraw.Draw(L)
+    O1,O2,K,W=(226,104,34),(186,70,24),(34,34,40),(240,238,232)
+    def line(p,w,c): d.line(p,fill=c,width=w,joint='curve'); [d.ellipse([x-w/2,y-w/2,x+w/2,y+w/2],fill=c) for x,y in(p[0],p[-1])]
+    line([(250,700),(170,860),(215,1010)],92,K); line([(330,700),(430,840),(400,1010)],92,K)
+    for x,y in((215,1010),(400,1010)):
+        d.rounded_rectangle([x-62,y-14,x+70,y+44],18,fill=O2)
+        for k in range(4): d.ellipse([x-60+k*33,y+40,x-30+k*33,y+70],fill=K)
+    d.polygon([(190,400),(400,390),(420,720),(200,740)],fill=O1); line([(215,440),(150,590),(300,660)],74,O1); line([(385,430),(470,560),(390,700)],74,O2)
+    d.ellipse([215,210,400,410],fill=O1); d.pieslice([200,180,415,400],180,360,fill=K); d.ellipse([262,300,290,330],fill=W); d.ellipse([330,300,358,330],fill=W); line([(270,372),(345,372)],10,K)
+    line([(300,655),(560,1040),(700,1060)],24,K); d.ellipse([740,1040,800,1068],fill=K)
+    paste_fit(g,L.crop(L.getbbox()).filter(ImageFilter.SMOOTH),(180,40,844,570));sv(banner_finish(g),'banner_giocatore.jpg')
+
+
+curva_nord()
 
 cv = Image.new('RGBA', (2048, 256), (255, 255, 255, 255))
 cvd = ImageDraw.Draw(cv)

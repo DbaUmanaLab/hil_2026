@@ -188,31 +188,22 @@
             }
         });
 
-        // ---------- 5b. curva dietro la porta nord, con lo striscione "UMBERTO PRESIDENTE PER SEMPRE"
-        const CURVA_X0 = -10.5, CURVA_X1 = 10.5, CURVA_W = CURVA_X1 - CURVA_X0;
-        const curvaRows = [-37.35, -38.45, -39.55, -40.65, -41.75];
-        curvaRows.forEach((rz, r) => {
-            const ry = 0.95 + r * 0.5;
-            const step = new THREE.Mesh(HIL_SURFACES.geo(CURVA_W, ry, 1.1, concreteMat), concreteMat);
-            step.position.set(0, ry / 2, rz);
-            step.receiveShadow = preset.shadows;
-            targetGroup.add(step);
-            for (let x = CURVA_X0 + 0.6; x <= CURVA_X1 - 0.6; x += 0.9) {
-                HIL_STANDS.offer(keep + 0.1, addFan, x + (Math.random() - 0.5) * 0.2, ry, rz - 0.1, -Math.PI / 2 + Math.atan2(x, 30) * 0.4);   // guardano la pista (+z)
-            }
-        });
-        [CURVA_X0 - 0.8, CURVA_X1 + 0.8].forEach(x => {
-            for (let r = 0; r < 5; r++) {
-                const st = new THREE.Mesh(HIL_SURFACES.geo(1.6, 0.95 + r * 0.5, 1.1, concreteMat), concreteMat);
-                st.position.set(x, (0.95 + r * 0.5) / 2, curvaRows[r]);
-                targetGroup.add(st);
-            }
-        });
-        HIL_TERRACE.bench(targetGroup, curvaRows.map((rz, r) => ({ face: -Math.PI / 2, at: rz - 0.15, y: 0.95 + r * 0.5, top: 0.38, v0: CURVA_X0 + 0.2, v1: CURVA_X1 - 0.2, depth: 0.38, mat: seatMat })));
-        HIL_TERRACE.steps(targetGroup, { face: -Math.PI / 2, front: -36.8, y: 0.95, d: 1.1, rise: 0.5, n: 5, v0: CURVA_X0, v1: CURVA_X1 });
-        const cRail = [[V(CURVA_X0 - 1.5, 2.05, -36.86), V(CURVA_X1 + 1.5, 2.05, -36.86), 0.06]];
-        for (let k = 0; k <= 11; k++) { const x = CURVA_X0 - 1.5 + k * (CURVA_W + 3) / 11; cRail.push([V(x, 0.95, -36.86), V(x, 2.05, -36.86), 0.05]); }
-        HIL_TERRACE.rail(targetGroup, cRail, railMat);
+        // ---------- 5b. curva dietro la porta nord, dalla foto: gradinata di tubi e assi dal retro della porta all'angolo delle
+        // panchine, container col tabellone sul tetto nell'angolo opposto (pezzi di tools/generate_milano3d.py)
+        const at = (x, y, z, ry = 0, sx = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sx, 1, 1));
+        const CURVA_X0 = -11.2, BAYS = 11, BAY = 2.4, CURVA_X1 = CURVA_X0 + BAYS * BAY, CURVA_Z = -37.0, RISE = 0.34, TREAD = 0.86, ROWS = 6, BACK_Z = CURVA_Z - ROWS * TREAD, TOP_Y = RISE * ROWS;
+        HIL_FITTINGS.place(targetGroup, 'mi_gradinata', Array.from({ length: BAYS }, (_, i) => at(CURVA_X0 + (i + 0.5) * BAY, 0, CURVA_Z)), { cell: 8, near: 17, cast: true });
+        HIL_FITTINGS.place(targetGroup, 'mi_cavalletto', [at(CURVA_X1, 0, CURVA_Z)], { near: 17, cast: true });
+        HIL_FITTINGS.place(targetGroup, 'mi_fianco', [at(CURVA_X0 - 0.04, 0, CURVA_Z), at(CURVA_X1 + 0.04, 0, CURVA_Z)], { cell: 8, near: 17, cast: true });
+        const teli = [[-7.5, -5.1], [0.7, 3.1], [9.6, 14.2]];        // in cima nessuno siede davanti agli striscioni
+        for (let r = 0; r < ROWS; r++) for (let x = CURVA_X0 + 0.5; x <= CURVA_X1 - 0.4; x += 0.9) {
+            if (r >= ROWS - 2 && teli.some(([a, b], i) => x > a && x < b && (i === 2 || r === ROWS - 1))) continue;
+            HIL_STANDS.offer(keep * 0.7, addFan, x + (Math.random() - 0.5) * 0.2, RISE * (r + 1) + 0.03, CURVA_Z - r * TREAD - 0.66, -Math.PI / 2 + Math.atan2(x, 30) * 0.4);   // guardano la pista (+z)
+        }
+        // container, casse acustiche ai lati del tabellone e ingresso ad arco alle sue spalle
+        const BOX_X = -15.3, BOX_Z = -38.9;
+        HIL_FITTINGS.place(targetGroup, 'mi_container', [at(BOX_X, 0, BOX_Z)], { near: 20, cast: true });
+        HIL_FITTINGS.place(targetGroup, 'mi_cassa', [at(-19.72, 2.86, BOX_Z + 0.75, -0.12), at(-12.62, 2.69, BOX_Z + 0.75, 0.15)], { near: 14 });
 
         // ---------- 6. stendardi degli scudetti HCM sopra la gradinata opposta (lato -x)
         const atlas = loadFileTexture(T + 'pennants.png');
@@ -247,14 +238,21 @@
             return bannerMats[file];
         };
         const um1 = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.75), bMat('umberto.jpg'));
-        um1.position.set(0, 6.6, -(Math.min(capZ(-7, 7.5), capZ(7, 7.5)) - 0.3));
+        um1.position.set(-4.6, 6.75, -(Math.min(capZ(-11.6, 7.6), capZ(2.4, 7.6)) - 0.3));
+        um1.rotation.z = -0.02;
         targetGroup.add(um1);
-        // bandiere appese alla ringhiera della curva
-        [['flag_italia.jpg', -6], ['flag_hcm.jpg', -2.5], ['flag_hcm.jpg', 3.5], ['flag_italia.jpg', 7]].forEach(([f, x]) => {
-            const fl = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.25), bMat(f));
-            fl.position.set(x, 1.45, -36.72);
+        // teli legati alla ringhiera in cima alla gradinata, nell'ordine della foto
+        [['flag_rossonera.jpg', -9.7, 1.9, 1.1, 0.04], ['banner_giocatore.jpg', -6.3, 2.1, 1.25, -0.02], ['flag_bluerossa.jpg', -2.6, 1.7, 1.15], ['flag_italia.jpg', 1.9, 2.0, 1.25, 0.01], ['flag_blurossa.jpg', 6.6, 3.0, 1.3], ['banner_michela.jpg', 11.9, 4.0, 1.3, -0.015]].forEach(([f, x, w, h, tilt]) => {
+            const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bMat(f));
+            fl.position.set(x, TOP_Y + 1.28 - h / 2, BACK_Z + 0.07);
+            fl.rotation.z = tilt || 0;
             targetGroup.add(fl);
         });
+        // bandiera blu a punta all'angolo della gradinata
+        const blu = new THREE.Shape(); blu.moveTo(0, 0); blu.lineTo(0.95, 0); blu.lineTo(0.62, 0.9); blu.lineTo(0.08, 2.0); blu.lineTo(0, 0);
+        const bluFlag = new THREE.Mesh(new THREE.ShapeGeometry(blu), new THREE.MeshStandardMaterial({ color: 0x2746a8, roughness: 0.9, side: THREE.DoubleSide }));
+        bluFlag.position.set(CURVA_X0 - 0.3, TOP_Y - 0.1, BACK_Z + 0.5);
+        targetGroup.add(bluFlag);
         const cv = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.25), bMat('curva.jpg'));
         cv.position.set(-12.5, 2.9, Math.min(capZ(-17.5, 3.55), capZ(-7.5, 3.55)) - 0.3);
         cv.rotation.y = Math.PI;
@@ -278,6 +276,11 @@
             targetGroup.add(arch);
             HIL_DOORS.add(targetGroup, { x, z: z - 0.01, ry: Math.PI, w: 2.4, sign: false });
         });
+        // e una nella testata della curva, a sinistra del container
+        const archN = new THREE.Mesh(archGeo, archMat), archZ = -(Math.min(capZ(-22.9, 1.8), capZ(-21.3, 3.3)) - 0.25);
+        archN.position.set(-21.3, 0, archZ);
+        targetGroup.add(archN);
+        HIL_DOORS.add(targetGroup, { x: -21.3, z: archZ + 0.01, ry: 0, w: 2.4, sign: false });
         // bandiere agli angoli della tribuna
         const hangFlag = (file, x, y, z, rotY) => {
             const pivot = new THREE.Group();
@@ -297,11 +300,38 @@
         // ---------- 8. reti di protezione dietro le porte (lasciando libero il tabellone)
         const netTex = loadFileTexture(CIT_TEX + 'netting.png', { repeat: [12.5 / 0.12, 3.5 / 0.12] });
         const netMatProt = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, depthWrite: false, opacity: 0.55 });
-        [-1, 1].forEach(dir => [-11.75, 11.75].forEach(nx => {
+        [-11.75, 11.75].forEach(nx => {
             const net = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 3.5), netMatProt);
-            net.position.set(nx, 4.2, dir * 36.32);
+            net.position.set(nx, 4.2, 36.32);
             targetGroup.add(net);
-        }));
+        });
+        // curva: una rete sola davanti alla gradinata, dal container al palo nell'angolo, appesa a funicelle bianche che scendono
+        // dal telo; fra l'una e l'altra il bordo cade a festone e al palo la rete si raccoglie in un fascio
+        const NR = 7.95, NC = [rinkWidth / 2 - cornerRadius, -rinkLength / 2 + cornerRadius], NX0 = -11.9, NSTR = NC[0] - NX0, NARC = NR * 0.86, NLEN = NSTR + NARC, HOOK = 2.45;
+        const netAt = u => u < NSTR ? [NX0 + u, NC[1] - NR] : [NC[0] + NR * Math.sin((u - NSTR) / NR), NC[1] - NR * Math.cos((u - NSTR) / NR)];
+        const hooks = []; for (let u = 0.1; u < NLEN - 0.6; u += HOOK) hooks.push(u); hooks.push(NLEN);
+        const hookY = i => 4.55 + 0.16 * Math.sin(i * 2.3);
+        const netTop = u => { let i = 0; while (i < hooks.length - 2 && hooks[i + 1] < u) i++; const k = Math.min(1, Math.max(0, (u - hooks[i]) / (hooks[i + 1] - hooks[i]))); return hookY(i) * (1 - k) + hookY(i + 1) * k - (0.34 + 0.12 * Math.sin(i * 4.1)) * Math.sqrt(Math.max(0, 1 - (2 * k - 1) ** 2)); };
+        const nN = lowQ ? 70 : 170, nV = lowQ ? 3 : 8, nPos = [], nUv = [], nIdx = [];
+        for (let i = 0; i <= nN; i++) {
+            const u = NLEN * i / nN, [x, z] = netAt(u), top = netTop(u), nx = u < NSTR ? 0 : Math.sin((u - NSTR) / NR), nz = u < NSTR ? -1 : -Math.cos((u - NSTR) / NR);
+            for (let j = 0; j <= nV; j++) { const y = 1.15 + (top - 1.15) * j / nV, b = 0.09 * Math.sin(u * 1.35) * Math.sin(Math.PI * j / nV) + 0.03 * Math.sin(u * 5.1 + j); nPos.push(x + nx * b, y, z + nz * b); nUv.push(u / 12.5, y / 3.5); }
+        }
+        for (let i = 0; i < nN; i++) for (let j = 0; j < nV; j++) { const a = i * (nV + 1) + j, b = a + nV + 1; nIdx.push(a, b, a + 1, b, b + 1, a + 1); }
+        const nGeo = new THREE.BufferGeometry();
+        nGeo.setAttribute('position', new THREE.Float32BufferAttribute(nPos, 3)); nGeo.setAttribute('uv', new THREE.Float32BufferAttribute(nUv, 2)); nGeo.setIndex(nIdx); nGeo.computeVertexNormals();
+        // maglia chiara, più un velo leggero: da lontano le maglie non si distinguono ma la rete si vede, come nella foto
+        [new THREE.MeshBasicMaterial({ map: netTex, color: 0xd9cdb2, transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.6 }), new THREE.MeshStandardMaterial({ color: 0xcfc4ab, roughness: 1, transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.17 })].forEach((m, i) => {
+            const n = new THREE.Mesh(nGeo, m); n.userData.cloth = false; n.renderOrder = 2 + i; targetGroup.add(n);
+        });
+        const ropeMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.9 }), rope = (pts, r, mat, n) => targetGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 4, false), mat));
+        rope(Array.from({ length: nN + 1 }, (_, i) => { const u = NLEN * i / nN, [x, z] = netAt(u); return V(x, netTop(u), z); }), 0.014, ropeMat, nN);
+        hooks.forEach((u, i) => { const [x, z] = netAt(u), q = (i % 3 - 1) * 0.9, tx = x + q, tz = z + 1.6; rope([V(x, hookY(i), z), V(tx, domeY(tx) - 0.3, tz)], 0.011, ropeMat, 1); });
+        // cavo nero a festoni sul telo, sotto lo striscione
+        const fest = []; for (let x = -26.35; x <= 26.36; x += 0.25) { const k = ((x + 26.35) % 3.1) / 3.1, y = 5.55 - 0.42 * Math.sin(Math.PI * k); fest.push(V(x, y, -(capZ(x, y) - 0.34))); }
+        rope(fest, 0.026, cableMat, fest.length * 2);
+        const [px, pz] = netAt(NLEN), out = Math.atan2(px - NC[0], pz - NC[1]), P_ = (piece, r) => HIL_FITTINGS.place(targetGroup, piece, [at(NC[0] + Math.sin(out) * r, 0, NC[1] + Math.cos(out) * r, out + Math.PI)], { near: 16, cast: true });
+        P_('mi_palo', NR + 0.42); P_('mi_rete', NR);
 
         // ---------- 9. pavimento di servizio tra balaustre e tribune (gomma scura)
         const apron = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, 2 * (HL + C)), HIL_WALLS.floor(0x3d4148, 0.95));

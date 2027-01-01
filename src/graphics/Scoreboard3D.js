@@ -15,7 +15,7 @@
     // quattro staffe: [alto sx, alto dx, basso sx, basso dx] visto di fronte, o un numero solo. pali: x dei pali, distanza dietro, altezze delle traverse.
     const WALLS = {
         cittadella: { n: 1.6, s: 3.45 }, vicenza: { n: [4.05, 4.05, 4.45, 4.45], s: [4.05, 4.05, 4.45, 4.45] },
-        milano: { n: [4.79, 5.1, 5.46, 5.75], s: [6.82, 6.82, 7.57, 7.57] }, cus_verona: { n: 0.25, s: 3.45 },
+        cus_verona: { n: 0.25, s: 3.45 },
         roma: { n: [3.74, 3.44, 4.76, 4.49] }, novi: { n: [8.08, 8.49, 8.88, 9.29] }, piacenza: { n: [1.24, 1.19, 2.27, 2.21] },
         asiago: { n: 0.3 }, forli: { n: 0.45 }, fox_legnaro: { n: 0.2 }, edera_trieste: { n: 0.1 }, kraken_camaiore: { n: 0.1 },
         villeneuve: { n: 0.2 }, treviso: { n: 0.2 }, empoli: { n: 0.6 }, ferrara: { n: [0.11, 0.11, 0.2, 0.2] }, parma: { n: 0.6 },
@@ -76,7 +76,9 @@
     function mount(group, kind, arena, side) {
         const old = group.getObjectByName('tabellone3d'), k = group.scale.x;
         const front = new THREE.Vector3(0, 0, 1).applyQuaternion(group.quaternion);
-        if (old) { group.remove(old); old.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== shared) o.material.dispose(); }); }
+        if (old) { group.remove(old); if (!old.userData.own) old.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== shared) o.material.dispose(); }); }
+        const own = !M.kinds[kind] && window.HIL_SCOREBOARD.STYLES[kind].own;      // cassa fatta apposta per un palazzetto, che la appoggia dove serve
+        if (own) { const g = window.HIL_FITTINGS.mesh(own); g.name = 'tabellone3d'; g.userData.own = true; group.add(g); return; }
         const pole = POLES[arena];
         if (pole) {
             group.position.addScaledVector(front, 0.26 * k - pole.back);
@@ -104,6 +106,6 @@
     }
     window.HIL_SCOREBOARD3D = {
         mount, photo, WALLS, POLES, REST, SCREEN_Z,
-        panels: kind => M.kinds[kind].panels
+        panels: kind => M.kinds[kind] ? M.kinds[kind].panels : [0]
     };
 })();

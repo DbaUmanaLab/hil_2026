@@ -277,10 +277,40 @@
         }
     };
 
-    const STYLES = { multisport, modular };
+    // ---------------------------------------------------------------- stile 3: Quanta Club di Milano
+    // Dalla foto: a sinistra il modulo grande (LOCALI, OSPITI, periodo verde, tempo giallo), a destra, più basso, quello delle
+    // penalità. La cassa è il pezzo mi_tabellone di src/graphics/Milano3DModel.js.
+    const quanta = {
+        id: 'quanta', own: 'mi_tabellone', cut: true,
+        canvas: [1280, 290],
+        size: [6.4, 1.45],
+        draw(ctx, s) {
+            const W = 1280, H = 290, GW = 660, PX = 672, PY = 70, back = (x, y, w, h) => { ctx.fillStyle = '#0b0c10'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#14161b'; ctx.fillRect(x + 5, y + 5, w - 10, h - 10); };
+            ctx.clearRect(0, 0, W, H);
+            back(0, 0, GW, H); back(PX, PY, W - PX, H - PY);
+            const t = (x, y, a, size, al) => label(ctx, x, y, a, size || 22, '#c9ccd2', al, 700);
+            t('LOCALI', 138, 26, 27); t('OSPITI', 524, 26, 27); t('PERIODO', 330, 146, 20); t('T.OUT', 52, 172, 20); t('T.OUT', 608, 172, 20);
+            drawDigits(ctx, s.home, 2, 204, 46, 54, 92, 12, RED); drawDigits(ctx, s.guest, 2, 590, 46, 54, 92, 12, RED);
+            drawDigits(ctx, s.period, 1, 354, 40, 48, 88, 0, GREEN);
+            [0, 1].forEach(i => { ringLed(ctx, 34 + i * 36, 206, 9, GREEN, i < (s.toHome == null ? 2 : s.toHome)); ringLed(ctx, 590 + i * 36, 206, 9, GREEN, i < (s.toGuest == null ? 2 : s.toGuest)); });
+            const [mm, ss] = String(s.time).split(':');
+            drawDigits(ctx, mm, 2, 316, 166, 60, 104, 12, YELLOW); drawColon(ctx, 331, 166, 104, YELLOW, 9); drawDigits(ctx, ss, 2, 478, 166, 60, 104, 12, YELLOW);
+            // penalità: maglia e tempo, due righe per squadra
+            [[s.penHome, PX], [s.penGuest, PX + 304]].forEach(([list, x]) => {
+                t('PLAYER', x + 66, PY + 24, 18); t('PENALTY', x + 200, PY + 24, 18);
+                [0, 1].forEach(i => {
+                    const p = (list || [])[i], y = PY + 44 + i * 86, [m, sec] = p ? String(p.time).split(':') : ['', ''];
+                    drawDigits(ctx, p ? p.num : '', 2, x + 106, y, 36, 66, 8, GREEN); drawDigits(ctx, m, 1, x + 176, y, 36, 66, 8, RED); if (p) drawColon(ctx, x + 187, y, 66, RED, 6); drawDigits(ctx, sec, 2, x + 278, y, 36, 66, 8, RED);
+                });
+            });
+        }
+    };
+
+    const STYLES = { multisport, modular, quanta };
     // impianto -> stile. Il modulare (marchio francese) negli impianti francesi e in una parte degli altri;
     // per cambiare il tabellone di un impianto basta scriverlo qui.
     const ARENA_STYLE = {
+        milano: 'quanta',
         angers: 'modular', anglet: 'modular', caen: 'modular', epernay: 'modular', grenoble: 'modular',
         metz: 'modular', rethel: 'modular', valence: 'modular', vierzon: 'modular', villeneuve: 'modular',
         vicenza: 'modular', asiago: 'modular', padova: 'modular', treviso: 'modular', ferrara: 'modular',
