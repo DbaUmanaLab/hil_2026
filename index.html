@@ -2475,7 +2475,7 @@
                     setSunShadowSize(preset.id === 'high' ? 4096 : Math.max(2048, preset.shadowMapSize));
                     mainDirLight.shadow.bias = -0.0005;
                     mainDirLight.shadow.normalBias = 0.02;
-                    mainDirLight.shadow.radius = 1.6;
+                    mainDirLight.shadow.radius = D.sunRadius || 1.6;
                     mainDirLight.shadow.camera.up.set(0, 1, 0);
                     fitSunShadowCamera(D.bounds);               // di giorno serve tutto il palazzetto: è il tetto a fare ombra
                 }
@@ -2553,7 +2553,8 @@
         // 6. di giorno aloni additivi, lampade bianche e superfici luminose dei fari si spengono.
         // ARENA_SUN_OVERRIDES regola i singoli palazzetti: side ('+x','-x','+z','-z','roof'), elev e az in
         // gradi, intensity, synthetic (finestre aggiunte dove non ce ne sono: { side, y0, y1 }; side 'roof' =
-        // lucernari sul colmo), skylights (lucernari sul colmo anche se ci sono già finestre).
+        // lucernari sul colmo), skylights (lucernari sul colmo anche se ci sono già finestre), veil (telo senza aperture: il
+        // sole lo attraversa e diventa luce diffusa; il numero è quanto si accende il materiale con userData.veil).
         // ---------------------------------------------------------------------
         const ARENA_SUN_OVERRIDES = {
             // Nikolajka (Praga): sole da ovest-nord-ovest, basso abbastanza da entrare dal vetrocemento e dai finestroni
@@ -2565,7 +2566,7 @@
             // senza finestre nel modello: fascia di finestre sul lato panchine, o lucernari lungo il colmo
             // nelle tensostrutture e nelle cupole (una fascia in parete finirebbe fuori dal telo)
             milano: { synthetic: { side: 'roof' } },
-            empoli: { synthetic: { side: 'roof' } },
+            empoli: { side: 'roof', elev: 78, intensity: 0.85, veil: 0.48 },      // telo continuo, senza aperture: luce diffusa, niente raggi né chiazze
             monleale: { synthetic: { side: 'roof' } },
             cus_verona: { synthetic: { side: 'roof', hidden: true } },
             roma: { synthetic: { side: '+x' } },
@@ -2685,7 +2686,7 @@
             });
             // palazzetti senza finestre: lucernari sul colmo o fascia di finestre alta sul lato scelto (visibili)
             let synthWinMat = null;
-            if ((!rects.length || ov.skylights) && !outdoor) {
+            if ((!rects.length || ov.skylights) && !outdoor && !ov.veil) {
                 const sy = ov.synthetic || { side: '+x' };
                 const side = ov.skylights ? 'roof' : (sy.side || '+x');
                 const y0 = sy.y0 || Math.max(3.4, roofY * 0.34), y1 = sy.y1 || Math.max(y0 + 1.6, roofY * 0.5);
@@ -2850,7 +2851,8 @@
             group.add(fx);
 
             // ---------- 6. registrazione: cosa cambia fra giorno e sera
-            const winMats = new Set();
+            const winMats = new Set(), veils = new Set();
+            if (ov.veil) group.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.veil) veils.add(o.material); });
             rects.forEach(r => [].concat(r.mesh.material).forEach(m => m && winMats.add(m)));
             const remember = m => {
                 if (m.userData.night) return m.userData.night;
@@ -2862,15 +2864,17 @@
                 windowDir: side === 'roof' ? [0.3, 1, 0.12] : [normal[0], 0.6, normal[1]],
                 center: [(B.min.x + B.max.x) / 2, 0, (B.min.z + B.max.z) / 2],
                 bounds: { min: [G.x0, 0, G.z0], max: [G.x1, G.y1, G.z1] },
-                sunColor: 0xffd49a,
+                sunColor: ov.veil ? 0xfff0d8 : 0xffd49a,
+                sunRadius: ov.veil ? 5 : 1.6,
                 sunIntensity: ov.intensity || (outdoor ? 1.6 : 2.6),
                 sunIntensityFlat: outdoor ? 1.6 : 1.0,
-                ambient: outdoor ? 0.75 : 0.45,
-                hemi: outdoor ? 1.0 : 0.85,
+                ambient: outdoor || ov.veil ? 0.75 : 0.45,
+                hemi: ov.veil ? 1.25 : outdoor ? 1.0 : 0.85,
                 exposure: 0.74,
                 apply(mode, info) {
                     const day = mode === 'day';
-                    shell.visible = day && info.shadows;
+                    shell.visible = day && info.shadows && !ov.veil;
+                    veils.forEach(m => { m.emissiveIntensity = day ? ov.veil : remember(m).ei; });
                     tallCasters.forEach(o => { o.castShadow = !(day && info.shadows); });
                     fx.visible = day;
                     if (patches) patches.visible = day && !info.shadows;

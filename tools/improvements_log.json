@@ -284,7 +284,8 @@
    "stato": "fatto",
    "titolo": "Si pulisce la pista",
    "punti": [
-    "Un addetto passa lo spazzolone davanti alla porta mentre i giocatori aspettano."
+    "L’addetto alla pista passa lo spazzolone davanti alla porta mentre i giocatori aspettano.",
+    "Il modello viene dalle tue tre foto."
    ],
    "clip": [
     [
@@ -375,7 +376,7 @@
   },
   {
    "id": "mucchio",
-   "area": "Gol e fine partita",
+   "area": "Dopo il gol",
    "stato": "fatto",
    "titolo": "Il mucchio alla balaustra",
    "punti": [
@@ -403,38 +404,6 @@
    "file": [
     "src/game/MatchMoments.js",
     "src/game/GoalAftermath.js"
-   ]
-  },
-  {
-   "id": "intervista",
-   "area": "Gol e fine partita",
-   "stato": "fatto",
-   "titolo": "L’intervista al migliore in campo",
-   "punti": [
-    "A fine partita, in circa sette casi su dieci, il migliore in campo risponde a un intervistatore col microfono."
-   ],
-   "clip": [
-    [
-     [
-      6470.0,
-      4,
-      0,
-      0,
-      640,
-      360
-     ],
-     "107:50"
-    ]
-   ],
-   "anim": [
-    [
-     "m_intervista",
-     "Nel gioco"
-    ]
-   ],
-   "file": [
-    "src/game/Ceremony.js",
-    "src/game/MatchMoments.js"
    ]
   },
   {

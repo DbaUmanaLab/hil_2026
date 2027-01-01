@@ -33,6 +33,7 @@
             map: memTex, color: 0xf1e7d0, emissive: 0xefe2c2, emissiveMap: memTex, emissiveIntensity: 0.26,
             roughness: 0.9, side: THREE.DoubleSide
         });
+        membraneMat.userData.veil = true;                            // di giorno il sole lo attraversa (index.html, ARENA_SUN_OVERRIDES)
         const greenTex = loadFileTexture(T + 'membrane_green.jpg', { wrap: true, repeat: [6, 3] });
         const greenMat = new THREE.MeshStandardMaterial({ map: greenTex, color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide });
         const steelMat = new THREE.MeshStandardMaterial({ color: 0xb8bec4, roughness: 0.35, metalness: 0.6 });

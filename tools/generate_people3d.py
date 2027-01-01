@@ -1,7 +1,7 @@
 """Persone modellate: pubblico, cronometristi, allenatori, attrezzista, giocatore in riscaldamento.
 
 Sorgenti:  models/NOME_tripo_textured.glb, generati con Tripo dalle foto
-Uscite, per ogni NOME (uomo_1, uomo_2, uomo_3, uomo_anziano_1, donna_1, bimbo_1, coach_1..7, coach_woman_1, mascot_1, todd, isabella, red_cross_man, red_cross_woman, panca_puniti, attrezzista, warmup):
+Uscite, per ogni NOME (uomo_1, uomo_2, uomo_3, uomo_anziano_1, donna_1, bimbo_1, coach_1..7, coach_woman_1, mascot_1, todd, isabella, red_cross_man, red_cross_woman, cleaner, panca_puniti, attrezzista, warmup):
   src/game/people3d/NOME.js            geometria con pelle sui perni, tre livelli di dettaglio (hi, lo, crowd)
   assets/people3d/NOME.jpg, NOME_mask.png        colori (2048) e zone ricolorabili; NOME_lo.jpg (1024) per lo e crowd
   models/NOME.glb, models/NOME.blend   modello completo, posa a T; nel .blend c'è anche l'originale di Tripo, spento
@@ -51,6 +51,7 @@ CFG = {
     'isabella': dict(tall=1.66, parts=dict(top=(0, 4, 5, 7, 8), gear=(10, 13, 14), pants=(1, 2), head=(3,), hand=(11, 12), shoe=(6, 9)), fixed=True, more=1.6, **SHOES),
     'red_cross_man': dict(tall=1.81, parts=dict(top=(0, 6, 8, 9, 11), pants=(2, 3, 4, 5), head=(1,), hand=(12, 13), shoe=(7, 10)), fixed=True, more=1.4, **SHOES),
     'red_cross_woman': dict(tall=1.69, parts=dict(top=(0, 5, 6, 7, 11, 13, 15, 16, 17), pants=(1, 3, 4), head=(2, 10), hand=(9, 14), shoe=(8, 12)), fixed=True, more=1.4, **SHOES),
+    'cleaner': dict(tall=1.79, parts=dict(top=(0, 3, 4, 5), gear=(11, 12, 13), pants=(1, 2), head=(6,), hand=(9, 10), shoe=(7, 8)), fist=True, fixed=True, more=1.6, **SHOES),
     'mascot_1': dict(tall=2.10, parts=dict(top=(0, 5, 6), pants=(3, 4), head=(1, 7, 11, 13, 14, 15, 16, 17), cap=(2,), hand=(10, 12), shoe=(8, 9)), fixed=True, more=1.8, cloth=1.4, knee=-.268, ankle=-.398,
                      fit=dict(sh=.112, el=.215, wr=.316, hip=-.135, neck=.232, armz=.07, y=(.085, .165), z=(.075, .16), out=(.138, .16), rigid=True)),
 }
@@ -303,7 +304,7 @@ def inside(root, who, blend):
         m = at('shoe')
         for s, g in sides: W[m & g] = np.eye(len(JOINTS))[J('skate' + s)]
         return W
-    # mani: dita un po' piegate; chi si riscalda le ha chiuse sul bastone
+    # mani: dita un po' piegate; chi si riscalda le ha chiuse sul bastone, l'addetto alla pista sul manico dello spazzolone
     grip = {}
     def warp(P, F):
         G = game(P); h = np.isin(F, [kidx['hand']]) | (np.isin(F, [kidx['skin']]) & (np.abs(P[:, 1]) > WRY - .03) & (P[:, 2] > 0)); y0, R = (-.072, .023) if C.get('fist') else (-.005 * S / 2.05, .16 * S / 2.05)

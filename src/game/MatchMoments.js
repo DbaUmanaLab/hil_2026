@@ -5,7 +5,6 @@
 //   tv_traversa     il portiere col braccio sulla traversa, i compagni gli parlano (80:48)
 //   tv_capannello   dopo un fallo: tutti attorno all'arbitro, poi il primo piano di chi protesta (84:38)
 //   goal_pile       dopo un gol: il marcatore steso alla balaustra, i compagni addosso, l'ultimo arriva pattinando (64:36, 80:12)
-//   interview(s)    a fine partita: il migliore in campo intervistato a centro pista (107:50); la chiama src/game/Ceremony.js
 //   wipe()          tendina con lo stemma del gioco, prima e dopo il replay del fallo; copre lo schermo dopo WIPE secondi
 // Le prime quattro entrano fra le scene di PauseScenes.js. Gesti: src/game/SceneMovesData.js. Oggetti: src/graphics/SceneProps3DModel.js.
 (function () {
@@ -37,6 +36,18 @@
         return (pool[key] = { id, p, P: p.pivots, R: rest0, k, UP: len('elbowL'), FO: len('handL'), A: len('kneeL'), S: len('skateL') });
     }
     const show = (m, on) => { m.p.root.visible = on; };
+    // mano chiusa su un manico (modelli con data.grip): h.at punto del manico, h.rod verso della sua cima; il pollice guarda la cima
+    const g0 = V(), r0 = V(), d0 = V(), hx = V(), hy = V(), hz = V(), w0 = V(), H = new THREE.Quaternion(), E = new THREE.Quaternion();
+    function hold(m, s, h, c) {
+        const arm = m.P['arm' + s], el = m.P['elbow' + s], gr = m.p.data.grip[s];
+        g0.copy(h.at).applyMatrix4(W); r0.copy(h.rod).transformDirection(W); hz.copy(r0).negate(); d0.subVectors(g0, arm.position).normalize();
+        for (let i = 0; i < 5; i++) {
+            hy.copy(d0).addScaledVector(hz, -d0.dot(hz)).normalize().negate(); hx.crossVectors(hy, hz); H.setFromRotationMatrix(M.makeBasis(hx, hy, hz));
+            w0.set(gr[0], gr[1], gr[2]).applyQuaternion(H).negate().add(g0);
+            reach(arm, el, w0, V(...(h.el || [c * 0.8, -0.6, 0.3])), m.UP, m.FO, false); E.copy(arm.quaternion).multiply(el.quaternion); d0.set(0, -1, 0).applyQuaternion(E);
+        }
+        m.P['hand' + s].quaternion.copy(E.invert().multiply(H));
+    }
     // o: { x, z, yaw, lean, twist, hy, hp (testa), step (metri percorsi, per il passo), L, R: mano { at: punto in pista, el: gomito } }
     function pose(m, o) {
         const { P, R, k } = m, leg = m.A + m.S, ankle = R.legL.y - leg, walk = o.step != null, ph = walk ? o.step / 1.15 : 0, drop = walk ? 0.022 + 0.016 * Math.cos(ph * Math.PI * 4) : 0.012;
@@ -54,6 +65,7 @@
         ['L', 'R'].forEach((s, i) => {
             const h = o[s], c = i ? 1 : -1, arm = P['arm' + s];
             if (!h) { arm.rotation.set(walk ? 0.35 * Math.sin((ph + i * 0.5) * Math.PI * 2) : 0.06, 0, c * 0.10); P['elbow' + s].rotation.set(0.28, 0, 0); return; }
+            if (h.rod) { hold(m, s, h, c); return; }
             reach(arm, P['elbow' + s], h.at.clone().applyMatrix4(W), V(...(h.el || [c * 0.8, -0.6, 0.3])), m.UP, m.FO, false); P['hand' + s].rotation.set(h.wr || 0, 0, 0);
         });
         root.updateMatrixWorld(true);
@@ -68,24 +80,26 @@
     // oggetto con l'asse +Y da a verso b
     const along = (m, a, b) => { m.position.copy(a); m.quaternion.setFromUnitVectors(V(0, 1, 0), t0.copy(b).sub(a).normalize()); };
     const staffLook = () => { const id = matchConfig.homeClub, base = (CLUB_ROSTERS[id] || {}).jerseyClubId || id, c = TEAM_DATA.staffColors[id] || TEAM_DATA.staffColors[base] || { primary: 0x111214, secondary: 0xdc2626 }, logo = TEAM_DATA.logos && (TEAM_DATA.logos[id] || TEAM_DATA.logos[base]); return [m => P3.staffColors(m, c.primary, c.secondary), logo ? 'assets/logos/' + logo : undefined]; };
+    // l'addetto alla pista (modello di Tripo dalle foto, tools/generate_people3d.py): si carica a inizio partita, finché manca la scena non esce
+    const cleaner = () => person('pulizie', 'cleaner', 1.79, {});
     const SCENES = {
         scopa() {
-            const [col, crest] = staffLook(), m = person('addetto', 'attrezzista', 1.82, col('attrezzista'), crest), mop = prop('scopa'), rod = prop('scopa_manico'); if (!m || !mop || !rod) return null;
+            const m = cleaner(), mop = prop('scopa'), stick = prop('scopa_manico'); if (!m || !mop || !stick) return null;
             const s = Math.sign(faceoffSpot.z) || any([-1, 1]), zz = s * (goalOffsetZ - 4.4), d = any([-1, 1]), v = 0.95, T = 7.2;
             const at = t => d * (v * t - v * T * 0.5);
             const step = (t, dt) => {
                 const px = at(t), yaw = d > 0 ? -Math.PI / 2 : Math.PI / 2, sw = Math.sin(t * 1.5) * 0.10, fx = d, rz = d;                    // davanti: +x se d > 0; a destra: +z
-                const head = V(px + fx * 1.02, 0.085, zz + rz * (0.16 + sw)), top = V(px + fx * 0.02, 1.18, zz - rz * 0.20), g = k => head.clone().lerp(top, k);
-                along(rod, head, top); mop.position.set(head.x, 0, head.z); mop.rotation.set(0, sw * 1.6, 0);
-                pose(m, { x: px, z: zz, yaw, step: v * t, lean: 0.16, hp: -0.30, hy: 0.12 * Math.sin(t * 0.9), L: { at: g(0.93), el: [-0.9, -0.3, 0.3] }, R: { at: g(0.62), el: [0.8, -0.7, 0.2] } });
+                const head = V(px + fx * 1.02, 0.085, zz + rz * (0.16 + sw)), top = V(px + fx * 0.30, 1.27, zz - rz * 0.05), g = k => head.clone().lerp(top, k), rod = top.clone().sub(head);
+                along(stick, head, top); mop.position.set(head.x, 0, head.z); mop.rotation.set(0, sw * 1.6, 0);
+                pose(m, { x: px, z: zz, yaw, step: v * t, lean: 0.19, hp: -0.26, hy: 0.12 * Math.sin(t * 0.9), L: { at: g(0.955), rod, el: [-0.9, -0.5, 0.3] }, R: { at: g(0.78), rod, el: [0.9, -0.6, 0.3] } });
                 rest(dt, []);
             };
             return mk({
                 tag: 'PAUSA', title: _t('Si pulisce la pista'), sub: _t('Un attimo di pazienza, poi si riparte'), duration: T, resetPlayers: true,
-                cam: TV.tele({ at: () => V(m.p.root.position.x + d * 0.5, 0.95, zz), size: k => 3.6 - 0.9 * ss(0.1, 0.8, k), dz: -s * 9, lag: 0.4 }),
-                onEnd: () => { TV.free(); show(m, false); shown(mop, false); shown(rod, false); }
+                cam: TV.tele({ at: () => V(m.p.root.position.x + d * 0.5, 0.95, zz), size: k => 3.6 - 0.9 * ss(0.1, 0.8, k), dz: -s * 9, side: d, lag: 0.4 }),
+                onEnd: () => { TV.free(); show(m, false); shown(mop, false); shown(stick, false); }
             }, [], (t, dt) => {
-                if (!t) { show(m, true); shown(mop, true); shown(rod, true); away([], V(0, 0, zz), 6.5); men().forEach((p, i) => { p.velocity.set(0, 0, 0); p.mesh.position.set(-d * (5.4 + 1.5 * (i >> 1)) + d * 0.5 * (i % 2), 0, zz + s * (i % 2 ? 1.5 : -1.9 - 0.4 * (i >> 1))); p.rotationY = face(p.mesh.position.x, p.mesh.position.z, 0, zz) + (i % 3 - 1) * 0.4; p.mesh.rotation.set(0, p.rotationY, 0); }); }
+                if (!t) { show(m, true); shown(mop, true); shown(stick, true); away([], V(0, 0, zz), 6.5); men().forEach((p, i) => { p.velocity.set(0, 0, 0); p.mesh.position.set(-d * (5.4 + 1.5 * (i >> 1)) + d * 0.5 * (i % 2), 0, zz + s * (i % 2 ? 1.5 : -1.9 - 0.4 * (i >> 1))); p.rotationY = face(p.mesh.position.x, p.mesh.position.z, 0, zz) + (i % 3 - 1) * 0.4; p.mesh.rotation.set(0, p.rotationY, 0); }); }
                 step(t, dt);
             });
         },
@@ -164,26 +178,6 @@
         };
     }
 
-    // ---------------------------------------------------------------- intervista a fine partita
-    function interview(s) {
-        const m = person('cronista', 'uomo_3', 1.78, { top: 0xb91c1c, pants: 0x1f2937 }), mic = prop('microfono'); if (!m || !mic || !s || !s.body3D) return null;
-        const c = V(0, 0, 0), a = V(c.x - 0.34, 0, c.z), b = V(c.x + 0.46, 0, c.z - 0.10), head = V(0, 0, 0); let t = 0;     // telecamera dalla parte di -z: il giocatore a sinistra nell'immagine vera, qui a destra
-        const ask = T => 1 - (ss(2.7, 3.3, T) - ss(8.6, 9.2, T));                 // 1: parla lui, 0: microfono al giocatore
-        if (s.stickGroup) s.stickGroup.visible = true;
-        reset([s]); show(m, true); shown(mic, true); skaters.forEach(k => { if (k === s || !k.onIce && !k.isGoalie) return; const p = k.mesh.position, d = Math.hypot(p.x, p.z) || 1; if (d < 4) { p.x = p.x / d * 4; p.z = Math.abs(p.z / d * 4); } });
-        return {
-            update(dt) {
-                t += dt; const k = ask(t % 11);
-                put(s, a.x, a.z, -0.14, 'risposta', t, true); s.mesh.updateMatrixWorld(true); s.headGroup.getWorldPosition(head);
-                const own = V(b.x - 0.16, 1.50, b.z - 0.24), his = V(head.x + 0.13, head.y - 0.20, head.z - 0.24), at = his.clone().lerp(own, k).add(V(0, 0, -0.06 * Math.sin(Math.PI * k)));
-                pose(m, { x: b.x, z: b.z, yaw: 0.45, lean: 0.03 + 0.05 * (1 - k), twist: 0.12, hp: 0.05 * Math.sin(t * 2.3) * k + 0.04, hy: 0.50 + 0.10 * Math.sin(t * 0.8), R: { at, el: [0.5, -1, 0.2], wr: 0.4 }, L: null });
-                const tip = (k > 0.5 ? V(b.x - 0.05, 1.63, b.z - 0.10) : V(head.x, head.y - 0.02, head.z - 0.1)); along(mic, m.P.handR.getWorldPosition(V(0, 0, 0)).lerp(at, 0.5), tip); mic.translateY(0.05);
-            },
-            view(T) { const k = ss(0, 9, T); return [V(0.16 - 0.25 * k, 1.78, -3.5 + 0.25 * k), V(0.06, 1.42, 0), 27 - 2 * k]; },
-            end() { TV.free(); show(m, false); shown(mic, false); }
-        };
-    }
-
     // ---------------------------------------------------------------- tendina del replay
     const WIPE = 0.32; let el = null;
     function wipe() {
@@ -195,5 +189,5 @@
         }
         el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     }
-    window.HIL_MOMENTS = { pile, interview, wipe, WIPE, begin() { plexiDone = false; } };
+    window.HIL_MOMENTS = { pile, wipe, WIPE, begin() { plexiDone = false; loadPersonModel('cleaner').then(ok => { if (ok) cleaner(); }); } };
 })();

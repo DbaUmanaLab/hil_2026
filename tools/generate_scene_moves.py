@@ -5,7 +5,6 @@
   sopra         in ginocchio, buttato addosso con le braccia (64:39)
   addosso_giu   in piedi, piegato a dare pacche a chi è sotto (80:13)
   tuffo_stecca  difensore a porta vuota: si getta lungo con la stecca distesa davanti sul pavimento (92:42, 93:06); src/game/LaneBlock.js
-  risposta      intervistato: ascolta con le mani sulla stecca, poi annuisce e parla (107:50)
 Stesso metodo di tools/generate_final_moves.py. Davanti -Z, destra +X. Uso:  python tools/generate_scene_moves.py .
 """
 import json, os, sys
@@ -34,9 +33,6 @@ M = {
    [S(1.55), dict(WL=[-.22, .38, -.68], tor=[0, 1.06, 0])], [S(1.9), dict(WL=[-.30, .56, -.60], head=[.1, .55])], [S(2.4), dict(WL=[-.24, .42, -.68], tor=[.05, 1.02, .04])]]),
  'addosso_giu': dict(name='Pacche a chi è sotto', loop=S(.4), close=.4, base=dict(IN, hip=[0, .72, .06], pel=[0, .50, 0], tor=[0, .95, 0], aL=[-.18, 0, -.10], aR=[.20, 0, .16], kL=[-.15, .3, -1], kR=[.15, .3, -1], eL=[-.8, -.3, .3], HR=[.40, -.22, -.24], dir=[.75, -.50, -.20]), keys=[
    [S(0), dict(WL=[-.14, .72, -.58], head=[0, .7])], [S(.4), dict(WL=[-.10, .56, -.64], head=[.15, .8])], [S(.7), dict(WL=[-.16, .78, -.54])], [S(1.0), dict(WL=[-.10, .55, -.64], tor=[.05, 1.0, 0])], [S(1.35), dict(WL=[-.16, .80, -.52], head=[-.15, .7])], [S(1.7), dict(WL=[-.10, .57, -.64])], [S(2.2), dict(WL=[-.18, .74, -.52], tor=[0, .92, 0], head=[.1, .6])]]),
- 'risposta': dict(name='Intervistato', loop=S(.6), close=.8, base=dict(IN, eL=[-.8, -.7, .2], tor=[.05, .06, 0]), keys=[
-   [S(0), dict(head=[.35, .05])], [S(.6), dict(head=[.50, .10])], [S(1.1), dict(head=[.48, .20])], [S(1.5), dict(head=[.50, .06])], [S(2.2), dict(head=[.10, .02], tor=[0, .05, 0])], [S(3.0), dict(head=[-.15, .08], HL=[-.36, -.28, -.34])],
-   [S(3.6), dict(head=[.20, .0], HL=[-.40, -.22, -.32])], [S(4.2), dict(head=[.45, .04], HL=[-.32, -.34, -.30])], [S(5.0), dict(head=[.05, .10], HL=[-.29, -.48, -.12])], [S(5.8), dict(head=[.40, .03], tor=[.05, .08, 0])]]),
 }
 # lo stesso tuffo di chi e' spinto da dietro, ma voluto: parte dal busto basso, braccio destro e stecca lunghi sul disco
 AVANTI = {15: dict(HR=[.30, -.22, -.34], dir=[.05, -.55, -.85], head=[0, -.20]), 20: dict(WR=[.24, .62, -1.00], dir=[0, -.40, -.92], head=[0, -.35]), 25: dict(WR=[.20, .26, -1.18], dir=[-.02, -.17, -.98], head=[0, .15]),
