@@ -1351,7 +1351,7 @@
                 shortTitle: 'Gymnase Fernand Schwartz',
                 location: 'Villeneuve-la-Garenne (92) • Île-de-France, Francia',
                 clubBadge: 'Casa: FDB Villeneuve',
-                desc: 'Palestra con travi trasversali in legno lamellare e copertura in pannelli blu ardesia, file di fari tondi appesi, pavimento sportivo azzurro con le linee di tutti gli sport, balaustre bianche con lo zoccolo giallo, galleria vetrata dai montanti gialli sopra i gradoni con le panche di legno, il bar dei Fous du Bitume, canestri, bandiere francese e ceca e gli striscioni del giullare.',
+                desc: 'Palestra con le travi curve in legno lamellare, i travetti e l’isolante blu del tetto, i finestroni dai telai gialli sopra la fascia pubblicitaria e i proiettori a gruppi sui pilastri. Dietro le panchine il portico coi neon e le porte gialle, di fronte la parete in blocchi; il pubblico sta in piedi dietro la porta, con i vetri e la rete fino al soffitto. Pista azzurra con le linee di tutti gli sport, balaustre bianche con lo zoccolo giallo, bandiere e teli del giullare.',
                 capacity: '400 Spettatori',
                 surface: 'Pavimento Sportivo in Resina Azzurra',
                 roof: 'Travi in Legno Lamellare e Pannelli'
@@ -5345,9 +5345,10 @@
                 n.position.set(-4, 7.4, -41.6);
                 n.scale.setScalar(0.42);
             } else if (matchConfig.arena === 'villeneuve') {
-                // tabellone elettronico sulla testata, a destra degli striscioni
-                n.position.set(7.5, 7.6, -41.8);
-                n.scale.setScalar(0.42);
+                // tabellone sulla testata, fra il telo bianco e la bandiera ceca (src/arenas/villeneuve.js)
+                n.position.set(-9.9, 8.3, 38.28);
+                n.rotation.y = Math.PI;
+                n.scale.setScalar(0.5);
             } else if (matchConfig.arena === 'kraken_camaiore') {
                 n.position.set(-9, 5.2, -39.9);
                 n.scale.setScalar(0.42);
@@ -5588,7 +5589,7 @@
             [-1, 1].forEach(dirZ => {
                 const endZ = dirZ * (rinkLength / 2 + boardThick / 2);
                 const endB = window.HIL_BOARDS.straight(straightEndLen, 0, dirZ,
-                    (fileArena && fileBoardMat(fileArena, dirZ < 0 ? (fileArena.endBoards || 'boards_b.jpg') : (fileArena.endBoards || 'boards_a.jpg'), straightEndLen, dirZ < 0 ? 0.37 : 0.12)) || cleanBoardMat, arenaId);
+                    (fileArena && fileArena.clearEnd === dirZ && getPolyBoardMat()) || (fileArena && fileBoardMat(fileArena, dirZ < 0 ? (fileArena.endBoards || 'boards_b.jpg') : (fileArena.endBoards || 'boards_a.jpg'), straightEndLen, dirZ < 0 ? 0.37 : 0.12)) || cleanBoardMat, arenaId);
                 endB.position.set(0, boardHeight / 2, endZ);
                 endB.castShadow = preset.shadows;
                 endB.receiveShadow = preset.shadows;
@@ -5601,7 +5602,7 @@
                     return;
                 }
                 const endG = new THREE.Mesh(window.HIL_SURFACES.box(straightEndLen, 1.35, window.HIL_FITTINGS.GLASS_T, 'glass'), glassMat);
-                if (fileArena && (fileArena.glassBoards || fileArena.noGlass)) endG.visible = false;
+                if (fileArena && (fileArena.glassBoards || fileArena.noGlass || fileArena.noGlassEnd === dirZ)) endG.visible = false;
                 else window.HIL_FITTINGS.glass(arenaGroup, { x0: -straightEndLen / 2, x1: straightEndLen / 2, z0: endZ, z1: endZ, nx: 0, nz: dirZ, h: 1.35 });
                 endG.position.set(0, boardHeight - GLASS_SINK + 0.675, endZ);
                 arenaGroup.add(endG);
@@ -5649,7 +5650,7 @@
                     glassMat
                 );
                 curveGlass.position.set(c.cx, boardHeight - GLASS_SINK + glassH / 2, c.cz);
-                if (fileArena && (fileArena.glassBoards || fileArena.noGlass)) curveGlass.visible = false;
+                if (fileArena && (fileArena.glassBoards || fileArena.noGlass || fileArena.noGlassEnd === Math.sign(c.cz))) curveGlass.visible = false;
                 else window.HIL_FITTINGS.arc(arenaGroup, { cx: c.cx, cz: c.cz, r: cornerRadius + 0.08, from: c.startAng, arc: Math.PI / 2, h: glassH });
                 arenaGroup.add(curveGlass);
             });
@@ -5723,7 +5724,7 @@
                 arenaGroup.add(floorB);
 
                 // panchina ad assi e parete a pannelli (src/graphics/Fittings3D.js); quelle di Asiago sono nel suo modulo
-                if (!isAsiago) window.HIL_FITTINGS.bench(arenaGroup, { x: rightX + 2.15, z: centerZ, len: totalLen - 0.3, wallX: rightX + 2.8, wallLen: totalLen, seatMat: benchSeatMat, wallMat: benchBackMat });
+                if (!isAsiago) window.HIL_FITTINGS.bench(arenaGroup, { x: rightX + 2.15, z: centerZ, len: totalLen - 0.3, noWall: arenaId === 'villeneuve', wallX: rightX + 2.8, wallLen: totalLen, seatMat: benchSeatMat, wallMat: benchBackMat });
 
                 [b.zStart, b.zEnd].forEach(edgeZ => {
                     const sideDiv = new THREE.Mesh(window.HIL_SURFACES.box(2.8, 2.1, 0.08, 'glass'), glassMat);
@@ -5850,7 +5851,7 @@
         const arenaModulePromises = {};
         // finestre, ringhiere, giunti degli archi, impalcatura (tools/generate_structures3d.py) e casetta del bar: solo per chi li usa
         const STRUCTURES = 'src/graphics/Structures3DModel.js';
-        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'], milano: ['src/graphics/Milano3DModel.js'], forli: ['src/graphics/Forli3DModel.js'], edera_trieste: ['src/graphics/Pikelc3DModel.js'] };
+        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'], milano: ['src/graphics/Milano3DModel.js'], forli: ['src/graphics/Forli3DModel.js'], edera_trieste: ['src/graphics/Pikelc3DModel.js'], villeneuve: ['src/graphics/Villeneuve3DModel.js'] };
         // finestre, vetrate e lucernari (src/graphics/Windows3D.js)
         ['edera_trieste', 'forli', 'treviso', 'prague_rats', 'riccione'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Windows3DModel.js'));
         // pareti (src/graphics/Walls3D.js)
@@ -6029,7 +6030,7 @@
             mat.userData.refresh = () => { const t = performance.now(); if (t - last > 1000) { last = t; draw(); } };
             return mat;
         }
-        const deskOnBenchSide = () => matchConfig.arena === 'forli' || matchConfig.arena === 'edera_trieste' || matchConfig.arena === 'asiago';
+        const deskOnBenchSide = () => matchConfig.arena === 'forli' || matchConfig.arena === 'edera_trieste' || matchConfig.arena === 'asiago' || matchConfig.arena === 'villeneuve';
         function buildTimekeepersTable(targetGroup) {
             timekeeperDesk = null;
             const tkGroup = new THREE.Group();
@@ -6239,7 +6240,7 @@
             // Pardini Sporting Center: parquet lucido, niente vetro sopra le balaustre
             kraken_camaiore: { dir: 'assets/textures/kraken_camaiore/', normal: 'assets/textures/kraken_camaiore/rink_normal.jpg', floorTint: 0xa9a399, floorTintLow: 0x99938a, noGlass: true },
             // Gymnase Fernand Schwartz: resina azzurra multisport, vetro sopra le balaustre
-            villeneuve: { dir: 'assets/textures/villeneuve/', normal: 'assets/textures/villeneuve/rink_normal.jpg', floorTint: 0x9fabb9, floorTintLow: 0x919dab },
+            villeneuve: { dir: 'assets/textures/villeneuve/', normal: 'assets/textures/villeneuve/rink_normal.jpg', floorTint: 0xb9c6ce, floorTintLow: 0x7e858a, noSideGlass: true, clearEnd: -1, noGlassEnd: 1 },
             valladolid: { dir: 'assets/textures/valladolid/', normal: 'assets/textures/valladolid/rink_normal.jpg', floorTint: 0xaebfd0, floorTintLow: 0xa2b3c4 },
             rethel: { dir: 'assets/textures/rethel/', normal: 'assets/textures/rethel/rink_normal.jpg', floorTint: 0xb8d4e6, floorTintLow: 0xaecbdc },
             // Palamunicipio Roma XI: parquet d'acero, vetro sopra le balaustre bianche
@@ -12960,6 +12961,11 @@
                     if (matchConfig.arena === 'asiago') {
                         const xc = (Math.random() - 0.5) * 20;
                         return { title: 'Il pubblico', sub: arena.shortTitle, from: [V(xc - 4, 2.4, 31.5), V(xc - 1.5, 2.0, 39.5)], to: [V(xc + 4, 2.6, 31.5), V(xc + 1.5, 2.1, 39.5)],
+                            onStart: () => { crowdCheerTimer = 2.6; } };
+                    }
+                    if (matchConfig.arena === 'villeneuve') {                       // in piedi dietro i vetri della testata
+                        const xc = (Math.random() - 0.5) * 18;
+                        return { title: 'Il pubblico', sub: arena.shortTitle, from: [V(xc - 4, 2.1, -30.5), V(xc - 1.5, 1.7, -39)], to: [V(xc + 4, 2.3, -30.5), V(xc + 1.5, 1.8, -39)],
                             onStart: () => { crowdCheerTimer = 2.6; } };
                     }
                     return { title: 'Il pubblico', sub: arena.shortTitle, from: [V(-17.3, 2.9, zc - 3.5), V(-22.5, 2.2, zc - 1)], to: [V(-17.3, 3.1, zc + 3.5), V(-22.5, 2.3, zc + 2)],

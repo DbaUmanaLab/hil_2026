@@ -1,9 +1,8 @@
 """Genera le texture del Gymnase Fernand Schwartz (Villeneuve-la-Garenne) in assets/textures/villeneuve/.
 Uso (dalla cartella del progetto): python tools/generate_villeneuve_textures.py .
 Richiede numpy e Pillow; usa i font di Windows (C:/Windows/Fonts).
-Riferimento: assets/arenas/villeneuve.jpg (pavimento sportivo azzurro con linee multisport,
-balaustre bianche con zoccolo giallo, fascia pubblicitaria scura, travi in legno lamellare,
-copertura in pannelli blu ardesia, parete in blocchi e galleria vetrata con montanti gialli).
+Dalle foto: pista azzurra con le linee di tutti gli sport, balaustre bianche con lo zoccolo giallo, fascia
+pubblicitaria, teli, bandiere e la vista dai finestroni. Legno, isolante e pareti: generate_villeneuve_materials.py.
 """
 import sys, os, math, random
 import numpy as np
@@ -13,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from texture_common import fft_noise, normal_from_height, to_img, text_layer, paste_fit, banner_finish
 
 ROOT = sys.argv[1]
-OUT = os.path.join(ROOT, 'assets', 'textures', 'villeneuve')
+OUT = os.path.join(os.environ.get('HIL_OUT') or ROOT, 'assets', 'textures', 'villeneuve')
 os.makedirs(OUT, exist_ok=True)
 random.seed(1984)
 rs = np.random.default_rng(1984)
@@ -46,7 +45,7 @@ X = (np.arange(W)[None, :] + 0.5) / S - RW / 2
 Z = (np.arange(H)[:, None] + 0.5) / S - RL / 2
 n1 = resized_noise(512, 256, 2.2, H, W)
 n2 = resized_noise(1024, 512, 1.4, H, W)
-col = np.zeros((H, W, 3), np.float32) + np.array([118, 158, 204], np.float32)
+col = np.zeros((H, W, 3), np.float32) + np.array([98, 166, 204], np.float32)
 col += ((n1 - 0.5) * 16)[..., None]
 col += ((n2 - 0.5) * 8)[..., None]
 # teli di resina posati in strisce da 1,5 m lungo la pista: leggere differenze di tono
@@ -84,11 +83,11 @@ def outline(k, x0, z0, x1, z1, t):
 
 
 # hockey (rosso): linea centrale, cerchio, linee di porta, aree, ingaggi
-rect('red', -RW / 2, -0.05, RW / 2, 0.05)
+rect('red', -RW / 2, -0.11, RW / 2, 0.11)
 ring('red', 0, 0, 4.5, 0.06)
 for sgn in (-1, 1):
+    rect('red', -1.8, sgn * 31, 1.8, sgn * 29.5)                      # area di porta piena
     rect('red', -RW / 2 + 1.6, sgn * 31 - 0.04, RW / 2 - 1.6, sgn * 31 + 0.04)
-    arc('red', 0, sgn * 31, 1.8, 180 if sgn > 0 else 0, 360 if sgn > 0 else 180, 0.06)
     for x in (-8.5, 8.5):
         ring('red', x, sgn * 21, 4.5, 0.05)
         rect('red', x - 0.15, sgn * 21 - 0.15, x + 0.15, sgn * 21 + 0.15)
@@ -185,86 +184,12 @@ def city_panel(img, x0, y0, x1, y1):
 
 
 save(board_strip(panels=[(1.5, 1.4, jester_panel), (8.0, 1.4, jester_panel), (14.5, 3.4, mission_panel)]), 'boards_a.jpg')
-save(board_strip(panels=[(2.5, 4.2, city_panel), (11.0, 1.4, jester_panel)]), 'boards_b.jpg')
-save(board_strip(panels=[(3.0, 4.4, fdb_panel), (11.0, 4.4, city_panel)]), 'boards_center.jpg')
+save(board_strip(panels=[(2.3, 1.4, jester_panel), (8.6, 1.4, jester_panel), (12.5, 4.2, city_panel)]), 'boards_b.jpg')
+save(board_strip(panels=[(1.0, 1.4, jester_panel), (7.4, 4.4, fdb_panel), (13.6, 4.4, city_panel)]), 'boards_center.jpg')
 save(board_strip(1024, 256, panels=[(7.0, 4.0, jester_panel)]), 'boards_corner.jpg')
 
 # ================================================================== 3. EDIFICIO
 print('edificio')
-# legno lamellare: lamelle orizzontali color miele
-W, H = 512, 256
-g = resized_noise(64, 512, 1.5, H, W)
-wood = np.zeros((H, W, 3), np.float32) + np.array([214, 168, 96], np.float32)
-wood += ((g - 0.5) * 30)[..., None]
-lam = (np.arange(H)[:, None] % 32) < 2
-wood[np.broadcast_to(lam, (H, W))] *= 0.8
-save(to_img(wood), 'glulam.jpg')
-
-# copertura: pannelli grecati blu ardesia con qualche lastra più chiara
-W = H = 512
-n = fft_noise(H, W, beta=2.2)
-roof = np.zeros((H, W, 3), np.float32) + np.array([58, 70, 96], np.float32)
-roof += ((n - 0.5) * 18)[..., None]
-u = np.arange(W)[None, :] / W
-roof *= (1 - 0.18 * (np.sin(u * math.pi * 2 * 16) > 0.6))[..., None]
-ri = Image.fromarray(roof.clip(0, 255).astype(np.uint8), 'RGB')
-rd = ImageDraw.Draw(ri)
-rd.rectangle([264, 264, 376, 504], fill=(104, 116, 138))     # una lastra traslucida ogni tanto
-rd.line([(0, 255), (W, 255)], fill=(40, 48, 64), width=4)
-rd.line([(0, 0), (W, 0)], fill=(40, 48, 64), width=4)
-save(ri.filter(ImageFilter.GaussianBlur(0.6)), 'roof_panels.jpg')
-
-# parete in blocchi di cemento grigio
-W, H = 512, 512
-n = fft_noise(H, W, beta=1.6)
-wall = np.zeros((H, W, 3), np.float32) + np.array([150, 146, 140], np.float32)
-wall += ((n - 0.5) * 24)[..., None]
-bi = to_img(wall)
-bd = ImageDraw.Draw(bi)
-for r in range(0, H, 64):
-    bd.line([(0, r), (W, r)], fill=(118, 114, 108), width=4)
-    off = 0 if (r // 64) % 2 == 0 else 128
-    for c in range(off, W + 256, 256):
-        bd.line([(c % W, r), (c % W, r + 64)], fill=(118, 114, 108), width=4)
-save(bi, 'blockwall.jpg')
-
-# testate: pannelli in cemento beige con giunti orizzontali
-W, H = 512, 512
-n = fft_noise(H, W, beta=2.0)
-bg = np.zeros((H, W, 3), np.float32) + np.array([214, 204, 186], np.float32)
-bg += ((n - 0.5) * 14)[..., None]
-bgi = to_img(bg)
-gd = ImageDraw.Draw(bgi)
-for r in range(0, H, 128):
-    gd.line([(0, r), (W, r)], fill=(176, 166, 150), width=3)
-gd.line([(0, 0), (0, H)], fill=(176, 166, 150), width=3)
-save(bgi, 'end_panels.jpg')
-
-
-# vetrate: galleria con montanti gialli (sera, luci accese dentro) e finestre sul lato panchine (giorno)
-def glazing(night):
-    W, H = 1024, 256
-    base = np.zeros((H, W, 3), np.float32) + (np.array([34, 30, 30], np.float32) if night else np.array([150, 168, 186], np.float32))
-    base += ((resized_noise(64, 256, 1.6, H, W) - 0.5) * (30 if night else 26))[..., None]
-    im = to_img(base).convert('RGBA')
-    d = ImageDraw.Draw(im)
-    if night:
-        for _ in range(26):                            # luci e riflessi dentro la galleria
-            x, y = random.uniform(0, W), random.uniform(40, 200)
-            r = random.uniform(4, 9)
-            d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 236, 190, 230))
-        im = im.filter(ImageFilter.GaussianBlur(1.2))
-        d = ImageDraw.Draw(im)
-    for x in range(0, W + 1, 128):
-        d.rectangle([x - 6, 0, x + 6, H], fill=YELLOW + (255,))
-    for y in (0, 128, H - 1):
-        d.rectangle([0, y - 5, W, y + 5], fill=YELLOW + (255,))
-    return im
-
-
-save(glazing(True), 'gallery_glass.jpg')
-save(glazing(False), 'windows_day.jpg')
-
 # fascia pubblicitaria scura lungo le pareti
 W, H = 4096, 256
 ads = Image.new('RGBA', (W, H), (34, 38, 48, 255))
@@ -301,29 +226,57 @@ paste_fit(wb, text_layer('CHAMPIONS', 'ariblk.ttf', NAVY), (60, 540, 452, 640))
 paste_fit(wb, text_layer('LIGUE ÉLITE', 'arialbd.ttf', SKY, spacing=6), (80, 660, 432, 740))
 save(banner_finish(wb), 'banner_white.jpg', quality=86)
 
-fr = Image.new('RGB', (600, 400))
+# bandiere appese in verticale
+fr = Image.new('RGB', (384, 912))
 fd = ImageDraw.Draw(fr)
-for i, c in enumerate([(0, 85, 164), (255, 255, 255), (239, 65, 53)]):
-    fd.rectangle([i * 200, 0, i * 200 + 200, 400], fill=c)
-save(fr, 'flag_france.jpg')
-cz = Image.new('RGB', (600, 400), (255, 255, 255))
+for i, c in enumerate([(0, 62, 140), (244, 244, 242), (222, 44, 40)]):
+    fd.rectangle([i * 128, 0, i * 128 + 128, 912], fill=c)
+save(banner_finish(fr.convert('RGBA')), 'flag_france.jpg')
+cz = Image.new('RGB', (384, 912), (244, 244, 242))
 czd = ImageDraw.Draw(cz)
-czd.rectangle([0, 200, 600, 400], fill=(215, 20, 26))
-czd.polygon([(0, 0), (300, 200), (0, 400)], fill=(17, 69, 126))
-save(cz, 'flag_czech.jpg')
+czd.rectangle([192, 0, 384, 912], fill=(206, 24, 30))
+czd.polygon([(0, 0), (384, 0), (192, 420)], fill=(17, 69, 126))
+save(banner_finish(cz.convert('RGBA')), 'flag_czech.jpg')
+ca = Image.new('RGB', (432, 912), (244, 244, 242))
+cad = ImageDraw.Draw(ca)
+cad.rectangle([0, 0, 432, 228], fill=(212, 30, 34)); cad.rectangle([0, 684, 432, 912], fill=(212, 30, 34))
+half = [(0, -100), (18, -62), (42, -74), (34, -18), (62, -46), (70, -30), (98, -34), (88, -4), (102, 6), (56, 44), (62, 62), (6, 54), (6, 100)]
+leaf = [(x, y) for x, y in half] + [(-x, y) for x, y in half[::-1]]
+cad.polygon([(216 - y * 1.55, 456 + x * 1.55) for x, y in leaf], fill=(212, 30, 34))
+save(banner_finish(ca.convert('RGBA')), 'flag_canada.jpg')
 
-# insegna del bar: parete blu notte con la scritta al neon e i giullari
-bar = Image.new('RGBA', (1024, 512), (26, 38, 70, 255))
-glow = Image.new('RGBA', bar.size, (0, 0, 0, 0))
-neon = text_layer('Fous Du Bitume', 'georgiai.ttf', (210, 235, 255), size=200)
-paste_fit(glow, neon, (180, 40, 844, 160))
-bar.alpha_composite(glow.filter(ImageFilter.GaussianBlur(10)))
-bar.alpha_composite(glow)
-paste_fit(bar, LOGO, (40, 200, 220, 380))
-paste_fit(bar, LOGO, (804, 200, 984, 380))
-brd = ImageDraw.Draw(bar)
-brd.rectangle([330, 200, 694, 400], fill=(16, 16, 20, 255), outline=(60, 60, 66, 255), width=8)
-brd.rectangle([346, 216, 678, 384], fill=(70, 120, 170, 255))
-brd.rectangle([0, 430, 1024, 512], fill=(40, 52, 82, 255))
-save(bar, 'bar_wall.jpg')
+# grande telo blu notte col giullare
+W, H = 1504, 832
+t = Image.new('RGBA', (W, H), (17, 24, 46, 255))
+g = resized_noise(64, 128, 2.4, H, W)[..., None]
+t = to_img(np.zeros((H, W, 3), np.float32) + np.array([14, 20, 40], np.float32) + g * np.array([22, 32, 58], np.float32)).convert('RGBA')
+paste_fit(t, LOGO, (W // 2 - 250, 50, W // 2 + 250, 550))
+paste_fit(t, text_layer('LES FOUS DU BITUME', 'ariblk.ttf', (244, 246, 250)), (240, 580, W - 240, 690))
+paste_fit(t, text_layer('ROLLER HOCKEY  VILLENEUVE-LA-GARENNE', 'arialbd.ttf', SKY, spacing=6), (300, 712, W - 300, 760))
+save(banner_finish(t), 'telo_fdb.jpg', quality=88)
+
+# telo azzurro sopra il pubblico
+t = Image.new('RGBA', (1408, 166), (240, 243, 246, 255))
+td = ImageDraw.Draw(t)
+for x in (0, 1078):
+    td.polygon([(x, 0), (x + 250, 0), (x + 330, 166), (x + 80, 166)] if x else [(0, 0), (250, 0), (330, 166), (0, 166)], fill=(58, 140, 200))
+td.rectangle([0, 150, 1408, 166], fill=NAVY)
+paste_fit(t, LOGO, (380, 10, 520, 146))
+paste_fit(t, text_layer('ALLEZ LES FOUS', 'ariblk.ttf', NAVY), (540, 36, 1050, 122))
+save(banner_finish(t), 'telo_tribuna.jpg', quality=88)
+
+# dai finestroni: cielo chiaro velato, tetti e alberi sfocati
+W, H = 768, 448
+yy = np.linspace(0, 1, H)[:, None, None]
+sky = np.array([196, 216, 236], np.float32) * (1 - yy) + np.array([236, 240, 242], np.float32) * yy + np.zeros((H, W, 3), np.float32)
+sky += ((resized_noise(32, 64, 2.4, H, W) - 0.5) * 34)[..., None]
+o = to_img(sky).convert('RGBA'); od = ImageDraw.Draw(o)
+for x, w, h, c in [(0, 190, 120, (176, 168, 156)), (190, 110, 170, (150, 158, 168)), (420, 220, 96, (186, 176, 160)), (650, 118, 150, (160, 164, 170))]:
+    od.rectangle([x, H - h, x + w, H], fill=c)
+    for i in range(x + 14, x + w - 16, 30):
+        for j in range(H - h + 14, H - 14, 30): od.rectangle([i, j, i + 13, j + 16], fill=(104, 116, 130))
+for _ in range(70):
+    x, r0 = random.uniform(300, 430), random.uniform(10, 26); y = H - random.uniform(0, 110)
+    od.ellipse([x - r0, y - r0, x + r0, y + r0], fill=(random.randint(84, 116), random.randint(112, 140), random.randint(76, 96)))
+save(o.filter(ImageFilter.GaussianBlur(5)), 'fuori.jpg', quality=86)
 print('fatto')

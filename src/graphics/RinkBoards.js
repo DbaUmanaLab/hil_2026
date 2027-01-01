@@ -9,7 +9,7 @@
     const THICK = 0.17, HEIGHT = 1.15, CAP = 0.045, LIP = 0.012, BEVEL = 0.012;
     const GREY = 0x2b3038, BLUE = 0x1c4a96;
     // bordo blu dove il palazzetto ha già il blu sulle balaustre o nelle finiture; altrove grigio scuro
-    const BLUE_CAP = new Set(['forli', 'valladolid', 'vierzon', 'dubnica', 'roana', 'monleale', 'empoli', 'zlin']);
+    const BLUE_CAP = new Set(['forli', 'valladolid', 'vierzon', 'dubnica', 'roana', 'monleale', 'empoli', 'zlin', 'villeneuve']);
 
     const CAP_COLOR = { edera_trieste: 0xdcdcd0 };            // bordo dello stesso crema dei pannelli
 
@@ -18,7 +18,7 @@
     const GATE_CAP = { riccione: 0xece2c8, samb: 0x34363a, espanya: GREY };
 
     // Lastre trasparenti nel telaio di sempre: montanti, correnti, corrimano e zoccolo colorati (Forlì e Trieste, lato tribuna)
-    const CLEAR_FRAME = { forli: 0x2a66b4, edera_trieste: 0x86aede };
+    const CLEAR_FRAME = { forli: 0x2a66b4, edera_trieste: 0x86aede, villeneuve: 0x23376e };
 
     // zoccolo: la fascia colorata in basso, che ogni palazzetto ha già nelle sue immagini, sporge di 9 mm (altezza in metri)
     const KICK = { angers: 0.207, anglet: 0.153, aranda: 0.171, arona: 0.135, asiago: 0.088, bari: 0.081, beroun: 0.135, biwi: 0.099, caen: 0.063, carpentier: 0.099, castellon: 0.099,
