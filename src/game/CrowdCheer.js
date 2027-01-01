@@ -2,6 +2,8 @@
 // Esultanze del pubblico. Nessuno salta: i piedi (o il sedile) restano dove sono e si muovono solo braccia, busto e testa.
 // Quattro gesti, che ogni persona alterna per conto suo con tempi e ritmo propri:
 //   applauso davanti al petto, entrambe le mani al cielo, applauso con le mani sopra alla testa, una mano al cielo.
+//   wave(fan, yes, W, timer, dt)  quanto esulta adesso (0..1). Ognuno parte con il suo ritardo, ci mette il suo tempo e smette quando vuole lui:
+//                                qualcuno prima della fine, altri ancora un paio di secondi dopo. fan.wave.on: sta esultando
 //   pose(fan, time, k, calm)     un fotogramma. k: 0 a riposo .. 1 esultanza piena; calm: questa persona ora non esulta
 // fan: { bodyPivot, headGroup, leftArmPivot, rightArmPivot, phase, standing, idleFn, mesh }, rivolto a +X, braccio destro verso +Z
 (function () {
@@ -51,7 +53,7 @@
     function pose(f, t, k, calm) {
         let c = f.cheer;
         if (!c) c = f.cheer = { id: -1, from: new Float64Array(9), now: new Float64Array(9), last: -9, until: 0, t0: 0 };
-        if (t - c.last > 0.5 || t < c.last) { rest(f, t); c.now.set(T); c.id = -1; c.until = t + Math.random() * 0.7; c.t0 = t - 9; }      // non partono tutti insieme
+        if (t - c.last > 0.5 || t < c.last) { rest(f, t); c.now.set(T); c.id = -1; c.until = t; c.t0 = t - 9; }
         c.last = t;
         const holding = !!(f.idleFn || f.mesh.userData.flagPivot);
         if (!calm && t >= c.until) next(f, c, t, holding);
@@ -66,5 +68,20 @@
         f.bodyPivot.userData.clap = c.id === HIGH;             // Crowd3D.js: le mani si fermano una contro l'altra, non si incrociano
         return c.id >= 0 && !calm && k > 0.05;
     }
-    window.HIL_CROWD_CHEER = { pose };
+    const R = Math.random;
+    function wave(f, yes, W, timer, dt) {
+        const w = f.wave || (f.wave = { on: false, k: 0, serial: -1, wait: 0, end: 0, up: 2, down: 1 });
+        if (yes && W.serial !== w.serial && W.age < 2.6 && timer > 0) {                // esultanza nuova
+            const room = Math.min(1, timer / 4);
+            w.serial = W.serial; w.wait = w.on ? 0 : (0.05 + 1.5 * Math.pow(R(), 1.6)) * room;
+            w.end = (R() < 0.3 ? 0.2 + R() * 1.4 : -2.9 * Math.pow(R(), 1.3)) * room;      // secondi al termine: negativo, continua dopo
+            w.up = 1 / (0.25 + R() * 0.55); w.down = 1 / (0.5 + R() * 0.9); w.go = true;
+        }
+        const left = timer > 0 ? timer : -W.tail;
+        if (w.go) { w.wait -= dt; if (w.wait <= 0) { w.go = false; w.on = yes && left > w.end; } }
+        else if (w.on && (!yes || left <= w.end)) w.on = false;
+        w.k = w.on ? Math.min(1, w.k + dt * w.up) : Math.max(0, w.k - dt * w.down);
+        return w.k;
+    }
+    window.HIL_CROWD_CHEER = { pose, wave };
 })();

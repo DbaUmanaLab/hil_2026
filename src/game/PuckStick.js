@@ -64,6 +64,7 @@
     function release(s, fire) { job = { s, fire, t: 0 }; if (currentPuckCarrier === s) carrierHoldTimer = Math.max(carrierHoldTimer, 0.35); return true; }
     const pending = s => !!job && job.s === s;
     const inCage = (x, z) => Math.abs(x) < 1.95 && Math.abs(z) > goalOffsetZ - 0.05 && Math.abs(z) < goalOffsetZ + 1.35;
+    const inside = (x, z) => Math.abs(x) < 1.82 && Math.abs(z) > goalOffsetZ && Math.abs(z) < goalOffsetZ + 1.25;
     function update(dt) {
         if (!job) return;
         const s = job.s;
@@ -115,6 +116,11 @@
             const e = Math.exp(-FREE * dt), vx = puckPhysics.velocity.x * k, vz = puckPhysics.velocity.z * k;
             let dx = X.x + vx * dt - tx, dz = X.z + vz * dt - tz; if (Math.hypot(dx, dz) < 0.02) dx = dz = 0;
             X.x = tx + dx * e; X.z = tz + dz * e; V.x = vx; V.z = vz;
+        }
+        // la lama passa attraverso la rete, il disco no: se non è davvero entrato si ferma contro il lato più vicino
+        if (held && P.y < 1.4 && !inside(P.x, P.z) && inCage(X.x, X.z)) {
+            const s = Math.sign(X.z), u = Math.abs(X.z) - goalOffsetZ, side = 1.96 - Math.abs(X.x), front = u + 0.06, back = 1.36 - u, m = Math.min(side, front, back);
+            if (m === side) X.x = Math.sign(X.x || P.x || 1) * 1.96; else X.z = s * (goalOffsetZ + (m === front ? -0.06 : 1.36));
         }
         seen = held ? Math.hypot(X.x - tx, X.z - tz) : 0;
         alive = true; who = held; L.x = tx; L.z = tz;

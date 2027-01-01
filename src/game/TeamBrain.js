@@ -23,6 +23,7 @@
     const skill = team => (isCpu(team) ? SKILL[level()] : MATES);
     const mem = { home: {}, guest: {} };
 
+    const ED = window.HIL_EDERA_PLAYS;                                       // giocate dalla partita di Trieste (src/game/EderaPlays.js)
     // ---------- stime
     const SPEED = 11.5, PUCK = 19, STICK = 1.0;
     function reach(s, x, z) { const p = P(s), v = s.velocity; return 0.1 + Math.max(0, Math.hypot(x - p.x - v.x * 0.22, z - p.z - v.z * 0.22) - STICK) / SPEED; }
@@ -92,6 +93,7 @@
     function decide(s) {
         const team = s.team, p = P(s), foes = aiOnIce(other(team)), k = skill(team), b = s.brain || (s.brain = {}), t = now();
         if (b.last !== undefined && t - b.last > 0.6) b.since = t; if (b.since == null) b.since = t; b.last = t;
+        if (ED && ED.patient(s)) return { act: 'carry', u: 1, near: 9, dist: 99 };       // porta vuota, quinto uomo in arrivo: si aspetta
         const held = t - b.since, TA = window.HIL_TACTICS, go = carry(s, foes), px = puck.position.x, pz = puck.position.z;
         const dist = Math.hypot(p.x, LEN() - own(team, p.z)), near = foes.reduce((m, o) => Math.min(m, flat(P(o), p)), 99);
         const lp = lastPassInfo && lastPassInfo.team === team && lastPassInfo.from !== s && t - lastPassInfo.time < 1.2 ? lastPassInfo.from : null;
@@ -114,7 +116,7 @@
             const ok = pass(px, pz, x, z, foes) * pEff(s, 'passing', 0.12), room = clamp(soonest(foes, x, z) * 1.6, 0.25, 1);
             const gain = Math.max(xg(team, x, z, foes, px) * 1.2 + 0.01, worth(team, x, z) * (0.55 + 0.5 * room));
             const mid = loss(team, (x + px) / 2, (z + pz) / 2);
-            const bonus = (TA ? TA.passBonus(s, m, q) * 0.006 : 0) - (lp === m ? 0.02 : 0) - (held < 0.35 && !(xg(team, x, z, foes, px) > 0.12) ? 0.015 : 0);
+            const bonus = (ED ? ED.passBonus(team, m) : 0) + (TA ? TA.passBonus(s, m, q) * 0.006 : 0) - (lp === m ? 0.02 : 0) - (held < 0.35 && !(xg(team, x, z, foes, px) > 0.12) ? 0.015 : 0);
             // dal fondo al punto (superiorità, difesa schiacciata) e scarico al compagno che arriva da dietro quando l'ingresso è chiuso
             const md = LEN() - own(team, z), cdep = LEN() - own(team, p.z);
             const low = cdep < 6 && md > 8.5 && md < 15 && Math.abs(x) < 7 && soonest(foes, x, z) > 0.45 ? 0.014 + 0.012 * pp : 0;
@@ -139,7 +141,7 @@
     }
     // dove porta il disco il portatore (chiamata a ogni frame da getBotMovePlan)
     function carrierTarget(s) {
-        const m = mem[s.team], b = s.brain || (s.brain = {}), t = now();
+        const m = mem[s.team], b = s.brain || (s.brain = {}), t = now(), still = ED && !s.isHuman && ED.patient(s); if (still) return { v: still, speed: 0.3 };
         const go = !s.isHuman && window.HIL_EXITS && window.HIL_EXITS.target(s, m); if (go) return go;      // uscita dalla zona: src/game/Breakouts.js
         if (b.tc == null || t - b.tc > 0.12) { b.tc = t; carry(s, aiOnIce(other(s.team))); }
         if (b.dx == null) return null;
@@ -206,6 +208,7 @@
             }
             b.brainOff = b._o; q.v = bv; q.speed = Math.max(q.speed || 1, 1.04);
         });
+        if (ED) ED.attack(team, out, c);
         plan.tac = Object.assign(plan.tac || { kind: 'brain' }, { spots: out });
     }
     const OFF = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, 3], [3, -3], [-3, -3], [5.5, 0], [-5.5, 0]];
@@ -256,7 +259,9 @@
         plan.chaser = null; plan.marks = new Map();
         // la rete è in mezzo: si passa dal palo più vicino al primo uomo, l'altro lato lo chiude chi copre
         const fp = P(f1), netBetween = behindNet && Math.abs(cp.x) < 3.4 && own(team, fp.z) < LEN() + 0.2;
-        if (go && netBetween && !f1.isHuman && !humanOn) { const sg = m.still > 0 && m.round ? m.round : (m.round = fp.x >= cp.x ? 1 : -1); put(f1, at(team, sg * 3.1, own(team, fp.z) < LEN() - 1.5 && Math.abs(fp.x) < 2.6 ? LEN() - 1 : LEN() + 1.6), 1.14); }
+        const ride = ED && !odd && !humanOn && !behindNet ? ED.shoulder(team, c, f1, cd) : null;
+        if (ride) put(f1, ride.v, ride.speed, ride.back);
+        else if (go && netBetween && !f1.isHuman && !humanOn) { const sg = m.still > 0 && m.round ? m.round : (m.round = fp.x >= cp.x ? 1 : -1); put(f1, at(team, sg * 3.1, own(team, fp.z) < LEN() - 1.5 && Math.abs(fp.x) < 2.6 ? LEN() - 1 : LEN() + 1.6), 1.14); }
         else if (go && !f1.isHuman && !humanOn) plan.chaser = f1;
         else if (!f1.isHuman) {
             const vf = Math.max(0, -f1.velocity.z * D), gap = behindNet ? (m.hunt ? 6 : 10.5) : clamp(mix(2.2, 5.2, (cd - 14) / 32), 2.2, 5.2) - (grit - 0.9) * 1.5;
@@ -362,5 +367,5 @@
         else if (plan.mode === 'defend' && plan.carrier) { mem[team].play = null; defend(team, plan, ctx); }
         else if (plan.mode === 'loose') loose(team, plan, ctx);
     }
-    window.HIL_BRAIN = { annotate, decide, carrierTarget, skill, mood, est: { reach, pass, xg, worth }, own, reset() { mem.home = {}; mem.guest = {}; }, mem };
+    window.HIL_BRAIN = { annotate, decide, carrierTarget, skill, mood, est: { reach, pass, xg, worth }, own, reset() { mem.home = {}; mem.guest = {}; if (ED) ED.reset(); }, mem };
 })();

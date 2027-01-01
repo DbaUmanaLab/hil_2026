@@ -1128,6 +1128,7 @@
     <script src="src/game/CoachGarmentModels.js"></script>
     <script src="src/game/CoachGarments.js"></script>
     <script src="src/game/Tactics.js"></script>
+    <script src="src/game/EderaPlays.js"></script>
     <script src="src/game/TeamBrain.js"></script>
     <script src="src/game/Breakouts.js"></script>
     <script src="src/game/LightsUp.js"></script>
@@ -1213,6 +1214,7 @@
     <script src="src/game/GoalMovesData.js"></script>
     <script src="src/game/GoalScenes.js"></script>
     <script src="src/game/SceneMovesData.js"></script>
+    <script src="src/game/EderaMovesData.js"></script>
     <script src="src/game/GoalAftermath.js"></script>
     <script src="src/game/CoachMoves.js"></script>
     <script src="src/game/CoachScenes.js"></script>
@@ -1223,6 +1225,7 @@
     <script src="src/game/PauseScenes.js"></script>
     <script src="src/graphics/SceneProps3DModel.js"></script>
     <script src="src/game/MatchMoments.js"></script>
+    <script src="src/game/EderaScenes.js"></script>
     <script src="src/game/PauseShots.js"></script>
     <script src="src/game/GoalieSwapData.js"></script>
     <script src="src/game/GoalieSwap.js"></script>
@@ -1898,6 +1901,7 @@
         let benchStaff = [];
         let crowdMembers = [];
         let crowdCheerTimer = 0;
+        const crowdWave = { last: 0, serial: 0, age: 9, tail: 9 };      // esultanza in corso (updateCrowd): inizio, età e coda
         let arenaGroup = null;
         let arenaDustPoints = null;
         let currentArenaOutdoor = false;
@@ -12873,8 +12877,8 @@
         // Inquadrature dopo il gol (e il suo replay), prima dell'ingaggio: una della festa e una di tutto il resto (squadra battuta,
         // arbitri, tabellone), senza ripetere quelle delle ultime reti. Ognuna è un piccolo pezzo di regia con i suoi
         // movimenti (buildGoalShot; le ultime arrivate in src/game/GoalAftermath.js).
-        const GOAL_SHOT_PARTY = ['scorer', 'goal_bench', 'goal_fans', 'goal_under_fans', 'goal_coach', 'goal_seat', 'goal_pile'];
-        const GOAL_SHOT_REST = ['goal_beaten', 'goal_coach_down', 'goal_goalie', 'goal_ref', 'goal_ref_center', 'goal_ref_wait', 'goal_scoreboard'];
+        const GOAL_SHOT_PARTY = ['scorer', 'goal_bench', 'goal_fans', 'goal_under_fans', 'goal_coach', 'goal_seat', 'goal_pile', 'goal_terra'];
+        const GOAL_SHOT_REST = ['goal_beaten', 'goal_coach_down', 'goal_goalie', 'goal_ref', 'goal_ref_center', 'goal_ref_wait', 'goal_scoreboard', 'goal_solo'];
         let goalShotRecent = [];
 
         function startFaceoff() {
@@ -12883,11 +12887,15 @@
                 const goal = pendingScorerShot;
                 pendingScorerShot = null;
                 const pick = list => { const pool = list.filter(t => !goalShotRecent.includes(t)); return pool[Math.floor(Math.random() * pool.length)]; };
-                const types = [pick(GOAL_SHOT_PARTY), pick(goal.emptyNet ? GOAL_SHOT_REST.filter(t => t !== 'goal_beaten' && t !== 'goal_goalie') : GOAL_SHOT_REST)];
+                const types = [pick(GOAL_SHOT_PARTY), pick(goal.emptyNet ? GOAL_SHOT_REST.filter(t => t !== 'goal_beaten' && t !== 'goal_goalie' && t !== 'goal_solo') : GOAL_SHOT_REST)];
+                if (Math.random() < 0.18) types[1] = 'tv_scopa';           // mentre si festeggia si pulisce la pista
                 goalShotRecent = goalShotRecent.concat(types).slice(-6);
                 startCutaway(2, null, { goal, types });
             } else {
-                startCutaway(cutShortNext ? 1 : 2);
+                // primo ingaggio: capitani, squadra in cerchio (src/game/EderaScenes.js); inizio degli altri tempi: spesso si pulisce la pista
+                const open = cutShortNext && window.HIL_EDERA ? HIL_EDERA.opening() : [];
+                if (open.length) startCutaway(open.length, null, { types: open });
+                else startCutaway(cutShortNext ? 1 : 2, !cutShortNext && Math.random() < 0.6 ? 'tv_scopa' : null);
             }
             cutShortNext = false;
         }
@@ -13023,6 +13031,7 @@
             const [bz0, bz1] = benchSpan(team);
             const bzc = (bz0 + bz1) / 2;
             if (['goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait'].includes(type)) return window.HIL_GOAL_AFTER ? window.HIL_GOAL_AFTER.shot(type, g) : null;
+            if (type === 'goal_terra' || type === 'goal_solo') return window.HIL_EDERA ? HIL_EDERA.goal(type, g) : null;
             if (type === 'goal_pile') return window.HIL_MOMENTS ? HIL_MOMENTS.pile(g) : null;            // il mucchio alla balaustra
             switch (type) {
                 // la panchina in piedi che esulta, staff compreso
@@ -13375,7 +13384,7 @@
             if (CUT_FOCUS_TYPES.includes(sh.type)) focusCameraOn(look.x, look.y, look.z);
         }
         // stacchi ravvicinati su persone (fuoco sul soggetto, sfondo sfocato)
-        const CUT_FOCUS_TYPES = ['scorer', 'goal_pile', 'goalie', 'referee', 'bench_home', 'bench_guest', 'goal_bench', 'goal_under_fans', 'goal_coach', 'goal_goalie', 'goal_ref', 'goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait', 'coach_player_home', 'coach_player_guest', 'coach_team_home', 'coach_team_guest', 'time_home', 'time_guest', 'circle', 'ref_talk', 'swap_pass', 'swap_crease', 'swap_post'];
+        const CUT_FOCUS_TYPES = ['scorer', 'goal_pile', 'goal_terra', 'goal_solo', 'goalie', 'referee', 'bench_home', 'bench_guest', 'goal_bench', 'goal_under_fans', 'goal_coach', 'goal_goalie', 'goal_ref', 'goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait', 'coach_player_home', 'coach_player_guest', 'coach_team_home', 'coach_team_guest', 'time_home', 'time_guest', 'circle', 'ref_talk', 'swap_pass', 'swap_crease', 'swap_post'];
 
         function updateCutaway(dt) {
             const c = cutaway;
@@ -13519,6 +13528,7 @@
             const mate = winC ? faceoffDrawTarget(winC, winnerTeam, backZ) : null;
             puck.position.set(faceoffSpot.x, puckPhysics.height / 2, faceoffSpot.z);
             puckPrevPos.copy(puck.position);
+            if (window.HIL_EDERA_PLAYS) HIL_EDERA_PLAYS.faceoff(winnerTeam, mate);      // a volte un'ala scatta subito in profondità
             if (winC && mate) {
                 const lead = mate.mesh.position.clone().addScaledVector(mate.velocity, 0.25);
                 const dir = new THREE.Vector3(lead.x - puck.position.x, 0, lead.z - puck.position.z);
@@ -15796,6 +15806,7 @@
             const carried = !!(currentPuckCarrier && carrierHoldTimer > 0);
             if (carried) { physLastCarrier = currentPuckCarrier; physLastCarrierT = 0.3; }
             else physLastCarrierT = Math.max(0, physLastCarrierT - dt);
+            if (carried && carriedPuckAtGoal()) return;
             const P = window.HIL_PHYSICS;
             if (P && P.active) {
                 const ignore = new Set();
@@ -15853,6 +15864,30 @@
             V.copy(v).multiplyScalar(first ? 0.7 : 0.96);
             if (s * V.z < 0) { V.z *= 0.3; V.x *= 0.6; }                   // di ritorno dalla rete
             if (u > NET_STOP) { puck.position.z = s * (goalOffsetZ + NET_STOP); V.multiplyScalar(0.25); if (s * V.z > 0) V.z *= -0.3; }
+        }
+        // Chi porta il disco lo sposta con la stecca, non con la fisica: il suo passaggio sulla linea si guarda qui, prima che la gabbia
+        // lo rimandi fuori. Spinto oltre la linea dalla bocca è gol (true); arrivato dal lato o da dietro, o nella propria porta,
+        // resta appoggiato fuori dalla rete.
+        function carriedPuckAtGoal() {
+            const c = currentPuckCarrier, p = puck.position, q = puckPrevPos, r = puckPhysics.radius;
+            if (!c || c.isGoalie || goalCooldown || gameState !== 'playing') return false;
+            const s = Math.sign(p.z), u = s * p.z - goalOffsetZ, pu = s * q.z - goalOffsetZ;
+            if (u <= 0 || u >= GOAL_D + r || Math.abs(p.x) >= GOAL_HALF_W + r || p.y > GOAL_H) return false;
+            const k = u - pu > 1e-6 ? Math.max(0, -pu / (u - pu)) : 0, xc = q.x + (p.x - q.x) * k;
+            const mouth = cageEntry[s] === true || pu <= 0.02 && Math.abs(xc) < GOAL_HALF_W - r * 0.5, theirs = ownEnd(c.team) !== s;
+            if (mouth && theirs) {
+                if (u <= r) return false;                                  // sulla linea: non è ancora entrato del tutto
+                p.x = Math.max(-GOAL_HALF_W + r, Math.min(GOAL_HALF_W - r, p.x)); p.z = s * (goalOffsetZ + Math.min(u, NET_STOP));
+                lastScoringSkater = c; currentPuckCarrier = null; carrierHoldTimer = 0;
+                puckPhysics.velocity.set(c.velocity.x * 0.3, 0, s * 3); cageEntry[s] = true; puckPrevPos.copy(p);
+                handleGoal(scorerAt(s));
+                return true;
+            }
+            const sx = Math.sign(Math.abs(q.x) > GOAL_HALF_W ? q.x : p.x) || 1;
+            if (Math.abs(q.x) >= GOAL_HALF_W && pu > -r) p.x = sx * (GOAL_HALF_W + r + 0.01);
+            else if (pu >= GOAL_D) p.z = s * (goalOffsetZ + GOAL_D + r + 0.01);
+            else p.z = s * (goalOffsetZ - r - 0.01);
+            return false;
         }
         function checkGoalLine() {
             const had = goalCooldown, v = puckPhysics.velocity.clone();
@@ -16273,15 +16308,19 @@
         function updateCrowd(dt) {
             if (!crowdMembers.length) return;
             const preset = getActiveQualityPreset();
-            if (preset.crowdStepSkip > 1 && crowdCheerTimer <= 0) {
+            // un'esultanza comincia quando il timer risale; finito il timer c'è una coda, chi sta ancora festeggiando smette quando vuole lui
+            const W = crowdWave, CHEER_TAIL = 4.2;
+            if (crowdCheerTimer > W.last + 0.3) { W.serial++; W.age = 0; }
+            W.last = crowdCheerTimer; W.age += dt; W.tail = crowdCheerTimer > 0 ? 0 : W.tail + dt;
+            const cheering = crowdCheerTimer > 0 || W.tail < CHEER_TAIL;
+            if (preset.crowdStepSkip > 1 && !cheering) {
                 gfxQuality.crowdFrameToggle = (gfxQuality.crowdFrameToggle + 1) % preset.crowdStepSkip;
                 if (gfxQuality.crowdFrameToggle !== 0) return;
             }
             const time = clock.getElapsed();
 
-            if (crowdCheerTimer > 0) {
-                crowdCheerTimer = Math.max(0, crowdCheerTimer - dt);
-                const cheerAll = Math.min(1, crowdCheerTimer * 1.4);
+            if (cheering) {
+                crowdCheerTimer = Math.max(0, crowdCheerTimer - dt); W.last = crowdCheerTimer;
 
                 crowdMembers.forEach(fan => {
                     if (fan.doorTeam) { posePenaltyDoorAttendant(fan, time); return; }
@@ -16306,12 +16345,12 @@
                     const fanOf = crowdCheerTeam && fan.mesh.userData.fanOf;
                     // chi è neutro: sei su dieci si uniscono alla festa di casa, due su dieci a quella degli ospiti
                     const still = crowdCheerTeam && fan.mesh.userData.neutral && Math.abs(fan.phase * 9.7) % 1 > (crowdCheerTeam === 'home' ? 0.6 : 0.2);
-                    const intensity = still || fanOf && fanOf !== crowdCheerTeam ? 0 : cheerAll;
+                    const intensity = window.HIL_CROWD_CHEER.wave(fan, !(still || fanOf && fanOf !== crowdCheerTeam), W, crowdCheerTimer, dt);
 
                     const rig = !fan.standing && !fan.idleFn ? crowdSeatRig(fan) : null;
                     if (rig) {
                         // seduto: si alza (o resta seduto) con un passaggio morbido, mai saltando
-                        const want = fan.cheerStands && intensity > 0.05 ? 1 : 0;
+                        const want = fan.cheerStands && fan.wave.on ? 1 : 0;
                         fan.rise += Math.sign(want - fan.rise) * Math.min(Math.abs(want - fan.rise), dt * (1.3 + fan.phase % 1 * 0.7));
                         applySeatRise(fan, rig, fan.rise);
                     }
@@ -16569,7 +16608,7 @@
             updatePeopleLod();
             const fp = cameraFocusPoint && cameraFocusPoint.active ? cameraFocusPoint : null;
             if (cameraFocusPoint) cameraFocusPoint.active = false;
-            window.HIL_ARENASHADOW.begin({ scene, main: mainDirLight, arena: arenaGroup, people: benchStaff.map(st => st.mesh), rink: { x: rinkWidth / 2, y: rinkLength / 2 }, cheering: crowdCheerTimer > 0 });
+            window.HIL_ARENASHADOW.begin({ scene, main: mainDirLight, arena: arenaGroup, people: benchStaff.map(st => st.mesh), rink: { x: rinkWidth / 2, y: rinkLength / 2 }, cheering: crowdCheerTimer > 0 || crowdWave.tail < 4.2 });
             window.HIL_PEOPLESHADOW.update({
                 camera, focus: fp, rink: { x: rinkWidth / 2, y: rinkLength / 2 }, crowd: crowdMembers.map(m => m.mesh),
                 people: skaters.concat(referees, benchStaff, [benchGoalies.home, benchGoalies.guest]).map(s => s && s.mesh).concat(window.HIL_WARMUP ? window.HIL_WARMUP.meshes() : [])

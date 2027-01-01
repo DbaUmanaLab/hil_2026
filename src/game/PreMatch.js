@@ -12,7 +12,8 @@
     const reset = s => { if (window.HIL_POSE) window.HIL_POSE.reset(s); };
     function put(s, clip, t, x, z, yaw, vx = 0, vz = 0) {
         s.mesh.position.set(x, 0, z); s.rotationY = s.prevRotY = Math.atan2(Math.sin(yaw), Math.cos(yaw)); s.leanZ = 0; s.mesh.rotation.set(0, s.rotationY, 0); s.velocity.set(vx, 0, vz);
-        C.apply(s, clip, Math.max(0, t)); s._stickFrame = -1;
+        C.apply(s, clip, Math.max(0, t));
+        if (clip.az && s.isGoalie) updateSkaterStickPose(s); else s._stickFrame = -1;      // gesto senza una stecca sua: la tiene la mano del bloccatore
     }
     const remember = list => list.map(s => ({ s, p: s.mesh.position.clone(), r: s.rotationY, m: s.mesh.rotation.clone() }));
     const restore = list => list.forEach(({ s, p, r, m }) => { s.mesh.position.copy(p); s.rotationY = s.prevRotY = r; s.mesh.rotation.copy(m); s.velocity.set(0, 0, 0); if (s.headGroup) s.headGroup.visible = true; if (s.stickGroup) s.stickGroup.visible = true; reset(s); });
@@ -70,7 +71,7 @@
         // t: secondi della scena per il portiere inquadrato; gli altri ripetono il giro per conto loro
         pose(star, t, clock) {
             if (!warm) return;
-            warm.list.forEach(w => put(w.s, M.gkscalda, w.s === star ? t : (clock + w.off) % warmApi.d, w.x, w.z, w.yaw));
+            warm.list.forEach(w => put(w.s, M.gkscalda, w.s === star ? t : clock + w.off, w.x, w.z, w.yaw));
         },
         // da dietro, come nel video, poi di fronte mentre molleggia a gambe divaricate
         view(star, t) {
@@ -110,27 +111,21 @@
     };
 
     // ---------------------------------------------------------------- controllo della rete
-    // dalla finale vera (9:02): dietro la porta la camera fissa guarda un arbitro chinarsi su un palo, passare dietro e controllare la rete
+    // dalla finale vera (9:02): dietro la porta la camera fissa guarda un arbitro, già dietro la rete, che si china a controllarla e poi si rialza; l'altro aspetta al palo
     let nc = null;
-    const WALK = [[3, 2.05, 0.05], [3.7, 2.1, 1.25], [5, 0.35, 1.95]];         // t, di lato, oltre la linea di porta
+    const LOOK = 4.4;                                       // s: poi si rialza, mani sui fianchi
     const netApi = {
-        d: 9.4,
+        d: 6.6,
         able: list => !!(window.HIL_GOAL_AFTER && window.HIL_PLAYS && window.HIL_PLAYS.ref && list.length > 1 && list.slice(0, 2).every(r => r.body3D)),
         start(list, side, goalZ) {
-            nc = { list: list.slice(0, 2), back: remember(list.slice(0, 2)), vis: list.slice(0, 2).map(r => r.mesh.visible), s: side, z: goalZ, flip: Math.random() < 0.5 ? -1 : 1, was: null };
+            nc = { list: list.slice(0, 2), back: remember(list.slice(0, 2)), vis: list.slice(0, 2).map(r => r.mesh.visible), s: side, z: goalZ, flip: Math.random() < 0.5 ? -1 : 1 };
             nc.list.forEach(r => { r.mesh.visible = true; reset(r); });
         },
         update(t, dt, camera) {
             const n = nc, s = n.s, f = n.flip, [a, b] = n.list, X = x => x * f * s, Z = d => s * (n.z + d), A = window.HIL_GOAL_AFTER;
             const at = (r, x, d, tx, td, id, u) => { r.velocity.set(0, 0, 0); r.leanZ = 0; r.mesh.position.set(X(x), 0, Z(d)); r.rotationY = Math.atan2(-(X(tx) - X(x)), -(Z(td) - Z(d))); r.mesh.rotation.set(0, r.rotationY, 0); A.play(r, id, u); };
-            if (t < WALK[0][0]) at(a, 2.05, 0.05, 1.5, 0.4, 'piegato', t + 0.6);
-            else if (t < WALK[2][0]) {
-                const i = t < WALK[1][0] ? 0 : 1, p = WALK[i], q = WALK[i + 1], k = (t - p[0]) / (q[0] - p[0]), x = X(mix(p[1], q[1], k)), z = Z(mix(p[2], q[2], k)), dx = X(q[1]) - X(p[1]), dz = Z(q[2]) - Z(p[2]), T = q[0] - p[0];
-                if (!n.was) { reset(a); n.was = 1; }
-                a.mesh.position.set(x, 0, z); a.velocity.set(dx / T, 0, dz / T); let e = Math.atan2(-dx, -dz) - a.rotationY; e = Math.atan2(Math.sin(e), Math.cos(e)); a.rotationY += Math.max(-6 * dt, Math.min(6 * dt, e)); a.mesh.rotation.set(0, a.rotationY, 0);
-                window.HIL_PLAYS.ref.move(a, dt, x + dx, z + dz);
-            } else if (t < 7.9) at(a, 0.35, 1.95, 0.1, 0.9, 'piegato', t - WALK[2][0]);
-            else at(a, 0.35, 1.95, 1.6, -2, 'afianchi', t - 7.9);
+            if (t < LOOK) at(a, 0.35, 1.95, 0.1, 0.9, 'piegato', t + 0.4);
+            else at(a, 0.35, 1.95, 1.6, -2, 'afianchi', t - LOOK);
             at(b, -2.15, -0.35, -0.6, 0.5, 'afianchi', t);
             const k = t / netApi.d;
             camera.position.set(X(-0.5 + 0.3 * k), 1.95, Z(4.45)); camera.lookAt(X(0.15), 0.75, Z(-1.5)); camera.fov = 60; camera.updateProjectionMatrix();

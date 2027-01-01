@@ -67,7 +67,7 @@
             const p = CPU_CHANCE[Math.abs(scoreHome - scoreGuest)] * (CPU_LEVEL[matchConfig.difficulty] || 1);
             plan = { key, at: Math.random() < p ? CPU_TO + Math.random() * (CPU_FROM - CPU_TO) : 0 };
         }
-        if (gameTime <= plan.at && aiPossessionTeam() === team && puck.position.z * aiAttackDir(team) > -8) pull(team);
+        if (gameTime <= plan.at && aiPossessionTeam() === team && (puck.position.z * aiAttackDir(team) > -8 || window.HIL_EDERA_PLAYS && HIL_EDERA_PLAYS.quiet(team))) pull(team);
     }
     function update(dt) {
         cpu();

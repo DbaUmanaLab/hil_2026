@@ -9,7 +9,7 @@
 //   user()            pulsante del contrasto senza nessuno a portata: scivolata del giocatore comandato
 // Script classico: legge a runtime skaters, puck, puckPhysics, currentPuckCarrier, carrierHoldTimer, gamePace, matchConfig...
 (function () {
-    const F = window.HIL_FINAL_MOVES, K = window.HIL_CONTACT_MOVES, C = window.HIL_CLIPS, DIVE = (window.HIL_SCENE_MOVES || {}).tuffo_stecca, DIVE_AT = 0;
+    const F = window.HIL_FINAL_MOVES, K = window.HIL_CONTACT_MOVES, C = window.HIL_CLIPS, DIVE = (window.HIL_SCENE_MOVES || {}).tuffo_stecca, DIVE_AT = 0, FALL = (window.HIL_EDERA_MOVES || {}).gambe_su;
     if (!F || !F.scivola || !F.ginocchio || !K || !C || typeof THREE === 'undefined') return;
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     const at = (c, f) => (f - c.f0) / c.sfps, end = c => (c.n - 1) / c.fps, P = s => s.mesh.position;
@@ -40,7 +40,7 @@
         const b = s.block; if (!b) return false;
         if (!(s.stunTimer > 0) || !s.onIce || gameState !== 'playing') { finish(s); return false; }
         s.stunTimer = 9; b.t += rdt;
-        const c = b.kind === 'scivola' ? F.scivola : b.kind === 'tuffo' ? DIVE : F.ginocchio, T = end(c) - (b.kind === 'tuffo' ? DIVE_AT : 0);
+        const c = b.kind === 'gambe_su' ? FALL : b.kind === 'scivola' ? F.scivola : b.kind === 'tuffo' ? DIVE : F.ginocchio, T = end(c) - (b.kind === 'tuffo' ? DIVE_AT : 0);
         s.rotationY = wrap(s.rotationY + clamp(wrap(b.yaw - s.rotationY), -14 * rdt, 14 * rdt));
         // striscia sul fianco e si ferma; in ginocchio frena prima
         s.velocity.multiplyScalar(Math.exp(-(b.kind === 'ginocchio' ? 3.4 : 1.9) * rdt));
@@ -49,7 +49,7 @@
         A.set(P(s).x + fx, 0, P(s).z + fz); constrainToCurvedRink(A, s.velocity, 0.45, 0.2); P(s).x = A.x - fx; P(s).z = A.z - fz;
         constrainToCurvedRink(P(s), s.velocity, 0.75, 0.2);
         P(s).y = 0; s.leanZ = 0; s.mesh.rotation.set(0, s.rotationY, 0);
-        if (b.t < T) { C.apply(s, c, b.t + (b.kind === 'tuffo' ? DIVE_AT : 0)); if (b.kind === 'tuffo' && b.t > 1.5) b.rise = 1; }
+        if (b.t < T) { C.apply(s, c, b.t + (b.kind === 'tuffo' ? DIVE_AT : 0)); if (b.kind !== 'scivola' && b.kind !== 'ginocchio' && b.t > 1.5) b.rise = 1; }
         else if (b.kind === 'scivola') {
             const u = (b.t - T) / UP;
             if (u >= 1) { finish(s); return false; }
@@ -57,6 +57,12 @@
         } else { finish(s); return false; }
         s._stickFrame = -1;
         if (b.t < 0.35) s.clipFast = window.HIL_POSE.frame;
+        return true;
+    }
+    // perde l'equilibrio e cade di schiena dov'è, portato dalla sua velocità (src/game/EderaPlays.js)
+    function fall(s) {
+        if (!FALL || !go(s, 'gambe_su', P(s).x + s.velocity.x, P(s).z + s.velocity.z)) return false;
+        const b = s.block, v = Math.min(5, b.v); b.yaw = s.rotationY; b.v = v; s.velocity.set(b.dx * v, 0, b.dz * v); s.blockRest = 4; rest[s.team] = 0; count.slide--;
         return true;
     }
     function finish(s) { s.block = null; s.stunTimer = 0; s.moT = 0; }
@@ -88,6 +94,7 @@
         const w = 0.35 + Math.random() * 0.6;
         if (oc) { oc.lostPuckT = 0.5; if (window.HIL_PUCK) HIL_PUCK.cancel(oc); }
         currentPuckCarrier = null; carrierHoldTimer = 0; puckReleaseCooldown = Math.min(puckReleaseCooldown, 0.08); lastPassInfo = null;
+        if (b.sweep) { V.set((Math.sign(p.x) || side) * (8 + Math.random() * 4), 0.6, out * (5 + Math.random() * 4)); if (window.gameAudio) gameAudio.playPuckHit(0.6); return; }      // spazzato via di lato
         V.set(side * v * w, how === 'corpo' ? 0.4 : 1 + Math.random() * 1.6, out * v * (1.1 - w * 0.6));
         if (window.gameAudio) gameAudio.playPuckHit(clamp(speed / 30, 0.3, 0.8));
         if (window.gameAudio && speed > 14 && gameAudio.playCrowdOoh) gameAudio.playCrowdOoh(0.3);
@@ -187,6 +194,7 @@
         for (const t in rest) rest[t] = Math.max(0, rest[t] - rdt);
         for (const s of skaters) { if (s.blockRest > 0) s.blockRest -= rdt; if (s.block) { collide(s, dt); if (gameState === 'playing') legs(s); } }
         if (gameState === 'playing') think(rdt);
+        if (gameState === 'playing' && window.HIL_EDERA_PLAYS) HIL_EDERA_PLAYS.update(rdt, { go, fall, defenders });
     }
-    window.HIL_BLOCK = { update, step, shot, user, go, count };
+    window.HIL_BLOCK = { update, step, shot, user, go, fall, count };
 })();
