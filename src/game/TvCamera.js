@@ -19,7 +19,7 @@
         if (fov) { if (base === null) base = camera.fov; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } } else free();
     }
     function free() { if (base === null) return; camera.fov = base; base = null; camera.updateProjectionMatrix(); }
-    const deskSide = () => (matchConfig.arena === 'forli' ? 1 : -1);
+    const deskSide = () => (deskOnBenchSide() ? 1 : -1);
     // quanta gente copre il soggetto visto da lì: conta chi sta fra i due, vicino alla linea e abbastanza alto
     function hidden(eye, p, skip) {
         let c = 0; const dx = eye.x - p.x, dz = eye.z - p.z, L = Math.hypot(dx, dz) || 1;

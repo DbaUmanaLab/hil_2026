@@ -344,11 +344,51 @@
         }
     };
 
-    const STYLES = { multisport, modular, quanta, pattinodromo };
+    // ---------------------------------------------------------------- stile 5: Palasport Pikelc di Trieste
+    // Dal video: schermo nero uguale sulle due testate, scritte gialle, stemmi, punteggi grandi ai lati del tempo, sotto il periodo
+    // e due penalità per squadra. La cassa è il pezzo pk_tabellone di src/graphics/Pikelc3DModel.js.
+    const crests = {};
+    function crest(ctx, club, x, y, r) {
+        const file = typeof TEAM_DATA !== 'undefined' && TEAM_DATA.logos && TEAM_DATA.logos[club];
+        if (!file) return;
+        const im = crests[file] || (crests[file] = Object.assign(new Image(), { src: 'assets/logos/' + file }));
+        if (!im.complete || !im.naturalWidth) { im.onload = () => { if (typeof updateScoreboardVisuals === 'function') updateScoreboardVisuals(); }; return; }
+        const k = 2 * r / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+        ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
+    }
+    const pikelc = {
+        id: 'pikelc', own: 'pk_tabellone',
+        canvas: [1024, 640],
+        size: [3.2, 2.0],
+        draw(ctx, s) {
+            const W = 1024, H = 640, Y = '#f4ec2a';
+            ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, H);
+            const t = (x, y, a, size, c) => label(ctx, x, y, a, size, c || Y, 'center', 700);
+            t('EDERA TRIESTE', W / 2, 26, 34, '#a8a46a');
+            t('Home', 214, 70, 46); t('Away', W - 214, 70, 46);
+            crest(ctx, matchConfig.homeClub, 214, 160, 62); crest(ctx, matchConfig.guestClub, W - 214, 160, 62);
+            [[40, 1, s.possession === 'home'], [W - 40, -1, s.possession === 'guest']].forEach(([x, k, on]) => { ctx.fillStyle = on ? Y : '#4a4812'; ctx.beginPath(); ctx.moveTo(x - 16 * k, 138); ctx.lineTo(x + 18 * k, 160); ctx.lineTo(x - 16 * k, 182); ctx.fill(); });
+            const [mm, ss] = String(s.time).split(':');
+            drawDigits(ctx, mm, 2, 494, 110, 54, 104, 12, Y); drawColon(ctx, 512, 110, 104, Y, 9); drawDigits(ctx, ss, 2, 650, 110, 54, 104, 12, Y);
+            drawDigits(ctx, s.home, 2, 296, 268, 78, 142, 14, Y); drawDigits(ctx, s.guest, 2, W - 128, 268, 78, 142, 14, Y);
+            t('TIME OUT', W / 2, 268, 24, '#c9c9c0');
+            drawDigits(ctx, String(s.toHome == null ? 0 : s.toHome), 1, 454, 300, 44, 84, 0, Y); drawDigits(ctx, String(s.toGuest == null ? 0 : s.toGuest), 1, 614, 300, 44, 84, 0, Y);
+            ringLed(ctx, W / 2, 436, 14, RED, true); drawDigits(ctx, s.period, 1, W / 2 + 22, 508, 44, 84, 0, Y);
+            [[s.penHome, 40], [s.penGuest, 656]].forEach(([list, x]) => {
+                ctx.strokeStyle = '#8d8a3a'; ctx.lineWidth = 3; ctx.strokeRect(x, 458, 328, 164);
+                [0, 1].forEach(i => {
+                    const p = (list || [])[i], y = 474 + i * 74, [m, sec] = p ? String(p.time).split(':') : ['0', '00'];
+                    drawDigits(ctx, p ? p.num : '00', 2, x + 100, y, 34, 60, 8, Y); drawDigits(ctx, m, 1, x + 196, y, 34, 60, 8, Y); drawColon(ctx, x + 212, y, 60, Y, 6); drawDigits(ctx, sec, 2, x + 306, y, 34, 60, 8, Y);
+                });
+            });
+        }
+    };
+
+    const STYLES = { multisport, modular, quanta, pattinodromo, pikelc };
     // impianto -> stile. Il modulare (marchio francese) negli impianti francesi e in una parte degli altri;
     // per cambiare il tabellone di un impianto basta scriverlo qui.
     const ARENA_STYLE = {
-        milano: 'quanta', forli: 'pattinodromo',
+        milano: 'quanta', forli: 'pattinodromo', edera_trieste: 'pikelc',
         angers: 'modular', anglet: 'modular', caen: 'modular', epernay: 'modular', grenoble: 'modular',
         metz: 'modular', rethel: 'modular', valence: 'modular', vierzon: 'modular', villeneuve: 'modular',
         vicenza: 'modular', asiago: 'modular', padova: 'modular', treviso: 'modular', ferrara: 'modular',

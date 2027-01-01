@@ -1300,11 +1300,11 @@
             },
             edera_trieste: {
                 id: 'edera_trieste',
-                name: 'PATTINODROMO EDERA',
-                shortTitle: 'Pattinodromo Edera Trieste',
+                name: 'PALASPORT PIKELC',
+                shortTitle: 'Palasport Pikelc',
                 location: 'Trieste (TS) • Friuli-Venezia Giulia, Italia',
                 clubBadge: 'Casa: Edera Trieste',
-                desc: 'Capannone basso con copertura reticolare in acciaio, pareti azzurre con finestre a nastro dal telaio verde, reti di protezione scure appese al tetto, pista azzurra con le linee sottili, balaustre bianche con lo zoccolo blu, le bandiere italiana e slovena e una tribunetta in legno con le ringhiere arancioni davanti alla grande vetrata sugli alberi.',
+                desc: 'Sala a due falde con le capriate a fuso in acciaio grigio e i lucernari a strisce, pareti azzurre con finestre a nastro dal telaio verde, la galleria bianca sopra il tavolo dei cronometristi, i teli blu del Polet, balaustre crema da un lato e trasparenti davanti alla tribuna, gradoni chiari con le ringhiere arancioni e la grande vetrata sugli alberi.',
                 capacity: '200 Spettatori',
                 surface: 'Piastrelle Azzurre',
                 roof: 'Copertura Reticolare in Acciaio'
@@ -2594,6 +2594,8 @@
             biwi: { side: '+x', elev: 30 },
             // Forlì: finestroni su tutti i lati e tende chiare, la sala è luminosa; sole più alto, chiazze corte
             forli: { elev: 48, intensity: 1.9, ambient: 0.8, hemi: 1.35, exposure: 0.84 },
+            // Palasport Pikelc: vetrata dietro la tribuna, finestre a nastro e lucernari; sala chiara
+            edera_trieste: { side: '-x', elev: 40, intensity: 2.0, ambient: 0.75, hemi: 1.3, exposure: 0.84 },
             // The Dome: luce diffusa dal telo bianco, sole alto
             dome: { side: '+x', elev: 72 }
         };
@@ -5120,7 +5122,7 @@
             const n = arenaScoreboards.north;
             if (!n) return;
             n.rotation.y = 0;
-            if (arenaScoreboards.south) arenaScoreboards.south.visible = !['milano', 'forli', 'asiago', 'fox_legnaro', 'edera_trieste', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin', 'roana', 'irvine', 'montague', 'dubnica', 'carpentier', 'biwi', 'dome'].includes(matchConfig.arena);
+            if (arenaScoreboards.south) arenaScoreboards.south.visible = !['milano', 'forli', 'asiago', 'fox_legnaro', 'kraken_camaiore', 'villeneuve', 'rethel', 'roma', 'treviso', 'novi', 'empoli', 'time42', 'molina', 'valladolid', 'ferrara', 'piacenza', 'kemarin', 'torre_pellice', 'parma', 'padova', 'monleale', 'tres_cantos', 'arona', 'espanya', 'sagunto', 'metropolitano', 'castellon', 'aranda', 'rubi', 'anglet', 'angers', 'grenoble', 'caen', 'epernay', 'vierzon', 'metz', 'valence', 'palermo', 'riccione', 'bari', 'samb', 'beroun', 'prague_rats', 'zlin', 'roana', 'irvine', 'montague', 'dubnica', 'carpentier', 'biwi', 'dome'].includes(matchConfig.arena);
             if (matchConfig.arena === 'zlin') {
                 // tabellone sulla testata sud (parete bianca), rivolto verso la pista
                 n.position.set(-4, 8.6, 41.6);
@@ -5324,8 +5326,8 @@
                 n.position.set(-9, 5.2, -39.9);
                 n.scale.setScalar(0.42);
             } else if (matchConfig.arena === 'edera_trieste') {
-                n.position.set(-10, 4.4, -39.4);
-                n.scale.setScalar(0.4);
+                n.position.set(-9.3, 8.45, -39.0);       // sopra i manifesti; il gemello sta sull'altra testata (src/arenas/edera_trieste.js)
+                n.scale.setScalar(1);
             } else if (matchConfig.arena === 'fox_legnaro') {
                 // piccolo tabellone sul muretto della testata, di fianco al canestro
                 n.position.set(-9.5, 4.6, -39.8);
@@ -5362,7 +5364,7 @@
             };
             fit(n);
             const s = arenaScoreboards.south;
-            if (s) { s.scale.setScalar(1); s.position.set(0, 6.2, rinkLength / 2 + 0.55); fit(s); }
+            if (s) { s.scale.setScalar(1); s.position.set(0, 6.2, rinkLength / 2 + 0.55); if (matchConfig.arena === 'edera_trieste') s.position.set(-8.2, 8.45, 39.0); fit(s); }
             // cassa e sostegni modellati in Blender, con i bracci lunghi fino al muro di questo palazzetto
             HIL_SCOREBOARD3D.mount(n, style.id, matchConfig.arena, 'n');
             if (s && s.visible) HIL_SCOREBOARD3D.mount(s, style.id, matchConfig.arena, 's');
@@ -5561,7 +5563,7 @@
             [-1, 1].forEach(dirZ => {
                 const endZ = dirZ * (rinkLength / 2 + boardThick / 2);
                 const endB = window.HIL_BOARDS.straight(straightEndLen, 0, dirZ,
-                    (fileArena && fileBoardMat(fileArena, dirZ < 0 ? 'boards_b.jpg' : 'boards_a.jpg', straightEndLen, dirZ < 0 ? 0.37 : 0.12)) || cleanBoardMat, arenaId);
+                    (fileArena && fileBoardMat(fileArena, dirZ < 0 ? (fileArena.endBoards || 'boards_b.jpg') : (fileArena.endBoards || 'boards_a.jpg'), straightEndLen, dirZ < 0 ? 0.37 : 0.12)) || cleanBoardMat, arenaId);
                 endB.position.set(0, boardHeight / 2, endZ);
                 endB.castShadow = preset.shadows;
                 endB.receiveShadow = preset.shadows;
@@ -5589,7 +5591,7 @@
                 { cx: -cxOff, cz: czOff, startAng: -Math.PI / 2 }
             ];
             corners.forEach(c => {
-                const curveBoard = window.HIL_BOARDS.corner(cornerRadius, c.startAng, (fileArena && fileCornerMat(fileArena)) || cleanBoardMat, arenaId);
+                const curveBoard = window.HIL_BOARDS.corner(cornerRadius, c.startAng, (fileArena && (fileArena.clearCorners && c.cx < 0 ? getPolyBoardMat() : fileCornerMat(fileArena))) || cleanBoardMat, arenaId);
                 curveBoard.position.set(c.cx, boardHeight / 2, c.cz);
                 curveBoard.castShadow = curveBoard.receiveShadow = preset.shadows;
                 arenaGroup.add(curveBoard);
@@ -5651,7 +5653,7 @@
             const benchFloorMat = isAsiago ? surf.material('bench_wood', 0x9a7350) : surf.material('rubber');
             const benchSeatMat = surf.material('bench_wood');
             // parete dietro le panchine, nel colore del palazzetto
-            const benchWallColor = arenaId === 'dome' ? 0x22489a : arenaId === 'biwi' ? 0xb0221a : arenaId === 'carpentier' ? 0x1b2a5e : arenaId === 'dubnica' ? 0x24468f : arenaId === 'montague' ? 0x1d3fa8 : arenaId === 'irvine' ? 0x5c1a24 : arenaId === 'roana' ? 0x1f4fa8 : arenaId === 'zlin' ? 0x1d2f7a : arenaId === 'prague_rats' ? 0x1c1c20 : arenaId === 'beroun' ? 0x1c2a5e : arenaId === 'samb' ? 0x1b2a5c : arenaId === 'bari' ? 0x8a2a24 : arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x14284d : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c)));
+            const benchWallColor = arenaId === 'dome' ? 0x22489a : arenaId === 'biwi' ? 0xb0221a : arenaId === 'carpentier' ? 0x1b2a5e : arenaId === 'dubnica' ? 0x24468f : arenaId === 'montague' ? 0x1d3fa8 : arenaId === 'irvine' ? 0x5c1a24 : arenaId === 'roana' ? 0x1f4fa8 : arenaId === 'zlin' ? 0x1d2f7a : arenaId === 'prague_rats' ? 0x1c1c20 : arenaId === 'beroun' ? 0x1c2a5e : arenaId === 'samb' ? 0x1b2a5c : arenaId === 'bari' ? 0x8a2a24 : arenaId === 'riccione' ? 0x24409a : arenaId === 'palermo' ? 0x141416 : arenaId === 'valence' ? 0x141416 : arenaId === 'metz' ? 0x141416 : arenaId === 'vierzon' ? 0x141416 : arenaId === 'epernay' ? 0x141416 : arenaId === 'caen' ? 0x141416 : arenaId === 'grenoble' ? 0x14204a : arenaId === 'angers' ? 0x1b2a6b : arenaId === 'anglet' ? 0x14583a : arenaId === 'rubi' ? 0x141416 : arenaId === 'aranda' ? 0x2350b8 : arenaId === 'castellon' ? 0x141416 : arenaId === 'metropolitano' ? 0x1f3a9e : arenaId === 'sagunto' ? 0x141416 : arenaId === 'espanya' ? 0x3a3f46 : arenaId === 'arona' ? 0x1f3f95 : arenaId === 'tres_cantos' ? 0x141416 : arenaId === 'monleale' ? 0x1c286e : arenaId === 'padova' ? 0x2a2a2e : arenaId === 'parma' ? 0x1e4a30 : arenaId === 'torre_pellice' ? 0x8a6a48 : arenaId === 'kemarin' ? 0x14244a : arenaId === 'piacenza' ? 0x141416 : arenaId === 'ferrara' ? 0x1d3f9a : arenaId === 'molina' ? 0x1f4fb5 : arenaId === 'time42' ? 0x1c1c20 : arenaId === 'empoli' ? 0x1c54c4 : arenaId === 'novi' ? 0x141416 : arenaId === 'treviso' ? 0x1c3f8a : arenaId === 'roma' ? 0x5c1a24 : arenaId === 'villeneuve' ? 0x1c3f66 : arenaId === 'rethel' ? 0x111114 : arenaId === 'valladolid' ? 0x1c1e24 : arenaId === 'kraken_camaiore' ? 0x1a1f5c : arenaId === 'edera_trieste' ? 0x8fa9c4 : arenaId === 'fox_legnaro' ? 0x1c1c20 : arenaId === 'forli' ? 0x2e353f : arenaId === 'cus_verona' ? 0x1b2347 : (isVicenza ? 0x18181b : (isMilano ? 0x0f2557 : (isAsiago ? 0x09090b : 0x3b0d0c)));
             const benchBackMat = isAsiago ? surf.material('bench_wood', 0xd8a872) : surf.material('painted_wood', benchWallColor);
 
             [
@@ -5823,7 +5825,7 @@
         const arenaModulePromises = {};
         // finestre, ringhiere, giunti degli archi, impalcatura (tools/generate_structures3d.py) e casetta del bar: solo per chi li usa
         const STRUCTURES = 'src/graphics/Structures3DModel.js';
-        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'], milano: ['src/graphics/Milano3DModel.js'], forli: ['src/graphics/Forli3DModel.js'] };
+        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'], milano: ['src/graphics/Milano3DModel.js'], forli: ['src/graphics/Forli3DModel.js'], edera_trieste: ['src/graphics/Pikelc3DModel.js'] };
         // finestre, vetrate e lucernari (src/graphics/Windows3D.js)
         ['edera_trieste', 'forli', 'treviso', 'prague_rats', 'riccione'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Windows3DModel.js'));
         // pareti (src/graphics/Walls3D.js)
@@ -6002,11 +6004,12 @@
             mat.userData.refresh = () => { const t = performance.now(); if (t - last > 1000) { last = t; draw(); } };
             return mat;
         }
+        const deskOnBenchSide = () => matchConfig.arena === 'forli' || matchConfig.arena === 'edera_trieste';
         function buildTimekeepersTable(targetGroup) {
             timekeeperDesk = null;
             const tkGroup = new THREE.Group();
-            // al Pattinodromo di Forlì il tavolo sta sul lato delle panchine, nello spazio tra le due
-            const tkOnBenchSide = matchConfig.arena === 'forli';
+            // a Forlì e a Trieste il tavolo sta sul lato delle panchine, nello spazio tra le due
+            const tkOnBenchSide = deskOnBenchSide();
             const tableX = tkOnBenchSide ? rinkWidth / 2 + 1.25 : -rinkWidth / 2 - 1.25;
             tkGroup.position.set(tableX, 0, 0);
             if (tkOnBenchSide) tkGroup.rotation.y = Math.PI;
@@ -6206,8 +6209,8 @@
             asiago: { dir: 'assets/textures/asiago/', normal: 'assets/textures/asiago/rink_normal.jpg', floorTint: 0x8fa3b2, floorTintLow: 0x7d909e },
             // Fox Arena: niente vetro sopra le balaustre, solo le reti di protezione
             fox_legnaro: { dir: 'assets/textures/fox_legnaro/', normal: 'assets/textures/fox_legnaro/rink_normal.jpg', floorTint: 0xa4a6a8, floorTintLow: 0x96989a, noGlass: true },
-            // Pattinodromo Edera: vetro solo davanti alla tribuna (costruito nel modulo), reti altrove
-            edera_trieste: { dir: 'assets/textures/edera_trieste/', normal: 'assets/textures/edera_trieste/rink_normal.jpg', floorTint: 0xa2aeb5, floorTintLow: 0x919da4, noGlass: true },
+            // Palasport Pikelc: niente vetro sopra le balaustre; trasparenti davanti alla tribuna e nelle sue curve, reti dietro le porte
+            edera_trieste: { dir: 'assets/textures/edera_trieste/', normal: 'assets/textures/edera_trieste/rink_normal.jpg', floorTint: 0xd2dce2, floorTintLow: 0xb4bfc5, noGlass: true, clearWest: true, clearCorners: true, endBoards: 'boards_end.jpg', matte: true },
             // Pardini Sporting Center: parquet lucido, niente vetro sopra le balaustre
             kraken_camaiore: { dir: 'assets/textures/kraken_camaiore/', normal: 'assets/textures/kraken_camaiore/rink_normal.jpg', floorTint: 0xa9a399, floorTintLow: 0x99938a, noGlass: true },
             // Gymnase Fernand Schwartz: resina azzurra multisport, vetro sopra le balaustre
@@ -12216,11 +12219,12 @@
         }
         // --- CROCE ROSSA ---
         // In ogni palazzetto italiano due volontari, un uomo e una donna (modelli di Tripo dalle foto, tools/generate_people3d.py),
-        // seguono la partita in piedi a bordo pista: di norma oltre la panca puniti; a Cittadella e a Forlì dietro il tavolo dei
-        // cronometristi (a Forlì sta dal lato delle panchine). [x, z] di ognuno e verso dello sguardo (0 = verso +x).
+        // seguono la partita in piedi a bordo pista: di norma oltre la panca puniti; a Cittadella, a Forlì e a Trieste dietro il tavolo dei
+        // cronometristi (a Forlì e a Trieste sta dal lato delle panchine). [x, z] di ognuno e verso dello sguardo (0 = verso +x).
         const RED_CROSS_SPOTS = {
             cittadella: [[-20.78, -0.9, 0], [-20.8, -1.72, 0]],
-            forli: [[20.78, 0.9, Math.PI], [20.8, 1.72, Math.PI]]
+            forli: [[20.78, 0.9, Math.PI], [20.8, 1.72, Math.PI]],
+            edera_trieste: [[20.78, 0.9, Math.PI], [20.8, 1.72, Math.PI]]
         };
         const RED_CROSS_DEFAULT = [[-19.0, 7.35, 0], [-19.05, 8.2, 0]];
         function buildRedCross(targetGroup, arenaId) {
@@ -12954,7 +12958,7 @@
                     return { title: scoreTxt, sub: periodTxt, from: [at(12.5, -3, -2), sbp], to: [at(7.5, 1.5, -1.2), sbp] };
                 }
                 case 'timekeepers':
-                    { const sx = matchConfig.arena === 'forli' ? -1 : 1;
+                    { const sx = deskOnBenchSide() ? -1 : 1;
                     return { title: scoreTxt, sub: periodTxt, from: [V(-15.6 * sx, 2.7, -3.4), V(-19.3 * sx, 0.95, -0.9)], to: [V(-15.6 * sx, 2.55, 3.4), V(-19.3 * sx, 0.95, 0.9)] }; }
             }
             return null;
@@ -13041,7 +13045,7 @@
                         tks.forEach(f => table.add(f.mesh.getWorldPosition(wp)));
                         table.divideScalar(tks.length);
                     } else {
-                        table.set(-19.3 * (matchConfig.arena === 'forli' ? -1 : 1), 0, 0);
+                        table.set(-19.3 * (deskOnBenchSide() ? -1 : 1), 0, 0);
                     }
                     const s = table.x < 0 ? 1 : -1;                     // verso la pista
                     const boardX = s > 0 ? -rinkWidth / 2 : rinkWidth / 2;

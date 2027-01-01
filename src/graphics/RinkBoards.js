@@ -9,18 +9,20 @@
     const THICK = 0.17, HEIGHT = 1.15, CAP = 0.045, LIP = 0.012, BEVEL = 0.012;
     const GREY = 0x2b3038, BLUE = 0x1c4a96;
     // bordo blu dove il palazzetto ha già il blu sulle balaustre o nelle finiture; altrove grigio scuro
-    const BLUE_CAP = new Set(['forli', 'edera_trieste', 'valladolid', 'vierzon', 'dubnica', 'roana', 'monleale', 'empoli', 'zlin']);
+    const BLUE_CAP = new Set(['forli', 'valladolid', 'vierzon', 'dubnica', 'roana', 'monleale', 'empoli', 'zlin']);
+
+    const CAP_COLOR = { edera_trieste: 0xdcdcd0 };            // bordo dello stesso crema dei pannelli
 
     // Balaustre trasparenti: corrimano e telaio li mette il modulo del palazzetto. In questi si interrompono davanti a
     // panchine e puniti (tratti "gate"): lì il bordo si aggiunge qui, nel colore del corrimano
     const GATE_CAP = { riccione: 0xece2c8, samb: 0x34363a, espanya: GREY };
 
-    // Lastre trasparenti nel telaio di sempre: montanti, correnti, corrimano e zoccolo colorati (Forlì, lato tribuna)
-    const CLEAR_FRAME = { forli: 0x2a66b4 };
+    // Lastre trasparenti nel telaio di sempre: montanti, correnti, corrimano e zoccolo colorati (Forlì e Trieste, lato tribuna)
+    const CLEAR_FRAME = { forli: 0x2a66b4, edera_trieste: 0x86aede };
 
     // zoccolo: la fascia colorata in basso, che ogni palazzetto ha già nelle sue immagini, sporge di 9 mm (altezza in metri)
     const KICK = { angers: 0.207, anglet: 0.153, aranda: 0.171, arona: 0.135, asiago: 0.088, bari: 0.081, beroun: 0.135, biwi: 0.099, caen: 0.063, carpentier: 0.099, castellon: 0.099,
-        cittadella: 0.234, dome: 0.18, dubnica: 0.117, edera_trieste: 0.13, empoli: 0.099, epernay: 0.072, ferrara: 0.193, forli: 0.063, fox_legnaro: 0.117, grenoble: 0.063,
+        cittadella: 0.234, dome: 0.18, dubnica: 0.117, edera_trieste: 0.19, empoli: 0.099, epernay: 0.072, ferrara: 0.193, forli: 0.063, fox_legnaro: 0.117, grenoble: 0.063,
         irvine: 0.153, kemarin: 0.229, kraken_camaiore: 0.189, metropolitano: 0.162, metz: 0.198, milano: 0.207, molina: 0.27, monleale: 0.171, montague: 0.135, novi: 0.081,
         padova: 0.153, palermo: 0.153, piacenza: 0.117, prague_rats: 0.135, rethel: 0.135, roana: 0.18, roma: 0.117, rubi: 0.09, sagunto: 0.153, time42: 0.216, torre_pellice: 0.234,
         tres_cantos: 0.153, treviso: 0.193, valence: 0.162, valladolid: 0.135, vicenza: 0.225, vierzon: 0.18, villeneuve: 0.162, zlin: 0.135 };
@@ -236,7 +238,7 @@
         // nelle curve l'immagine si ripete 2,6 volte
         const skin = wear(S ? S.scratchBoard(mat) : mat, low ? null : { scale: ends ? STRIP : len / 2.6, step: ends ? step : step && len / 2.6, len, kick });
         const m = new THREE.Mesh(extrude(pts, front(kick), true, ends, w0), skin);
-        const back = new THREE.Mesh(backFrame(pts, ends, w0, BLUE_CAP.has(arenaId) ? BLUE : GREY, !low), frame());
+        const back = new THREE.Mesh(backFrame(pts, ends, w0, CAP_COLOR[arenaId] || (BLUE_CAP.has(arenaId) ? BLUE : GREY), !low), frame());
         back.name = 'board_cap';
         back.receiveShadow = back.castShadow = shadows;
         m.add(back);
