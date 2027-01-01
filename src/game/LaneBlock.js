@@ -3,12 +3,13 @@
 // Il difensore vede il tiro o il passaggio in arrivo e si butta sulla linea con la stecca davanti: se il disco passa di lì lo ferma
 // col corpo o lo devia con la lama; se ha sbagliato i tempi resta a terra un paio di secondi e l'attaccante lo salta.
 //   update(dt)        una volta per frame di gioco, prima della fisica del disco: chi si butta, e il disco contro chi è a terra
+//   Porta vuota (finale Asiago-Milano, 92:42 e 93:06): chi insegue si tuffa lungo disteso con la stecca davanti per togliere il disco.
 //   step(s, dt, rdt)  muove e mette in posa chi si è buttato (dt: tempo di gioco, rdt: tempo vero). True finché dura
 //   shot(s, x, z)     s sta tirando verso (x, z): chi è sulla linea può ancora buttarsi
 //   user()            pulsante del contrasto senza nessuno a portata: scivolata del giocatore comandato
 // Script classico: legge a runtime skaters, puck, puckPhysics, currentPuckCarrier, carrierHoldTimer, gamePace, matchConfig...
 (function () {
-    const F = window.HIL_FINAL_MOVES, K = window.HIL_CONTACT_MOVES, C = window.HIL_CLIPS;
+    const F = window.HIL_FINAL_MOVES, K = window.HIL_CONTACT_MOVES, C = window.HIL_CLIPS, DIVE = (window.HIL_SCENE_MOVES || {}).tuffo_stecca, DIVE_AT = 0;
     if (!F || !F.scivola || !F.ginocchio || !K || !C || typeof THREE === 'undefined') return;
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     const at = (c, f) => (f - c.f0) / c.sfps, end = c => (c.n - 1) / c.fps, P = s => s.mesh.position;
@@ -24,9 +25,9 @@
     }
     // si butta: x, z è il punto da coprire, face il punto da guardare restando in ginocchio
     function go(s, kind, x, z, face) {
-        const p = P(s), dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, slide = kind === 'scivola';
+        const p = P(s), dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, slide = kind !== 'ginocchio';
         const a = slide ? Math.atan2(-dx, -dz) : Math.atan2(-(face.x - p.x), -(face.z - p.z));
-        const v = slide ? clamp(d * 2.6 + 1.5, 4, 8.5) : clamp(d * 3, 0, 4);
+        const v = slide ? clamp(d * 2.6 + 1.5, 4, kind === 'tuffo' ? 9.5 : 8.5) : clamp(d * 3, 0, 4);
         s.block = { kind, t: 0, yaw: a, v, dx: dx / d, dz: dz / d, touched: false, rise: 0 };
         s.velocity.set(dx / d * v, 0, dz / d * v);
         s.stunTimer = 9; s.fall = null; s.clash = null; if (s.play) s.play.id = null; s.backing = false;
@@ -39,16 +40,16 @@
         const b = s.block; if (!b) return false;
         if (!(s.stunTimer > 0) || !s.onIce || gameState !== 'playing') { finish(s); return false; }
         s.stunTimer = 9; b.t += rdt;
-        const c = b.kind === 'scivola' ? F.scivola : F.ginocchio, T = end(c);
+        const c = b.kind === 'scivola' ? F.scivola : b.kind === 'tuffo' ? DIVE : F.ginocchio, T = end(c) - (b.kind === 'tuffo' ? DIVE_AT : 0);
         s.rotationY = wrap(s.rotationY + clamp(wrap(b.yaw - s.rotationY), -14 * rdt, 14 * rdt));
         // striscia sul fianco e si ferma; in ginocchio frena prima
-        s.velocity.multiplyScalar(Math.exp(-(b.kind === 'scivola' ? 1.9 : 3.4) * rdt));
+        s.velocity.multiplyScalar(Math.exp(-(b.kind === 'ginocchio' ? 3.4 : 1.9) * rdt));
         P(s).addScaledVector(s.velocity, dt);
-        const reach = b.kind === 'scivola' ? 1.1 : 0.3, fx = -Math.sin(s.rotationY) * reach, fz = -Math.cos(s.rotationY) * reach;
+        const reach = b.kind === 'ginocchio' ? 0.3 : 1.1, fx = -Math.sin(s.rotationY) * reach, fz = -Math.cos(s.rotationY) * reach;
         A.set(P(s).x + fx, 0, P(s).z + fz); constrainToCurvedRink(A, s.velocity, 0.45, 0.2); P(s).x = A.x - fx; P(s).z = A.z - fz;
         constrainToCurvedRink(P(s), s.velocity, 0.75, 0.2);
         P(s).y = 0; s.leanZ = 0; s.mesh.rotation.set(0, s.rotationY, 0);
-        if (b.t < T) C.apply(s, c, b.t);
+        if (b.t < T) { C.apply(s, c, b.t + (b.kind === 'tuffo' ? DIVE_AT : 0)); if (b.kind === 'tuffo' && b.t > 1.5) b.rise = 1; }
         else if (b.kind === 'scivola') {
             const u = (b.t - T) / UP;
             if (u >= 1) { finish(s); return false; }
@@ -72,7 +73,7 @@
         if (oc && (oc.team === s.team || oc.isGoalie)) return;
         s.mesh.updateMatrixWorld(true);
         s.stickGroup.localToWorld(A.set(-0.02, -1.31, -0.05)); s.rightHandAnchor.getWorldPosition(B); s.headGroup.getWorldPosition(H);
-        const speed = Math.hypot(V.x, V.z), n = Math.max(1, Math.ceil(speed * dt / 0.2)), lying = b.kind === 'scivola' && b.t > 0.4;
+        const speed = Math.hypot(V.x, V.z), n = Math.max(1, Math.ceil(speed * dt / 0.2)), lying = b.kind !== 'ginocchio' && b.t > 0.4;
         let how = null;
         for (let i = 0; i <= n && !how; i++) {
             const k = i / n * dt, x = p.x + (oc ? 0 : V.x * k), z = p.z + (oc ? 0 : V.z * k);
@@ -114,6 +115,7 @@
         const c = carrierHoldTimer > 0 ? currentPuckCarrier : null;
         if (!c || c.isGoalie) return;
         const team = c.team === 'home' ? 'guest' : 'home';
+        if (DIVE && emptyNet(team) && lastDitch(team, c, dt)) return;
         if (rest[team] > 0) return;
         const g = ownZ(team), pp = puck.position, dist = Math.hypot(pp.x, pp.z - g), out = (g - pp.z) * Math.sign(g);
         if (out < 2 || dist > 17) return;
@@ -140,12 +142,28 @@
             }
         }
     }
+    // porta vuota: chi è alle costole del portatore, o fra lui e la porta, si butta sul disco
+    function lastDitch(team, c, dt) {
+        const g = ownZ(team), pp = puck.position, far = Math.hypot(pp.x, pp.z - g); if (far > 19 || far < 2.5) return false;
+        const gx = -pp.x / far, gz = (g - pp.z) / far, going = c.velocity.x * gx + c.velocity.z * gz; if (going < 1.5) return false;
+        for (const s of defenders(team)) {
+            const dx = pp.x - P(s).x, dz = pp.z - P(s).z, d = Math.hypot(dx, dz); if (d < 1.3 || d > 3.6) continue;
+            const ahead = -(dx * gx + dz * gz);                                      // > 0: è già fra il disco e la porta
+            if (ahead > 0 && d > 2.4) continue;                                      // ha ancora tempo per difendere in piedi
+            if (Math.random() < 1 - Math.exp(-dt * 1.8 * EAGER[level(team)] * clamp((20 - far) / 8, 0.3, 1.3))) { count.dive = (count.dive || 0) + 1; return go(s, 'tuffo', pp.x + c.velocity.x * 0.34 + gx * 0.3, pp.z + c.velocity.z * 0.34 + gz * 0.3); }
+        }
+        return false;
+    }
     const lastMan = (s, team, g) => !skaters.some(o => o !== s && o.team === team && o.onIce && !o.isGoalie && Math.abs(P(o).z - g) < Math.abs(P(s).z - g) + 1.5);
 
     // il tiro è partito dalla decisione: chi ha riflessi e sta sulla linea fa ancora in tempo a mettere giù ginocchio e stecca
     function shot(sh, x, z) {
         if (gameState !== 'playing' || !sh) return;
         const team = sh.team === 'home' ? 'guest' : 'home';
+        if (DIVE && emptyNet(team)) for (const s of defenders(team)) {                // disco verso la porta vuota: l'ultimo tuffo
+            const L = lane(s, puck.position, { x, z });
+            if (L.t > 0.1 && L.t < 0.95 && L.from > 1.5 && L.d > 0.5 && L.d < 2.4 && Math.random() < 0.5 * EAGER[level(team)]) { count.dive = (count.dive || 0) + 1; return go(s, 'tuffo', L.x, L.z); }
+        }
         if (rest[team] > 2.5) return;
         for (const s of defenders(team)) {
             const L = lane(s, puck.position, { x, z });

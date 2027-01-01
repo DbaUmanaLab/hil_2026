@@ -131,14 +131,11 @@
         const silver = std(0xc4c8cc, 0.3, 0.85);
         const DUCT_Y = 12.9;
         [XL + 5, XR - 5].forEach(x => {
-            const d = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, LZ - 6, lowQ ? 10 : 20), silver);
-            d.rotation.x = Math.PI / 2; d.position.set(x, DUCT_Y, CZ);
-            ceilGroup.add(d);
+            HIL_ROOF.duct(ceilGroup, { piece: 'co_tondo', x0: x, z0: CZ - LZ / 2 + 3, x1: x, z1: CZ + LZ / 2 - 3, y: DUCT_Y, r: 0.55, caps: true, top: ROOF, hang: 8, mat: std(0xb9bec3, 0.38, 0.45) });
             for (let z = ZW + 6; z < ZS - 4; z += 6) {
                 box(0.8, 0.45, 0.8, x, DUCT_Y - 0.7, z, silver, ceilGroup);
                 box(0.66, 0.02, 0.66, x, DUCT_Y - 0.93, z, std(0x55585c, 0.6, 0.3), ceilGroup);
             }
-            for (let z = ZW + 3; z < ZS - 2; z += 8) hang.push([V(x, DUCT_Y + 0.55, z), V(x, ROOF, z), 0.02]);
         });
         ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(hang), std(0x1a1b1e, 0.6, 0.3)));
 

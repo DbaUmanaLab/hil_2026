@@ -118,13 +118,7 @@
 
         // ---------- 5. manica di ventilazione grigia lungo la volta
         const ductX = CX + 2.5, ductY = ell(Math.acos(2.5 / A), 0).y - 1.0;
-        const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 82, 16, 1), std(0xb6b9ba, 0.95));
-        duct.rotation.x = Math.PI / 2;
-        duct.position.set(ductX, ductY, 0);
-        targetGroup.add(duct);
-        const hang = [];
-        for (let z = -40; z <= 40; z += 5) hang.push([V(ductX, ductY + 0.45, z), V(ductX, ductY + 1.5, z), 0.012]);
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(hang), darkSteel));
+        HIL_ROOF.duct(targetGroup, { piece: 'co_tessuto', x0: ductX, z0: -41, x1: ductX, z1: 41, y: ductY, r: 0.5, caps: true, top: ductY + 1.5, mat: std(0xb6b9ba, 0.95) });
 
         // ---------- 6. teli verdi: zoccolo laterale e testate
         const greenTex = loadFileTexture(T + 'green.jpg', { wrap: true });

@@ -111,13 +111,7 @@
             }));
         }
         // condotto dell'aria argentato lungo il lato est, sotto il reticolare
-        const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, LEN - 8, lowQ ? 10 : 20), new THREE.MeshStandardMaterial({ color: 0xc4c9ce, roughness: 0.35, metalness: 0.7 }));
-        duct.rotation.x = Math.PI / 2;
-        duct.position.set(XE - 2.6, BOTC - 0.8, 0);
-        ceilGroup.add(duct);
-        const hangers = [];
-        for (let z = -36; z <= 36.01; z += 6) hangers.push([V(XE - 2.6, BOTC - 0.3, z), V(XE - 2.6, BOTC, z), 0.04]);
-        ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(hangers), darkMat));
+        HIL_ROOF.duct(ceilGroup, { piece: 'co_tondo', x0: XE - 2.6, z0: -LEN / 2 + 4, x1: XE - 2.6, z1: LEN / 2 - 4, y: BOTC - 0.8, r: 0.5, caps: true, top: BOTC, hang: 6, out: 'co_diffusore', every: 8, mat: new THREE.MeshStandardMaterial({ color: 0xc4c9ce, roughness: 0.38, metalness: 0.45 }) });
 
         // ---------- 4. pareti in lamiera grecata bianca (fino alla copertura)
         const wallMat = (w, h) => new THREE.MeshStandardMaterial({ map: tex('wall_white.jpg', [w / 4, h / 4]), roughness: 0.8, side: THREE.DoubleSide });

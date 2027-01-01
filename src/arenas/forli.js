@@ -86,19 +86,19 @@
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(beams), greenSteel));
 
         // ---------- 3. copertura: capriate scure, arcarecci, lamiera
-        const truss = [];
+        const truss = [], nodes = [];              // coppie di angolari coi fazzoletti nei nodi (src/graphics/Roof3D.js)
         const NP = 26;
         for (let i = 0; i < NP; i++) {
             const x0 = XW + (XE - XW) * i / NP, x1 = XW + (XE - XW) * (i + 1) / NP;
             truss.push([V(x0, CHORD, 0), V(x1, CHORD, 0), 0.16], [V(x0, ROOF - 0.2, 0), V(x1, ROOF - 0.2, 0), 0.18], [V(x0, CHORD, 0), V(x0, ROOF - 0.2, 0), 0.08]);
+            if (i) nodes.push([x0, CHORD + 0.02, 0, i % 2 ? 0.8 : 1.25], [x0, ROOF - 0.22, Math.PI, i % 2 ? 1.25 : 0.8]);
             truss.push(i % 2 === 0 ? [V(x0, CHORD, 0), V(x1, ROOF - 0.2, 0), 0.07] : [V(x0, ROOF - 0.2, 0), V(x1, CHORD, 0), 0.07]);
         }
         const trussZ = [];
         for (let z = -HL + 6; z <= HL - 5.99; z += 6) trussZ.push(z);
-        const trusses = new THREE.InstancedMesh(mergeBeamGeometry(truss), darkSteel, trussZ.length);
-        trussZ.forEach((z, i) => { tmpM.makeTranslation(0, 0, z); trusses.setMatrixAt(i, tmpM); });
-        trusses.instanceMatrix.needsUpdate = true;
-        targetGroup.add(trusses);
+        HIL_ROOF.trusses(targetGroup, truss, nodes, trussZ, { mat: darkSteel, kind: 'ca_angolari', near: 26 });
+        // canaline dei cavi e tubi antincendio appesi sotto le capriate
+        HIL_ROOF.services(targetGroup, { y: CHORD - 0.06, z0: -HL + 1, z1: HL - 1, trays: [-12.5, 14.5], pipes: [-3.5, 5.5] });
         const purl = [];
         for (let x = XW + 3; x < XE; x += 4.3) purl.push([V(x, ROOF - 0.1, -HL), V(x, ROOF - 0.1, HL), 0.14]);
         targetGroup.add(new THREE.Mesh(mergeBeamGeometry(purl), darkSteel));

@@ -7,7 +7,7 @@
 // I gesti sono in GoalMovesData.js, chi fa cosa in GoalScenes.js.
 (function () {
     const S = window.HIL_GOAL_SCENES, M = window.HIL_GOAL_MOVES; if (!S || !M) return;
-    const CLIP = Object.assign({}, window.HIL_WIN_MOVES, window.HIL_MATCH_MOVES, window.HIL_FINAL_MOVES, M, { seduto: window.HIL_FOUL_MOVES && window.HIL_FOUL_MOVES.seduto_panca });
+    const CLIP = Object.assign({}, window.HIL_WIN_MOVES, window.HIL_MATCH_MOVES, window.HIL_FINAL_MOVES, window.HIL_SCENE_MOVES, M, { seduto: window.HIL_FOUL_MOVES && window.HIL_FOUL_MOVES.seduto_panca });
     const V = (x, y, z) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     const turnTo = (s, yaw, rate, dt) => { const d = wrap(yaw - s.rotationY); s.rotationY += Math.sign(d) * Math.min(Math.abs(d), rate * dt); };
     const lookAt = (s, x, z) => Math.atan2(-(x - s.mesh.position.x), -(z - s.mesh.position.z));

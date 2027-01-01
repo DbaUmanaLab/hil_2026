@@ -70,7 +70,11 @@
                 spots: [{ x: 0, d: 12.5, r: 'D' }, { x: -7, d: 10, r: 'LW' }, { x: 7, d: 10, r: 'RW' }, { x: 0, d: 2.8, r: 'C' }] },
             { id: 'pp13', label: '1-3 (rombo offensivo)', short: '1-3',
                 desc: 'Simile all\'ombrello, ma con un giocatore fisso dietro la linea di porta per triangolazioni strette intorno all\'area del portiere.',
-                spots: [{ x: 0, d: 12.5, r: 'D' }, { x: -6.5, d: 6, r: 'LW' }, { x: 6.5, d: 6, r: 'RW' }, { x: 1.2, d: -1.8, r: 'C' }] }
+                spots: [{ x: 0, d: 12.5, r: 'D' }, { x: -6.5, d: 6, r: 'LW' }, { x: 6.5, d: 6, r: 'RW' }, { x: 1.2, d: -1.8, r: 'C' }] },
+            // finale Asiago-Milano, 40:43-41:13 e gol del 2-1 (46:32)
+            { id: 'pp_deep', label: 'Regista arretrato', short: 'Regista arr.',
+                desc: 'Il regista resta quasi a metà pista e fa girare il disco senza fretta: il triangolo avversario esce a cercarlo e si apre. Allora ala a mezza altezza o tiro, con un compagno davanti al portiere.',
+                spots: [{ x: 0, d: 17, r: 'D' }, { x: -7.5, d: 8, r: 'LW' }, { x: 6.8, d: 5, r: 'RW' }, { x: 0.8, d: 2.2, r: 'C' }] }
         ],
         pk: [
             { id: 'triangle', label: 'Triangolo compatto', short: 'Triangolo',
@@ -100,7 +104,7 @@
         const avg = (r.off + r.def + r.goa) / 3, h = hash(String(clubId));
         const off = r.off >= r.def + 3 ? 'diamond' : r.def >= r.off + 3 ? 'box22' : ['diamond', 'cycle', 'giveandgo'][h % 3];
         const def = avg >= 78 ? 'forecheck_high' : avg < 64 ? 'box_passive' : r.def > r.off ? 'box_aggressive' : (h >> 3) % 4 === 0 ? 'man_to_man' : 'forecheck_neutral';
-        return { off, def, pp: (h >> 5) % 3 === 0 ? 'pp13' : 'umbrella', pk: avg >= 78 ? 'triangle_aggressive' : 'triangle' };
+        return { off, def, pp: ['pp13', 'umbrella', 'pp_deep', 'umbrella'][(h >> 5) % 4], pk: avg >= 78 ? 'triangle_aggressive' : 'triangle' };
     }
     function initialFor(clubId) {
         const t = defaultsFor(clubId), saved = loadSaved()[clubId];
@@ -449,6 +453,7 @@
             case 'giveandgo': return crossPassFresh(s) ? 2.2 : (mid || far) ? 0.6 : 1;
             case 'umbrella': return far ? 1.5 : 1;
             case 'pp13': return far ? 0.8 : 1.2;
+            case 'pp_deep': return distGoal > 15 ? 0.3 : far ? 1.3 : 1.15;                      // il regista non spreca: tira chi sta più avanti
             default: return 1;
         }
     }
@@ -463,6 +468,7 @@
             case 'giveandgo': return Math.sign(lead.x) !== Math.sign(p.x) && Math.abs(lead.x - p.x) > 5 ? 3.5 : 0;   // cambio lato
             case 'diamond': return dA > 10 && Math.abs(lead.x) < 3 ? 1.5 : 0;                   // al difensore alto per il tiro
             case 'umbrella': return dA > 8 ? 2 : 0;                                            // giro sulla linea a tre
+            case 'pp_deep': return dA > 14 ? 2 : dA > 4 && Math.abs(lead.x) > 4 ? 2.2 : 0;      // indietro al regista, poi alle ali
             case 'pp13': return dA < 1 || (dA < 6 && Math.abs(lead.x) < 3) ? 2.5 : 0;           // dietro porta e slot
             default: return 0;
         }
@@ -640,6 +646,9 @@
                 break;
             case 'pp13':
                 marks += arrow(1.2, -1.8, -6.5, 6, 'pass', 8) + arrow(1.2, -1.8, 6.5, 6, 'pass', -8) + arrow(-6.5, 6, 0, 3.6, 'pass', 4, 4);
+                break;
+            case 'pp_deep':
+                marks += arrow(-7.5, 8, 0, 17, 'pass', -6) + arrow(0, 17, 6.8, 5, 'pass', 6) + arrow(6.8, 5, 0.9, 0.9, 'shot', 0, 4);
                 break;
             case 'triangle':
             case 'triangle_aggressive':

@@ -119,10 +119,7 @@
         }
         // condotti dell'aria argentati lungo i due lati lunghi, sotto le travi
         [XW + 3.2, XE - 3.2].forEach(x => {
-            const d = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, LEN - 4, lowQ ? 12 : 20, 1, true), ductMat);
-            d.rotation.x = Math.PI / 2;
-            d.position.set(x, BOTC - 0.4, 0);
-            ceilGroup.add(d);
+            HIL_ROOF.duct(ceilGroup, { piece: 'co_tondo', x0: x, z0: -LEN / 2 + 2, x1: x, z1: LEN / 2 - 2, y: BOTC - 0.4, r: 0.5, caps: true, out: 'co_diffusore', every: 8, mat: ductMat });
         });
 
         // ---------- 3. pareti: zoccolo in blocchi, lamiera grecata chiara, fascia di finestre, pilastri bianchi col piede blu

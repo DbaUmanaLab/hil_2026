@@ -61,7 +61,7 @@
         memGeo.setIndex(idx);
         memGeo.computeVertexNormals();
         const memTex = loadFileTexture(T + 'membrane.jpg', { wrap: true });
-        ceilGroup.add(new THREE.Mesh(memGeo, new THREE.MeshStandardMaterial({ map: memTex, vertexColors: true, emissive: 0xf0e2c4, emissiveMap: memTex, emissiveIntensity: 0.32, roughness: 0.9, side: THREE.DoubleSide })));
+        ceilGroup.add(new THREE.Mesh(memGeo, HIL_ROOF.fabric(new THREE.MeshStandardMaterial({ map: memTex, vertexColors: true, emissive: 0xf0e2c4, emissiveMap: memTex, emissiveIntensity: 0.32, roughness: 0.9, side: THREE.DoubleSide }), { scale: [21, 5.5], bay: 5.25, pan: 2.625, force: 0.8 })));
 
         // ---------- 2. reticolo geodetico: anelli di nodi (meno nodi verso l'alto) uniti a triangoli
         const rings = [];

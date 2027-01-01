@@ -120,11 +120,8 @@
         targetGroup.add(lampBox, lampFace);
 
         // ---------- 4. condotto dell'aria in tessuto bianco (longitudinale, fuori asse)
-        const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2 * HL - 2, lowQ ? 12 : 24), new THREE.MeshStandardMaterial({ color: 0xf4f5f6, roughness: 0.85, emissive: 0xe8eaee, emissiveIntensity: 0.15 }));
-        duct.rotation.x = Math.PI / 2;
-        const ductX = 5.5;
-        duct.position.set(ductX, B * Math.sqrt(1 - ((ductX - CX) / A) ** 2) - 1.6, 0);
-        targetGroup.add(duct);
+        const ductX = 5.5, ductTop = B * Math.sqrt(1 - ((ductX - CX) / A) ** 2);
+        HIL_ROOF.duct(targetGroup, { piece: 'co_tessuto', x0: ductX, z0: -HL + 1, x1: ductX, z1: HL - 1, y: ductTop - 1.6, r: 0.55, caps: true, top: ductTop - 0.1, mat: new THREE.MeshStandardMaterial({ color: 0xf4f5f6, roughness: 0.85, emissive: 0xe8eaee, emissiveIntensity: 0.12 }) });
 
         // ---------- 5. testate verticali in telo, con l'arco di bordo e i tabelloni
         const endShape = new THREE.Shape();

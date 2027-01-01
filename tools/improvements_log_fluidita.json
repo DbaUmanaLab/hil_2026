@@ -1,0 +1,119 @@
+{
+ "stato": "Da approvare: è già pronto nel gioco ma spento. Si accende con ?fluido=1 nell’indirizzo.",
+ "video": "nhl.mp4",
+ "voci": [
+  {
+   "id": "corsa",
+   "area": "Prima e adesso",
+   "stato": "da approvare",
+   "titolo": "Stesso percorso, velocità normale",
+   "punti": [
+    "Slalom, curva stretta e inversione, con gli stessi comandi nelle due versioni.",
+    "Il corpo entra ed esce dalle curve gradualmente e si piega dalla parte giusta.",
+    "La testa guarda dove si sta per andare, poi segue il busto."
+   ],
+   "prima": "La rotazione parte e si blocca di colpo, circa 6 volte al secondo.",
+   "dopo": "La rotazione accelera e frena, come un corpo che ha un peso.",
+   "cine": {
+    "src": "fluido_corsa",
+    "cap": "Registrato nel gioco. A sinistra com’è oggi, a destra la versione nuova.",
+    "l3": []
+   }
+  },
+  {
+   "id": "lenta",
+   "area": "Prima e adesso",
+   "stato": "da approvare",
+   "titolo": "Lo stesso percorso, tre volte più lento",
+   "punti": [
+    "Qui si vedono bene i passaggi da un movimento all’altro.",
+    "Da guardare: l’inversione verso i 14 secondi, con la frenata, la piega e la ripartenza."
+   ],
+   "prima": "Ogni cambio di movimento riparte da fermo.",
+   "dopo": "Braccia e gambe proseguono lo slancio e si sciolgono nel movimento nuovo.",
+   "cine": {
+    "src": "fluido_lenta",
+    "cap": "Registrato nel gioco, rallentato tre volte.",
+    "l3": []
+   }
+  },
+  {
+   "id": "partita",
+   "area": "Prima e adesso",
+   "stato": "da approvare",
+   "titolo": "In partita",
+   "punti": [
+    "Telecamera ravvicinata, con tutti i giocatori mossi dal gioco.",
+    "Le due azioni sono diverse, perché ogni partita si sviluppa a modo suo.",
+    "La telecamera ora accelera e frena anche lei."
+   ],
+   "cine": {
+    "src": "fluido_partita",
+    "cap": "Registrato nel gioco.",
+    "l3": []
+   }
+  },
+  {
+   "id": "misure",
+   "area": "Perché era scattoso",
+   "stato": "misurato",
+   "titolo": "Le tre cause trovate e quanto pesano",
+   "punti": [
+    "1. Rotazione del corpo: passava da ferma al massimo in un fotogramma. Scatti al minuto per giocatore: da 339 a 20.",
+    "2. Raccordi fra i gesti: il gesto nuovo ignorava la velocità di quello prima. Scatti della testa: da 636 a 158 al minuto. Scatti delle mani: da circa 170 a 8.",
+    "3. Tempo dei fotogrammi: i passi erano irregolari, dagli 11 millisecondi in su. Ora sono quasi tutti di 16-17.",
+    "Il costo per il computer non cambia. Pattini a terra e mani sulla stecca restano come prima."
+   ],
+   "prima": "Misurato in circa 10 minuti di gioco sommando i giocatori, stessa partita di partenza.",
+   "dopo": "Restano gli scatti dovuti agli urti veri, che è giusto che si sentano."
+  },
+  {
+   "id": "video",
+   "area": "Il video",
+   "stato": "visto",
+   "titolo": "Che cosa fa sembrare vero il gioco del filmato",
+   "punti": [
+    "Nessuno parte o si ferma in un istante: il peso si sposta prima del movimento.",
+    "Dopo un tiro o un passaggio la stecca completa il giro mentre le gambe già ripartono.",
+    "Chi viene urtato perde l’equilibrio nella direzione della spinta.",
+    "La telecamera segue l’azione con dolcezza, senza correggersi di continuo."
+   ],
+   "clip": [
+    [
+     [
+      763,
+      2.7,
+      340,
+      60,
+      1130,
+      600
+     ],
+     "12:43: conduzione, cambio di peso e tiro"
+    ],
+    [
+     [
+      106.3,
+      2.2,
+      640,
+      240,
+      1280,
+      720
+     ],
+     "1:46: il contrasto alla balaustra"
+    ]
+   ]
+  },
+  {
+   "id": "dopo",
+   "area": "Prossimo passo",
+   "stato": "proposta",
+   "titolo": "Che cosa manca ancora rispetto a NHL",
+   "punti": [
+    "La fluidità ora è alla base di tutto. La differenza che resta è la varietà: quel gioco ha migliaia di movimenti registrati su giocatori veri.",
+    "Primo: contrasti a due, con chi urta e chi subisce che si muovono insieme, anche alla balaustra.",
+    "Secondo: più modi di portare il disco e di proteggerlo col corpo.",
+    "Terzo: partenze, frenate e giri diversi secondo la velocità."
+   ]
+  }
+ ]
+}

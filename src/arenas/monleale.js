@@ -42,6 +42,7 @@
             map: memTex, color: 0xf6f1e4, emissive: 0xf2ead6, emissiveMap: memTex, emissiveIntensity: 0.24,
             roughness: 0.9, side: THREE.DoubleSide
         });
+        HIL_ROOF.fabric(membraneMat, { scale: [8, 8], bay: BAY, pan: BAY / 3 });      // saldature e grinze (src/graphics/Roof3D.js)
         const steelMat = new THREE.MeshStandardMaterial({ color: 0xaeb3b9, roughness: 0.45, metalness: 0.5 });
         const purlinMat = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.5, metalness: 0.4 });
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a2d32, roughness: 0.5, metalness: 0.3 });
@@ -171,10 +172,7 @@
         flat(30, 1.9, adsMat, 0, 2.8, HL - 0.06, Math.PI);
         flat(40, 2.5, adsMat, HW - 0.06, 2.4, 0, -Math.PI / 2);
         flat(6.4, 2.4, lit('banner_club.jpg', 0.16), 0, 5.6, HL - 0.08, Math.PI);
-        const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 64, lowQ ? 10 : 18), new THREE.MeshStandardMaterial({ color: 0xb6babd, roughness: 0.4, metalness: 0.6 }));
-        duct.rotation.x = Math.PI / 2;
-        duct.position.set(-HW + 0.7, EAVE - 0.4, 0);
-        targetGroup.add(duct);
+        HIL_ROOF.duct(targetGroup, { piece: 'co_tondo', x0: -HW + 0.7, z0: -32, x1: -HW + 0.7, z1: 32, y: EAVE - 0.4, r: 0.38, caps: true, out: 'co_diffusore', every: 8, mat: new THREE.MeshStandardMaterial({ color: 0xb6babd, roughness: 0.4, metalness: 0.4 }) });
         const ac = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.3), new THREE.MeshStandardMaterial({ color: 0xe8e8e4, roughness: 0.6 }));
         ac.position.set(9, 3.0, -HL + 0.2);
         targetGroup.add(ac);

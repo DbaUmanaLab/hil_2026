@@ -146,7 +146,17 @@
         });
         housing.instanceMatrix.needsUpdate = true; lens.instanceMatrix.needsUpdate = true;
         ceilGroup.add(housing, lens, new THREE.Mesh(mergeBeamGeometry(hang), std(0x18181a, 0.6, 0.3)));
-        ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(roofBeams), steel));
+        // tubi tondi, coi giunti a flangia imbullonati sui correnti (src/graphics/Roof3D.js)
+        const roofSteel = HIL_ROOF.tint(steel), joints = [];
+        ceilGroup.add(new THREE.Mesh(HIL_ROOF.members(roofBeams.filter(b => b[2] >= 0.1), 'ca_tubo', lowQ ? 'lo' : 'hi'), roofSteel),
+            new THREE.Mesh(HIL_ROOF.members(roofBeams.filter(b => b[2] < 0.1), 'ca_tubo', 'lo'), roofSteel));
+        if (!lowQ) AX.forEach(x => [[inner, 0.13], [outer, 0.11]].forEach(([L, t]) => {
+            for (let k = 2; k < NS; k += 4) {
+                const Z = V(0, L[k + 1][1] - L[k - 1][1], L[k + 1][0] - L[k - 1][0]).normalize(), Y = V(1, 0, 0).cross(Z);
+                joints.push(new THREE.Matrix4().makeBasis(Z, Y, Z.clone().cross(Y)).scale(V(0.14, t * 1.25, t * 1.25)).setPosition(x, L[k][1], L[k][0]));
+            }
+        }));
+        if (joints.length) HIL_FITTINGS.place(ceilGroup, 'ca_flangia', joints, { cell: 16, near: 14, mats: { k: roofSteel, m: HIL_ROOF.bolts() } });
 
         // ---------- 2. pareti in telo dietro le porte (imposta degli archi), coi pilastri reticolari sotto ogni arco
         const wallMat = texMat('wall_fabric.jpg', LX / 5, 1, { roughness: 0.9 });

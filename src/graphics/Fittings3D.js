@@ -10,6 +10,7 @@
 //   HIL_FITTINGS.place(group, pezzo, matrici, { cell, near, cast, mats })          copie di un pezzo delle strutture (finestre, ringhiere,
 //                                                                impalcatura...: tools/generate_structures3d.py; dotazioni; casetta del bar);
 //                                                                mats: materiale per gruppo
+//   HIL_FITTINGS.mesh(pezzo)                                     un pezzo solo, da muovere
 //   HIL_FITTINGS.glowing(nome, crea)                             materiale che somma la luce calda precalcolata sui vertici
 // I montanti stanno solo dove c'è un vetro visibile: chi costruisce il vetro dichiara il tratto, nient'altro li aggiunge.
 // I fari tengono posizione, misura e materiale luminoso di quelli del palazzetto: accensione, giorno e bagliori non cambiano.
@@ -19,7 +20,7 @@
     const raw = {}, geos = {};
     const bytes = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
     // le strutture servono in pochi palazzetti: il file arriva con il loro modulo (index.html, loadArenaModule)
-    const owner = piece => [M, window.HIL_EQUIPMENT_MODEL, window.HIL_STRUCTURES_MODEL, window.HIL_BAR_MODEL, window.HIL_RINKSIDE_MODEL, window.HIL_STANDS3D_MODEL, window.HIL_PADOVA_MODEL, window.HIL_OUTDOOR_MODEL, window.HIL_ASIAGO_MODEL, window.HIL_WINDOWS_MODEL, window.HIL_WALLS_MODEL].find(m => m && m.pieces[piece]);
+    const owner = piece => [M, window.HIL_EQUIPMENT_MODEL, window.HIL_STRUCTURES_MODEL, window.HIL_BAR_MODEL, window.HIL_RINKSIDE_MODEL, window.HIL_STANDS3D_MODEL, window.HIL_PADOVA_MODEL, window.HIL_OUTDOOR_MODEL, window.HIL_ASIAGO_MODEL, window.HIL_WINDOWS_MODEL, window.HIL_WALLS_MODEL, window.HIL_ROOF_MODEL, window.HIL_SCENEPROPS_MODEL].find(m => m && m.pieces[piece]);
     function data(piece, lod, part) {
         const key = piece + lod + part, src = owner(piece).pieces[piece][lod][part];
         if (!src) return null;
@@ -121,6 +122,13 @@
         return scatter(group, list, o.cell || 12, o.near || 12, l => parts.map(p => [data(piece, l, p) && geometry(piece, l, p), mats[p]]), piece, o.cast);
     }
 
+    // un pezzo solo, da muovere (oggetti delle scene, src/game/MatchMoments.js)
+    function mesh(piece) {
+        const g = new THREE.Group(), lod = quality().id === 'low' ? 'lo' : 'hi', mats = { m: metal(), g: matte(), t: sheet() };
+        Object.keys(owner(piece).pieces[piece][lod]).forEach(p => { const m = new THREE.Mesh(geometry(piece, lod, p), mats[p]); m.castShadow = m.receiveShadow = true; g.add(m); });
+        return g;
+    }
+
     // ---------------------------------------------------------------- panchina e parete
     // legno e pannelli: moduli in fila in una geometria sola, con la texture in metri che continua da un modulo all'altro
     function row(piece, lod, part, count, step, k, mat) {
@@ -187,10 +195,11 @@
 
     // ---------------------------------------------------------------- vetri delle balaustre
     const runs = new WeakMap();
-    const store = g => { if (!runs.has(g)) runs.set(g, { posts: [], rails: [] }); return runs.get(g); };
+    const store = g => { if (!runs.has(g)) runs.set(g, { posts: [], rails: [], panes: [] }); return runs.get(g); };
     function post(S, x, z, nx, nz, h) { if (!S.posts.some(p => Math.hypot(p.x - x, p.z - z) < 0.3)) S.posts.push({ x, z, a: Math.atan2(-nz, nx), h }); }
     function glass(group, o) {
         const S = store(group), dx = o.x1 - o.x0, dz = o.z1 - o.z0, L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / POST_STEP));
+        S.panes.push(o);
         S.rails.push({ x: (o.x0 + o.x1) / 2, z: (o.z0 + o.z1) / 2, a: Math.atan2(-o.nz, o.nx), len: L });
         for (let i = 0; i <= n; i++) post(S, o.x0 + dx * i / n, o.z0 + dz * i / n, o.nx, o.nz, o.h);
     }
@@ -207,7 +216,7 @@
         const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), T = o => new THREE.Matrix4().compose(new THREE.Vector3(o.x, 0, o.z), q.setFromAxisAngle(up, o.a), new THREE.Vector3(1, 1, o.len || 1));
         [...new Set(S.posts.map(p => p.h))].forEach(h => scatter(group, S.posts.filter(p => p.h === h).map(T), 12, 11, l => [[geometry('vetro', l, 'm', h - BASE_H), metal()]], 'montanti_vetro'));
         scatter(group, S.rails.map(T), 40, 14, l => [[geometry('guida', l, 'm'), metal()]], 'guide_vetro');
-        stats.posts = S.posts.length; stats.rails = S.rails.length;
+        stats.posts = S.posts.length; stats.rails = S.rails.length; stats.panes = S.panes;      // panes: i tratti diritti col vetro (src/game/MatchMoments.js)
     }
 
     // ---------------------------------------------------------------- fari
@@ -267,5 +276,5 @@
     }
 
     const stats = {};
-    window.HIL_FITTINGS = { GLASS_T, bench, laptop, glass, arc, flush, lamps, place, glowing, stats, geometry };
+    window.HIL_FITTINGS = { GLASS_T, bench, laptop, glass, arc, flush, lamps, place, mesh, glowing, stats, geometry };
 })();

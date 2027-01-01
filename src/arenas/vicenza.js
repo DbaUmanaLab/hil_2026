@@ -144,17 +144,20 @@
         // ---------- 3. travi reticolari color crema, una per pilastro: sezione a triangolo, due correnti in alto e uno
         // doppio in basso, uniti dalle aste a V; aste e corrente basso sono coppie di profili coi calastrelli
         const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
-        const beams = [], NP = 16, SPREAD = 0.72, PAIR = 0.09, topAt = x => deckY(x) - PUR - 0.07;
+        const beams = [], nodes = [], NP = 16, SPREAD = 0.72, PAIR = 0.09, topAt = x => deckY(x) - PUR - 0.07;
         const twin = (p, q, t, gap, plates) => {               // due profili affiancati, distanti `gap` lungo la pista o lungo la trave
             const off = gap.clone().multiplyScalar(0.5);
-            beams.push([p.clone().add(off), q.clone().add(off), t], [p.clone().sub(off), q.clone().sub(off), t]);
+            const s = t * (t < 0.05 ? 1.35 : 1.15);
+            beams.push([p.clone().add(off), q.clone().add(off), s], [q.clone().sub(off), p.clone().sub(off), s]);
             for (let k = 1; k <= plates; k++) { const c = p.clone().lerp(q, k / (plates + 1)); beams.push([c.clone().add(off), c.clone().sub(off), t * 0.95]); }
         };
         for (let i = 0; i < NP; i++) {
             const x0 = XW + (XE - XW) * i / NP, x1 = XW + (XE - XW) * (i + 1) / NP, xm = (x0 + x1) / 2;
             twin(V(x0, BOTTOM_CHORD), V(x1, BOTTOM_CHORD), 0.085, V(0, 0, 0.2), NEAR ? 2 : 0);
             [-SPREAD, SPREAD].forEach(z => {
-                beams.push([V(x0, topAt(x0), z), V(x1, topAt(x1), z), 0.12]);
+                beams.push([V(x0, topAt(x0), z), V(x1, topAt(x1), z), 0.12, 'ca_scatolare']);
+                nodes.push([xm, BOTTOM_CHORD + 0.10, 0, 0.9, Math.sign(z) * 0.06]);
+                if (i) nodes.push([x0, topAt(x0) - 0.09, Math.PI, 0.9, z]);
                 [x0, x1].forEach(xt => {
                     const lo = V(xm, BOTTOM_CHORD + 0.03, Math.sign(z) * 0.08), hi = V(xt + (xm - xt) * 0.08, topAt(xt), z);
                     if (NEAR) twin(lo, hi, 0.038, V(PAIR, 0, 0), 4); else beams.push([lo, hi, 0.07]);
@@ -164,10 +167,8 @@
         }
         const trussZ = [];
         for (let z = -36; z <= 36; z += 6) trussZ.push(z);
-        const trusses = new THREE.InstancedMesh(mergeBeamGeometry(beams), cream, trussZ.length);
-        trussZ.forEach((z, i) => { tmpM.makeTranslation(0, 0, z); trusses.setMatrixAt(i, tmpM); });
-        trusses.instanceMatrix.needsUpdate = true;
-        targetGroup.add(trusses);
+        HIL_ROOF.trusses(targetGroup, beams, nodes, trussZ, { mat: cream, kind: 'ca_angolare', near: 24 });
+        HIL_ROOF.services(targetGroup, { y: BOTTOM_CHORD - 0.05, z0: -38, z1: 38, trays: [-10.5, 9.5], pipes: [-1.5, 3.5] });
 
         // ---------- 4. fari: tre per ogni capo di trave, contro le pareti lunghe, inclinati verso la pista
         const lampCount = trussZ.length * 6;
@@ -206,17 +207,22 @@
             targetGroup.add(drum, rod);
         });
         // condotto dell'aria rettangolare in lamiera zincata, sopra le finestre e tutt'attorno, con le flange dei giunti
-        const ductY = 11.35, DW = 0.9, DH = 0.9, dx0 = XW + 1.35, dx1 = XE - 1.35, dz1 = HL - 1.35, duct = [], flange = [];
+        const ductY = 11.35, DW = 0.9, DH = 0.9, dx0 = XW + 1.35, dx1 = XE - 1.35, dz1 = HL - 1.35;
         const run = (x0, z0, x1, z1) => {
-            const alongX = z0 === z1, len = Math.abs(alongX ? x1 - x0 : z1 - z0), n = Math.round(len / 1.5);
-            duct.push(alongX ? [len + DW, DH, DW, (x0 + x1) / 2, ductY, z0] : [DW, DH, len - DW, x0, ductY, (z0 + z1) / 2]);
-            for (let i = 1; i < n; i++) {
-                const k = i / n, x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k;
-                flange.push(alongX ? [0.04, DH + 0.06, DW + 0.06, x, ductY, z] : [DW + 0.06, DH + 0.06, 0.04, x, ductY, z]);
+            // tratti da 1,5 m con le flange, griglie di mandata verso la pista, tiranti fino alle travi (src/graphics/Roof3D.js)
+            const u = Math.hypot(x1 - x0, z1 - z0), ex = (x1 - x0) / u * DW / 2, ez = (z1 - z0) / u * DW / 2, nx = -ez * 2 / DW, nz = ex * 2 / DW;
+            HIL_ROOF.duct(targetGroup, { piece: 'co_rett', x0: x0 + ex, z0: z0 + ez, x1: x1 - ex, z1: z1 - ez, y: ductY, r: 1, mat: zinc });
+            HIL_FITTINGS.place(targetGroup, 'co_angolo', [tmpM.clone().makeTranslation(x0, ductY, z0)], { near: 13, mats: { k: HIL_ROOF.tint(zinc) } });
+            const grid = [], rods = [], ry = Math.atan2(nx, nz), m = Math.round(u / 6);
+            for (let i = 0; i < m; i++) {
+                const t = (i + 0.5) / m, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+                grid.push(new THREE.Matrix4().makeRotationY(ry).setPosition(x + nx * (DW / 2 + 0.025), ductY, z + nz * (DW / 2 + 0.025)));
+                [-0.5, 0.5].forEach(s => rods.push(new THREE.Matrix4().makeScale(1, BOTTOM_CHORD - ductY + DH / 2, 1).setPosition(x + nx * s, ductY - DH / 2, z + nz * s)));
             }
+            HIL_FITTINGS.place(targetGroup, 'co_bocchetta', grid, { cell: 14, near: 16, mats: { k: HIL_ROOF.tint(zinc) } });
+            HIL_FITTINGS.place(targetGroup, 'co_tirante', rods, { cell: 14, near: 16 });
         };
-        run(dx0, -dz1, dx0, dz1); run(dx1, -dz1, dx1, dz1); run(dx0, -dz1, dx1, -dz1); run(dx0, dz1, dx1, dz1);
-        targetGroup.add(new THREE.Mesh(HIL_SURFACES.boxes(duct, 'metal'), zinc), new THREE.Mesh(HIL_SURFACES.boxes(flange, 'metal'), zinc));
+        run(dx0, dz1, dx0, -dz1); run(dx1, -dz1, dx1, dz1); run(dx0, -dz1, dx1, -dz1); run(dx1, dz1, dx0, dz1);
         // lampade di servizio a disco, spente, una per campata sotto il condotto
         const discs = [];
         for (let z = -33; z <= 33; z += 6) discs.push([dx0 + 0.85, z], [dx1 - 0.85, z]);

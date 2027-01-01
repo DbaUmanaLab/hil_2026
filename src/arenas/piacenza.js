@@ -171,16 +171,7 @@
         // ---------- 5. manica di ventilazione in tessuto appesa sotto la volta
         const ductMat = new THREE.MeshStandardMaterial({ color: 0xd2d0cc, roughness: 0.95 });
         const ductP = surf(Math.PI * 0.6, { z: 0, k: 1, cap: false }, 2.2);
-        const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 40, 16, 1), ductMat);
-        duct.rotation.x = Math.PI / 2;
-        duct.position.set(ductP.x, ductP.y, -2);
-        targetGroup.add(duct);
-        const capEnd = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), ductMat);
-        capEnd.position.set(ductP.x, ductP.y, 18);
-        targetGroup.add(capEnd);
-        const hang = [];
-        for (let z = -20; z <= 18; z += 4) { const top = surf(Math.PI * 0.6, { z, k: 1, cap: false }, 0.6); hang.push([V(ductP.x, ductP.y + 0.3, z), V(ductP.x, top.y, z), 0.01]); }
-        targetGroup.add(new THREE.Mesh(mergeBeamGeometry(hang), steelMat));
+        HIL_ROOF.duct(targetGroup, { piece: 'co_tessuto', x0: ductP.x, z0: -22, x1: ductP.x, z1: 18, y: ductP.y, r: 0.32, caps: true, top: (x, z) => surf(Math.PI * 0.6, { z, k: 1, cap: false }, 0.6).y, mat: ductMat });
 
         // ---------- 6. pavimento attorno alla pista (stessa resina, più scura)
         const apron = new THREE.Mesh(new THREE.PlaneGeometry(XE - XW, 2 * (HM + E)), HIL_WALLS.floor(0x7e544b, 0.7));

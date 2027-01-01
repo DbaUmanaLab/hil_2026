@@ -110,12 +110,9 @@
             lamps.forEach(([x, y, z]) => { const g = new THREE.Sprite(glowM); g.scale.set(2.8, 2.8, 1); g.position.set(x, y - 0.2, z); ceilGroup.add(g); });
         }
         // condotti dell'aria argentati spiralati lungo la sala
-        const ductTex = loadFileTexture(T + 'duct.jpg', { repeat: [LEN / 2, 1] });
-        const ductMat = new THREE.MeshStandardMaterial({ map: ductTex, roughness: 0.35, metalness: 0.6 });
+        const ductMat = new THREE.MeshStandardMaterial({ color: 0xb9bec3, roughness: 0.38, metalness: 0.45 });
         [-17, 17].forEach(x => {
-            const d = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, LEN - 4, lowQ ? 12 : 20, 1, true), ductMat);
-            d.rotation.x = Math.PI / 2; d.position.set(x, roofY(x) - 1.3, ZM);
-            ceilGroup.add(d);
+            HIL_ROOF.duct(ceilGroup, { piece: 'co_tondo', x0: x, z0: ZM - LEN / 2 + 2, x1: x, z1: ZM + LEN / 2 - 2, y: roofY(x) - 1.3, r: 0.5, top: roofY(x), caps: true, out: 'co_diffusore', every: 8, mat: ductMat });
         });
 
         // ---------- 3. pareti e testate

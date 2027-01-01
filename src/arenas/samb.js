@@ -17,7 +17,7 @@
         const preset = getActiveQualityPreset();
         const lowQ = preset.id === 'low';
         const T = 'assets/textures/samb/';
-        const V = (x, y, z) => new THREE.Vector3(x, y, z);
+        const V = (x, y, z) => new THREE.Vector3(x, y, z), FIT = window.HIL_FITTINGS;
         const tmpM = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
         const std = (color, rough = 0.8, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough }, extra || {}));
         const box = (mat, w, h, d, x, y, z, ry = 0) => {
@@ -146,41 +146,29 @@
         });
 
         // ---------- 5. torri faro a traliccio con la scala a gabbia e i proiettori
-        const latMat = std(0xc0c4c8, 0.4, { metalness: 0.7 });
-        const headMat = std(0x2a2c30, 0.5, { metalness: 0.4 });
+        const towers = [], heads = [], park = [], tents = [], fence = [], iron = { mats: { m: HIL_ROOF.bolts(), t: std(0xffffff, 0.75, { side: THREE.DoubleSide, vertexColors: true }) } };      // modelli di src/graphics/Roof3DModel.js
         const lensMat = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
         [[-20, -45], [20, -45], [-20, 45], [20, 45]].forEach(([x, z]) => {
-            const H = 18, w = 0.7, lat = [];
-            const legs = [[-w, -w], [w, -w], [w, w], [-w, w]];
-            legs.forEach(([dx, dz]) => lat.push([V(x + dx * 0.6, 0, z + dz * 0.6), V(x + dx * 0.35, H, z + dz * 0.35), 0.07]));
-            for (let y = 0; y < H; y += 1.5) {
-                const k0 = 0.6 - 0.25 * y / H, k1 = 0.6 - 0.25 * (y + 1.5) / H;
-                for (let i = 0; i < 4; i++) {
-                    const a = legs[i], b = legs[(i + 1) % 4];
-                    lat.push([V(x + a[0] * k0, y, z + a[1] * k0), V(x + b[0] * k1, y + 1.5, z + b[1] * k1), 0.03]);
-                    lat.push([V(x + a[0] * k1, y + 1.5, z + a[1] * k1), V(x + b[0] * k1, y + 1.5, z + b[1] * k1), 0.03]);
-                }
-            }
-            // ballatoio in cima e scala a gabbia sul lato esterno
-            const out = Math.sign(x) * 0.9;
-            for (let y = 2.5; y < H - 1; y += 1.2) lat.push([V(x + out - 0.3, y, z - 0.35), V(x + out + 0.3, y, z - 0.35), 0.025], [V(x + out - 0.3, y, z + 0.35), V(x + out + 0.3, y, z + 0.35), 0.025]);
-            lat.push([V(x - 1.3, H, z - 1.3), V(x + 1.3, H, z - 1.3), 0.06], [V(x - 1.3, H, z + 1.3), V(x + 1.3, H, z + 1.3), 0.06], [V(x - 1.3, H, z - 1.3), V(x - 1.3, H, z + 1.3), 0.06], [V(x + 1.3, H, z - 1.3), V(x + 1.3, H, z + 1.3), 0.06]);
-            beams(lat, latMat);
+            const H = 18;
+            towers.push(new THREE.Matrix4().makeRotationY(x > 0 ? 0 : Math.PI).setPosition(x, 0, z));
             // proiettori puntati verso il campo
             const aim = V(x * 0.15, 0, z * 0.45);
             [-0.8, 0, 0.8].forEach(dx => {
                 const g = new THREE.Group();
                 g.position.set(x + dx, H + 0.6, z - Math.sign(z) * 1.0);
                 g.lookAt(aim);
-                const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.25), headMat);
                 const l = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.42), lensMat);
-                l.position.z = 0.13;
-                g.add(b, l);
+                l.position.z = 0.135;
+                g.add(l);
                 targetGroup.add(g);
                 g.updateMatrixWorld(true);
+                heads.push(g.matrixWorld.clone());
                 night.floods.push({ pos: l.getWorldPosition(new THREE.Vector3()), aim });
             });
         });
+
+        FIT.place(targetGroup, 'sb_torre', towers, Object.assign({ cell: 8, near: 45, cast: true }, iron));
+        FIT.place(targetGroup, 'sb_proiettore', heads, Object.assign({ cell: 8, near: 40 }, iron));
 
         // ---------- 6. prefabbricato color crema (est) coi finestroni, la gronda con le lampade e i gazebo a pagoda
         const BX = A_OUT + 5.5, BZ0 = -24, BZ1 = 22, BH = 3.4, BD = 7;
@@ -198,14 +186,7 @@
         }
         const tentMat = std(0xf4f4f2, 0.7, { side: THREE.DoubleSide });
         [BZ0 - 3.2, BZ0 - 7.6].forEach(z => {
-            const g = new THREE.Group();
-            g.position.set(BX + 1.2, 0, z);
-            const roof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 2.2, 4, 1, true), tentMat);
-            roof.rotation.y = Math.PI / 4; roof.position.y = 3.6; g.add(roof);
-            const skirt = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.35, 4, 1, true), tentMat);
-            skirt.rotation.y = Math.PI / 4; skirt.position.y = 2.35; g.add(skirt);
-            [[-1.45, -1.45], [1.45, -1.45], [-1.45, 1.45], [1.45, 1.45]].forEach(([x, zz]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.5, 6), poleMat); l.position.set(x, 1.25, zz); g.add(l); });
-            targetGroup.add(g);
+            tents.push(new THREE.Matrix4().makeTranslation(BX + 1.2, 0, z));
         });
 
         // ---------- 7. tribune in alluminio (ovest), due blocchi con la ringhiera dietro
@@ -250,12 +231,22 @@
         // lampioni del parco
         const galv = std(0xbcc1c5, 0.35, { metalness: 0.75 });
         [[-38, -40], [-38, 0], [-38, 40], [46, -40], [46, 36], [0, 70], [0, -70]].forEach(([x, z]) => {
-            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 5, 8), galv);
-            pole.position.set(x, 2.5, z); targetGroup.add(pole);
-            const globe = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf6efe0 }));
-            globe.position.set(x, 5.1, z); targetGroup.add(globe);
+            park.push(new THREE.Matrix4().makeTranslation(x, 0, z));
             night.lamps.push(V(x, 5.1, z));
         });
+
+        FIT.place(targetGroup, 'sb_lampione', park, { cell: 8, near: 40, cast: true, mats: { m: HIL_ROOF.bolts(), l: new THREE.MeshBasicMaterial({ color: 0xf6efe0 }) } });
+        FIT.place(targetGroup, 'sb_gazebo', tents, Object.assign({ cell: 8, near: 40, cast: true }, iron));
+        // recinzione dell'impianto: pali zincati e rete, dietro le tribune e oltre le curve
+        const FW = -41.5, FE = 42.5, FZ = 66.5, wire = [];
+        [[FW, -FZ, FE, -FZ], [FE, -FZ, FE, FZ], [FE, FZ, FW, FZ], [FW, FZ, FW, -FZ]].forEach(([x0, z0, x1, z1]) => {
+            const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 2.5), ry = Math.atan2(-(z1 - z0), x1 - x0);
+            for (let i = 0; i < n; i++) fence.push(new THREE.Matrix4().makeRotationY(ry).setPosition(x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n));
+            netPanel(x0, z0, x1, z1, 0.05, 1.95);
+            [0.08, 1.0, 1.92].forEach(y => wire.push([V(x0, y, z0), V(x1, y, z1), 0.012]));
+        });
+        FIT.place(targetGroup, 'sb_palo', fence, Object.assign({ cell: 20, near: 20 }, iron));
+        beams(wire, galv);
 
         // ---------- 9. pubblico: seduto in tribuna e in piedi alla ringhiera davanti al prefabbricato
         const outfits = [0xd22630, 0x1b2a5c, 0xf8fafc, 0x141416, 0x2563eb, 0xe5e7eb, 0xfacc15, 0x6b7280];

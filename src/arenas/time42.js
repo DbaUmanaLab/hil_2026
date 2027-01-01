@@ -171,10 +171,7 @@
             upper.rotation.y = -s * Math.PI / 2;
             targetGroup.add(upper);
             // condotta dell'aria in acciaio lungo il lato, con i climatizzatori sulle colonne
-            const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 2 * ZE - 2, lowQ ? 10 : 20), steelMat);
-            duct.rotation.x = Math.PI / 2;
-            duct.position.set(s * (XW - 2.2), 8.2, 0);
-            targetGroup.add(duct);
+            HIL_ROOF.duct(targetGroup, { piece: 'co_tondo', x0: s * (XW - 2.2), z0: -ZE + 1, x1: s * (XW - 2.2), z1: ZE - 1, y: 8.2, r: 0.32, caps: true, out: 'co_diffusore', every: 9, mat: steelMat });
             for (let k = 1; k < NB - 1; k += 3) {
                 const ac = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 1.1), whiteMat);
                 ac.position.set(s * (XW - 1.5), 6.0, beamZ(k));

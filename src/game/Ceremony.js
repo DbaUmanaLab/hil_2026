@@ -400,6 +400,7 @@
         const t = clock.getElapsed();
         const W = pg.winner;
         if (pg.party && !(pg.champ && pg.t >= CH_HUG)) updateParty(pg.party, pg.t, dt);
+        const iv = pg.iv && pg.iv !== 'no' ? pg.iv : null;
         if (pg.champ) updateChampion(dt, t);
         skaters.forEach(s => {
             s.mesh.rotation.z = 0;
@@ -445,6 +446,7 @@
         if (typeof updateVfxParticles === 'function') updateVfxParticles(dt);
         if (pg.champ) { championCamera(dt); return; }
         // telecamera: giro attorno al mucchio, stringendo; quando si scioglie, l'MVP con la sua scheda
+        if (iv) { iv.t += dt; iv.update(dt); window.HIL_TV.apply(iv.view(iv.t)); return; }
         const f = pg.party, i = f && mvp ? f.who.indexOf(mvp.skater) : -1, focusSk = i >= 0, g = pg.gather;
         if (focusSk && pg.angle == null && pg.t > f.party.loose - 0.2) { pg.angle = mvpAngle(f, i); pg.star = i; }
         if (!focusSk || pg.t < f.party.loose + 0.7) {
@@ -454,6 +456,11 @@
             const p = mvp.skater.mesh.position, a = pg.angle + 0.10 * Math.sin((pg.t - f.party.loose) * 0.25);
             camBlend(V(p.x + Math.sin(a) * CLOSE_D, 1.7, p.z + Math.cos(a) * CLOSE_D), V(p.x, 1.28, p.z), dt, 1.9);
             if (!pg.mvpShown) { pg.mvpShown = true; const m = ui.pg.querySelector('.pg-mvp'); if (m) m.classList.add('is-on'); }
+        }
+        // dopo la scheda, spesso l'intervista a centro pista (src/game/MatchMoments.js)
+        if (focusSk && !pg.iv && pg.mvpShown && window.HIL_MOMENTS && pg.t > f.party.loose + 9.5) {
+            pg.iv = Math.random() < 0.7 && HIL_MOMENTS.interview(mvp.skater) || 'no';
+            if (pg.iv !== 'no') { pg.iv.t = 0; }
         }
         if (!pg.mvpShown && !focusSk && pg.t > 3) { pg.mvpShown = true; const m = ui.pg.querySelector('.pg-mvp'); if (m) m.classList.add('is-on'); }
     }
@@ -869,6 +876,7 @@
     // la festa si chiude quando si esce dalla partita (menu, rivincita, competizione)
     function reset() {
         cleanupChampion();
+        if (pg && pg.iv && pg.iv.end) pg.iv.end();
         pg = null; pb = null; cam = null;
         if (ui) { ui.pb.classList.add('cm-hidden'); ui.pg.classList.add('cm-hidden'); }
     }

@@ -69,6 +69,7 @@
     <script src="src/graphics/Outdoor3D.js"></script>
     <script src="src/graphics/Windows3D.js"></script>
     <script src="src/graphics/Walls3D.js"></script>
+    <script src="src/graphics/Roof3D.js"></script>
     <!-- Phaser 3 — gestore game loop, scene e input -->
     <script src="src/vendor/phaser.min.js"></script>
     <style>
@@ -1171,6 +1172,7 @@
     <script src="src/game/FanMovesData.js"></script>
     <script src="src/game/SaveMovesData.js"></script>
     <script src="src/game/FoulMovesData.js"></script>
+    <script src="src/game/FoulAltMovesData.js"></script>
     <script src="src/game/FoulAnimator.js"></script>
     <script src="src/game/BodyCheck.js"></script>
     <script src="src/game/PenaltyRules.js"></script>
@@ -1184,6 +1186,7 @@
     <!-- dopo il gol: reazioni di chi lo subisce, inquadrature nuove, gol alla Michigan -->
     <script src="src/game/GoalMovesData.js"></script>
     <script src="src/game/GoalScenes.js"></script>
+    <script src="src/game/SceneMovesData.js"></script>
     <script src="src/game/GoalAftermath.js"></script>
     <script src="src/game/CoachMoves.js"></script>
     <script src="src/game/CoachScenes.js"></script>
@@ -1192,6 +1195,8 @@
     <script src="src/game/GoaliePlay.js"></script>
     <script src="src/game/TvCamera.js"></script>
     <script src="src/game/PauseScenes.js"></script>
+    <script src="src/graphics/SceneProps3DModel.js"></script>
+    <script src="src/game/MatchMoments.js"></script>
     <script src="src/game/PauseShots.js"></script>
     <script src="src/game/GoalieSwapData.js"></script>
     <script src="src/game/GoalieSwap.js"></script>
@@ -2562,7 +2567,7 @@
             milano: { synthetic: { side: 'roof' } },
             empoli: { synthetic: { side: 'roof' } },
             monleale: { synthetic: { side: 'roof' } },
-            cus_verona: { synthetic: { side: 'roof' } },
+            cus_verona: { synthetic: { side: 'roof', hidden: true } },
             roma: { synthetic: { side: '+x' } },
             novi: { synthetic: { side: '+x' } },
             kraken_camaiore: { synthetic: { side: '+x' } },
@@ -2697,6 +2702,7 @@
                             m.rotation.x = -Math.PI / 2;
                             m.scale.set(1.8, len, 1);
                             m.position.set(cx + dx, y, z + len / 2);
+                            m.visible = !sy.hidden;            // volta in telo continuo: la luce passa, il riquadro non si vede
                             group.add(m);
                             addRect('roof', cx + dx - 0.9, cx + dx + 0.9, z, z + len, y, m);
                         }
@@ -5814,6 +5820,8 @@
         ['edera_trieste', 'forli', 'treviso', 'prague_rats', 'riccione'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Windows3DModel.js'));
         // pareti (src/graphics/Walls3D.js)
         ['edera_trieste', 'cittadella', 'torre_pellice', 'forli'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Walls3DModel.js'));
+        // capriate, condotti, impianti, torri faro (src/graphics/Roof3D.js)
+        ['forli', 'vicenza', 'dome', 'samb', 'zlin', 'bari', 'carpentier', 'rubi', 'time42', 'tres_cantos', 'monleale', 'cus_verona', 'parma', 'piacenza'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Roof3DModel.js'));
         // alberi e palazzi all'aperto o oltre le vetrate (src/graphics/Outdoor3D.js)
         ['palermo', 'kemarin', 'samb', 'carpentier', 'zlin', 'edera_trieste', 'time42', 'dome'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Outdoor3DModel.js'));
         const modelPromises = {};
@@ -10116,7 +10124,7 @@
         }
 
         const REF_DROP_DIST = 1.05;                      // chi lascia il disco sta a un passo dal punto d'ingaggio
-        const FOUL_SIGN = { 'Colpo di bastone': 'bastone', 'Ostruzione': 'ostruzione', 'Carica': 'carica', 'Trattenuta': 'trattenuta' };      // segnale di ogni fallo (src/game/PlayMotionsData.js, r_...)
+        const FOUL_SIGN = { 'Colpo di bastone': 'bastone', 'Ostruzione': 'ostruzione', 'Carica': 'carica', 'Trattenuta': 'trattenuta', 'Carica da dietro': 'carica', 'Carica alla balaustra': 'carica', 'Carica con la stecca': 'bastone' };      // segnale di ogni fallo (src/game/PlayMotionsData.js, r_...)
         let refSignsFor = null, refWaveCd = 0;
         // segnali dell'arbitro più vicino all'inizio di un'interruzione (src/game/PlayAnimator.js)
         function refereeSigns(dt) {
@@ -11955,7 +11963,7 @@
         }
         // nome del fallo da mostrare: il tipo resta in italiano perché lo usa anche la telecronaca
         // ("Carica" ha un'altra traduzione altrove, per questo i nomi inglesi sono qui e non nel dizionario)
-        const PENALTY_NAMES_EN = { 'Colpo di bastone': 'Slashing', 'Ostruzione': 'Interference', 'Carica': 'Body checking', 'Trattenuta': 'Holding', 'Sgambetto': 'Tripping', 'Bastone alto': 'High-sticking', 'Gomitata': 'Elbowing', 'Eccesso di durezza': 'Roughing' };
+        const PENALTY_NAMES_EN = { 'Colpo di bastone': 'Slashing', 'Ostruzione': 'Interference', 'Carica': 'Body checking', 'Trattenuta': 'Holding', 'Sgambetto': 'Tripping', 'Bastone alto': 'High-sticking', 'Gomitata': 'Elbowing', 'Eccesso di durezza': 'Roughing', 'Carica da dietro': 'Checking from behind', 'Carica alla balaustra': 'Boarding', 'Carica con la stecca': 'Cross-checking', 'Aggancio': 'Hooking' };
         function penaltyName(type) { return I18N.lang === 'en' ? (PENALTY_NAMES_EN[type] || _t(type)) : type; }
 
         // penalità in corso della squadra: corrono al massimo due alla volta, le altre aspettano
@@ -12317,9 +12325,14 @@
             // il gesto dal video decide il nome: col bastone sgambetto o bastone alto, col corpo a volte gomitata o pugni
             if (window.HIL_FOULS && window.HIL_FOULS.able(checker) && window.HIL_FOULS.able(victim)) {
                 const r = Math.random();
-                if (kind === 'stick') type = r < 0.6 ? 'Sgambetto' : 'Bastone alto';
-                else if (type === 'Carica' && r < 0.25) type = 'Gomitata';
-                else if (r > 0.92) { type = 'Eccesso di durezza'; ejectP = Math.max(ejectP, 0.3); }
+                // e dalla parte in cui si trova l'altro: alle spalle si aggancia o si spinge, contro la sponda è carica alla balaustra
+                const at = window.HIL_FOULS.side(checker, victim, foulInside), q = Math.random();
+                if (kind === 'stick') type = !at.front && r < 0.4 ? 'Aggancio' : r < 0.78 ? 'Sgambetto' : 'Bastone alto';
+                else if (r > 0.93) { type = 'Eccesso di durezza'; ejectP = Math.max(ejectP, 0.3); }
+                else if (at.wall < 1.5 && q < 0.6) { type = 'Carica alla balaustra'; ejectP = Math.max(ejectP, at.back ? 0.2 : 0.06); }
+                else if (type === 'Carica' && r < 0.2) type = 'Gomitata';
+                else if (type !== 'Trattenuta' && r < 0.34) type = 'Carica con la stecca';
+                else if (type === 'Carica' && at.back) type = 'Carica da dietro';
             }
             return callPenalty(checker, type, Math.random() < ejectP ? 'expulsion' : 'minor', victim);
         }
@@ -12359,8 +12372,8 @@
             shotPowerWrap.classList.add('hidden');
             const ownZ = team === 'home' ? 1 : -1;            // l'ingaggio va nella zona di difesa di chi ha commesso fallo
             const side = Math.abs(puck.position.x) > 0.3 ? Math.sign(puck.position.x) : (Math.random() < 0.5 ? -1 : 1);
-            penaltyCall = { s: offender, by, pn, ruled, team, type, kind, t: 0, stage: 'whistle', sitT: 0, view: Math.random() < 0.3 ? 'player' : 'ref', spot: { x: side * FACEOFF_DOT_X, z: ownZ * FACEOFF_DOT_Z } };
-            const F = window.HIL_FOULS, act = F && victim && F.pick(type);
+            penaltyCall = { s: offender, by, pn, ruled, team, type, kind, t: 0, stage: 'whistle', sitT: 0, view: Math.random() < 0.3 ? 'player' : 'ref', high: !!window.HIL_TV && Math.random() < 0.55, spot: { x: side * FACEOFF_DOT_X, z: ownZ * FACEOFF_DOT_Z } };
+            const F = window.HIL_FOULS, act = F && victim && F.pick(type, offender, victim, foulInside);
             penaltyCall.scene = act ? F.start(offender, victim, act, foulInside) : null;
             if (penaltyCall.scene) {
                 penaltyCall.tape = replayBuffer.slice(-20).map((snap, i, a) => ({ t: penaltyCall.scene.t - 1 / 60 - (a[a.length - 1].t - snap.t), snap }));
@@ -12387,7 +12400,7 @@
             puckPhysics.velocity.y -= 9.8 * dt;
             if (!c.hit && S.t >= S.via) {
                 c.hit = true;
-                if (window.gameAudio && !['sgambetto', 'trattiene'].includes(S.id)) window.gameAudio.playBodycheck();
+                if (window.gameAudio && !['sgambetto', 'trattiene', 'tira_maglia', 'aggancia', 'falcia_dietro', 'falcia_fronte'].includes(S.id)) window.gameAudio.playBodycheck();
             }
             if (!c.blown && S.t >= S.via + FOUL_WHISTLE) { c.blown = true; if (window.gameAudio) window.gameAudio.playWhistle(); }
             const A = S.off.mesh.position, B = S.vic.mesh.position, mid = new THREE.Vector3((A.x + B.x) / 2, 0.9, (A.z + B.z) / 2);
@@ -12567,9 +12580,10 @@
                 penaltyCut();
             }
             if (c.shot) c.shot.t += dt;
-            const told = c.shot ? (signs ? !ref.sign : c.shot.t > 2.5) || c.shot.t > 7 : c.stage === 'sit' && (c.sitT += dt) > 0.5;
+            const told = c.shot ? (signs ? !ref.sign : c.shot.t > 2.5) || c.shot.t > 7 : c.top && c.stage === 'seat' && c.seatT > 1.3 || c.stage === 'sit' && (c.sitT += dt) > 0.5;      // dall'alto si stacca appena è entrato
             if (!c.close && (told || c.t > 15)) {
                 // in ogni caso si chiude su di lui, già seduto: mezzo busto da dentro la panca, con nome, fallo e minuti
+                if (c.top) { window.HIL_TV.free(); c.top = null; }
                 c.stage = 'close'; c.shot = null; c.close = { t: 0, zs: Math.sign(bz - seat.z), hand: !!X && Math.random() < 0.5 };      // mano sul casco, oppure scuote la testa
                 holdPenaltyBoxSkater(s);
                 if (window.HIL_POSE) window.HIL_POSE.reset(s);
@@ -12591,6 +12605,7 @@
                 camera.position.set(head.x + 1.14 - 0.16 * e, head.y + 0.1, head.z + q.zs * (0.4 - 0.22 * e));
                 camera.lookAt(head.x, head.y - 0.1, head.z);
                 focusCameraOn(head.x, head.y, head.z);
+                if (!q.wiped && window.HIL_MOMENTS && q.t >= PENALTY_CLOSE_TIME - HIL_MOMENTS.WIPE && c.scene && c.tape && c.tape.length >= 20) { q.wiped = true; HIL_MOMENTS.wipe(); }      // tendina con lo stemma prima del replay
                 if (q.t >= PENALTY_CLOSE_TIME && !startFoulReplay()) finishPenaltyCall();
                 return;
             }
@@ -12599,6 +12614,18 @@
                 camera.position.copy(ref.mesh.position).addScaledVector(o.dir, 3.3 - 0.5 * e).addScaledVector(o.side, 0.5 - 0.4 * e).setY(1.5);
                 camera.lookAt(ref.mesh.position.x, 1.12, ref.mesh.position.z);
                 focusCameraOn(ref.mesh.position.x, 1.3, ref.mesh.position.z);
+                return;
+            }
+            // dall'alto, dalla tribuna sopra la panca puniti: lo segue mentre esce a testa bassa e stringe quando varca la porta (39:46, 45:28)
+            if (c.high && c.t > 0.35) {
+                if (!c.top) {
+                    c.top = { k: 0, sz: 6.2, look: s.mesh.position.clone().setY(1) }; penaltyCut();
+                    c.top.eye = new THREE.Vector3(-(rinkWidth / 2 + 2.9), 4.5, bz + (bz > 0 ? 1 : -1) * 2.6);
+                }
+                const q = c.top, p = s.mesh.position, d = Math.hypot(p.x - q.eye.x, p.z - q.eye.z), a = 1 - Math.exp(-4 * dt);
+                q.look.x += (p.x - q.look.x) * a; q.look.z += (p.z - q.look.z) * a; q.look.y += ((d < 5 ? 0.85 : 1) - q.look.y) * a;
+                q.sz += (Math.max(2.9, Math.min(5.2, d * 0.45 + 1.1)) - q.sz) * (1 - Math.exp(-2 * dt));
+                window.HIL_TV.apply([q.eye, q.look, Math.min(58, 2 * Math.atan(q.sz / 2 / q.eye.distanceTo(q.look)) * 57.3)]);
                 return;
             }
             // telecamera: segue il giocatore lungo la pista, poi fin dentro la panca
@@ -12622,6 +12649,12 @@
             const folk = last.skaters.map((p, i) => [p.x, p.z, 0.9, skaters[i]]).filter(p => !busy.includes(p[3]) && p[3] && p[3].mesh.visible).concat(last.refs.map(r => [r.x, r.z, 0.9]), [[0, goalOffsetZ + 0.5, 1.9], [0, -goalOffsetZ - 0.5, 1.9]]);
             const shot = window.HIL_FOULS.camera(S, foulInside, folk);
             c.replay = { t: Math.max(c.tape[0].t, S.via - 0.75), end: Math.min(c.tape[c.tape.length - 1].t, S.via + 1.05), i: 0, real: 0, shot, look: null };
+            // metà delle volte come in televisione: prima l'azione dalla telecamera alta a velocità quasi normale, poi il rallentatore da vicino
+            if (window.HIL_TV && Math.random() < 0.5) {
+                const C = S.contact || { vx: S.vic.mesh.position.x, vz: S.vic.mesh.position.z }, sd = C.vx > 0 ? -1 : 1;
+                c.replay.wide = { eye: new THREE.Vector3(sd * (rinkWidth / 2 - 0.55), 5.2, Math.max(-24, Math.min(24, C.vz * 0.8))), from: c.replay.t, to: Math.min(c.replay.end, S.via + 0.75) };
+                c.replay.t = c.replay.wide.from = Math.max(c.tape[0].t, S.via - 1.0);
+            }
             restorePuckCamFov();
             puckCamSavedFov = camera.fov;
             camera.fov = 34;
@@ -12630,15 +12663,17 @@
             document.getElementById('cut-title').textContent = penaltyName(c.type);
             document.getElementById('cut-sub').textContent = skaterFullName(c.s);
             restartAnim(document.getElementById('cut-l3'));
-            penaltyCut();
+            if (!window.HIL_MOMENTS) penaltyCut();
             updateFoulReplay(0);
             return true;
         }
         function updateFoulReplay(dt) {
             const c = penaltyCall, r = c.replay, S = c.scene, T = c.tape, d = r.t - S.via;
-            const slow = smooth01(Math.max(0, Math.min(1, (d + 0.23) / 0.08))) * (1 - smooth01(Math.max(0, Math.min(1, (d - 0.5) / 0.15))));
+            const slow = r.wide ? 0.35 : smooth01(Math.max(0, Math.min(1, (d + 0.23) / 0.08))) * (1 - smooth01(Math.max(0, Math.min(1, (d - 0.5) / 0.15))));
             r.real += dt;
             r.t += dt * (1 - (1 - FOUL_SLOW) * slow);
+            if (r.wide && r.t >= r.wide.to) { r.wide = null; r.t = Math.max(T[0].t, S.via - 0.75); r.i = 0; r.look = null; r.real = 0; penaltyCut(); }
+            if (!r.wide && !r.wiped && window.HIL_MOMENTS && r.t >= r.end - HIL_MOMENTS.WIPE) { r.wiped = true; HIL_MOMENTS.wipe(); }
             if (r.t >= r.end) { finishPenaltyCall(); return; }
             while (r.i < T.length - 2 && T[r.i + 1].t <= r.t) r.i++;
             const a = T[r.i], b = T[r.i + 1];
@@ -12646,6 +12681,11 @@
             easeReplaySnapshot(a.snap, b.snap, Math.max(0, Math.min(1, (r.t - a.t) / Math.max(1e-4, b.t - a.t))));
             const A = S.off.mesh.position, B = S.vic.mesh.position, mid = new THREE.Vector3((A.x + B.x) / 2, 0.92 - 0.25 * smooth01(Math.max(0, Math.min(1, d / 0.7))), (A.z + B.z) / 2);
             if (r.look) r.look.lerp(mid, 1 - Math.exp(-7 * dt)); else r.look = mid.clone();
+            if (r.wide) {
+                camera.fov = 2 * Math.atan(4.6 / 2 / r.wide.eye.distanceTo(r.look)) * 57.3; camera.updateProjectionMatrix();
+                camera.position.copy(r.wide.eye); camera.lookAt(r.look); return;
+            }
+            if (camera.fov !== 34) { camera.fov = 34; camera.updateProjectionMatrix(); }
             // gira piano attorno al contatto
             const off = r.shot.pos.clone().sub(r.shot.mid).applyAxisAngle(new THREE.Vector3(0, 1, 0), (r.real - 1.8) * 0.07);
             camera.position.copy(r.shot.mid).add(off);
@@ -12794,7 +12834,7 @@
         // Inquadrature dopo il gol (e il suo replay), prima dell'ingaggio: una della festa e una di tutto il resto (squadra battuta,
         // arbitri, tabellone), senza ripetere quelle delle ultime reti. Ognuna è un piccolo pezzo di regia con i suoi
         // movimenti (buildGoalShot; le ultime arrivate in src/game/GoalAftermath.js).
-        const GOAL_SHOT_PARTY = ['scorer', 'goal_bench', 'goal_fans', 'goal_under_fans', 'goal_coach', 'goal_seat'];
+        const GOAL_SHOT_PARTY = ['scorer', 'goal_bench', 'goal_fans', 'goal_under_fans', 'goal_coach', 'goal_seat', 'goal_pile'];
         const GOAL_SHOT_REST = ['goal_beaten', 'goal_coach_down', 'goal_goalie', 'goal_ref', 'goal_ref_center', 'goal_ref_wait', 'goal_scoreboard'];
         let goalShotRecent = [];
 
@@ -12944,6 +12984,7 @@
             const [bz0, bz1] = benchSpan(team);
             const bzc = (bz0 + bz1) / 2;
             if (['goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait'].includes(type)) return window.HIL_GOAL_AFTER ? window.HIL_GOAL_AFTER.shot(type, g) : null;
+            if (type === 'goal_pile') return window.HIL_MOMENTS ? HIL_MOMENTS.pile(g) : null;            // il mucchio alla balaustra
             switch (type) {
                 // la panchina in piedi che esulta, staff compreso
                 case 'goal_bench': {
@@ -13295,7 +13336,7 @@
             if (CUT_FOCUS_TYPES.includes(sh.type)) focusCameraOn(look.x, look.y, look.z);
         }
         // stacchi ravvicinati su persone (fuoco sul soggetto, sfondo sfocato)
-        const CUT_FOCUS_TYPES = ['scorer', 'goalie', 'referee', 'bench_home', 'bench_guest', 'goal_bench', 'goal_under_fans', 'goal_coach', 'goal_goalie', 'goal_ref', 'goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait', 'coach_player_home', 'coach_player_guest', 'coach_team_home', 'coach_team_guest', 'time_home', 'time_guest', 'circle', 'ref_talk', 'swap_pass', 'swap_crease', 'swap_post'];
+        const CUT_FOCUS_TYPES = ['scorer', 'goal_pile', 'goalie', 'referee', 'bench_home', 'bench_guest', 'goal_bench', 'goal_under_fans', 'goal_coach', 'goal_goalie', 'goal_ref', 'goal_beaten', 'goal_seat', 'goal_coach_down', 'goal_ref_center', 'goal_ref_wait', 'coach_player_home', 'coach_player_guest', 'coach_team_home', 'coach_team_guest', 'time_home', 'time_guest', 'circle', 'ref_talk', 'swap_pass', 'swap_crease', 'swap_post'];
 
         function updateCutaway(dt) {
             const c = cutaway;

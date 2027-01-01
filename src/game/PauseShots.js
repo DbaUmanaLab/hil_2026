@@ -93,5 +93,5 @@
         if (NEW() && !(type && /^(time|coach)_/.test(type)) && Math.random() < (why === 'foul' ? 0.6 : 0.42)) type = any(NEW().why(why));
         asker = type === 'ref_talk' ? team : null; if (type) lastAt = at; return type;
     }
-    window.HIL_PAUSE_SHOTS = { shot, pool, pick, shown(type) { ctx = null; if (NEW() && type.startsWith('tv_')) NEW().shown(type); if (type.startsWith('coach_')) coachAt = lastAt = clockAt(); }, begin() { coachAt = -1; done.home = done.guest = false; asker = null; lastAt = -1; }, types: ['time_home', 'time_guest', 'circle', 'ref_talk'].concat(window.HIL_PAUSE_SCENES ? HIL_PAUSE_SCENES.types : []) };
+    window.HIL_PAUSE_SHOTS = { shot, pool, pick, shown(type) { ctx = null; if (NEW() && type.startsWith('tv_')) NEW().shown(type); if (type.startsWith('coach_')) coachAt = lastAt = clockAt(); }, begin() { if (window.HIL_MOMENTS) HIL_MOMENTS.begin(); coachAt = -1; done.home = done.guest = false; asker = null; lastAt = -1; }, types: ['time_home', 'time_guest', 'circle', 'ref_talk'].concat(window.HIL_PAUSE_SCENES ? HIL_PAUSE_SCENES.types : []) };
 })();

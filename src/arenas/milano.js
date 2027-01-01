@@ -28,13 +28,18 @@
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x23262c, roughness: 0.7, metalness: 0.3 });
 
         // ---------- 1. volta del pallone (tratto rettilineo)
-        const nTh = lowQ ? 36 : 64, nZ = lowQ ? 12 : 24;
+        // i cavi stringono il telo, che fra l'uno e l'altro si gonfia; saldature e grinze: src/graphics/Roof3D.js
+        const CABLE = 9.25, PINCH = 0.32, capMat = membraneMat.clone();
+        HIL_ROOF.fabric(membraneMat, { scale: [8, 7.4], bay: CABLE, pan: CABLE / 4, force: 0.75 });
+        HIL_ROOF.fabric(capMat, { scale: [62, 20], pan: 62 / 24 });
+        const nTh = lowQ ? 36 : 64, nZ = lowQ ? 16 : 64;
         const pos = [], uv = [], idx = [];
         for (let j = 0; j <= nZ; j++) {
             const z = -HL + 2 * HL * j / nZ;
             for (let i = 0; i <= nTh; i++) {
                 const th = Math.PI * i / nTh;
-                pos.push(CX + A * Math.cos(th), B * Math.sin(th), z);
+                const puff = PINCH * (Math.sqrt(Math.abs(Math.sin(Math.PI * (z + HL) / CABLE))) - 1);
+                pos.push(CX + (A + puff) * Math.cos(th), (B + puff) * Math.sin(th), z);
                 uv.push((z + HL) / 8, i / nTh * 10);
             }
         }
@@ -51,8 +56,8 @@
 
         // ---------- 2. testate a cupola (mezzi ellissoidi)
         [-1, 1].forEach(dir => {
-            const cap = new THREE.Mesh(new THREE.SphereGeometry(1, lowQ ? 24 : 40, lowQ ? 10 : 18, dir > 0 ? 0 : Math.PI, Math.PI, 0, Math.PI / 2), membraneMat);
-            cap.scale.set(A, B, C);
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(1, lowQ ? 24 : 40, lowQ ? 10 : 18, dir > 0 ? 0 : Math.PI, Math.PI, 0, Math.PI / 2), capMat);
+            cap.scale.set(A - PINCH, B - PINCH, C);
             cap.position.set(CX, 0, dir * HL);
             targetGroup.add(cap);
         });
@@ -61,7 +66,7 @@
         if (!lowQ) {
             for (let z = -HL; z <= HL; z += 9.25) {
                 const pts = [];
-                for (let i = 0; i <= 32; i++) { const th = Math.PI * i / 32; pts.push(new THREE.Vector3(CX + (A - 0.06) * Math.cos(th), (B - 0.06) * Math.sin(th), z)); }
+                for (let i = 0; i <= 32; i++) { const th = Math.PI * i / 32; pts.push(new THREE.Vector3(CX + (A - PINCH - 0.05) * Math.cos(th), (B - PINCH - 0.05) * Math.sin(th), z)); }
                 targetGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.035, 5, false), cableMat));
             }
         }

@@ -119,5 +119,5 @@ float hwJ(float x, float s, float w){ float d = abs(fract(x / s + 0.5) - 0.5) * 
         if (!mat) mat = skin(new THREE.MeshStandardMaterial({ color: o.color != null ? o.color : 0xffffff, vertexColors: true, metalness: o.metal || 0, roughness: o.rough != null ? o.rough : 0.6, side: THREE.DoubleSide }), { drip: 1, wear: o.wear });
         return window.HIL_FITTINGS.place(group, piece, list, { cell: o.cell || 16, near: o.near || 13, cast: o.cast, mats: { k: mat } });
     }
-    window.HIL_WALLS = { skin, plaster, osb, floor, run };
+    window.HIL_WALLS = { stains: stainMap, skin, plaster, osb, floor, run };
 })();

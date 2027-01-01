@@ -1,118 +1,520 @@
 {
- "stato": "Da approvare: è già pronto nel gioco ma spento. Si accende con ?fluido=1 nell’indirizzo.",
- "video": "nhl.mp4",
+ "stato": "Fatto: è tutto nel gioco. Da questa partita: falli in ogni direzione, nuove scene e riprese, uno schema e un gesto difensivo.",
+ "video": "game.mp4",
  "voci": [
   {
-   "id": "corsa",
-   "area": "Prima e adesso",
-   "stato": "da approvare",
-   "titolo": "Stesso percorso, velocità normale",
+   "id": "direzione",
+   "area": "Falli",
+   "stato": "fatto",
+   "titolo": "Il fallo si subisce nella direzione in cui si è",
    "punti": [
-    "Slalom, curva stretta e inversione, con gli stessi comandi nelle due versioni.",
-    "Il corpo entra ed esce dalle curve gradualmente e si piega dalla parte giusta.",
-    "La testa guarda dove si sta per andare, poi segue il busto."
+    "Chi subisce non si gira più verso chi lo colpisce: resta com’è fino al contatto.",
+    "Conta da che parte arriva il colpo rispetto al suo corpo: alle spalle, sul fianco, di fronte o in diagonale.",
+    "La reazione segue la spinta. Colpito alla schiena cade in avanti, colpito sul fianco cade di lato, colpito di fronte va all’indietro.",
+    "Provato in otto direzioni, lontano e vicino alla balaustra: nessuna rotazione prima del contatto."
    ],
-   "prima": "La rotazione parte e si blocca di colpo, circa 6 volte al secondo.",
-   "dopo": "La rotazione accelera e frena, come un corpo che ha un peso.",
-   "cine": {
-    "src": "fluido_corsa",
-    "cap": "Registrato nel gioco. A sinistra com’è oggi, a destra la versione nuova.",
-    "l3": []
-   }
+   "prima": "Alcuni falli giravano l’avversario verso chi li commetteva.",
+   "dopo": "Si può caricare anche sulla schiena, e l’avversario vola in avanti.",
+   "clip": [
+    [
+     [
+      4494.5,
+      2.2,
+      0,
+      0,
+      640,
+      360
+     ],
+     "74:54: l’attaccante spinto da dietro finisce davanti alla porta"
+    ],
+    [
+     [
+      4663.0,
+      3,
+      0,
+      0,
+      640,
+      360
+     ],
+     "77:43: cade steso in avanti"
+    ]
+   ],
+   "anim": [
+    [
+     "m_spinta",
+     "Spinta alla schiena"
+    ],
+    [
+     "m_fianco",
+     "La stessa spinta, presa sul fianco"
+    ]
+   ],
+   "file": [
+    "src/game/FoulAnimator.js",
+    "index.html"
+   ]
   },
   {
-   "id": "lenta",
-   "area": "Prima e adesso",
-   "stato": "da approvare",
-   "titolo": "Lo stesso percorso, tre volte più lento",
+   "id": "gesti",
+   "area": "Falli",
+   "stato": "fatto",
+   "titolo": "Nuovi gesti per chi commette il fallo",
    "punti": [
-    "Qui si vedono bene i passaggi da un movimento all’altro.",
-    "Da guardare: l’inversione verso i 14 secondi, con la frenata, la piega e la ripartenza."
-   ],
-   "prima": "Ogni cambio di movimento riparte da fermo.",
-   "dopo": "Braccia e gambe proseguono lo slancio e si sciolgono nel movimento nuovo.",
-   "cine": {
-    "src": "fluido_lenta",
-    "cap": "Registrato nel gioco, rallentato tre volte.",
-    "l3": []
-   }
-  },
-  {
-   "id": "partita",
-   "area": "Prima e adesso",
-   "stato": "da approvare",
-   "titolo": "In partita",
-   "punti": [
-    "Telecamera ravvicinata, con tutti i giocatori mossi dal gioco.",
-    "Le due azioni sono diverse, perché ogni partita si sviluppa a modo suo.",
-    "La telecamera ora accelera e frena anche lei."
-   ],
-   "cine": {
-    "src": "fluido_partita",
-    "cap": "Registrato nel gioco.",
-    "l3": []
-   }
-  },
-  {
-   "id": "misure",
-   "area": "Perché era scattoso",
-   "stato": "misurato",
-   "titolo": "Le tre cause trovate e quanto pesano",
-   "punti": [
-    "1. Rotazione del corpo: passava da ferma al massimo in un fotogramma. Scatti al minuto per giocatore: da 339 a 20.",
-    "2. Raccordi fra i gesti: il gesto nuovo ignorava la velocità di quello prima. Scatti della testa: da 636 a 158 al minuto. Scatti delle mani: da circa 170 a 8.",
-    "3. Tempo dei fotogrammi: i passi erano irregolari, dagli 11 millisecondi in su. Ora sono quasi tutti di 16-17.",
-    "Il costo per il computer non cambia. Pattini a terra e mani sulla stecca restano come prima."
-   ],
-   "prima": "Misurato in circa 10 minuti di gioco sommando i giocatori, stessa partita di partenza.",
-   "dopo": "Restano gli scatti dovuti agli urti veri, che è giusto che si sentano."
-  },
-  {
-   "id": "video",
-   "area": "Il video",
-   "stato": "visto",
-   "titolo": "Che cosa fa sembrare vero il gioco del filmato",
-   "punti": [
-    "Nessuno parte o si ferma in un istante: il peso si sposta prima del movimento.",
-    "Dopo un tiro o un passaggio la stecca completa il giro mentre le gambe già ripartono.",
-    "Chi viene urtato perde l’equilibrio nella direzione della spinta.",
-    "La telecamera segue l’azione con dolcezza, senza correggersi di continuo."
+    "Nove gesti nuovi: spinta a due mani, stecca di traverso, aggancio, falciata da dietro, falciata da davanti, gomito alla nuca, bastone sulle spalle, maglia tirata, avversario schiacciato alla balaustra.",
+    "Si aggiungono a quelli di prima: lo stesso fallo può avere più animazioni, scelte a caso tra quelle adatte alla posizione.",
+    "I gesti vecchi si usano ancora, ma solo se l’avversario è già voltato nel verso giusto."
    ],
    "clip": [
     [
      [
-      763,
-      2.7,
-      340,
-      60,
-      1130,
-      600
+      2395.0,
+      2,
+      0,
+      0,
+      640,
+      360
      ],
-     "12:43: conduzione, cambio di peso e tiro"
+     "39:55: aggancio alla vita"
+    ]
+   ],
+   "anim": [
+    [
+     "m_bastone",
+     "Bastone sulle spalle, da dietro"
     ],
     [
+     "m_nuca",
+     "Gomito alla nuca"
+    ],
+    [
+     "m_aggancio",
+     "Aggancio"
+    ],
+    [
+     "m_maglia",
+     "Maglia tirata, di fianco"
+    ],
+    [
+     "m_fronte",
+     "Sgambetto da davanti"
+    ],
+    [
+     "m_trip",
+     "Sgambetto da dietro"
+    ],
+    [
+     "m_traverso",
+     "Carica con la stecca, di fronte"
+    ]
+   ],
+   "file": [
+    "tools/generate_foul_alt_moves.py",
+    "src/game/FoulAltMovesData.js"
+   ]
+  },
+  {
+   "id": "reazioni",
+   "area": "Falli",
+   "stato": "fatto",
+   "titolo": "Nuove reazioni di chi subisce",
+   "punti": [
+    "Dieci reazioni nuove: tuffo in avanti, caduta sulle ginocchia, caduta di lato, due modi di barcollare, aggancio subito, strattone, due urti contro la balaustra, colpo alla nuca.",
+    "Gesto e reazione si combinano liberamente, quindi lo stesso fallo non finisce sempre allo stesso modo."
+   ],
+   "file": [
+    "src/game/FoulAnimator.js"
+   ]
+  },
+  {
+   "id": "balaustra",
+   "area": "Falli",
+   "stato": "fatto",
+   "titolo": "Falli alla balaustra",
+   "punti": [
+    "Vicino alle tavole chi subisce ci finisce contro, di faccia o di spalla, e poi cede.",
+    "Nessuno attraversa la balaustra."
+   ],
+   "clip": [
+    [
      [
-      106.3,
-      2.2,
-      640,
-      240,
-      1280,
-      720
+      5108.9,
+      3,
+      0,
+      0,
+      480,
+      270
      ],
-     "1:46: il contrasto alla balaustra"
+     "85:09: a terra lungo le tavole"
+    ]
+   ],
+   "anim": [
+    [
+     "m_muro",
+     "Carica alla balaustra: cade lungo le tavole"
     ]
    ]
   },
   {
-   "id": "dopo",
-   "area": "Prossimo passo",
-   "stato": "proposta",
-   "titolo": "Che cosa manca ancora rispetto a NHL",
+   "id": "tipi",
+   "area": "Falli",
+   "stato": "fatto",
+   "titolo": "Quattro falli nuovi",
    "punti": [
-    "La fluidità ora è alla base di tutto. La differenza che resta è la varietà: quel gioco ha migliaia di movimenti registrati su giocatori veri.",
-    "Primo: contrasti a due, con chi urta e chi subisce che si muovono insieme, anche alla balaustra.",
-    "Secondo: più modi di portare il disco e di proteggerlo col corpo.",
-    "Terzo: partenze, frenate e giri diversi secondo la velocità."
+    "Carica da dietro, Carica alla balaustra, Carica con la stecca e Aggancio.",
+    "Dipendono da come e dove avviene il contatto, non solo dal caso.",
+    "Nome sul tabellone, segnale dell’arbitro e frasi della telecronaca, anche in inglese."
+   ],
+   "file": [
+    "index.html",
+    "src/audio/commentaryPhrases.js"
+   ]
+  },
+  {
+   "id": "senzafischio",
+   "area": "Falli",
+   "stato": "fatto",
+   "titolo": "Contrasti non fischiati",
+   "punti": [
+    "Anche un contrasto regolare muove l’avversario nel verso della spinta, senza girarlo."
+   ],
+   "file": [
+    "src/game/BodyCheck.js"
+   ]
+  },
+  {
+   "id": "uscita",
+   "area": "Dopo il fallo",
+   "stato": "fatto",
+   "titolo": "L’uscita ripresa dall’alto",
+   "punti": [
+    "La telecamera sopra la panca puniti segue il giocatore che esce e stringe quando varca la porta.",
+    "Si alterna con l’inquadratura di prima, in poco più di metà delle uscite.",
+    "Resta la regola del 30% giocatore e 70% arbitro."
+   ],
+   "clip": [
+    [
+     [
+      2727.5,
+      3,
+      0,
+      0,
+      640,
+      360
+     ],
+     "45:27: la stessa ripresa in TV"
+    ]
+   ],
+   "anim": [
+    [
+     "m_uscita",
+     "Nel gioco"
+    ]
+   ],
+   "file": [
+    "index.html"
+   ]
+  },
+  {
+   "id": "doppio",
+   "area": "Dopo il fallo",
+   "stato": "fatto",
+   "titolo": "Replay del fallo da due telecamere",
+   "punti": [
+    "In metà dei replay il fallo si vede prima da lontano, poi da vicino al rallentatore.",
+    "Il logo attraversa lo schermo all’inizio e alla fine del replay, come in TV."
+   ],
+   "clip": [
+    [
+     [
+      2392.5,
+      4,
+      0,
+      0,
+      640,
+      360
+     ],
+     "39:52: due replay di fila"
+    ]
+   ],
+   "anim": [
+    [
+     "m_doppio",
+     "Nel gioco"
+    ]
+   ],
+   "file": [
+    "index.html",
+    "src/game/MatchMoments.js"
+   ]
+  },
+  {
+   "id": "capannello",
+   "area": "Dopo il fallo",
+   "stato": "fatto",
+   "titolo": "Tutti attorno all’arbitro",
+   "punti": [
+    "Dopo un fallo i giocatori circondano l’arbitro; poi il primo piano di chi protesta."
+   ],
+   "clip": [
+    [
+     [
+      5077.5,
+      4,
+      0,
+      0,
+      640,
+      360
+     ],
+     "84:37"
+    ]
+   ],
+   "anim": [
+    [
+     "m_capannello",
+     "Nel gioco"
+    ]
+   ],
+   "file": [
+    "src/game/MatchMoments.js"
+   ]
+  },
+  {
+   "id": "scopa",
+   "area": "Scene nelle pause",
+   "stato": "fatto",
+   "titolo": "Si pulisce la pista",
+   "punti": [
+    "Un addetto passa lo spazzolone davanti alla porta mentre i giocatori aspettano."
+   ],
+   "clip": [
+    [
+     [
+      4514.0,
+      4,
+      0,
+      0,
+      640,
+      360
+     ],
+     "75:14"
+    ]
+   ],
+   "anim": [
+    [
+     "m_scopa",
+     "Nel gioco"
+    ]
+   ],
+   "file": [
+    "src/game/MatchMoments.js",
+    "src/graphics/SceneProps3DModel.js"
+   ]
+  },
+  {
+   "id": "plexi",
+   "area": "Scene nelle pause",
+   "stato": "fatto",
+   "titolo": "Si sistema il plexiglass",
+   "punti": [
+    "Due addetti controllano la lastra dietro la balaustra, con il pubblico che guarda.",
+    "Solo dove le lastre ci sono davvero, al massimo una volta a partita."
+   ],
+   "clip": [
+    [
+     [
+      4714.0,
+      4,
+      0,
+      0,
+      640,
+      360
+     ],
+     "78:34"
+    ]
+   ],
+   "anim": [
+    [
+     "m_plexi",
+     "Nel gioco, ad Asiago"
+    ]
+   ],
+   "file": [
+    "src/game/MatchMoments.js"
+   ]
+  },
+  {
+   "id": "traversa",
+   "area": "Scene nelle pause",
+   "stato": "fatto",
+   "titolo": "Il portiere appoggiato alla traversa",
+   "punti": [
+    "Nell’attesa il portiere si appoggia alla porta e parla coi compagni."
+   ],
+   "clip": [
+    [
+     [
+      4848.0,
+      4,
+      0,
+      0,
+      640,
+      360
+     ],
+     "80:48"
+    ]
+   ],
+   "anim": [
+    [
+     "m_traversa",
+     "Nel gioco"
+    ]
+   ],
+   "file": [
+    "src/game/MatchMoments.js"
+   ]
+  },
+  {
+   "id": "mucchio",
+   "area": "Gol e fine partita",
+   "stato": "fatto",
+   "titolo": "Il mucchio alla balaustra",
+   "punti": [
+    "Nuova esultanza: il marcatore steso vicino alle tavole, i compagni addosso, l’ultimo che arriva pattinando."
+   ],
+   "clip": [
+    [
+     [
+      3878.0,
+      4,
+      0,
+      0,
+      640,
+      360
+     ],
+     "64:38"
+    ]
+   ],
+   "anim": [
+    [
+     "m_mucchio",
+     "Nel gioco"
+    ]
+   ],
+   "file": [
+    "src/game/MatchMoments.js",
+    "src/game/GoalAftermath.js"
+   ]
+  },
+  {
+   "id": "intervista",
+   "area": "Gol e fine partita",
+   "stato": "fatto",
+   "titolo": "L’intervista al migliore in campo",
+   "punti": [
+    "A fine partita, in circa sette casi su dieci, il migliore in campo risponde a un intervistatore col microfono."
+   ],
+   "clip": [
+    [
+     [
+      6470.0,
+      4,
+      0,
+      0,
+      640,
+      360
+     ],
+     "107:50"
+    ]
+   ],
+   "anim": [
+    [
+     "m_intervista",
+     "Nel gioco"
+    ]
+   ],
+   "file": [
+    "src/game/Ceremony.js",
+    "src/game/MatchMoments.js"
+   ]
+  },
+  {
+   "id": "regista",
+   "area": "Gioco",
+   "stato": "fatto",
+   "titolo": "Nuovo schema in superiorità: Regista arretrato",
+   "punti": [
+    "Il regista resta quasi a metà pista e fa girare il disco finché la difesa non esce a cercarlo.",
+    "Si sceglie nella schermata delle tattiche e lo usa anche la CPU."
+   ],
+   "clip": [
+    [
+     [
+      2450.0,
+      5,
+      0,
+      0,
+      640,
+      360
+     ],
+     "40:50: il regista quasi a metà pista"
+    ],
+    [
+     [
+      2788.0,
+      4,
+      0,
+      0,
+      640,
+      360
+     ],
+     "46:28: lo stesso schema porta al gol"
+    ]
+   ],
+   "file": [
+    "src/game/Tactics.js"
+   ]
+  },
+  {
+   "id": "tuffo",
+   "area": "Gioco",
+   "stato": "fatto",
+   "titolo": "Il tuffo disperato a porta vuota",
+   "punti": [
+    "Con la porta scoperta un difensore può gettarsi lungo con la stecca distesa per fermare il disco.",
+    "Non succede sempre: dipende dalla distanza, dal livello di difficoltà e dal caso."
+   ],
+   "clip": [
+    [
+     [
+      5560.5,
+      3.5,
+      0,
+      0,
+      640,
+      360
+     ],
+     "92:40"
+    ],
+    [
+     [
+      5584.0,
+      3.5,
+      0,
+      0,
+      640,
+      360
+     ],
+     "93:04: di nuovo, mezzo minuto dopo"
+    ]
+   ],
+   "anim": [
+    [
+     "m_tuffo",
+     "Nel gioco"
+    ]
+   ],
+   "file": [
+    "src/game/LaneBlock.js"
    ]
   }
  ]

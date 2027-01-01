@@ -28,7 +28,7 @@
     const refsBack = () => referees.forEach(r => { const p = refFaceoffPos(r.side); r.mesh.position.set(p[0], 0, p[1]); r.velocity.set(0, 0, 0); r.rotationY = Math.atan2(p[0], p[1]); r.mesh.rotation.set(0, r.rotationY, 0); setSkaterHockeyReadyPose(r, 0, 0); });
     const mk = (o, folk, step) => {
         let t0 = 0;
-        return Object.assign({ resetPlayers: true, onStart: () => { reset(folk); step(0, 0); }, update: (t, k, dt) => { step(t, dt || t - t0); t0 = t; }, onEnd: () => { TV.free(); reset(folk); folk.filter(s => !referees.includes(s)).forEach(s => setSkaterHockeyReadyPose(s, 0, 0)); if (folk.some(s => referees.includes(s))) refsBack(); } }, o);
+        return Object.assign({ resetPlayers: true, onStart: () => { reset(folk); step(0, 0); reset(skaters.filter(s => s.onIce)); }, update: (t, k, dt) => { step(t, dt || t - t0); t0 = t; }, onEnd: () => { TV.free(); reset(folk); folk.filter(s => !referees.includes(s)).forEach(s => setSkaterHockeyReadyPose(s, 0, 0)); if (folk.some(s => referees.includes(s))) refsBack(); } }, o);
     };
     const mid = (l, y) => () => { const c = V(0, 0, 0); l.forEach(s => c.add(s.mesh.position)); c.multiplyScalar(1 / l.length); c.y = y; return c; };
 
@@ -119,6 +119,8 @@
     };
     const WHY = { foul: ['desk', 'desk', 'hurt', 'chat', 'close'], freeze: ['refwalk', 'refwalk', 'netcam', 'close', 'chat', 'gate', 'fans'], any: ['chat', 'close', 'gate', 'netcam', 'fans'] };
     const types = Object.keys(S).map(k => 'tv_' + k); let last = [];
+    // altre scene (src/game/MatchMoments.js). w: quante volte entra fra le candidate per ogni motivo
+    const add = (id, fn, w) => { S[id] = fn; types.push('tv_' + id); for (const k in w) for (let i = 0; i < w[k]; i++) WHY[k].push(id); };
     const why = w => { const l = (WHY[w] || WHY.any).map(k => 'tv_' + k), f = l.filter(k => !last.includes(k)); return f.length ? f : l; };
-    window.HIL_PAUSE_SCENES = { types, why, shot: (type, ctx) => S[type.slice(3)](ctx), shown(t) { last = last.concat(t).slice(-3); } };
+    window.HIL_PAUSE_SCENES = { types, why, add, kit: { V, clamp, ss, face, any, men, who, reset, put, rest, away, mk, mid }, shot: (type, ctx) => S[type.slice(3)](ctx), shown(t) { last = last.concat(t).slice(-3); } };
 })();

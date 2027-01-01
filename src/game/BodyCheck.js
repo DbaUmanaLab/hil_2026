@@ -23,6 +23,9 @@
         avanti: { c: F.cade_avanti, from: 0.6, to: 0, down: 0.75 }, indietro: { c: F.cade_indietro, from: 0.6, to: 2.95, down: 0.8 },
         ruotando: { c: F.cade_ruotando, from: 0.53, to: 3.0, down: 0.8 }, sbalzato: { c: F.sbalzato, from: 1, to: -2.5, down: 0.9 }
     };
+    // reazioni in ogni direzione (src/game/FoulAltMovesData.js): chi è colpito alle spalle o di fianco non si gira verso chi lo colpisce
+    const X = window.HIL_FOULS && window.HIL_FOULS.react && window.HIL_FOUL_ALT ? window.HIL_FOULS : null;
+    if (X) for (const id in X.subs) { const q = X.subs[id]; FALLS[id] = { c: q.c, from: q.via, to: q.to, down: q.down || 0 }; }
     let runs = [], holds = [];
     const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
     const free = s => s && s.onIce && !(s.stunTimer > 0) && !s.block;
@@ -46,6 +49,11 @@
             if (a < 0.95) kind = 'avanti';
             else if (a > 2.1) kind = power < 0.95 ? 'sbalzato' : Math.random() < 0.6 ? 'indietro' : 'ruotando';
             else kind = Math.random() < 0.5 ? 'ruotando' : null;
+        }
+        if (X) {
+            const w = light ? null : board(P, 1.1), near = w && w.x * x + w.z * z > 0.35;
+            const q = X.react(near ? 'muro' : light ? 'lieve' : 'urto', rel, (id, r) => near || light || mid ? !r.down : !!r.down || a > 2.1);
+            if (q) kind = q.id;
         }
         v.fall = null; v.clash = null; if (v.play) v.play.id = null;
         v.stunTimer = total;
@@ -126,11 +134,12 @@
         const b = v.blow, k = b && b.kind && FALLS[b.kind];
         if (!k) return false;
         const A = wrap(b.yaw - k.to - v.rotationY), B = wrap(b.yaw + k.to - v.rotationY);
-        f.k = k; f.flip = Math.abs(B) < Math.abs(A); f.turn = f.flip ? B : A;
+        f.k = k; f.flip = Math.abs(B) < Math.abs(A); f.turn = (f.flip ? B : A) * (k.down ? 1 : 0.5);          // in piedi si gira poco
         return true;
     }
     function pose(v, f) {
         const k = f.k, W = v.blow && v.blow.wall, hold = W ? Math.min(W.t, 0.22) * 0.8 : 0, t = Math.max(0, f.t - hold), T = f.total - hold, all = end(k.c) - k.from;
+        if (!k.down) return [f.flip ? C.mirror(k.c) : k.c, Math.min(end(k.c), k.from + t * clamp(all / Math.max(0.3, T), 1, 1.5))];
         // cade al ritmo del video; il tempo che resta è per rialzarsi, più svelto se deve
         const u = t < k.down ? t : k.down + (all - k.down) * clamp((t - k.down) / Math.max(0.2, T - k.down), 0, 1);
         return [f.flip ? C.mirror(k.c) : k.c, k.from + u];
