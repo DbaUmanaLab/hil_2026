@@ -1,6 +1,6 @@
 // --- src/game/GoaliePlay.js ---
-// Il portiere col disco, dalla finale vera: lo blocca e fa fischiare solo quando è pressato. Se intorno non ha nessuno lo ferma con la
-// stecca, alza la testa e lo gioca: al compagno smarcato, al difensore che viene a prenderlo, o lungo la balaustra se arriva qualcuno.
+// Il portiere col disco, dalla finale vera: se ha un avversario vicino lo blocca e fa fischiare, non rischia il disimpegno. Se intorno non ha nessuno lo ferma con la
+// stecca, alza la testa e lo gioca: al compagno smarcato, al difensore che viene a prenderlo; se intanto arriva qualcuno ci si butta sopra.
 //   need(g)             quanto gli serve il fischio, 0..1: nessuno vicino quasi mai, avversario addosso sempre
 //   take(g, speed)      dopo una parata: vero se tiene il disco e lo gioca, falso se lo respinge come sempre
 //   update(g, tip, dt)  una volta per frame finché ha il disco. Vero se se ne sta occupando lui
@@ -12,6 +12,7 @@
     if (!M || typeof THREE === 'undefined') return;
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), P = s => s.mesh.position, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
     const RATE = 1.5, HIT = M.hit / RATE, LEN = (M.n - 1) / M.fps / RATE;
+    const PRESSED = 3.6, ALONE = 4.2;                      // m (contando la corsa): sotto il primo lo blocca, sopra il secondo può tenerlo e giocarlo
     const count = { take: 0, pass: 0, leave: 0, rim: 0, cover: 0, fetch: 0 };
     const foes = g => skaters.filter(o => o.onIce && !o.isGoalie && o.team !== g.team);
     // avversario più vicino al disco, contando la corsa che ha già verso di lui
@@ -25,10 +26,10 @@
     }
     function need(g) {
         const n = near(g), late = gameTime < 90 && (g.team === 'home' ? scoreHome - scoreGuest : scoreGuest - scoreHome) > 0;      // in vantaggio alla fine si prende il fischio
-        return clamp(1 - (n - 2.2) / 3.4, late ? 0.35 : 0.05, 1);
+        return clamp(1 - (n - PRESSED) / 3, late ? 0.35 : 0.05, 1);
     }
     function take(g, speed) {
-        if (gameState !== 'playing' || near(g) < 3 || puck.position.y > 1.25) return false;
+        if (gameState !== 'playing' || near(g) < ALONE || puck.position.y > 1.25) return false;
         const alone = near(g) > 7 && speed < 26;                                              // liberazione dall'altra metà, tutti lontani: non la sbaglia
         if (!alone && Math.random() > clamp(1.25 - speed / 42, 0.3, 0.97)) return false;                   // i tiri forti restano difficili da tenere
         g.gkPlay = { t: 0, phase: 'hold', think: 0.45 + Math.random() * 0.5, x: P(g).x };
@@ -80,9 +81,10 @@
         if (m) return swing(g, 'pass', m);
         const helper = skaters.filter(s => s.team === g.team && s !== g && s.onIce && !s.isGoalie && !(s.stunTimer > 0)).sort((a, b) => flat(P(a), P(g)) - flat(P(b), P(g)))[0];
         if (helper && n > 7 && flat(P(helper), P(g)) < 7 && k.t > 0.8) return swing(g, 'leave', Math.sign(P(helper).x - P(g).x) || 1);
-        if (n < 4.5 || k.t > 2.6) return swing(g, 'rim', side(g));
+        if (k.t > 2.6) return swing(g, 'rim', side(g));
         k.think = k.t + 0.25;
     }
+    function cover(g) { g.gkPlay = null; count.cover++; startGoalieFreeze(g); return true; }
     function update(g, tip, dt) {
         const k = g.gkPlay; if (!k) return false;
         if (gameState !== 'playing' || g.pulled || (k.phase === 'hold' && currentPuckCarrier !== g) || (k.phase === 'swing' && !k.gone && currentPuckCarrier !== g)) { g.gkPlay = null; return false; }
@@ -96,13 +98,10 @@
         }
         const n = near(g);
         if (k.phase === 'hold') {
-            if (n < 1.7) {                                                      // gli arrivano addosso: ci si butta sopra
-                g.gkPlay = null; count.cover++;
-                if (Math.random() < 0.8) startGoalieFreeze(g); else { g.gkPlay = k; swing(g, 'rim', side(g)); }
-                return true;
-            }
-            if (k.t >= k.think || n < 3) decide(g, n);
+            if (n < PRESSED) return cover(g);                                   // arriva un avversario: niente rischi, ci si butta sopra
+            if (k.t >= k.think) decide(g, n);
         } else {
+            if (!k.gone && !k.asked && n < 2.4) return cover(g);                // troppo tardi per giocarlo
             k.f += rdt;
             if (!k.gone && k.f >= HIT) { k.gone = true; fire(g); }
             if (k.f >= LEN) g.gkPlay = null;
@@ -113,6 +112,7 @@
         const g = currentPuckCarrier, k = g && g.isGoalie && g.team === getUserTeam() && g.gkPlay;
         if (!k) return false;
         if (k.phase !== 'hold') return true;
+        k.asked = true;                                                         // l'ha chiesto l'utente: lo gioca comunque
         const m = mate(g) || (player && player.onIce && player.stunTimer <= 0 && flat(P(player), P(g)) < 26 ? player : null);
         if (m) swing(g, 'pass', m); else swing(g, 'rim', side(g));
         return true;
@@ -140,5 +140,5 @@
         }
         return null;
     }
-    window.HIL_GOALIE_PLAY = { fetch, need, take, update, call, near, count, RATE };
+    window.HIL_GOALIE_PLAY = { fetch, pressed: g => near(g) < PRESSED, need, take, update, call, near, count, RATE };
 })();

@@ -2,7 +2,7 @@
 // Dotazioni di tutti i palazzetti, dai modelli di Blender (src/graphics/Equipment3DModel.js, tools/generate_equipment3d.py):
 // estintori col cartello, piantana del primo soccorso (DAE e cassetta) accanto alla Croce Rossa, due casse acustiche.
 //   HIL_EQUIPMENT.build(group, arenaId)      estintori e casse, dopo il modulo del palazzetto
-//   HIL_EQUIPMENT.aid(group, x, z)           piantana del primo soccorso, rivolta verso la pista (+x); la chiama buildRedCross
+//   HIL_EQUIPMENT.aid(group, x, z, ry)       piantana del primo soccorso, rivolta verso la pista (ry 0: +x); la chiama buildRedCross
 // Le posizioni stanno in src/graphics/EquipmentSpots.js.
 (function () {
     'use strict';
@@ -41,7 +41,7 @@
         place(group, 'estintore_terra', (S.floor || []).map(stand), 9);
         speakers(group, S.speakers || []);
     }
-    const aid = (group, x, z) => place(group, 'soccorso', [stand([x, z, 0])], 9);
+    const aid = (group, x, z, ry = 0) => place(group, 'soccorso', [stand([x, z, ry])], 9);
 
     window.HIL_EQUIPMENT = { build, aid };
 })();
