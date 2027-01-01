@@ -1,10 +1,9 @@
 """Genera le texture del Gymnase André Chausson (Rethel, Ardenne) in assets/textures/rethel/.
 Uso (dalla cartella del progetto): python tools/generate_rethel_textures.py .
 Richiede numpy e Pillow; usa i font di Windows (C:/Windows/Fonts).
-Riferimento: foto del palazzetto dei Diables Rethelois (pavimento a piastrelle azzurro chiaro con
-la linea centrale rossa e cerchi/linee arancio, balaustre bianche coi cartelloni, pareti in doghe di
-pino sopra uno zoccolo chiaro, finestre alte e strette, grande vetrata a riquadri, copertura in
-lamiera grecata grigia su travi in legno lamellare, parete d'arrampicata grigia sulla testata).
+Dalle foto e dal video di una partita: pista azzurra con la riga rossa a dente, cerchi sottili arancio e aree di porta rosse,
+balaustre bianche con lo zoccolo blu, pannelli crema nel telaio scuro lato tribuna, cartelloni sul legno. Legni e parete
+d'arrampicata: generate_rethel_materials.py.
 Nei cartelloni solo club, città e territorio: niente marchi commerciali.
 """
 import sys, os, math, random
@@ -15,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from texture_common import fft_noise, normal_from_height, to_img, text_layer, paste_fit, banner_finish
 
 ROOT = sys.argv[1]
-OUT = os.path.join(ROOT, 'assets', 'textures', 'rethel')
+OUT = os.path.join(os.environ.get('HIL_OUT') or ROOT, 'assets', 'textures', 'rethel')
 os.makedirs(OUT, exist_ok=True)
 random.seed(2008)
 rs = np.random.default_rng(2008)
@@ -48,16 +47,16 @@ X = (np.arange(W)[None, :] + 0.5) / S - RW / 2
 Z = (np.arange(H)[:, None] + 0.5) / S - RL / 2
 n1 = resized_noise(512, 256, 2.2, H, W)
 n2 = resized_noise(1024, 512, 1.4, H, W)
-col = np.zeros((H, W, 3), np.float32) + np.array([112, 186, 222], np.float32)
+col = np.zeros((H, W, 3), np.float32) + np.array([92, 172, 222], np.float32)
 col += ((n1 - 0.5) * 14)[..., None]
 col += ((n2 - 0.5) * 6)[..., None]
 # piastrelle da 30 cm: fughe appena più scure e leggere differenze di tono fra una piastrella e l'altra
 T = 0.3048
 tx, tz = np.floor((X + RW / 2) / T).astype(np.int64), np.floor((Z + RL / 2) / T).astype(np.int64)
-col += (rs.uniform(-1, 1, 4096).astype(np.float32)[(tx * 31 + tz * 17) % 4096] * 2.5)[..., None]
+col += (rs.uniform(-1, 1, 4096).astype(np.float32)[(tx * 31 + tz * 17) % 4096] * 1.6)[..., None]
 fx = np.abs(((X + RW / 2) / T) % 1 - 0.5) > 0.47
 fz = np.abs(((Z + RL / 2) / T) % 1 - 0.5) > 0.47
-col[np.broadcast_to(fx | fz, col.shape[:2])] *= 0.93
+col[np.broadcast_to(fx | fz, col.shape[:2])] *= 0.965
 CR = 7.5
 cx_, cz_ = RW / 2 - CR, RL / 2 - CR
 outside = (np.abs(X) > cx_) & (np.abs(Z) > cz_) & (((np.abs(X) - cx_) ** 2 + (np.abs(Z) - cz_) ** 2) > CR ** 2)
@@ -89,18 +88,18 @@ def pie(k, x, z, r, a0, a1):
     draws[k].pieslice([c[0] - R, c[1] - R, c[0] + R, c[1] + R], a0, a1, fill=255)
 
 
-# linea centrale rossa larga, come nelle foto; il resto delle linee in arancio
-rect('red', -RW / 2, -0.16, RW / 2, 0.16)
-ring('orange', 0, 0, 4.5, 0.11)
-disc('red', 0, 0, 0.3)
+# linea centrale rossa col dente a metà, come nel video; cerchi e linee di porta sottili in arancio, aree rosse piene
+rect('red', -RW / 2, -0.11, -0.55, 0.11); rect('red', 0.55, -0.11, RW / 2, 0.11)
+draws['red'].polygon([P(*q) for q in ((-0.56, -0.11), (0.28, -0.11), (0.05, 0.10), (0.56, -0.02), (0.56, 0.11), (-0.28, 0.11), (-0.05, -0.02), (-0.56, 0.11))], fill=255)
+ring('orange', 0, 0, 4.5, 0.075)
 for sgn in (-1, 1):
-    rect('orange', -RW / 2 + 1.6, sgn * 31 - 0.08, RW / 2 - 1.6, sgn * 31 + 0.08)
-    pie('crease', 0, sgn * 31, 1.8, 180 if sgn > 0 else 0, 360 if sgn > 0 else 180)
+    rect('orange', -RW / 2 + 1.6, sgn * 31 - 0.05, RW / 2 - 1.6, sgn * 31 + 0.05)
+    rect('crease', -1.8, sgn * 31, 1.8, sgn * 29.3)
     for x in (-8.5, 8.5):
-        ring('orange', x, sgn * 21, 4.5, 0.1)
-        disc('red', x, sgn * 21, 0.3)
-        disc('red', x, sgn * 9.5, 0.22)
-cols = {'orange': ORANGE, 'red': (214, 50, 40), 'crease': (226, 92, 52)}
+        ring('orange', x, sgn * 21, 4.5, 0.075)
+        rect('red', x - 0.28, sgn * 21 - 0.07, x + 0.28, sgn * 21 + 0.07); rect('red', x - 0.07, sgn * 21 - 0.22, x + 0.07, sgn * 21 + 0.22)
+        rect('red', x - 0.16, sgn * 9.5 - 0.1, x + 0.16, sgn * 9.5 + 0.1)
+cols = {'orange': ORANGE, 'red': (214, 50, 40), 'crease': (214, 62, 50)}
 for k, a in (('crease', 0.85), ('orange', 0.9), ('red', 0.92)):
     m = np.asarray(masks[k].resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255
     col = col * (1 - m * a) + np.array(cols[k], np.float32) * m * a
@@ -116,24 +115,69 @@ img.alpha_composite(sc.filter(ImageFilter.GaussianBlur(1.0)))
 save(img.convert('RGB'), 'rink_color.jpg', quality=90)
 save(normal_from_height(n2 * 0.6 + n1 * 0.4, 1.0), 'rink_normal.jpg', quality=85)
 
-# ================================================================== 2. BALAUSTRE: bianche coi cartelloni
+# ================================================================== 2. BALAUSTRE: bianche, zoccolo blu
 print('balaustre')
+BLUE, NAVY, CITY = (28, 62, 140), (24, 30, 58), (20, 60, 130)
 
 
-def board_strip(w=4096, h=256, panels=()):
+def star(d, cx, cy, r, fill):
+    d.polygon([(cx + r * (1 if k % 2 == 0 else 0.42) * math.sin(k * math.pi / 5), cy - r * (1 if k % 2 == 0 else 0.42) * math.cos(k * math.pi / 5)) for k in range(10)], fill=fill)
+
+
+# un cartellone: fondo, righe di testo (testo, carattere, colore, altezza relativa), stemma a sinistra
+def sign(img, box, bg, lines, logo=False, edge=None):
+    x0, y0, x1, y1 = [int(v) for v in box]; h = y1 - y0; d = ImageDraw.Draw(img)
+    d.rectangle([x0, y0, x1, y1], fill=tuple(bg) + (255,), outline=tuple(edge or [int(c * 0.82) for c in bg]) + (255,), width=3)
+    if logo:
+        paste_fit(img, LOGO, (x0 + 8, y0 + 8, x0 + h - 8, y1 - 8)); x0 += h - 10
+    tot = sum(l[3] for l in lines); y = y0 + h * 0.13
+    for t, f, c, k in lines:
+        hh = h * 0.74 * k / tot
+        paste_fit(img, text_layer(t, f, c, spacing=3), (x0 + int(h * 0.14), int(y + hh * 0.07), x1 - int(h * 0.14), int(y + hh * 0.93))); y += hh
+
+
+INK, GREYT, W_ = (26, 28, 34), (110, 112, 116), (250, 250, 247)
+AD = {
+    'rethel': ((250, 250, 247), [('VILLE DE RETHEL', 'arialbd.ttf', CITY, 2), ('ARDENNES', 'arial.ttf', (60, 120, 190), 1)], False),
+    'grandest': ((0, 102, 178), [('GRAND EST', 'ariblk.ttf', W_, 1)], False),
+    'elite': ((36, 38, 44), [('LIGUE ÉLITE', 'impact.ttf', W_, 2), ('ROLLER HOCKEY', 'arialbd.ttf', (240, 90, 100), 1)], False),
+    'club': ((17, 17, 20), [('DIABLES', 'ariblk.ttf', W_, 1), ('RETHELOIS', 'ariblk.ttf', RED, 1)], True),
+    'pays': ((120, 196, 226), [('PAYS RETHÉLOIS', 'arialbd.ttf', W_, 1)], False),
+    'depart': ((250, 250, 247), [('LE DÉPARTEMENT', 'arialbd.ttf', GREYT, 1), ('ARDENNES', 'arialbd.ttf', INK, 2)], False),
+    'rouge': ((206, 40, 58), [('ALLEZ', 'ariblk.ttf', W_, 1), ('LES DIABLES', 'ariblk.ttf', W_, 1)], False),
+    'ecole': ((246, 214, 60), [('ÉCOLE DE ROLLER', 'ariblk.ttf', INK, 1), ('RETHEL', 'ariblk.ttf', RED, 1)], False),
+    'gymnase': ((232, 168, 104), [('GYMNASE', 'arialbd.ttf', INK, 1), ('ANDRÉ CHAUSSON', 'arialbd.ttf', INK, 2)], False),
+    'aisne': ((58, 72, 66), [('VALLÉE DE L’AISNE', 'georgiai.ttf', W_, 2), ('ARDENNES', 'arial.ttf', (200, 210, 204), 1)], False),
+    'partenaire': ((250, 250, 247), [('PARTENAIRE', 'arial.ttf', GREYT, 1), ('OFFICIEL', 'arialbd.ttf', GREYT, 1)], True),
+    'sud': ((244, 236, 222), [('SUD ARDENNES', 'arialbd.ttf', (176, 84, 52), 2), ('TERRE D’ÉLEVAGE', 'arial.ttf', INK, 1)], False),
+    'navy': (NAVY, [('RETHEL', 'ariblk.ttf', W_, 2), ('ROLLER HOCKEY', 'arialbd.ttf', (226, 70, 80), 1)], True),
+    'bleu': ((246, 248, 250), [('CHAMPAGNE', 'arialbd.ttf', CITY, 1), ('ARDENNE', 'ariblk.ttf', CITY, 2)], False),
+    'benev': ((178, 224, 208), [('MERCI À NOS', 'arialbd.ttf', INK, 1), ('BÉNÉVOLES', 'ariblk.ttf', INK, 2)], False),
+    'hockey': ((250, 250, 247), [('ROLLER HOCKEY', 'ariblk.ttf', RED, 2), ('RETHEL • ARDENNES', 'arialbd.ttf', INK, 1)], False),
+}
+
+
+def board_strip(w=4096, h=256, panels=(), base=(243, 243, 239), frame=None, stars=(), crests=()):
     n = resized_noise(64, 512, 1.8, h, w)
-    arr = np.zeros((h, w, 3), np.float32) + np.array([244, 244, 240], np.float32)
-    arr += ((n - 0.5) * 8)[..., None]
+    arr = np.zeros((h, w, 3), np.float32) + np.array(base, np.float32)
+    arr += ((n - 0.5) * (16 if frame else 8))[..., None]
+    if frame:                                          # lastra che lascia passare la luce: più chiara al centro di ogni pannello
+        u = (np.arange(w)[None, :] / (w / 18.5) % 2) / 2
+        arr *= (0.93 + 0.09 * np.sin(np.pi * u))[..., None]
     img = to_img(arr).convert('RGBA')
     d = ImageDraw.Draw(img)
     pxm = w / 18.5
-    for xm in np.arange(0, 18.5, 2.0):
-        x = int(xm * pxm)
-        d.line([(x, 0), (x, h)], fill=(214, 214, 208, 255), width=3)
-    d.rectangle([0, h - 30, w, h], fill=RED + (255,))
-    d.rectangle([0, 0, w, 5], fill=(226, 226, 220, 255))
-    for xm, wm, fn in panels:
-        fn(img, int(xm * pxm), 16, int((xm + wm) * pxm), h - 42)
+    for a, b, k in panels:
+        sign(img, (a * pxm, 20, b * pxm, h - 42), *AD[k])
+    for xm in stars:
+        star(d, xm * pxm, 112, 104, (52, 52, 58, 255)); star(d, xm * pxm, 113, 38, (224, 224, 222, 255))
+    for xm in crests:
+        paste_fit(img, LOGO, (int(xm * pxm) - 92, 24, int(xm * pxm) + 92, h - 46))
+    for xm in np.arange(0, 18.6, 2.0):
+        x = int(xm * pxm); k = 6 if frame else 2
+        d.rectangle([x - k, 0, x + k, h], fill=(frame or (150, 150, 148)) + (255,))
+    d.rectangle([0, h - 30, w, h], fill=BLUE + (255,))
+    d.rectangle([0, 0, w, 5], fill=(frame or (226, 226, 220)) + (255,))
     sc = Image.new('RGBA', img.size, (0, 0, 0, 0))
     sd = ImageDraw.Draw(sc)
     for _ in range(260):                               # segni dei dischi
@@ -144,166 +188,27 @@ def board_strip(w=4096, h=256, panels=()):
     return img
 
 
-def logo_panel(img, x0, y0, x1, y1):
-    h = y1 - y0
-    paste_fit(img, LOGO, (x0 + (x1 - x0 - h) // 2, y0 + 4, x0 + (x1 - x0 + h) // 2, y1 - 4))
+# lato panchine, tutto cartelloni (le porte, a 4,2-5,8 m in A e 6,2-7,8 m in B, restano bianche)
+save(board_strip(panels=[(0.3, 3.6, 'partenaire'), (6.1, 9.1, 'elite'), (9.45, 12.0, 'pays'), (12.25, 15.0, 'ecole'), (15.3, 18.2, 'rethel')]), 'boards_a.jpg')
+save(board_strip(panels=[(0.3, 3.6, 'sud'), (3.9, 6.1, 'gymnase'), (8.0, 9.1, 'hockey'), (9.45, 12.0, 'aisne'), (12.25, 15.0, 'bleu'), (15.3, 18.2, 'hockey')]), 'boards_b.jpg')
+save(board_strip(panels=[(6.4, 9.3, 'rouge'), (9.9, 12.8, 'grandest')]), 'boards_center.jpg')
+save(board_strip(stars=(17.3,), crests=(4.9,)), 'boards_end.jpg')
+save(board_strip(1024, 256), 'boards_corner.jpg')
+save(board_strip(base=(246, 240, 220), frame=(44, 47, 52)), 'boards_tribuna.jpg')
 
-
-def club_panel(img, x0, y0, x1, y1):
-    d = ImageDraw.Draw(img)
-    d.rectangle([x0, y0, x1, y1], fill=BLACK + (255,))
-    d.rectangle([x0, y1 - 10, x1, y1], fill=RED + (255,))
-    h = y1 - y0
-    paste_fit(img, LOGO, (x0 + 10, y0 + 4, x0 + 10 + h, y1 - 12))
-    paste_fit(img, text_layer('DIABLES RETHELOIS', 'ariblk.ttf', (255, 255, 255)), (x0 + h + 26, y0 + 18, x1 - 20, y0 + h // 2 + 6), 'left')
-    paste_fit(img, text_layer('ROLLER HOCKEY • PAYS RETHÉLOIS', 'arialbd.ttf', (240, 90, 100), spacing=4), (x0 + h + 26, y0 + h // 2 + 16, x1 - 20, y1 - 22), 'left')
-
-
-def city_panel(img, x0, y0, x1, y1):
-    d = ImageDraw.Draw(img)
-    d.rectangle([x0, y0, x1, y1], fill=(255, 255, 255, 255), outline=(20, 60, 130, 255), width=6)
-    paste_fit(img, text_layer('VILLE DE RETHEL', 'arialbd.ttf', (20, 60, 130), spacing=4), (x0 + 30, y0 + 20, x1 - 30, y0 + (y1 - y0) * 2 // 3))
-    paste_fit(img, text_layer('ARDENNES', 'arial.ttf', (60, 120, 190), spacing=10), (x0 + 80, y0 + (y1 - y0) * 2 // 3, x1 - 80, y1 - 14))
-
-
-def region_panel(img, x0, y0, x1, y1):
-    d = ImageDraw.Draw(img)
-    d.rectangle([x0, y0, x1, y1], fill=(0, 102, 178, 255))
-    paste_fit(img, text_layer('GRAND EST', 'ariblk.ttf', (255, 255, 255), spacing=6), (x0 + 30, y0 + 24, x1 - 30, y1 - 24))
-
-
-def elite_panel(img, x0, y0, x1, y1):
-    paste_fit(img, text_layer('LIGUE ÉLITE ROLLER HOCKEY', 'impact.ttf', (20, 20, 24), spacing=6), (x0 + 30, y0 + 24, x1 - 30, y1 - 24))
-
-
-save(board_strip(panels=[(1.5, 1.4, logo_panel), (4.0, 4.2, city_panel), (12.5, 4.4, elite_panel)]), 'boards_a.jpg')
-save(board_strip(panels=[(2.0, 4.2, region_panel), (10.5, 1.4, logo_panel), (13.5, 4.2, city_panel)]), 'boards_b.jpg')
-save(board_strip(panels=[(3.0, 4.4, club_panel), (11.0, 4.2, region_panel)]), 'boards_center.jpg')
-save(board_strip(1024, 256, panels=[(7.0, 4.0, logo_panel)]), 'boards_corner.jpg')
-
-# ================================================================== 3. EDIFICIO
-print('edificio')
-# legno lamellare delle travi: lamelle orizzontali color miele
-W, H = 512, 256
-g = resized_noise(64, 512, 1.5, H, W)
-wood = np.zeros((H, W, 3), np.float32) + np.array([206, 158, 92], np.float32)
-wood += ((g - 0.5) * 30)[..., None]
-wood[np.broadcast_to((np.arange(H)[:, None] % 32) < 2, (H, W))] *= 0.8
-save(to_img(wood), 'glulam.jpg')
-
-# rivestimento in doghe verticali di pino (giallo-arancio, venature e fughe scure)
-W, H = 512, 512
-grain = resized_noise(512, 32, 1.2, H, W)
-wcl = np.zeros((H, W, 3), np.float32) + np.array([214, 160, 84], np.float32)
-wcl += ((grain - 0.5) * 34)[..., None]
-board = (np.arange(W)[None, :] // 64)
-wcl += (rs.uniform(-1, 1, 16).astype(np.float32)[board % 16] * 12)[..., None]
-wcl[np.broadcast_to((np.arange(W)[None, :] % 64) < 3, (H, W))] *= 0.62
-save(to_img(wcl), 'wood_cladding.jpg')
-
-# zoccolo chiaro (intonaco crema) sotto il legno
-W, H = 512, 256
-n = fft_noise(H, W, beta=2.0)
-plaster = np.zeros((H, W, 3), np.float32) + np.array([226, 220, 204], np.float32)
-plaster += ((n - 0.5) * 12)[..., None]
-pi = to_img(plaster)
-ImageDraw.Draw(pi).line([(0, 3), (W, 3)], fill=(180, 172, 156), width=6)
-save(pi, 'wall_low.jpg')
-
-# copertura in lamiera grecata grigio chiaro
-W = H = 512
-n = fft_noise(H, W, beta=2.2)
-roof = np.zeros((H, W, 3), np.float32) + np.array([150, 154, 158], np.float32)
-roof += ((n - 0.5) * 14)[..., None]
-u = np.arange(W)[None, :] / W
-roof *= (1 - 0.2 * (np.sin(u * math.pi * 2 * 16) > 0.55))[..., None]
-save(to_img(roof).filter(ImageFilter.GaussianBlur(0.6)), 'roof_deck.jpg')
-
-
-# finestre: alte e strette (vetro chiaro coi traversi) e grande vetrata a riquadri sugli alberi
-def window_tall():
-    W, H = 128, 512
-    base = np.zeros((H, W, 3), np.float32) + np.array([206, 222, 236], np.float32)
-    base += ((resized_noise(64, 32, 1.6, H, W) - 0.5) * 22)[..., None]
-    im = to_img(base)
-    d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, W - 1, H - 1], outline=(110, 116, 124), width=8)
-    for y in range(0, H, 64):
-        d.rectangle([0, y - 3, W, y + 3], fill=(120, 126, 134))
-    return im
-
-
-def window_grid():
-    W, H = 1024, 512
-    sky = np.zeros((H, W, 3), np.float32)
-    t = np.arange(H)[:, None] / H
-    sky += np.array([214, 230, 244], np.float32) * (1 - t[..., None] * 0.15)
-    trees = resized_noise(64, 128, 1.8, H, W)
-    hor = (np.arange(H)[:, None] > H * 0.55 - (trees[:, :1] - 0.5) * 60)
-    tree_col = np.array([70, 104, 66], np.float32) + ((trees - 0.5) * 50)[..., None]
-    sky = np.where(np.broadcast_to(hor[..., None], sky.shape) & (trees[..., None] > 0.35), tree_col, sky)
-    im = to_img(sky)
-    d = ImageDraw.Draw(im)
-    for x in range(0, W + 1, 128):
-        d.rectangle([x - 5, 0, x + 5, H], fill=(96, 100, 108))
-    for y in range(0, H + 1, 128):
-        d.rectangle([0, y - 5, W, y + 5], fill=(96, 100, 108))
-    return im
-
-
-save(window_tall(), 'window_tall.jpg')
-save(window_grid(), 'window_grid.jpg')
-
-# parete d'arrampicata: pannelli grigi con gli appigli colorati
-W, H = 1024, 768
-n = fft_noise(H, W, beta=2.0)
-cw = np.zeros((H, W, 3), np.float32) + np.array([150, 154, 160], np.float32)
-cw += ((n - 0.5) * 22)[..., None]
-ci = to_img(cw).convert('RGBA')
-cd = ImageDraw.Draw(ci)
-for x in range(0, W, 128):
-    cd.line([(x, 0), (x, H)], fill=(120, 124, 130, 255), width=3)
-for y in range(0, H, 128):
-    cd.line([(0, y), (W, y)], fill=(120, 124, 130, 255), width=3)
-hold_cols = [(220, 40, 40), (40, 120, 220), (250, 200, 40), (60, 170, 80), (240, 120, 30), (150, 60, 180), (30, 30, 30), (245, 245, 245)]
-for _ in range(240):
-    x, y = random.uniform(10, W - 10), random.uniform(10, H - 10)
-    r = random.uniform(5, 13)
-    c = random.choice(hold_cols)
-    cd.ellipse([x - r, y - r * 0.8, x + r, y + r * 0.8], fill=c + (255,), outline=(40, 40, 40, 160))
-save(ci, 'climbing_wall.jpg')
-
-# fascia di cartelloni sul legno sopra la balaustra (club, città, territorio)
-W, H = 4096, 256
-ads = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-items = [
-    ('logo', None), ('DIABLES', (200, 16, 46)), ('VILLE DE RETHEL', (20, 60, 130)), ('ARDENNES', (34, 34, 38)),
-    ('logo', None), ('GRAND EST', (0, 102, 178)), ('PAYS RETHÉLOIS', (34, 34, 38)), ('ROLLER HOCKEY', (200, 16, 46)),
-]
-seg = W // len(items)
-ad = ImageDraw.Draw(ads)
-for i, (t, c) in enumerate(items):
-    x0 = i * seg + 18
-    x1 = (i + 1) * seg - 18
-    ad.rectangle([x0, 26, x1, H - 26], fill=(250, 250, 248, 255), outline=(200, 200, 196, 255), width=4)
-    if t == 'logo':
-        paste_fit(ads, LOGO, (x0 + 20, 34, x1 - 20, H - 34))
-    else:
-        paste_fit(ads, text_layer(t, 'ariblk.ttf', c, spacing=4), (x0 + 40, 70, x1 - 40, H - 70))
-save(ads, 'wall_ads.png')
-
-# ================================================================== 4. STRISCIONI E BANDIERA
-print('striscioni')
-b = Image.new('RGBA', (512, 1024), BLACK + (255,))
-bd = ImageDraw.Draw(b)
-bd.rectangle([0, 960, 512, 1024], fill=RED)
-paste_fit(b, LOGO, (40, 100, 472, 600))
-paste_fit(b, text_layer('DIABLES', 'ariblk.ttf', (255, 255, 255)), (40, 640, 472, 760))
-paste_fit(b, text_layer('RETHELOIS', 'ariblk.ttf', RED), (40, 780, 472, 880))
-save(banner_finish(b), 'banner_club.jpg', quality=86)
-fr = Image.new('RGB', (600, 400))
-fd = ImageDraw.Draw(fr)
-for i, c in enumerate([(0, 85, 164), (255, 255, 255), (239, 65, 53)]):
-    fd.rectangle([i * 200, 0, i * 200 + 200, 400], fill=c)
-save(fr, 'flag_france.jpg')
+# ================================================================== 3. CARTELLONI SUL LEGNO: 4 x 4 caselle, nell'ordine di AD (src/arenas/rethel.js)
+print('cartelloni')
+at = Image.new('RGBA', (2048, 1024), (250, 250, 247, 255))
+for i, k in enumerate(AD):
+    x, y = i % 4 * 512, i // 4 * 256
+    at.paste(tuple(AD[k][0]) + (255,), (x, y, x + 512, y + 256)); sign(at, (x + 4, y + 4, x + 507, y + 251), *AD[k])
+save(at, 'cartelloni.jpg')
+# grande telo del dipartimento, nella campata centrale
+t = Image.new('RGBA', (1536, 480), (238, 240, 240, 255)); d = ImageDraw.Draw(t)
+for x in (210, 1326):                                  # profilo di colline
+    d.line([(x - 120, 130), (x - 50, 70), (x + 10, 112), (x + 70, 52), (x + 130, 130)], fill=(96, 104, 112, 255), width=9, joint='curve')
+    paste_fit(t, text_layer('ARDENNES', 'arial.ttf', (60, 66, 74), spacing=4), (x - 170, 150, x + 170, 210))
+paste_fit(t, text_layer('LE DÉPARTEMENT', 'arial.ttf', (104, 110, 116), spacing=6), (380, 250, 1156, 318))
+paste_fit(t, text_layer('PAYS DE RETHEL, TERRE DE ROLLER', 'arial.ttf', (104, 110, 116), spacing=4), (300, 346, 1236, 404))
+save(banner_finish(t), 'telo_ardennes.jpg', quality=88)
 print('fatto')

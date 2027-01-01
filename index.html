@@ -1362,7 +1362,7 @@
                 shortTitle: 'Gymnase André Chausson',
                 location: 'Rethel (08) • Grand Est, Francia',
                 clubBadge: 'Casa: Diables Rethelois',
-                desc: 'Palestra con travi in legno lamellare e copertura in lamiera grigia con lucernari, file di plafoniere a tubo, pareti rivestite di doghe di pino, finestre alte e una grande vetrata a griglia sulla testata, la parete d’arrampicata, canestri sollevati, pavimento a piastrelle azzurre con la linea rossa e i cerchi arancioni, balaustre bianche e la tribuna rialzata con i seggiolini bianchi.',
+                desc: 'Palestra con grandi travi diritte in legno lamellare, copertura in lamiera grecata con due strisce di lucernario e canestri ripiegati sotto il tetto. Parete di doghe di pino con colonne tonde grigie e due finestroni alti e stretti, parete d’arrampicata sulla testata, pista azzurra con la linea rossa e i cerchi arancioni, balaustre bianche e, lato tribuna, pannelli crema nel telaio scuro davanti ai seggiolini bianchi.',
                 capacity: '350 Spettatori',
                 surface: 'Piastrelle Azzurre',
                 roof: 'Travi in Legno Lamellare e Lamiera'
@@ -5341,9 +5341,10 @@
                 n.position.set(-3, 6.4, -41.6);
                 n.scale.setScalar(0.42);
             } else if (matchConfig.arena === 'rethel') {
-                // tabellone sulla testata nord, a sinistra della parete d'arrampicata
-                n.position.set(-4, 7.4, -41.6);
-                n.scale.setScalar(0.42);
+                // tabellone sulla testata sud, accanto alla parete d'arrampicata (src/arenas/rethel.js)
+                n.position.set(10.6, 8.5, 41.68);
+                n.rotation.y = Math.PI;
+                n.scale.setScalar(0.54);
             } else if (matchConfig.arena === 'villeneuve') {
                 // tabellone sulla testata, fra il telo bianco e la bandiera ceca (src/arenas/villeneuve.js)
                 n.position.set(-9.9, 8.3, 38.28);
@@ -5572,7 +5573,7 @@
                 { z: 19.25, len: 18.5, mat: cleanBoardMat }
             ].forEach((sec, si) => {
                 if (si === 1) { buildPenaltyBoxBoards(sec, leftX, boardHeight, boardThick, glassH, glassMat, fileArena, preset, arenaId); return; }
-                const citMat = fileArena && (fileArena.clearWest ? getPolyBoardMat() : fileBoardMat(fileArena, ['boards_a.jpg', 'boards_center.jpg', 'boards_b.jpg'][si], sec.len, 0));
+                const citMat = fileArena && (fileArena.clearWest ? getPolyBoardMat() : fileBoardMat(fileArena, fileArena.westBoards || ['boards_a.jpg', 'boards_center.jpg', 'boards_b.jpg'][si], sec.len, 0));
                 const b = window.HIL_BOARDS.straight(sec.len, -1, 0, citMat || sec.mat, arenaId);
                 b.position.set(leftX, boardHeight / 2, sec.z);
                 b.castShadow = preset.shadows;
@@ -5724,7 +5725,7 @@
                 arenaGroup.add(floorB);
 
                 // panchina ad assi e parete a pannelli (src/graphics/Fittings3D.js); quelle di Asiago sono nel suo modulo
-                if (!isAsiago) window.HIL_FITTINGS.bench(arenaGroup, { x: rightX + 2.15, z: centerZ, len: totalLen - 0.3, noWall: arenaId === 'villeneuve', wallX: rightX + 2.8, wallLen: totalLen, seatMat: benchSeatMat, wallMat: benchBackMat });
+                if (!isAsiago) window.HIL_FITTINGS.bench(arenaGroup, { x: rightX + 2.15, z: centerZ, len: totalLen - 0.3, noWall: arenaId === 'villeneuve' || arenaId === 'rethel', wallX: rightX + 2.8, wallLen: totalLen, seatMat: benchSeatMat, wallMat: benchBackMat });
 
                 [b.zStart, b.zEnd].forEach(edgeZ => {
                     const sideDiv = new THREE.Mesh(window.HIL_SURFACES.box(2.8, 2.1, 0.08, 'glass'), glassMat);
@@ -5851,7 +5852,7 @@
         const arenaModulePromises = {};
         // finestre, ringhiere, giunti degli archi, impalcatura (tools/generate_structures3d.py) e casetta del bar: solo per chi li usa
         const STRUCTURES = 'src/graphics/Structures3DModel.js';
-        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'], milano: ['src/graphics/Milano3DModel.js'], forli: ['src/graphics/Forli3DModel.js'], edera_trieste: ['src/graphics/Pikelc3DModel.js'], villeneuve: ['src/graphics/Villeneuve3DModel.js'] };
+        const ARENA_MODELS = { cittadella: [STRUCTURES, 'src/graphics/Bar3DModel.js'], vicenza: [STRUCTURES], biwi: [STRUCTURES], padova: ['src/graphics/Padova3DModel.js'], asiago: ['src/graphics/Asiago3DModel.js'], milano: ['src/graphics/Milano3DModel.js'], forli: ['src/graphics/Forli3DModel.js'], edera_trieste: ['src/graphics/Pikelc3DModel.js'], villeneuve: ['src/graphics/Villeneuve3DModel.js'], rethel: ['src/graphics/Rethel3DModel.js'] };
         // finestre, vetrate e lucernari (src/graphics/Windows3D.js)
         ['edera_trieste', 'forli', 'treviso', 'prague_rats', 'riccione'].forEach(id => (ARENA_MODELS[id] = ARENA_MODELS[id] || []).push('src/graphics/Windows3DModel.js'));
         // pareti (src/graphics/Walls3D.js)
@@ -6242,7 +6243,7 @@
             // Gymnase Fernand Schwartz: resina azzurra multisport, vetro sopra le balaustre
             villeneuve: { dir: 'assets/textures/villeneuve/', normal: 'assets/textures/villeneuve/rink_normal.jpg', floorTint: 0xb9c6ce, floorTintLow: 0x7e858a, noSideGlass: true, clearEnd: -1, noGlassEnd: 1 },
             valladolid: { dir: 'assets/textures/valladolid/', normal: 'assets/textures/valladolid/rink_normal.jpg', floorTint: 0xaebfd0, floorTintLow: 0xa2b3c4 },
-            rethel: { dir: 'assets/textures/rethel/', normal: 'assets/textures/rethel/rink_normal.jpg', floorTint: 0xb8d4e6, floorTintLow: 0xaecbdc },
+            rethel: { dir: 'assets/textures/rethel/', normal: 'assets/textures/rethel/rink_normal.jpg', floorTint: 0xb0cee2, floorTintLow: 0x8fa9ba, noGlass: true, endBoards: 'boards_end.jpg', westBoards: 'boards_tribuna.jpg' },
             // Palamunicipio Roma XI: parquet d'acero, vetro sopra le balaustre bianche
             roma: { dir: 'assets/textures/roma/', normal: 'assets/textures/roma/rink_normal.jpg', floorTint: 0xaaa49a, floorTintLow: 0x9a948b },
             // Pattinodromo delle Acquette: cemento lucidato, niente vetro sopra le balaustre
@@ -6329,7 +6330,8 @@
             zlin: { dir: 'assets/textures/zlin/', normal: 'assets/textures/zlin/rink_normal.jpg', floorTint: 0xf2f4f6, floorTintLow: 0xe4e6ea }
         };
 
-        // Balaustre: ogni striscia rappresenta 18,5 m di pannelli pubblicitari. clearWest: lato tribuna in lastre trasparenti
+        // Balaustre: ogni striscia rappresenta 18,5 m di pannelli pubblicitari. clearWest: lato tribuna in lastre trasparenti;
+        // westBoards, endBoards: immagini proprie per il lato tribuna e per le testate
         let polyBoardMat = null;
         function getPolyBoardMat() {
             if (!polyBoardMat) polyBoardMat = window.HIL_ARENA_MATS.plexiglass({ color: 0xe6eef4 });
@@ -12080,7 +12082,7 @@
             const Z0 = sec.z - sec.len / 2, Z1 = sec.z + sec.len / 2;
             const pieceMat = (z0, z1) => {
                 const len = z1 - z0;
-                if (fileArena) return fileArena.clearWest ? getPolyBoardMat() : fileBoardMat(fileArena, 'boards_center.jpg', len, (Z1 - z1) / 18.5);
+                if (fileArena) return fileArena.clearWest ? getPolyBoardMat() : fileBoardMat(fileArena, fileArena.westBoards || 'boards_center.jpg', len, (Z1 - z1) / 18.5);
                 const m = sec.mat.clone();
                 if (m.map) {
                     m.map = m.map.clone();

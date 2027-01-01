@@ -1,220 +1,134 @@
 // Palazzetto "rethel": architettura caricata on demand da index.html (loadArenaModule).
 // Script classico: usa THREE e gli helper globali definiti in index.html
-// (loadFileTexture, getActiveQualityPreset, CIT_TEX, crowdMembers, mergeBeamGeometry, ...).
+// (loadFileTexture, getActiveQualityPreset, CIT_TEX, crowdMembers, HIL_FITTINGS, ...).
 (function () {
     // =====================================================================
-    // GYMNASE ANDRÉ CHAUSSON — RETHEL (08), casa dei Diables Rethelois. Palestra rettangolare:
-    // zoccolo chiaro e sopra pareti in doghe verticali di pino divise da pilastri grigi; sul lato
-    // panchine (+x) finestre alte e strette fra un pilastro e l'altro, sulla testata +z una grande
-    // vetrata a riquadri sugli alberi, sulla testata -z la parete d'arrampicata grigia. Copertura in
-    // lamiera grecata grigia su travi in legno lamellare, lucernari e file di lampade a tubo;
-    // canestri sollevati sotto il tetto. Lato tribuna (-x): muretto bianco, gradinata con i
-    // seggiolini bianchi e corrimano. Cartelloni del club e del territorio sul legno.
-    // Texture in assets/textures/rethel/ (tools/generate_rethel_textures.py).
+    // GYMNASE ANDRÉ CHAUSSON — RETHEL (08), casa dei Diables Rethelois, rifatto dalle foto e dal video di una partita.
+    // Tetto piano: travi diritte in lamellare molto alte, arcarecci in legno, lamiera grecata e due strisce di lucernario; sotto,
+    // strisce radianti e canestri ripiegati. Lato panchine (+x): doghe orizzontali di pino, colonne tonde grigie, due soli finestroni
+    // alti e stretti, finestra a nastro dietro i cartelloni bassi. Testata +z: parete d'arrampicata grigia col triangolo chiaro,
+    // tabellone e pubblico sulla pedana. Testata -z: muro bianco, loggia ocra, porte vetrate. Lato tribuna (-x): corridoio,
+    // parapetto zincato, seggiolini bianchi, riparo trasparente davanti al tavolo e postazione della diretta.
+    // Pezzi: src/graphics/Rethel3DModel.js (tools/generate_rethel3d.py). Materiali cotti da Blender
+    // (tools/generate_rethel_materials.py); pista, balaustre e cartelloni: tools/generate_rethel_textures.py.
     // =====================================================================
     function buildRethelArchitecture(targetGroup) {
-        const preset = getActiveQualityPreset();
-        const lowQ = preset.id === 'low';
+        const preset = getActiveQualityPreset(), lowQ = preset.id === 'low', FIT = window.HIL_FITTINGS;
         const T = 'assets/textures/rethel/';
-        const XW = -27.5, XE = 24.5, ZL = 42;              // pareti: ovest (tribuna), est (panchine), testate
-        const XC = (XW + XE) / 2, LX = XE - XW, LEN = 2 * ZL;
-        const LOW_H = 2.6, EAVE = 9.0, BEAM_Y = 9.4, BEAM_H = 1.1, DECK_Y = BEAM_Y + BEAM_H + 0.02;
-        const tmpM = new THREE.Matrix4();
-        const V = (x, y, z) => new THREE.Vector3(x, y, z);
+        // misure come nel generatore: SOT intradosso delle travi, HB la loro altezza, BAY il passo delle colonne
+        const XW = -28.4, XE = 21.6, ZL = 42, BAY = 9.3, SOT = 10.5, HB = 1.95, DECK = SOT + HB, XC = (XW + XE) / 2, LX = XE - XW, LEN = 2 * ZL;
+        const IN = -Math.PI / 2, OUT = Math.PI / 2;
+        arenaCameraRoof = () => cameraMode === 'top' ? 20 : SOT - 0.35;
+        const ceil = new THREE.Group(); targetGroup.add(ceil);
+        arenaCeilingHide = { group: ceil, y: DECK };                             // nascosto solo nella vista dall'alto
+        const at = (x, y, z, ry = 0) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
+        const axes = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => i * BAY), bays = axes.slice(0, 8).map(z => z + BAY / 2);
+        const tex = (f, rep) => loadFileTexture(T + f, rep ? { repeat: rep } : { wrap: true });
+        const baked = (f, o = {}, rep) => new THREE.MeshStandardMaterial(Object.assign({ map: tex(f + '.jpg', rep), normalMap: lowQ ? null : tex(f + '_n.jpg', rep), roughness: 0.8 }, o));
+        const lit = (f, k = 0.1, o = {}) => { const t = loadFileTexture(T + f); return new THREE.MeshStandardMaterial(Object.assign({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k, roughness: 0.8, side: THREE.DoubleSide }, o)); };
+        const flat = (w, h, mat, x, y, z, ry = 0, parent = targetGroup) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = !!preset.shadows; parent.add(m); return m; };
+        const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(HIL_SURFACES.geo(w, h, d, mat), mat); m.position.set(x, y, z); m.receiveShadow = !!preset.shadows; targetGroup.add(m); return m; };
+        const paint = (w, h, c, x, y, z, ry, parent) => { const m = HIL_SURFACES.material('plaster', c), p = flat(w, h, m, x, y, z, ry, parent); HIL_SURFACES.fit(p.geometry, w, h, 'plaster'); return p; };
+        const MATS = { y: baked('lamellare', { vertexColors: true, roughness: 0.5, color: window.HIL_LINEAR ? new THREE.Color(0.92, 0.74, 0.58) : new THREE.Color(0.96, 0.84, 0.72) }),
+            a: new THREE.MeshStandardMaterial({ color: 0xdfeaf0, transparent: true, opacity: 0.13, roughness: 0.06, metalness: 0.1, depthWrite: false }) };
+        const put = (piece, list, o = {}) => FIT.place(o.group || targetGroup, piece, list, Object.assign({ cell: 19, near: 24, mats: MATS }, o));
 
-        const steelMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.45, metalness: 0.55 });
-        const greyMat = new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.7 });
-        const darkMat = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.5, metalness: 0.3 });
-        const tex = (f, rep) => loadFileTexture(T + f, rep ? { repeat: rep } : {});
-        const flat = (w, h, mat, x, y, z, ry) => {
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-            m.position.set(x, y, z);
-            m.rotation.y = ry || 0;
-            targetGroup.add(m);
-            return m;
+        // ---------- 1. pavimento attorno alla pista, grigio nel corridoio della tribuna
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LEN), HIL_WALLS.floor(0x8f9498, 0.6));
+        apron.rotation.x = -Math.PI / 2; apron.position.set(XC, -0.01, 0); targetGroup.add(apron);
+
+        // ---------- 2. tetto: travi, lamiera e arcarecci, lucernari, strisce radianti, canestri ripiegati
+        put('rt_trave', axes.map(z => at(XC, 0, z)), { group: ceil, cell: 200, near: 200 });
+        put('rt_campata', [-BAY * 4.5].concat(bays, BAY * 4.5).map(z => at(XC, 0, z)), { group: ceil, near: 32 });
+        const sky = new THREE.MeshBasicMaterial({ color: 0xeaf2fa, side: THREE.DoubleSide }); sky.userData.sunWindow = true;
+        const sg = new THREE.PlaneGeometry(LX - 1, 1.5).rotateX(Math.PI / 2);
+        [-0.5, 0.5].forEach(k => { const m = new THREE.Mesh(sg, sky); m.position.set(XC, DECK - 0.012, k * BAY); ceil.add(m); });
+        put('rt_radiante', [-1, 1].flatMap(s => [-15.2, -2.6, 10].map(x => at(x, SOT - 0.55, s * BAY * 1.72))), { group: ceil });
+        put('rt_canestro', [-13.2, 0.6, 13.2].map(z => at(18.6, SOT + 0.4, z, IN)).concat([-13.2, 13.2].map(z => at(-17.5, SOT + 0.4, z, OUT)), [at(-5.5, SOT + 0.4, -31, 0), at(-9.5, SOT + 0.4, 33.5, OUT)]), { group: ceil });
+
+        // ---------- 3. lato panchine: doghe, colonne, finestroni, nastro basso e cartelloni
+        const WOOD = 2.6, WT = 9.7, dm = baked('doghe', { roughness: 0.62, color: window.HIL_LINEAR ? new THREE.Color(0.86, 0.72, 0.56) : new THREE.Color(0.93, 0.84, 0.74) }, [LEN / 3, (WT - WOOD) / 1.2]);
+        paint(LEN, 1.25, 0xb9b6ae, XE, 0.62, 0, IN);
+        flat(LEN, WT - WOOD, dm, XE, (WT + WOOD) / 2, 0, IN);
+        paint(LEN, DECK - WT + 0.2, 0xcfdbe2, XE, (DECK + WT + 0.2) / 2, 0, IN);
+        const day = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf2f7ff, emissiveIntensity: 0.9, roughness: 1, side: THREE.DoubleSide }); day.userData.sunWindow = true;
+        flat(LEN, 1.4, day, XE + 0.02, 1.92, 0, IN);
+        put('rt_nastro', bays.map(z => at(XE - 0.04, 1.24, z, IN)));
+        put('rt_colonna', axes.map(z => at(XE - 0.34, 0, z, IN)), { cell: 30 });
+        [-1, 1].forEach(s => { const z = s * 16.95; put('rt_finestra', [at(XE - 0.03, WOOD + 0.15, z, IN)], { near: 34 }); flat(1.9, 6.5, day, XE - 0.02, WOOD + 3.45, z, IN); });
+        // cartelloni: [casella, x o z, quota, larghezza, altezza]; la casella è l'ordine di AD in generate_rethel_textures.py
+        const C = ['rethel', 'grandest', 'elite', 'club', 'pays', 'depart', 'rouge', 'ecole', 'gymnase', 'aisne', 'partenaire', 'sud', 'navy', 'bleu', 'benev', 'hockey'];
+        const pos = [], uv = [], idx = [];
+        const sign = (k, z, y, w, h, x) => {
+            const i = C.indexOf(k), u = i % 4 / 4, v = 1 - Math.floor(i / 4) / 4 - 0.25, n = pos.length / 3;
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => { pos.push(x, y + b * h / 2, z + a * w / 2); uv.push(u + (a + 1) / 8, v + (b + 1) / 8); });
+            idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
         };
-        const lit = (t, k) => new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k || 0.15, roughness: 0.8, side: THREE.DoubleSide });
-        // finestre verso l'esterno: di giorno ci entra il sole (index.html, setupGenericDaylight)
-        const winLit = (t, k) => { const m = lit(t, k); m.userData.sunWindow = true; return m; };
-        // soffitto (travi, copertura, lampade): nascosto se una telecamera sale sopra le travi
-        const ceilGroup = new THREE.Group();
-        targetGroup.add(ceilGroup);
-        arenaCeilingHide = { group: ceilGroup, y: BEAM_Y };
+        const row = ['aisne', 'hockey', 'sud', 'partenaire', 'elite', 'bleu', 'navy', 'gymnase', 'depart', 'benev', 'club', 'rethel', 'ecole', 'grandest', 'pays', 'rouge'];
+        bays.forEach((z, b) => [-3.1, -0.95, 1.2, 3.2].forEach((d, i) => { if ((b * 4 + i) % 7 !== 5) sign(row[(b * 5 + i * 3) % 16], z + d, 1.93, i === 3 ? 1.6 : 2.05, 1.2, XE - 0.16); }));
+        [['rethel', -34.6, 5.2, 2.9, 1.7], ['sud', -30.6, 5.6, 2.4, 1.6], ['navy', -25.5, 4.7, 3.2, 1.8], ['bleu', -21.4, 5.6, 3.6, 2.0], ['sud', -12.3, 4.9, 3.5, 2.1], ['navy', 4.3, 5.7, 2.9, 2.0],
+            ['rouge', 12.2, 6.4, 2.7, 1.6], ['hockey', 12.4, 4.4, 2.9, 1.6], ['depart', 21.0, 5.5, 2.9, 1.7], ['benev', 24.9, 5.9, 2.6, 1.5], ['partenaire', 31.6, 5.6, 2.8, 1.6]].forEach(([k, z, y, w, h]) => sign(k, z, y, w, h, XE - 0.05));
+        const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sgeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sgeo.setIndex(idx); sgeo.computeVertexNormals();
+        const signs = new THREE.Mesh(sgeo, lit('cartelloni.jpg', 0.08)); targetGroup.add(signs);
+        flat(6.9, 2.15, lit('telo_ardennes.jpg', 0.08), XE - 0.06, 4.35, -BAY / 2, IN);
+        const black = new THREE.MeshStandardMaterial({ color: 0x141519, roughness: 0.4 });
+        box(0.16, 0.85, 2.3, black, XE - 0.1, 7.9, -BAY / 2);                       // tabellina dei tempi, spenta come nel video
+        put('rt_fari', bays.map(z => at(XE - 0.9, 9.72, z, IN)), { group: ceil, near: 30 });
+        put('rt_fari', bays.filter((_, i) => i % 2).map(z => at(-21, 9.72, z - BAY / 2, OUT)), { group: ceil, near: 30 });
+        const glow = loadFileTexture(CIT_TEX + 'glow.png');
+        if (!lowQ) bays.forEach(z => [-1.05, 0, 1.05].forEach(d => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xf6f7ff, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })); g.scale.set(1.5, 1.5, 1); g.position.set(XE - 1.15, 9.45, z + d); ceil.add(g); }));
 
-        // ---------- 1. pavimento azzurro attorno alla pista
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(LX, LEN), HIL_WALLS.floor(0x7fb4d6, 0.6));
-        apron.rotation.x = -Math.PI / 2;
-        apron.position.set(XC, -0.01, 0);
-        targetGroup.add(apron);
+        // ---------- 4. testata +z: intonaco crema, parete d'arrampicata, pedana, porta da pallamano (il tabellone lo posiziona index.html)
+        paint(LX, DECK, 0xe9e2d0, XC, DECK / 2, ZL, Math.PI);
+        const X0 = 7, X1 = -26, CB = 4.0, CT = 8.9, CW = X0 - X1, CX = (X0 + X1) / 2, cz = ZL - 0.14;
+        const climb = (h, c) => baked('arrampicata', { color: c, emissive: c, emissiveMap: tex('arrampicata.jpg', [CW / 3, h / 3]), emissiveIntensity: 0.28, roughness: 0.9 }, [CW / 3, h / 3]);
+        flat(CW, CT - CB, climb(CT - CB, 0xffffff), CX, (CT + CB) / 2, cz, Math.PI);
+        flat(CW, CB, climb(CB, 0x8d8f95), CX, CB / 2, cz, Math.PI);
+        [X0, X1].forEach(x => box(0.05, CT, 0.14, black, x, CT / 2, ZL - 0.07));
+        const tri = new THREE.Shape(); tri.moveTo(-6.6, CB); tri.lineTo(6.6, CB); tri.lineTo(0, 8.3);
+        const tm = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: 0xf0efe8, emissive: 0xf0efe8, emissiveIntensity: 0.12, roughness: 0.9 })); tm.position.set(-5.2, 0, cz - 0.01); tm.rotation.y = Math.PI; targetGroup.add(tm);
+        put('rt_appigli', Array.from({ length: 11 }, (_, i) => at(X0 - 1.5 - 3 * i, 2.7, cz, Math.PI)), { near: 20 });
+        const PED = [[40.9, 1.15], [40.05, 0.65]], dark = HIL_SURFACES.material('painted_wood', 0x3c4048);
+        box(26, PED[0][1], 1.0, dark, -7, PED[0][1] / 2, ZL - 0.65); box(26, PED[1][1], 0.85, dark, -7, PED[1][1] / 2, ZL - 1.57);
+        put('rt_pallamano', [at(11.2, 0, ZL - 1.35, Math.PI)], { near: 30 });
+        put('rt_palo', [at(-1.6, 0, 38.2)]);
+        put('rt_tenda', [at(16.6, 1.0, 40.3, Math.PI + 0.25), at(19.2, 1.0, 39.6, Math.PI + 0.5)], { near: 40 });
+        put('rt_materasso', [at(19.6, 0, 37.6, IN)]);
 
-        // ---------- 2. travi trasversali in legno lamellare e copertura in lamiera grecata
-        const glulam = tex('glulam.jpg', [LX / 8, 1]);
-        const woodBeamMat = window.HIL_ARENA_MATS.wood(new THREE.MeshStandardMaterial({ map: glulam, color: 0xf0d6aa, roughness: 0.6 }));
-        const beamZ = [];
-        for (let z = -39; z <= 39.01; z += 6) beamZ.push(z);
-        const beams = new THREE.InstancedMesh(new THREE.BoxGeometry(LX, BEAM_H, 0.3), woodBeamMat, beamZ.length);
-        beamZ.forEach((z, k) => { tmpM.makeTranslation(XC, BEAM_Y + BEAM_H / 2, z); beams.setMatrixAt(k, tmpM); });
-        beams.instanceMatrix.needsUpdate = true;
-        ceilGroup.add(beams);
-        const deck = new THREE.Mesh(new THREE.PlaneGeometry(LX, LEN), new THREE.MeshStandardMaterial({ map: tex('roof_deck.jpg', [LX / 8, LEN / 8]), roughness: 0.75, metalness: 0.3, side: THREE.DoubleSide }));
-        deck.rotation.x = Math.PI / 2;                  // larghezza lungo x, lunghezza lungo z
-        deck.position.set(XC, DECK_Y, 0);
-        ceilGroup.add(deck);
-        // arcarecci in acciaio sotto la lamiera
-        const purl = [];
-        [-20, -12, -4, 4, 12, 20].forEach(x => purl.push([V(x, DECK_Y - 0.12, -ZL), V(x, DECK_Y - 0.12, ZL), 0.06]));
-        ceilGroup.add(new THREE.Mesh(mergeBeamGeometry(purl), steelMat));
-        // lucernari: due file di lastre chiare fra una trave e l'altra
-        const skyMat = new THREE.MeshBasicMaterial({ color: 0xdfe9f3, side: THREE.DoubleSide });
-        skyMat.userData.sunWindow = true;
-        const skyGeo = new THREE.PlaneGeometry(2.4, 3.2).rotateX(Math.PI / 2);
-        [-9, 7].forEach(x => {
-            for (let k = 0; k < beamZ.length - 1; k += 2) {
-                const s = new THREE.Mesh(skyGeo, skyMat);
-                s.position.set(x, DECK_Y - 0.03, (beamZ[k] + beamZ[k + 1]) / 2);
-                ceilGroup.add(s);
-            }
-        });
+        // ---------- 5. testata -z: muro bianco con porte e grata, loggia ocra, fascia bianca, porte vetrate nell'angolo
+        const L0 = 3.3, L1 = 6.3, GW = 13.6;
+        paint(LX, L0, 0xe8e7e2, XC, L0 / 2, -ZL);
+        paint(LX, DECK - L1, 0xe3e8ea, XC, (DECK + L1) / 2, -ZL);
+        paint(LX, L1 - L0, 0xc98a3c, XC, (L0 + L1) / 2, -ZL - 2.2);
+        [XW, XE].forEach(x => paint(2.2, L1 - L0, 0xc98a3c, x, (L0 + L1) / 2, -ZL - 1.1, x > 0 ? IN : OUT));
+        [[L0, -1, 0xb8b4aa], [L1, 1, 0xd9d6cc]].forEach(([y, s, c]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(LX, 2.2), HIL_SURFACES.material('plaster', c)); m.rotation.x = s * Math.PI / 2; m.position.set(XC, y, -ZL - 1.1); targetGroup.add(m); });
+        box(LX, 0.12, 0.1, black, XC, L1 + 0.06, -ZL + 0.06); box(LX, 0.07, 0.08, black, XC, 8.1, -ZL + 0.05);
+        put('rt_porta', [at(-12.5, 0, -ZL, 0), at(9.5, 0, -ZL, 0)]);
+        put('rt_grata', [at(-6.3, 1.2, -ZL, 0), at(-2.4, 1.2, -ZL, 0)]);
+        flat(5.5, 3.3, new THREE.MeshStandardMaterial({ color: 0xe8b65c, emissive: 0xffc861, emissiveIntensity: 0.45, roughness: 0.9 }), GW + 3, 1.68, -ZL + 0.02);
+        put('rt_vetrata', [at(GW + 3, 0, -ZL + 0.06, 0)]);
+        put('rt_orologio', [at(4.5, 7.2, -ZL, 0)]);
+        put('rt_tenda', [at(-16.2, 1.0, -39.2, 0.35), at(-18.6, 1.0, -38.3, 0.7)], { near: 40 });
 
-        // ---------- 3. lampade a tubo appese fra le travi
-        const tubeX = [-20, -13, -6, 1, 8, 15];
-        const tubeZ = [];
-        for (let k = 0; k < beamZ.length - 1; k++) tubeZ.push((beamZ[k] + beamZ[k + 1]) / 2);
-        const tubeCount = tubeX.length * tubeZ.length;
-        const tubeBody = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.09, 1.5), greyMat, tubeCount);
-        const tubeFace = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 1.42).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfdfcf4, side: THREE.DoubleSide }), tubeCount);
-        let ti = 0;
-        const cables = [];
-        tubeX.forEach(x => tubeZ.forEach(z => {
-            tmpM.makeTranslation(x, BEAM_Y - 0.6, z); tubeBody.setMatrixAt(ti, tmpM);
-            tmpM.makeTranslation(x, BEAM_Y - 0.65, z); tubeFace.setMatrixAt(ti, tmpM);
-            cables.push([V(x, BEAM_Y - 0.55, z - 0.6), V(x, DECK_Y, z - 0.6), 0.008], [V(x, BEAM_Y - 0.55, z + 0.6), V(x, DECK_Y, z + 0.6), 0.008]);
-            ti++;
-        }));
-        tubeBody.instanceMatrix.needsUpdate = true;
-        tubeFace.instanceMatrix.needsUpdate = true;
-        ceilGroup.add(tubeBody, tubeFace, new THREE.Mesh(mergeBeamGeometry(cables), darkMat));
-        if (!lowQ) {
-            const glowTex = loadFileTexture(CIT_TEX + 'glow.png');
-            tubeX.forEach((x, i) => tubeZ.forEach((z, k) => {
-                if ((i + k) % 3) return;
-                const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xf4f8ff, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
-                spr.scale.set(2.2, 2.2, 1);
-                spr.position.set(x, BEAM_Y - 0.8, z);
-                ceilGroup.add(spr);
-            }));
-        }
-
-        // ---------- 4. pareti: zoccolo chiaro, doghe di pino, pilastri grigi, fascia alta in lamiera
-        const lowMat = (w) => new THREE.MeshStandardMaterial({ map: tex('wall_low.jpg', [w / 4, 1]), roughness: 0.9, side: THREE.DoubleSide });
-        const woodMat = (w, h) => new THREE.MeshStandardMaterial({ map: tex('wood_cladding.jpg', [w / 3.2, h / 3.2]), roughness: 0.75, side: THREE.DoubleSide });
-        const bandMat = new THREE.MeshStandardMaterial({ color: 0x9a9ea4, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide });
-        const WOOD_H = EAVE - LOW_H;
-        // lati lunghi
-        [[XE, -Math.PI / 2], [XW, Math.PI / 2]].forEach(([x, ry]) => {
-            flat(LEN, LOW_H, lowMat(LEN), x, LOW_H / 2, 0, ry);
-            flat(LEN, WOOD_H, woodMat(LEN, WOOD_H), x, LOW_H + WOOD_H / 2, 0, ry);
-            flat(LEN, DECK_Y - EAVE + 0.05, bandMat, x, (EAVE + DECK_Y) / 2, 0, ry);
-        });
-        // testate
-        [[-ZL, 0], [ZL, Math.PI]].forEach(([z, ry]) => {
-            flat(LX, LOW_H, lowMat(LX), XC, LOW_H / 2, z, ry);
-            flat(LX, WOOD_H, woodMat(LX, WOOD_H), XC, LOW_H + WOOD_H / 2, z, ry);
-            flat(LX, DECK_Y - EAVE + 0.05, bandMat, XC, (EAVE + DECK_Y) / 2, z, ry);
-        });
-        // pilastri grigi ogni 6 m sui lati lunghi
-        const pil = [];
-        beamZ.forEach(z => [XE - 0.2, XW + 0.2].forEach(x => pil.push(z, x)));
-        const pillars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, DECK_Y, 0.45), greyMat, pil.length / 2);
-        for (let k = 0; k < pil.length; k += 2) { tmpM.makeTranslation(pil[k + 1], DECK_Y / 2, pil[k]); pillars.setMatrixAt(k / 2, tmpM); }
-        pillars.instanceMatrix.needsUpdate = true;
-        targetGroup.add(pillars);
-
-        // ---------- 5. finestre: alte e strette sul lato panchine, grande vetrata sulla testata +z
-        const tallMat = winLit(tex('window_tall.jpg', [1, 1]), 0.3);
-        for (let k = 0; k < beamZ.length - 1; k++) {
-            const zc = (beamZ[k] + beamZ[k + 1]) / 2;
-            [-1.15, 1.15].forEach(dz => flat(1.3, 5.6, tallMat, XE - 0.03, 3.3 + 2.8, zc + dz, -Math.PI / 2));
-        }
-        const gridMat = winLit(tex('window_grid.jpg', [1, 1]), 0.32);
-        flat(26, 5.4, gridMat, -4.5, 3.1 + 2.7, ZL - 0.03, Math.PI);
-
-        // ---------- 6. testata -z: parete d'arrampicata, striscione del club, bandiera (tabellone da index.html)
-        const zF = -ZL + 0.06;
-        const climb = new THREE.Mesh(new THREE.BoxGeometry(12, 7.2, 0.25), new THREE.MeshStandardMaterial({ map: tex('climbing_wall.jpg', [1, 1]), roughness: 0.8 }));
-        climb.position.set(15.5, 4.2, -ZL + 0.15);
-        targetGroup.add(climb);
-        // materassini blu sotto la parete d'arrampicata
-        const mat = new THREE.Mesh(new THREE.BoxGeometry(12, 0.35, 2.2), new THREE.MeshStandardMaterial({ color: 0x1f4fa0, roughness: 0.8 }));
-        mat.position.set(15.5, 0.18, -ZL + 1.4);
-        targetGroup.add(mat);
-        flat(2.6, 5.2, lit(tex('banner_club.jpg'), 0.15), -14, 6.0, zF, 0);
-        flat(2.6, 1.7, lit(tex('flag_france.jpg'), 0.12), -20, 7.4, zF, 0);
-        // cartelloni sul legno sopra la balaustra (lato panchine e testate)
-        const adsTex = tex('wall_ads.png', [LEN / 30, 1]);
-        const adsMat = new THREE.MeshStandardMaterial({ map: adsTex, transparent: true, alphaTest: 0.1, roughness: 0.7, emissive: 0xffffff, emissiveMap: adsTex, emissiveIntensity: 0.12, side: THREE.DoubleSide });
-        flat(LEN - 4, 0.9, adsMat, XE - 0.06, 3.0, 0, -Math.PI / 2);
-        const endAds = tex('wall_ads.png', [LX / 30, 1]);
-        const endAdsMat = adsMat.clone(); endAdsMat.map = endAds; endAdsMat.emissiveMap = endAds;
-        flat(LX - 14, 0.9, endAdsMat, XC - 6, 3.0, zF + 0.02, 0);
-
-        // ---------- 7. canestri sollevati sotto il tetto (tabelloni col bordo rosso e blu)
-        const boardMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.4 });
-        const frameMat = new THREE.MeshStandardMaterial({ color: 0xc8202a, roughness: 0.5 });
-        const blueMat = new THREE.MeshStandardMaterial({ color: 0x1f4fa0, roughness: 0.5 });
-        const rimMat = new THREE.MeshStandardMaterial({ color: 0xe0561b, roughness: 0.4, metalness: 0.4 });
-        const hoop = (x, y, z, ry, tilt) => {
-            const g = new THREE.Group();
-            const frame = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.2, 0.08), blueMat);
-            const bb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.05, 0.1), boardMat);
-            const sq = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.45), new THREE.MeshBasicMaterial({ color: 0xc8202a }));
-            sq.position.set(0, -0.15, 0.065);
-            const sqIn = new THREE.Mesh(new THREE.PlaneGeometry(0.53, 0.39), boardMat);
-            sqIn.position.set(0, -0.15, 0.08);
-            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.015, 6, 20), rimMat);
-            rim.rotation.x = Math.PI / 2;
-            rim.position.set(0, -0.4, 0.28);
-            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.4), frameMat);
-            arm.position.set(0, 0.25, -0.7);
-            g.add(frame, bb, sq, sqIn, rim, arm);
-            g.position.set(x, y, z);
-            g.rotation.order = 'YXZ';
-            g.rotation.y = ry;
-            g.rotation.x = tilt || 0;
-            targetGroup.add(g);
-        };
-        [-15, 15].forEach(z => { hoop(XE - 1.5, 7.6, z, -Math.PI / 2, -0.5); hoop(XW + 1.5, 7.9, z, Math.PI / 2, -0.5); });
-        hoop(XC - 8, 7.2, -ZL + 1.6, 0, -0.4);
-        hoop(XC - 2, 7.2, ZL - 1.6, Math.PI, -0.4);
-
-        // ---------- 8. tribuna (-x): muretto bianco, gradinata coi seggiolini bianchi, corrimano
-        const ZS0 = -27, ZS1 = 27, SL = ZS1 - ZS0, X0 = -21.4, FRONT_H = 1.3, TIERS = 6, STEP_D = 0.82, STEP_H = 0.38;
-        const whiteWall = new THREE.Mesh(HIL_SURFACES.box(0.25, FRONT_H, SL, 'plaster'), HIL_SURFACES.material('plaster', 0xeeeeea));
-        whiteWall.position.set(X0, FRONT_H / 2, 0);
-        targetGroup.add(whiteWall);
-        const concrete = HIL_SURFACES.material('concrete', 0xb6b4ae);
-        // seggiolini a guscio rivolti verso la pista (+x), seduta a 38 cm dal gradino (src/graphics/Seats3D.js)
-        const seatPos = [];
+        // ---------- 6. tribuna: muretto, passaggio col parapetto, gradoni coi seggiolini bianchi; corridoio dietro le balaustre
+        paint(LEN, DECK, 0xdedacd, XW, DECK / 2, 0, OUT);
+        const ZS = 27.5, SL = 2 * ZS, XF = -22.3, FRONT_H = 1.1, WALK = 1.25, TIERS = 5, STEP_D = 0.84, STEP_H = 0.4;
+        const concrete = HIL_SURFACES.material('concrete', 0xaeaca6), XS = XF - WALK;
+        box(WALK, FRONT_H, SL, concrete, XF - WALK / 2, FRONT_H / 2, 0);
+        const seatPos = [], rows = [];
         for (let k = 0; k < TIERS; k++) {
-            const h = FRONT_H + k * STEP_H;
-            const xa = X0 - 0.12 - k * STEP_D;
-            const step = new THREE.Mesh(HIL_SURFACES.geo(STEP_D, h, SL, concrete), concrete);
-            step.position.set(xa - STEP_D / 2, h / 2, 0);
-            targetGroup.add(step);
-            for (let z = ZS0 + 0.5; z < ZS1 - 0.4; z += 0.56) seatPos.push([xa - 0.56, h, z]);      // in fondo al gradino: davanti c'è posto per chi sta in piedi
+            const h = FRONT_H + (k + 1) * STEP_H, xa = XS - k * STEP_D, d = k === TIERS - 1 ? xa - XW : STEP_D;
+            box(d, h, SL, concrete, xa - d / 2, h / 2, 0); rows.push([xa, h]);
+            for (let z = -ZS + 0.5; z < ZS - 0.4; z += 0.56) seatPos.push([xa - 0.56, h, z]);
         }
-        const backX = X0 - 0.12 - TIERS * STEP_D;
-        HIL_TERRACE.steps(targetGroup, { front: X0 - 0.12, y: FRONT_H, d: STEP_D, rise: STEP_H, n: TIERS, v0: ZS0, v1: ZS1 });
-        const back = new THREE.Mesh(HIL_SURFACES.geo(backX - XW, FRONT_H + TIERS * STEP_H, SL, concrete), concrete);
-        back.position.set((XW + backX) / 2, (FRONT_H + TIERS * STEP_H) / 2, 0);
-        targetGroup.add(back);
-        HIL_SEATS.add(targetGroup, seatPos, 0xf2f2ee, { seatH: 0.38, roughness: 0.5 });
-        const rail = [[V(X0, FRONT_H + 1.0, ZS0), V(X0, FRONT_H + 1.0, ZS1), 0.035], [V(X0, FRONT_H + 0.5, ZS0), V(X0, FRONT_H + 0.5, ZS1), 0.025]];
-        for (let z = ZS0; z <= ZS1 + 0.01; z += 2.5) rail.push([V(X0, FRONT_H, z), V(X0, FRONT_H + 1.0, z), 0.025]);
-        [ZS0, ZS1].forEach(z => rail.push([V(X0, FRONT_H + 1.0, z), V(backX, FRONT_H + TIERS * STEP_H + 1.0, z), 0.035]));
-        HIL_TERRACE.rail(targetGroup, rail, steelMat);
+        HIL_TERRACE.steps(targetGroup, { front: XS, y: FRONT_H + STEP_H, d: STEP_D, rise: STEP_H, n: TIERS, v0: -ZS, v1: ZS });
+        HIL_SEATS.add(targetGroup, seatPos, 0xf4f4f0, { seatH: 0.38, roughness: 0.45 });
+        put('rt_ringhiera', Array.from({ length: 22 }, (_, i) => at(XF - 0.06, FRONT_H, -ZS + 1.25 + i * 2.5, OUT)), { near: 18 });
+        put('rt_puntone', [-1, 1].flatMap(s => Array.from({ length: 9 }, (_, i) => at(-18.19, 0, s * (11.2 + i * 2), OUT))), { near: 18 });
+        put('rt_gabbia', [at(-18.085, 1.14, 0, OUT)]);
+        put('rt_regia', [at(-21.35, 0, 9.4, OUT)]);
 
-        // ---------- 9. pubblico sulla gradinata
+        // ---------- 7. pubblico: in tribuna e sulla pedana sotto la parete d'arrampicata
         const outfits = [0xc8102e, 0x111114, 0x0b0b0f, 0xf8fafc, 0x374151, 0xc8102e, 0x7c2d12, 0x1d4ed8, 0x166534];
         const jm = outfits.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 }));
         const pantsM = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
@@ -240,11 +154,12 @@
             targetGroup.add(root);
             crowdMembers.push({ mesh: root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, baseY: y + childLift, phase: Math.random() * Math.PI * 2, standing: true });
         };
-        const keep = preset.crowdKeepRatio * crowdAttendanceScale();   // pubblico in base all'importanza della partita (index.html)
-        for (let k = 0; k < TIERS; k++) {
-            const h = FRONT_H + k * STEP_H, x = X0 - 0.12 - k * STEP_D - 0.17;      // sul bordo del gradino, davanti al seggiolino
-            for (let z = ZS0 + 0.6; z <= ZS1 - 0.6; z += 0.75) if (Math.random() < keep * 0.5) fan(x + (Math.random() - 0.5) * 0.15, h, z + (Math.random() - 0.5) * 0.2, Math.atan2(z, 30) * 0.3);
-        }
+        const keep = preset.crowdKeepRatio * crowdAttendanceScale(), jit = k => (Math.random() - 0.5) * k;   // pubblico in base all'importanza della partita (index.html)
+        rows.forEach(([xa, h]) => { for (let z = -ZS + 0.6; z <= ZS - 0.6; z += 0.75) HIL_STANDS.offer(keep * 0.5, fan, xa - 0.17 + jit(0.1), h, z + jit(0.2), Math.atan2(z, 30) * 0.3); });
+        PED.forEach(([z, h]) => { for (let x = -19; x <= 5; x += 0.8) HIL_STANDS.offer(keep * 0.42, fan, x + jit(0.25), h, z + jit(0.1), Math.PI / 2 + jit(0.3)); });
+
+        // di sera i finestroni sono grigio scuro e i lucernari si spengono
+        registerArenaNightHook(night => { day.color.setHex(night ? 0x39423f : 0xffffff); day.emissiveIntensity = night ? 0.03 : 0.9; sky.color.setHex(night ? 0x2a3036 : 0xeaf2fa); });
     }
 
     registerArenaBuilder('rethel', buildRethelArchitecture);
