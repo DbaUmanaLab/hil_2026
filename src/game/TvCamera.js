@@ -56,7 +56,7 @@
     }
     function desk(o) {
         const s = deskSide(), follow = hand(o.at, 0.5), dz = o.dz || 0;
-        return k => { const look = follow(), eye = V(s * (rinkWidth / 2 + 2.9), o.y || 3.7, look.z + dz * (1 - k * 0.5)); return [eye, look, deg(o.size ? o.size(k) : 3.4, eye.distanceTo(look))]; };
+        return k => { const look = follow(), eye = V(s * (rinkWidth / 2 + (matchConfig.arena === 'asiago' ? 0.3 : 2.9)), o.y || 3.7, look.z + dz * (1 - k * 0.5)); return [eye, look, deg(o.size ? o.size(k) : 3.4, eye.distanceTo(look))]; };
     }
     function net(s, o = {}) {
         const x = o.x == null ? (Math.random() < 0.5 ? -0.9 : 0.9) : o.x;

@@ -1260,7 +1260,7 @@
                 shortTitle: 'Arena Via Cinque Asiago',
                 location: 'Via Cinque • Asiago (VI), Veneto',
                 clubBadge: 'Casa: Asiago Vipers • Black-Out • Newts',
-                desc: 'Soffitto basso in cemento bianco con travi e fari rettangolari, pista azzurra a piastrelle con le linee rosse, balaustre con la fascia Ceccato Automobili, la parete degli stendardi dei trofei arancioneri, vetrate verdi e il pubblico in piedi dietro il vetro del bar, con gli striscioni dei tifosi appesi alla rete.',
+                desc: 'Soffitto basso in cemento bianco con travi e fari rettangolari, pista azzurra a piastrelle con le linee rosse, balaustre con la fascia Ceccato Automobili, la parete degli stendardi dei trofei arancioneri, le panchine di legno sotto la vetrata del bar e il pubblico in piedi dietro la porta, con gli striscioni dei tifosi appesi alla rete.',
                 capacity: '450 Spettatori (In piedi dietro il vetro)',
                 surface: 'Piastrelle Azzurre',
                 roof: 'Solaio in Cemento con Travi a Vista'
@@ -5337,8 +5337,7 @@
                 n.rotation.y = -Math.PI / 2;
                 n.scale.setScalar(1);
             } else if (matchConfig.arena === 'asiago') {
-                n.position.set(0, 3.55, 38.3);
-                n.rotation.y = Math.PI;
+                n.position.set(0, 3.55, -38.3);
                 n.scale.setScalar(0.4);
             } else if (matchConfig.arena === 'milano') {
                 n.position.set(-16.2, 3.62, -rinkLength / 2 - 1.95);      // sul tetto del container (src/arenas/milano.js)
@@ -5697,8 +5696,8 @@
                 floorB.position.set(rightX + 1.45, 0.06, centerZ);
                 arenaGroup.add(floorB);
 
-                // panchina ad assi e parete a pannelli (src/graphics/Fittings3D.js)
-                window.HIL_FITTINGS.bench(arenaGroup, { x: rightX + 2.15, z: centerZ, len: totalLen - 0.3, wallX: rightX + 2.8, wallLen: totalLen, seatMat: benchSeatMat, wallMat: benchBackMat });
+                // panchina ad assi e parete a pannelli (src/graphics/Fittings3D.js); quelle di Asiago sono nel suo modulo
+                if (!isAsiago) window.HIL_FITTINGS.bench(arenaGroup, { x: rightX + 2.15, z: centerZ, len: totalLen - 0.3, wallX: rightX + 2.8, wallLen: totalLen, seatMat: benchSeatMat, wallMat: benchBackMat });
 
                 [b.zStart, b.zEnd].forEach(edgeZ => {
                     const sideDiv = new THREE.Mesh(window.HIL_SURFACES.box(2.8, 2.1, 0.08, 'glass'), glassMat);
@@ -6004,11 +6003,11 @@
             mat.userData.refresh = () => { const t = performance.now(); if (t - last > 1000) { last = t; draw(); } };
             return mat;
         }
-        const deskOnBenchSide = () => matchConfig.arena === 'forli' || matchConfig.arena === 'edera_trieste';
+        const deskOnBenchSide = () => matchConfig.arena === 'forli' || matchConfig.arena === 'edera_trieste' || matchConfig.arena === 'asiago';
         function buildTimekeepersTable(targetGroup) {
             timekeeperDesk = null;
             const tkGroup = new THREE.Group();
-            // a Forlì e a Trieste il tavolo sta sul lato delle panchine, nello spazio tra le due
+            // a Forlì, a Trieste e ad Asiago il tavolo sta sul lato delle panchine, nello spazio tra le due
             const tkOnBenchSide = deskOnBenchSide();
             const tableX = tkOnBenchSide ? rinkWidth / 2 + 1.25 : -rinkWidth / 2 - 1.25;
             tkGroup.position.set(tableX, 0, 0);
@@ -12224,7 +12223,8 @@
         const RED_CROSS_SPOTS = {
             cittadella: [[-20.78, -0.9, 0], [-20.8, -1.72, 0]],
             forli: [[20.78, 0.9, Math.PI], [20.8, 1.72, Math.PI]],
-            edera_trieste: [[20.78, 0.9, Math.PI], [20.8, 1.72, Math.PI]]
+            edera_trieste: [[20.78, 0.9, Math.PI], [20.8, 1.72, Math.PI]],
+            asiago: [[20.78, 0.9, Math.PI], [20.8, 1.72, Math.PI]]
         };
         const RED_CROSS_DEFAULT = [[-19.0, 7.35, 0], [-19.05, 8.2, 0]];
         function buildRedCross(targetGroup, arenaId) {
@@ -12922,7 +12922,7 @@
                 case 'crowd':
                     if (matchConfig.arena === 'asiago') {
                         const xc = (Math.random() - 0.5) * 20;
-                        return { title: 'Il pubblico', sub: arena.shortTitle, from: [V(xc - 4, 2.4, -31.5), V(xc - 1.5, 2.0, -39.5)], to: [V(xc + 4, 2.6, -31.5), V(xc + 1.5, 2.1, -39.5)],
+                        return { title: 'Il pubblico', sub: arena.shortTitle, from: [V(xc - 4, 2.4, 31.5), V(xc - 1.5, 2.0, 39.5)], to: [V(xc + 4, 2.6, 31.5), V(xc + 1.5, 2.1, 39.5)],
                             onStart: () => { crowdCheerTimer = 2.6; } };
                     }
                     return { title: 'Il pubblico', sub: arena.shortTitle, from: [V(-17.3, 2.9, zc - 3.5), V(-22.5, 2.2, zc - 1)], to: [V(-17.3, 3.1, zc + 3.5), V(-22.5, 2.3, zc + 2)],
