@@ -1181,6 +1181,8 @@
     <!-- dalle partite vere: pattinata, esultanze, portiere che si scalda, arbitri, stretta di mano, festa di fine partita -->
     <script src="src/game/MatchMovesData.js"></script>
     <script src="src/game/WinMovesData.js"></script>
+    <script src="src/game/GoalEndings.js"></script>
+    <script src="src/game/CrowdCheer.js"></script>
     <script src="src/game/WinParty.js"></script>
     <script src="src/game/PreMatch.js"></script>
     <!-- dopo il gol: reazioni di chi lo subisce, inquadrature nuove, gol alla Michigan -->
@@ -1863,7 +1865,6 @@
             { id: 'bracciaaperte', name: 'Braccia aperte ai compagni', glide: 0.5, fin: true }
         ];
         let currentGoalCelebration = GOAL_CELEBRATIONS[0];
-        let celebrationHistory = [];
 
         // --- VARIABILI GLOBALI DI SCENA E PARTITA ---
         let scene, camera, renderer, clock;
@@ -2237,7 +2238,7 @@
         let autoSwitchCooldown = 0;
 
         // Luci dinamiche
-        let puckGlowLight = null, puckTrailMesh = null;
+
         let arenaCeilingLights = [];
         let mainDirLight = null;
         let sceneAmbientLight = null, sceneHemiLight = null;
@@ -2913,7 +2914,6 @@
                 useEnvMap: false,
                 toneMapping: 0,
                 arenaLights: 1,
-                puckGlow: false,
                 volumetricBeams: false,
                 dustCount: 0,
                 particleScale: 0.45,
@@ -2934,7 +2934,6 @@
                 useEnvMap: false,
                 toneMapping: 4,
                 arenaLights: 2,
-                puckGlow: true,
                 volumetricBeams: false,
                 dustCount: 90,
                 particleScale: 0.72,
@@ -2955,7 +2954,6 @@
                 useEnvMap: true,
                 toneMapping: 4,
                 arenaLights: 3,
-                puckGlow: true,
                 volumetricBeams: true,
                 dustCount: 220,
                 particleScale: 1.0,
@@ -3103,10 +3101,6 @@
             arenaCeilingLights.forEach((pt, idx) => {
                 pt.visible = idx < preset.arenaLights;
             });
-
-            if (puckGlowLight) {
-                puckGlowLight.visible = preset.puckGlow;
-            }
 
             if (arenaDustPoints) {
                 arenaDustPoints.visible = preset.dustCount > 0;
@@ -6960,23 +6954,7 @@
         function createDynamicArenaLights() {
             const preset = getActiveQualityPreset();
 
-            puckGlowLight = new THREE.PointLight(0x38bdf8, 0.9 * LEGACY_LIGHT_SCALE, 8.5, 1);
-            puckGlowLight.position.set(0, 0.5, 0);
-            puckGlowLight.visible = preset.puckGlow;
-            scene.add(puckGlowLight);
-
-            puckTrailMesh = new THREE.Mesh(
-                new THREE.PlaneGeometry(0.36, 1.8),
-                new THREE.MeshBasicMaterial({
-                    color: 0x38bdf8,
-                    transparent: true,
-                    opacity: 0.0,
-                    side: THREE.DoubleSide
-                })
-            );
-            puckTrailMesh.rotation.x = -Math.PI / 2;
-            puckTrailMesh.position.y = 0.02;
-            scene.add(puckTrailMesh);
+            // l'alone a terra (updatePuckHalo) segna il disco: niente lampada né scia, non deve illuminare attorno
 
             if (preset.volumetricBeams) {
                 [-22, 0, 22].forEach(zPos => {
@@ -7117,36 +7095,6 @@
                 puckShadowMesh.position.set(puck.position.x, 0.003, puck.position.z);
                 const hScale = Math.max(0.55, 1.15 - puck.position.y * 0.22);
                 puckShadowMesh.scale.set(hScale, hScale, 1);
-            }
-
-            if (puck && puckGlowLight) {
-                puckGlowLight.position.set(puck.position.x, puck.position.y + 0.35, puck.position.z);
-                const spd = puckPhysics.velocity.length();
-                if (spd > 18) {
-                    puckGlowLight.color.setHex(0xf97316);
-                    puckGlowLight.intensity = 1.85 * LEGACY_LIGHT_SCALE;
-                } else {
-                    puckGlowLight.color.setHex(0x38bdf8);
-                    puckGlowLight.intensity = 0.85 * LEGACY_LIGHT_SCALE;
-                }
-
-                if (puckTrailMesh) {
-                    if (spd > 3.5) {
-                        const angle = Math.atan2(puckPhysics.velocity.x, puckPhysics.velocity.z);
-                        const trailLen = Math.min(3.8, spd * 0.13);
-                        puckTrailMesh.scale.set(1, trailLen / 1.8, 1);
-                        puckTrailMesh.rotation.z = -angle;
-                        puckTrailMesh.position.set(
-                            puck.position.x - Math.sin(angle) * (trailLen * 0.5),
-                            0.025,
-                            puck.position.z - Math.cos(angle) * (trailLen * 0.5)
-                        );
-                        puckTrailMesh.material.color.setHex(spd > 18 ? 0xf97316 : 0x38bdf8);
-                        puckTrailMesh.material.opacity = Math.min(0.52, spd * 0.02);
-                    } else {
-                        puckTrailMesh.material.opacity = 0;
-                    }
-                }
             }
 
             if (selectionRingMesh) {
@@ -9000,33 +8948,30 @@
         // in pista: true se la posa è della festa (il gesto del marcatore resta il suo, poi un compagno lo prende sotto braccio)
         const EMBRACE_AT = 1.7;                          // secondi di primo piano dopo cui arriva il compagno
         const huddleK = g => smooth01(Math.min(1, Math.max(0, (g.t - EMBRACE_AT + 0.35) / 0.7)));
-        // si stringono al marcatore: 'casco' due, uno di fronte all'altro; 'trio' in tre, col cerchio aperto verso l'obiettivo. true se la posa è scritta
-        function huddleUp(s, isScorer, dt) {
-            const g = goalCloseup, k = huddleK(g), slot = isScorer ? -1 : s.closeSlot || 0, two = g.huddle === 'casco';
-            if (slot >= (two ? 1 : 2) || (isScorer && k <= 0)) return false;
-            const C = g.home.clone(), turn = (a, b, w) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * w;
-            let to;                                              // posto finale; tutti guardano il centro C
-            if (two) { C.addScaledVector(g.side, -0.4); to = C.clone().addScaledVector(g.side, isScorer ? 0.4 : -0.4); }
-            else { C.addScaledVector(g.dir, 0.3); const a = [Math.PI, -1.15, 1.15][slot + 1]; to = C.clone().addScaledVector(g.dir, Math.cos(a) * 0.6).addScaledVector(g.side, Math.sin(a) * 0.6); }
+        // il finale del primo piano (src/game/GoalEndings.js): ognuno va al suo posto attorno al marcatore. true se la posa è scritta
+        function huddleUp(s, isScorer) {
+            const g = goalCloseup, E = window.HIL_GOAL_ENDINGS, k = huddleK(g), slot = isScorer ? -1 : s.closeSlot || 0, seat = E.seat(g.huddle, slot);
+            if (!seat || (isScorer && k <= 0)) return false;
+            const at = (x, f) => g.home.clone().addScaledVector(g.side, x).addScaledVector(g.dir, f), c = E.ENDINGS[g.huddle].c;
+            const C = at(c[0], c[1]), to = at(c[0] + seat.x, c[1] + seat.f), turn = (a, b, w) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * w;
             if (!s.huddleFrom || s.huddleFor !== g) { s.huddleFor = g; s.huddleFrom = s.mesh.position.clone(); }
             const y = s.mesh.position.y; s.mesh.position.lerpVectors(s.huddleFrom, to, k); s.mesh.position.y = isScorer ? y : 0;
-            const inward = Math.atan2(-(C.x - to.x), -(C.z - to.z));
-            s.rotationY = isScorer ? turn(g.yaw, inward, k) : turn(Math.atan2(-(g.home.x - s.huddleFrom.x), -(g.home.z - s.huddleFrom.z)), inward, k);
+            const face = seat.yaw === 'cam' ? g.yaw : Math.atan2(-(C.x - to.x), -(C.z - to.z));
+            s.rotationY = isScorer ? turn(g.yaw, face, k) : turn(Math.atan2(-(g.home.x - s.huddleFrom.x), -(g.home.z - s.huddleFrom.z)), face, k);
             s.mesh.rotation.y = s.rotationY;
             if (k < 0.45 && isScorer) return false;
-            const M = window.HIL_MATCH_MOVES, clip = k < 0.45 ? window.HIL_WIN_MOVES.arriva : two ? M.cascocontro : slot === 1 ? window.HIL_WIN_MOVES.pacchecasco : M.trio;
-            window.HIL_CLIPS.apply(s, clip, g.t - EMBRACE_AT + 0.35 + 0.37 * (slot + 1)); s._stickFrame = -1;
+            window.HIL_CLIPS.apply(s, k < 0.45 ? window.HIL_WIN_MOVES.arriva : E.clip(seat.clip), g.t - EMBRACE_AT + 0.35 + 0.37 * (slot + 1)); s._stickFrame = -1;
             return true;
         }
         function partyOnIce(s, isScorer, dt) {
-            if (goalCloseup && goalCloseup.huddle && !s.isGoalie && huddleUp(s, isScorer, dt)) return true;
+            if (goalCloseup && goalCloseup.huddle && !s.isGoalie && huddleUp(s, isScorer)) return true;
             const P = window.HIL_PARTY, g = goalCloseup;
             if (!P || !s.body3D) return false;
             if (s.isGoalie) return P.play(s, 'gioia', dt);
             const embrace = !!g && !!g.friend && g.t > EMBRACE_AT;
             if (g && g.huddle && isScorer) return false;
             if (isScorer) return embrace && P.play(s, 'braccetto', dt);
-            if (!g) return P.mate(s, dt, { moving: s.partyMove, speed: s.velocity.length() });
+            if (!g) return P.mate(s, dt, { moving: s.partyMove, speed: s.velocity.length(), gest: s.partyGest });
             const slot = s.closeSlot || 0, sc = g.scorer, pair = !!g.pair && (slot === 1 || slot === 2);
             if (slot === 0 && g.friend === s) {              // dal suo posto alle spalle fino al fianco destro del marcatore
                 const k = smooth01(Math.min(1, Math.max(0, (g.t - EMBRACE_AT + 0.35) / 0.5)));
@@ -9036,7 +8981,7 @@
                 s.rotationY = sc.rotationY + Math.atan2(Math.sin(to - sc.rotationY), Math.cos(to - sc.rotationY)) * (1 - k);
             } else if (pair) s.rotationY = slot === 1 ? Math.atan2(-g.side.x, -g.side.z) : Math.atan2(g.side.x, g.side.z);
             s.mesh.rotation.y = s.rotationY;
-            return P.mate(s, dt, { close: true, slot, embrace, pair });
+            return P.mate(s, dt, { close: true, slot, embrace: embrace && g.friend === s, pair, gest: s.partyGest });
         }
 
         function applyGoalCelebrationPose(s, t, isScorer) {
@@ -10973,7 +10918,10 @@
             }
             const side = new THREE.Vector3(best.z, 0, -best.x);
             // i più vicini subito dietro, uno per lato; gli altri più indietro
-            const pair = !!window.HIL_PARTY && mates.length > 2;        // due compagni si abbracciano fra loro
+            const real = window.HIL_GOAL_ENDINGS && window.HIL_PARTY && mates.every(m => m.body3D);
+            const ending = real ? window.HIL_GOAL_ENDINGS.choose({ mates: mates.length, back: !!currentGoalCelebration.back, goalie: sc.isGoalie }) : 'solo';
+            const pair = real && mates.length > 2 && ending === 'solo' && Math.random() < 0.2;        // ogni tanto due compagni si abbracciano fra loro
+            if (real) { const q = window.HIL_GOAL_ENDINGS.gests(mates.length); mates.forEach((m, i) => { m.partyGest = q[i]; }); }
             const slots = [[-0.95, 0.85], [1.05, 1.05], pair ? [1.71, 1.05] : [-2.0, 2.0], [2.0, 2.4]];
             mates.sort((a, b) => a.mesh.position.distanceToSquared(P) - b.mesh.position.distanceToSquared(P)).forEach((m, i) => {
                 const [x, back] = slots[Math.min(i, slots.length - 1)];
@@ -10995,10 +10943,7 @@
             sc.rotationY = Math.atan2(-best.x, -best.z);
             // chi indica il nome sulla maglia dà la schiena all'obiettivo
             if (currentGoalCelebration.back) sc.rotationY += Math.PI;
-            // il compagno lo prende sotto braccio, oppure (dalle partite vere) fronte contro fronte, o in quattro testa contro testa
-            const real = window.HIL_MATCH_MOVES && window.HIL_WIN_MOVES && !currentGoalCelebration.back && mates.every(m => m.body3D), pick = Math.random();
-            const huddle = !real || !mates.length || pick < 0.34 ? null : mates.length > 2 && pick > 0.67 ? 'trio' : 'casco';
-            goalCloseup = { scorer: sc, dir: best, side, t: 0, look: null, huddle, pair: pair && huddle !== 'trio', home: P.clone(), yaw: Math.atan2(-best.x, -best.z), friend: currentGoalCelebration.back ? null : mates[0] || null };
+            goalCloseup = { scorer: sc, dir: best, side, t: 0, look: null, ending, huddle: real && window.HIL_GOAL_ENDINGS.ENDINGS[ending].c ? ending : null, pair, home: P.clone(), yaw: Math.atan2(-best.x, -best.z), friend: ending === 'braccetto' ? mates[0] : null };
             if (carrierNameSprite) carrierNameSprite.visible = false;
             actionControlsBar.classList.add('hidden');
             goalMessage.classList.remove('hidden');
@@ -11015,14 +10960,14 @@
             g.scorer.mesh.updateMatrixWorld(true);
             const head = g.scorer.headGroup.getWorldPosition(new THREE.Vector3());
             const top = head.y;
-            if (g.huddle === 'casco') head.copy(g.home).addScaledVector(g.side, -0.4 * huddleK(g)).setY(top);
-            else if (g.huddle === 'trio') head.lerp(new THREE.Vector3().copy(g.home).addScaledVector(g.dir, 0.3).setY(head.y), huddleK(g));
+            const E = g.huddle ? window.HIL_GOAL_ENDINGS.ENDINGS[g.huddle] : null, hk = E ? huddleK(g) : 0;
+            if (E) head.lerp(new THREE.Vector3().copy(g.home).addScaledVector(g.side, E.c[0]).addScaledVector(g.dir, E.c[1]).setY(top), hk);      // al centro del gruppo
             else if (window.HIL_PARTY && g.friend && g.t > EMBRACE_AT) head.addScaledVector(g.side, -0.28);       // al centro fra i due abbracciati
             // segue la testa con calma: salti e piroette si vedono, l'inquadratura non trema
             if (!g.look) g.look = head.clone(); else g.look.lerp(head, 1 - Math.exp(-dt * 3.5));
             const k = smooth01(Math.min(1, g.t / GOAL_CLOSE_TIME));
-            camera.position.copy(g.look).addScaledVector(g.dir, 2.25 - k * 0.45 + (g.huddle === 'trio' ? 0.9 : 0.35) * (g.huddle ? huddleK(g) : 0)).addScaledVector(g.side, 0.4 - k * 0.3 + (g.huddle === 'trio' ? 0.3 * huddleK(g) : 0));
-            camera.position.y = Math.max(0.55, g.look.y - 0.12 + (g.huddle === 'trio' ? 0.2 * huddleK(g) : 0));
+            camera.position.copy(g.look).addScaledVector(g.dir, 2.25 - k * 0.45 + (E ? E.far * hk : 0)).addScaledVector(g.side, 0.4 - k * 0.3 + (E ? 0.3 * E.up * hk : 0));
+            camera.position.y = Math.max(0.55, g.look.y - 0.12 + (E ? E.up * hk : 0));
             camera.lookAt(g.look.x, g.look.y - 0.2, g.look.z);
             focusCameraOn(head.x, head.y, head.z);
         }
@@ -15970,13 +15915,11 @@
                 window.gameAudio.playStinger('goal', 1.6);
             }
 
-            let pool = GOAL_CELEBRATIONS.filter(c => !celebrationHistory.includes(c.id));
-            if (!pool.length) {
-                celebrationHistory = [];
-                pool = GOAL_CELEBRATIONS;
-            }
-            currentGoalCelebration = pool[Math.floor(Math.random() * pool.length)];
-            celebrationHistory.push(currentGoalCelebration.id);
+            // un'esultanza non torna finché non se ne sono viste altre dieci, neanche nella partita dopo
+            const ids = GOAL_CELEBRATIONS.map(c => c.id), E = window.HIL_GOAL_ENDINGS;
+            const celId = E ? E.fresh('gesto', ids, 10) : ids[Math.floor(Math.random() * ids.length)];
+            currentGoalCelebration = GOAL_CELEBRATIONS.find(c => c.id === celId);
+            if (E) { const q = E.gests(6); skaters.filter(s => s.team === scoringTeam && s.onIce && !s.isGoalie).forEach((s, i) => { s.partyGest = q[i % 6]; }); }
 
             spawnGoalCelebrationBurst(scoringTeam);
 
@@ -16128,8 +16071,8 @@
         let broadcastCam = null;      // stato smorzato della telecamera broadcast (punto guardato e ora)
 
         // --- ANIMAZIONE PUBBLICO SUGLI SPALTI, CURVA E CRONOMETRISTI ---
-        // Pubblico seduto che esulta: non salta più sul seggiolino. Ognuno, sempre allo stesso modo, o resta seduto e
-        // batte le mani, o si alza in piedi (cosce verticali, busto sopra i piedi) ed esulta con le braccia alzate;
+        // Pubblico seduto che esulta: ognuno, sempre allo stesso modo, o resta seduto o si alza in piedi (cosce verticali,
+        // busto sopra i piedi), senza mai saltare; i gesti sono in src/game/CrowdCheer.js;
         // finita l'esultanza si risiede. Le gambe le prende dalla sagoma costruita dal palazzetto: coscia orizzontale
         // + polpaccio (pubblico di base) o il solo polpaccio (moduli dei palazzetti).
         function crowdSeatRig(fan) {
@@ -16205,8 +16148,6 @@
                         fan.headGroup.rotation.y = Math.sin(time * 3 + fan.phase) * 0.15;
                         return;
                     }
-                    const wave = Math.sin(time * 11.5 + fan.phase);
-                    const wave2 = Math.cos(time * 9.5 + fan.phase * 1.3);
                     // inquadrature dopo il gol: esultano solo i tifosi della squadra che ha segnato
                     const fanOf = crowdCheerTeam && fan.mesh.userData.fanOf;
                     // chi è neutro: sei su dieci si uniscono alla festa di casa, due su dieci a quella degli ospiti
@@ -16215,33 +16156,17 @@
 
                     const rig = !fan.standing && !fan.idleFn ? crowdSeatRig(fan) : null;
                     if (rig) {
-                        // seduto: si alza (o resta seduto) con un passaggio morbido, senza saltare sul seggiolino
+                        // seduto: si alza (o resta seduto) con un passaggio morbido, mai saltando
                         const want = fan.cheerStands && intensity > 0.05 ? 1 : 0;
-                        fan.rise += Math.sign(want - fan.rise) * Math.min(Math.abs(want - fan.rise), dt * 2.6);
+                        fan.rise += Math.sign(want - fan.rise) * Math.min(Math.abs(want - fan.rise), dt * (1.3 + fan.phase % 1 * 0.7));
                         applySeatRise(fan, rig, fan.rise);
-                        fan.mesh.position.y = fan.baseY + (fan.cheerStands ? Math.max(0, wave) * 0.035 * fan.rise * intensity : 0);
-                        if (!fan.cheerStands) {
-                            // applaude: braccia in avanti, le mani si incontrano a tempo
-                            const clap = (Math.sin(time * 9.5 + fan.phase) + 1) / 2;
-                            fan.bodyPivot.rotation.z = -0.05 * intensity;
-                            fan.leftArmPivot.rotation.z = 0.18 + 1.0 * intensity;
-                            fan.rightArmPivot.rotation.z = 0.18 + 1.0 * intensity;
-                            fan.leftArmPivot.rotation.x = 0.35 + (0.12 + 0.3 * clap) * intensity;
-                            fan.rightArmPivot.rotation.x = -0.35 - (0.12 + 0.3 * clap) * intensity;
-                            fan.headGroup.rotation.z = 0;
-                            if (fan.mesh.userData.flagPivot) window.HIL_PEOPLE.updateCrowdFlag(fan, time, false);
-                            return;
-                        }
-                    } else {
-                        fan.mesh.position.y = fan.baseY + (0.18 + Math.max(0, wave) * 0.16) * intensity;
                     }
-                    fan.bodyPivot.rotation.z = -0.12 * intensity;
-                    fan.leftArmPivot.rotation.z = (2.55 + wave * 0.35) * intensity;
-                    fan.rightArmPivot.rotation.z = (2.55 + wave2 * 0.35) * intensity;
-                    fan.leftArmPivot.rotation.x = wave2 * 0.25 * intensity;
-                    fan.rightArmPivot.rotation.x = -wave * 0.25 * intensity;
-                    fan.headGroup.rotation.z = wave * 0.12 * intensity;
-                    if (fan.mesh.userData.flagPivot) window.HIL_PEOPLE.updateCrowdFlag(fan, time, true);
+                    // nessuno salta: solo braccia, busto e testa, ognuno coi suoi gesti (src/game/CrowdCheer.js)
+                    fan.mesh.position.y = fan.baseY;
+                    if (intensity <= 0 && fan.idleFn) { fan.idleFn(fan, time); return; }
+                    const cheers = window.HIL_CROWD_CHEER.pose(fan, time, intensity, intensity <= 0);
+                    const held = fan.mesh.userData.flagPivot;
+                    if (held && !(cheers && held.userData.glove)) window.HIL_PEOPLE.updateCrowdFlag(fan, time, cheers);
                 });
             } else {
                 crowdMembers.forEach(fan => {
@@ -16271,11 +16196,12 @@
                         applySeatRise(fan, fan.seatRig, fan.rise);
                     }
                     const idle = Math.sin(time * 1.8 + fan.phase);
-                    fan.mesh.position.y = fan.baseY + (fan.standing ? Math.max(0, idle) * 0.02 : 0);
+                    fan.mesh.position.y = fan.baseY;
                     fan.bodyPivot.rotation.z = idle * 0.03;
                     // braccia lungo i fianchi (seduti un po' in avanti, verso le cosce), appena aperte
                     fan.leftArmPivot.rotation.z = (fan.standing ? 0.12 : 0.26) + idle * 0.04;
                     fan.rightArmPivot.rotation.z = (fan.standing ? 0.12 : 0.26) - idle * 0.04;
+                    fan.leftArmPivot.rotation.y = fan.rightArmPivot.rotation.y = 0;
                     fan.leftArmPivot.rotation.x = fan.standing ? 0.07 : 0.13;
                     fan.rightArmPivot.rotation.x = fan.standing ? -0.07 : -0.13;
                     fan.headGroup.rotation.y = Math.sin(time * 0.9 + fan.phase) * 0.18;

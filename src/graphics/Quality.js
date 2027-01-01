@@ -1,5 +1,5 @@
 // --- QUALITÀ GRAFICA ADATTIVA ---
-// Dipende da: state.js (gfxQuality, renderer, scene, mainDirLight, puckGlowLight,
+// Dipende da: state.js (gfxQuality, renderer, scene, mainDirLight,
 //              arenaCeilingLights, arenaDustPoints, matchConfig, skaters, gameState)
 // e dalle funzioni: buildArenaEnvironmentMap, buildSelectedArena, rebuildMatchTeams,
 //                   setControlledPlayer, placeBenchSkatersImmediate (importate da game/Arena.js ecc.)
@@ -89,7 +89,7 @@ export function updateGraphicsQualityUI() {
  * Applica il livello di qualità grafica al renderer e alla scena Three.js.
  * @param {string} targetLevel  'low' | 'medium' | 'high'
  * @param {boolean} rebuildSceneAssets  Ricostruisce arena e skater se il livello è cambiato
- * @param {object} ctx  Contesto di gioco: { renderer, scene, mainDirLight, puckGlowLight,
+ * @param {object} ctx  Contesto di gioco: { renderer, scene, mainDirLight,
  *                       arenaCeilingLights, arenaDustPoints, arenaEnvMap, matchConfig,
  *                       skaters, gameState, buildArenaEnvironmentMap, buildSelectedArena,
  *                       rebuildMatchTeams, setControlledPlayer, placeBenchSkatersImmediate }
@@ -100,7 +100,7 @@ export function applyGraphicsQuality(targetLevel, rebuildSceneAssets = false, ct
     const preset = getActiveQualityPreset();
     updateGraphicsQualityUI();
 
-    const { renderer, scene, mainDirLight, puckGlowLight,
+    const { renderer, scene, mainDirLight,
             arenaCeilingLights = [], arenaDustPoints,
             matchConfig, skaters = [], gameState,
             buildArenaEnvironmentMap, buildSelectedArena,
@@ -132,7 +132,6 @@ export function applyGraphicsQuality(targetLevel, rebuildSceneAssets = false, ct
         scene.environment = null;
     }
     arenaCeilingLights.forEach((pt, idx) => { pt.visible = idx < preset.arenaLights; });
-    if (puckGlowLight) puckGlowLight.visible = preset.puckGlow;
     if (arenaDustPoints) arenaDustPoints.visible = preset.dustCount > 0;
 
     if (rebuildSceneAssets && prevLevel !== targetLevel && buildSelectedArena) {

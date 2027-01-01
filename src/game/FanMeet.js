@@ -12,7 +12,7 @@
     if (!M || !P3 || !C3 || !P3.data('bimbo_1') || typeof THREE === 'undefined') return;
     const STEP = 0.35, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
     // chiavi: [secondo, { L, R: mano rispetto alle spalle, in lunghezze del braccio; WL, WR: mano in un punto del gruppo (il vetro);
-    //          head [giro, su], lean, hop: saltelli, flat: palmo aperto in avanti }]
+    //          head [giro, su], lean, hop: quanto è agitato, flat: palmo aperto in avanti }]
     const REST = { L: [-.45, -.75, -.25], R: [.45, -.75, -.25], head: [0, 0], lean: 0, hop: 0, flat: 0, roll: 0 };
     const CLAP = [.10, -.28, -.62], UP = [.42, .82, -.15], MOUTH = [.10, .13, -.40];
     const m = a => [-a[0], a[1], a[2]];
@@ -98,9 +98,8 @@
             pose(t) {
                 const R = S.rows; let i = 0; while (i < R.length - 2 && t > R[i + 1][0]) i++;
                 const [ta, a] = R[i], [tb, b] = R[i + 1], f = ss((t - ta) / (tb - ta)), k = mix(a, b, f), P = kid.P, beat = Math.abs(Math.sin(t * 8.5)), laugh = Math.sin(t * 17) * .012;
-                kid.p.root.position.y = k.hop * beat * .09;
-                P.hip.position.copy(kid.hip); P.body.rotation.set(-k.lean - laugh, 0, Math.sin(t * 2.1) * .03); P.head.rotation.set(k.head[1] * .8 + laugh * 2, k.head[0], k.roll + Math.sin(t * 1.7) * .05 * (S.calm ? .3 : 1));
-                const bend = k.hop * (1 - beat) * .22; for (const s of 'LR') { P['leg' + s].rotation.x = bend; P['knee' + s].rotation.x = -bend * 1.9; }
+                // il pubblico non salta: 'hop' fa dondolare appena il busto, coi piedi fermi sul gradino
+                P.hip.position.copy(kid.hip); P.body.rotation.set(-k.lean - laugh, 0, Math.sin(t * 2.1) * .03 + k.hop * (beat - .5) * .07); P.head.rotation.set(k.head[1] * .8 + laugh * 2, k.head[0], k.roll + Math.sin(t * 1.7) * .05 * (S.calm ? .3 : 1));
                 // le due mani: ogni chiave può essere sul vetro o rispetto al corpo, si fondono i punti nel gruppo
                 kid.g.updateMatrixWorld(true); group.updateMatrixWorld(true);
                 const G = inv.copy(group.matrixWorld).invert().multiply(P.body.matrixWorld).clone(), spot = (c, s) => c['W' + s] ? V(...c['W' + s]) : V(...c[s]).multiplyScalar(kid.reachLen).add(kid.mid).applyMatrix4(G);
@@ -108,7 +107,7 @@
                 arms(kid, k, group);
                 // chi lo accompagna applaude; quando arriva la stecca alza le braccia
                 const c = Math.abs(Math.sin(t * 7.3)), u = S.gift ? ss((t - S.clip.via - FLY * .6) / .35) : 0, H = i => CLAP[i] + (UP[i] - CLAP[i]) * u, w = { L: [-(H(0) + c * .16 * (1 - u)), H(1), H(2)], R: [H(0) + c * .16 * (1 - u), H(1), H(2)], flat: .35 };
-                big.P.body.rotation.set(-.05, 0, Math.sin(t * 1.9) * .03); big.P.head.rotation.set(.05, clamp((S.child[0] - S.adult[0]) * -.5, -.5, .5) * (1 - .5 * u), 0); big.p.root.position.y = u * c * .04;
+                big.P.body.rotation.set(-.05, 0, Math.sin(t * 1.9) * .03); big.P.head.rotation.set(.05, clamp((S.child[0] - S.adult[0]) * -.5, -.5, .5) * (1 - .5 * u), 0);
                 if (S.calm) { w.L = [-.62, -.30, -.52]; w.R = [.30, -.62, -.50 + Math.sin(t * 1.3) * .02]; big.P.head.rotation.set(-.12, -.35, .06); }      // lo tiene accanto a sé
                 arms(big, w, group);
             },

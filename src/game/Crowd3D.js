@@ -90,7 +90,7 @@
                 // la mano va dove punta il braccio guida; tesa quando pende, più vicina davanti al petto (applauso) o in alto
                 T.copy(arm.position).addScaledVector(dir, L * (0.975 - ahead * (0.03 + 0.14 * smooth(-c * dir.x, 0, 0.22)) - 0.03 * high));
                 T.x += c * 0.16 * H1 * high;
-                if (dir.y < 0.5) T.x = c * Math.max(c * T.x, 0.04 * H1);
+                if (dir.y < 0.5 || bp.userData.clap) T.x = c * Math.max(c * T.x, 0.04 * H1);
                 if (lap) T.lerp(W.set(c * 0.1 * H1, 0.02 * H1, -0.35 * H1), lap);
                 if (typing) {
                     T.set(o.type[0], o.type[1] + (g1.rotation.z - 0.6) * 0.16, o.type[2] * c); conv(T).divideScalar(k);

@@ -4,7 +4,7 @@
 //   bench(list, staff, goalie, o)   una volta per frame. list: giocatori in panchina della squadra; staff: persone già in piedi lì;
 //                                   o: { key: identifica il gol, dt, seat: s => posto a sedere, span: [z0, z1], x: sponda, ready: già alla sponda }
 //   guests()                        portieri di riserva da raccordare in questo frame (non sono fra gli skaters)
-//   mate(s, dt, o)                  compagno in pista. o: { moving, speed, close: primo piano, slot, scorerYaw, side, embrace }
+//   mate(s, dt, o)                  compagno in pista. o: { moving, speed, close: primo piano, slot, embrace, pair, gest: il suo gesto }
 //   play(s, id, dt, o)              un gesto da solo: o: { flip, y, rate }
 (function () {
     const D = window.HIL_CONTACT_MOVES, C = window.HIL_CLIPS;
@@ -15,10 +15,11 @@
 
     // il gesto riparte quando cambia; una pausa della partita non lo fa ripartire
     function play(s, id, dt, o = {}) {
-        if (!able(s) || !D[id]) return false;
+        const clip = D[id] || (window.HIL_GOAL_ENDINGS && window.HIL_GOAL_ENDINGS.clip(id));
+        if (!able(s) || !clip) return false;
         const p = s.partyClip && s.partyClip.id === id && s.partyClip.flip === !!o.flip ? s.partyClip : (s.partyClip = { id, flip: !!o.flip, t: o.from || 0 });
         p.t += dt * (o.rate || 1);
-        const c = o.flip ? C.mirror(D[id]) : D[id];
+        const c = o.flip ? C.mirror(clip) : clip;
         C.apply(s, c, p.t); s._stickFrame = -1; s.leanZ = 0;
         if (o.y) s.mesh.position.y = o.y;
         return true;
@@ -31,8 +32,8 @@
     // posti alla sponda: ognuno davanti al suo sedile, scostandosi da allenatore, attrezzista e portiere
     function places(list, staff, goalie, o) {
         const all = list.map(s => ({ s, z: o.seat(s).z, half: 0.4 })).sort((a, b) => a.z - b.z);
-        // due vicini si abbracciano, lontano dallo staff
-        let hug = -1, far = 1.1;
+        // una volta su tre due vicini si abbracciano, lontano dallo staff
+        let hug = -1, far = Math.random() < 0.33 ? 1.1 : 99;
         for (let i = 0; i + 1 < all.length; i++) {
             const m = (all[i].z + all[i + 1].z) / 2, d = Math.min(...staff.map(p => Math.abs(p.z - m)), 9) + 0.6 * Math.random();
             if (all.length > 3 && d > far) { far = d; hug = i; }
@@ -82,9 +83,9 @@
         if (o.close) {
             if (o.slot === 0 && o.embrace) return play(s, 'braccetto', dt, { flip: true });                    // sotto braccio al marcatore, alla sua destra
             if (o.pair) return play(s, o.slot === 1 ? 'abbraccio' : 'abbracciato', dt);
-            return play(s, 'mucchio', dt, { flip: !!(o.slot % 2), rate: 1 + 0.06 * o.slot });
+            return play(s, o.gest || 'mucchio', dt, { flip: !o.gest && !!(o.slot % 2), rate: 1 + 0.06 * o.slot });
         }
-        if (!o.moving) return play(s, 'mucchio', dt, { flip: !!(s.lineIndex % 2) });
+        if (!o.moving) return play(s, o.gest || 'mucchio', dt, { flip: !o.gest && !!(s.lineIndex % 2) });
         s.partyClip = null;                                              // arriva di corsa, con la pattinata di sempre
         const A = window.HIL_SKATE_ANIM; s.poseFrame = frame();
         const st = A && s.skateMixer ? A.update(s, dt, { speed: o.speed, accSm: 0, brake: 0, puck: false, busy: false }) : Math.sin(window.HIL_POSE.frame * 0.15) * 0.4;
