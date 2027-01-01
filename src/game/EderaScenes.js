@@ -112,7 +112,7 @@
     PS.add('capitani', capitani, {}); PS.add('tutti', tutti, {}); PS.add('fiato', fiato, { freeze: 1, any: 1 });
     window.HIL_EDERA = {
         // non sempre, e non sempre la stessa: a volte i capitani, a volte la squadra, a volte tutte e due, a volte la regia di sempre
-        opening() { const r = Math.random(); return r < 0.32 ? ['tv_capitani'] : r < 0.6 ? ['tv_tutti'] : r < 0.78 ? ['tv_capitani', 'tv_tutti'] : r < 0.9 ? ['tv_scopa'] : []; },
+        opening() { const r = Math.random(); return r < 0.32 ? ['tv_capitani'] : r < 0.6 ? ['tv_tutti'] : r < 0.78 ? ['tv_capitani', 'tv_tutti'] : []; },
         goal: (type, g) => (type === 'goal_terra' ? terra(g) : solo(g))
     };
 })();

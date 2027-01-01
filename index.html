@@ -12888,14 +12888,14 @@
                 pendingScorerShot = null;
                 const pick = list => { const pool = list.filter(t => !goalShotRecent.includes(t)); return pool[Math.floor(Math.random() * pool.length)]; };
                 const types = [pick(GOAL_SHOT_PARTY), pick(goal.emptyNet ? GOAL_SHOT_REST.filter(t => t !== 'goal_beaten' && t !== 'goal_goalie' && t !== 'goal_solo') : GOAL_SHOT_REST)];
-                if (Math.random() < 0.18) types[1] = 'tv_scopa';           // mentre si festeggia si pulisce la pista
+                if (window.HIL_PAUSE_SHOTS && HIL_PAUSE_SHOTS.mop()) types[1] = 'tv_scopa';           // mentre si festeggia si pulisce la pista (una volta a partita)
                 goalShotRecent = goalShotRecent.concat(types).slice(-6);
                 startCutaway(2, null, { goal, types });
             } else {
-                // primo ingaggio: capitani, squadra in cerchio (src/game/EderaScenes.js); inizio degli altri tempi: spesso si pulisce la pista
+                // primo ingaggio: capitani, squadra in cerchio (src/game/EderaScenes.js); negli altri tempi si pulisce la pista, se non si è ancora visto
                 const open = cutShortNext && window.HIL_EDERA ? HIL_EDERA.opening() : [];
                 if (open.length) startCutaway(open.length, null, { types: open });
-                else startCutaway(cutShortNext ? 1 : 2, !cutShortNext && Math.random() < 0.6 ? 'tv_scopa' : null);
+                else startCutaway(cutShortNext ? 1 : 2, !cutShortNext && window.HIL_PAUSE_SHOTS && HIL_PAUSE_SHOTS.mop() ? 'tv_scopa' : null);
             }
             cutShortNext = false;
         }

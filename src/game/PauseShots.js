@@ -67,14 +67,16 @@
     const NEW = () => window.HIL_PAUSE_SCENES;             // scene nuove dalla finale, con le telecamere della diretta
     let ctx = null;
     function shot(type) { if (type.startsWith('tv_')) return NEW().shot(type, ctx); return type === 'time_home' ? timeout('home') : type === 'time_guest' ? timeout('guest') : type === 'circle' ? circle() : type === 'ref_talk' ? refTalk() : null; }
-    let coachAt = -1, mopAt = -1;
+    let coachAt = -1, mopSeen = false, mopDue = 0;
+    // chi pulisce la pista: una volta a partita, alla prima pausa dopo un momento a caso (fra il 1' e il 30' di gioco)
+    const mop = () => !mopSeen && clockAt() >= mopDue && !!NEW() && NEW().types.includes('tv_scopa');
     const clockAt = () => (currentPeriod - 1) * 1200 + 1200 - gameTime;
     // di solito quello di chi è sotto
     function coachType(team) { const t = team || (scoreHome !== scoreGuest && Math.random() < 0.65 ? (scoreHome < scoreGuest ? 'home' : 'guest') : Math.random() < 0.5 ? 'home' : 'guest'); return (Math.random() < 0.6 ? 'coach_player_' : 'coach_team_') + t; }
     // quali sono adatte adesso: il time-out lo chiama chi è sotto, o chiunque nel finale
     function pool() {
         const last = currentPeriod >= TOTAL_PERIODS, out = ['circle', 'ref_talk'], at = clockAt();
-        if (NEW()) out.push(...new Set(NEW().why('any')));
+        if (NEW()) out.push(...new Set(NEW().why('any').filter(k => k !== 'tv_scopa')));
         // l'allenatore con un giocatore o con la panchina: una ogni tanto, mai due di fila
         if (window.HIL_COACH_SCENES && (coachAt < 0 || at - coachAt > 260)) out.push(coachType());
         if (!done.home && (scoreHome < scoreGuest || last)) out.push('time_home');
@@ -84,8 +86,7 @@
     // durante una pausa: quale inquadratura, o null. Mai due ravvicinate (almeno 3 minuti di cronometro)
     function pick(why, team) {
         const at = clockAt();
-        // chi pulisce la pista si vede spesso: più tempo è passato dall'ultima volta, più è probabile, anche a ridosso di un'altra scena
-        if (NEW() && NEW().types.includes('tv_scopa') && Math.random() < Math.min(0.55, mopAt < 0 ? 0.3 + at / 1500 : (at - mopAt - 150) / 650)) { asker = null; return 'tv_scopa'; }
+        if (mop()) { asker = null; return 'tv_scopa'; }
         if (lastAt >= 0 && Math.abs(at - lastAt) < 130) return null;
         const L = window.HIL_LIFE && HIL_LIFE.plan; ctx = { team, vic: why === 'foul' && L ? L.vic : null, gk: why === 'freeze' && L && L.g ? L.g.team : null };
         const p = pool(), late = at > 900, time = p.find(k => k.startsWith('time_')); let type = null;
@@ -93,8 +94,8 @@
         else if (window.HIL_COACH_SCENES && (coachAt < 0 || at - coachAt > 260) && Math.random() < 0.22) type = coachType(why === 'foul' ? team : null);
         else if (why === 'foul' ? Math.random() < 0.4 : Math.random() < 0.2) type = why === 'foul' ? 'ref_talk' : 'circle';
         // quasi metà delle volte una delle scene nuove al posto di niente o di quelle di sempre (mai al posto del time-out)
-        if (NEW() && !(type && /^(time|coach)_/.test(type)) && Math.random() < (why === 'foul' ? 0.6 : 0.42)) type = any(NEW().why(why));
+        if (NEW() && !(type && /^(time|coach)_/.test(type)) && Math.random() < (why === 'foul' ? 0.6 : 0.42)) type = any(NEW().why(why).filter(k => k !== 'tv_scopa')) || type;
         asker = type === 'ref_talk' ? team : null; if (type) lastAt = at; return type;
     }
-    window.HIL_PAUSE_SHOTS = { shot, pool, pick, shown(type) { ctx = null; if (type === 'tv_scopa') mopAt = clockAt(); if (NEW() && type.startsWith('tv_')) NEW().shown(type); if (type.startsWith('coach_')) coachAt = lastAt = clockAt(); }, begin() { if (window.HIL_MOMENTS) HIL_MOMENTS.begin(); coachAt = mopAt = -1; done.home = done.guest = false; asker = null; lastAt = -1; }, types: ['time_home', 'time_guest', 'circle', 'ref_talk'].concat(window.HIL_PAUSE_SCENES ? HIL_PAUSE_SCENES.types : []) };
+    window.HIL_PAUSE_SHOTS = { shot, pool, pick, mop, shown(type) { ctx = null; if (type === 'tv_scopa') mopSeen = true; if (NEW() && type.startsWith('tv_')) NEW().shown(type); if (type.startsWith('coach_')) coachAt = lastAt = clockAt(); }, begin() { if (window.HIL_MOMENTS) HIL_MOMENTS.begin(); coachAt = -1; mopSeen = false; mopDue = 60 + Math.random() * 1740; done.home = done.guest = false; asker = null; lastAt = -1; }, types: ['time_home', 'time_guest', 'circle', 'ref_talk'].concat(window.HIL_PAUSE_SCENES ? HIL_PAUSE_SCENES.types : []) };
 })();
