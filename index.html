@@ -10044,6 +10044,7 @@
             if (ref.body3D) {
                 const hair = !female ? undefined : ASIAN_REFEREE_NATS.includes(pick.nat) || H.variantInfo(variant).eth !== 'cau' ? '#15100d' : ['#2a1d14', '#3b2417', '#1b1310', '#5a3a22', '#8a6238'][Math.floor((u * 13) % 1 * 5)];
                 ref.body3D.setLook({ head: { face: H.variantInfo(variant).id, facial, hair } });
+                if (ref.femaleBody) ref.mesh.scale.setScalar((164 + 9 * ((u * 29) % 1)) / 181);      // statura: 164-173 cm, come per i giocatori (181 = scala 1)
             }
             else window.HIL_PEOPLE.applyHead(ref.headMesh, { variant, facial });
             ref.refFemale = female;
@@ -10075,6 +10076,7 @@
                 if (ref.body3D && window.HIL_REFEREE3DW && !!ref.femaleBody !== female) {
                     const old = ref; ref = referees[i] = createSkater('ref', female ? 'ref_w' : 'ref', 'ref', 'REF', 0, false, '', '');
                     Object.assign(ref, { femaleBody: female, refKit: refereeKit(), side: old.side, rotationY: old.rotationY });
+                    if (female) { ref.body3D.setWidth(0.91); [ref.leftArmPivot, ref.rightArmPivot].forEach(a => { a.position.x *= 0.92; }); }      // più snella dell'arbitro uomo
                     ref.mesh.position.copy(old.mesh.position); ref.mesh.rotation.copy(old.mesh.rotation); ref.mesh.visible = old.mesh.visible;
                     scene.remove(old.mesh); old.body3D.dispose(); scene.add(ref.mesh);
                 }
