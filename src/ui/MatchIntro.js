@@ -107,6 +107,8 @@
     const clubOf = side => CLUB_ROSTERS[side === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
     const logoOf = id => getClubLogoSVG(id, 'mx-crest');
     const SIDES = ['home', 'guest'];
+    // stemmi stretti: in filigrana il giocatore li coprirebbe quasi del tutto, quindi vanno più grandi e verso il bordo
+    const SLIM_CRESTS = ['milano', 'anglet', 'caen', 'kemarin', 'metropolitano', 'rubi', 'zlin'];
     const colorsOf = side => {
         const th = (typeof ROSTER_THEMES !== 'undefined' && ROSTER_THEMES[clubOf(side).id]) || { primary: '#1e293b', secondary: '#0b1020' };
         return window.HIL_PLAYER_STAGE.palette(th.primary, th.secondary);
@@ -177,6 +179,7 @@
         const team = side => `<div class="dx-team dx-${side}">${logoOf(clubOf(side).id)}<h2 translate="no">${esc(nameOf(side))}</h2><small>${esc(whoOf(side))}</small></div>`;
         if (current.stage) { current.stage.dispose(); current.stage = null; }
         el.innerHTML = `<canvas class="mx-bg is-on"></canvas><canvas class="mx-bg is-on"></canvas><div class="mx-grain"></div>
+            <div class="dx-marks" aria-hidden="true">${SIDES.map(side => `<div class="mx-mark dx-${side}${SLIM_CRESTS.includes(clubOf(side).id) ? ' is-out' : clubOf(side).id === 'time42' ? ' is-square' : ''}">${logoOf(clubOf(side).id)}</div>`).join('')}</div>
             <header class="mx-top">
                 <p>${esc(opts.label || tr(KIND[opts.kind] || KIND.friendly))}</p>
                 <h1 translate="no">${esc(arena.shortTitle || arena.name || '')}</h1>

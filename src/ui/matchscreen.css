@@ -86,6 +86,12 @@
 /* ogni metà ha i fari della sua squadra: si fondono al centro */
 .dx-screen > .mx-bg { -webkit-mask-image: linear-gradient(100deg, #000 46%, transparent 54%); mask-image: linear-gradient(100deg, #000 46%, transparent 54%); }
 .dx-screen > .mx-bg + .mx-bg { transform: scaleX(-1); -webkit-mask-image: linear-gradient(80deg, #000 46%, transparent 54%); mask-image: linear-gradient(80deg, #000 46%, transparent 54%); }
+/* stemma in filigrana dietro ogni giocatore; quelli stretti (is-out) verso il bordo, o il giocatore li coprirebbe */
+.dx-marks { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.dx-marks .mx-mark { position: absolute; top: 45%; height: 84vh; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: .13; } .dx-marks .dx-home { left: 18.5%; } .dx-marks .dx-guest { left: 81.5%; }
+/* logo a quadrato pieno (Time 4.2): in tondo, o si vedrebbe il riquadro */
+.dx-marks .is-square { height: 66vh; border-radius: 50%; overflow: hidden; }
+.dx-marks .is-out { height: 104vh; } .dx-marks .is-out.dx-home { left: 8%; } .dx-marks .is-out.dx-guest { left: 92%; }
 .dx-screen .mx-top { text-align: center; padding-bottom: calc(var(--u) * .8); }
 .dx-screen .dx-stand { z-index: 1; margin: 0 0 calc(var(--u) * .5); cursor: grab; touch-action: pan-y; } .dx-screen .dx-stand:active { cursor: grabbing; }
 .dx-stand.dx-home { grid-area: home; margin-left: 14%; } .dx-stand.dx-guest { grid-area: guest; margin-right: 14%; }
@@ -124,6 +130,7 @@
 }
 @media (max-width: 760px) and (orientation: portrait) {
     .cp-overlay.dx-screen { grid-template: "top top" auto "home guest" 42vh "panel panel" max-content "tiles tiles" auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
+    .dx-marks .mx-mark { top: 29vh; height: 34vh; } .dx-marks .is-square { height: 30vh; } .dx-marks .is-out { height: 46vh; } .dx-marks .dx-home { left: 22%; } .dx-marks .dx-guest { left: 78%; }
     .dx-screen .dx-stand { margin: 6px 0; } .dx-screen .mx-star { margin-top: 6px; } .dx-screen .mx-star b { font-size: 30px; } .dx-screen .mx-star span { font-size: 12px; } .dx-screen .mx-star em { display: none; }
     .dx-panel { padding: 14px 12px; gap: 14px; } .dx-body { gap: 12px; grid-template-rows: auto; } .dx-team .mx-crest { width: 46px; height: 46px; padding: 5px; } .dx-cmp { gap: 10px; } .dx-cmp > div { column-gap: 8px; } .dx-cmp span { min-width: 70px; font-size: 13px; }
     .dx-body h3 { font-size: 14px; } .dx-tacs { gap: 6px; grid-auto-rows: auto; } .dx-tacs small { top: 11px; } .dx-tac { min-height: 74px; padding: 20px 8px 8px; gap: 8px; } .dx-screen .dx-tac .tc-svg { height: 44px; max-height: none; } .dx-tac b { max-width: none; font-size: 13px; }
