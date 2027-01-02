@@ -7,6 +7,7 @@
 //      preset: la qualità grafica in uso (getActiveQualityPreset): modello pieno o semplificato, risoluzione, bordi,
 //      ombre e riflessi del giocatore sono quelli che ha in partita da vicino
 //   await st.show('home' | 'guest', { light, light2 });  st.turn(px);  st.resize();  st.dispose();
+//   due giocatori insieme: create({ canvas, anchors: { home, guest }, makePlayer });  await st.showPair({ home, guest });  st.turnSide(side, px);
 //   HIL_PLAYER_STAGE.palette(primary, secondary) -> { base, light, light2, ink };  paint(canvas, palette)
 (function () {
     'use strict';
@@ -99,7 +100,8 @@
         { const g = spot.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.75)'); r.addColorStop(0.5, 'rgba(0,0,0,.35)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }
         const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(spot), transparent: true, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.002; scene.add(blob);
 
-        const men = {}; let cur = null, spin = 0, spinTo = 0, last = 0, stop = false, turnNo = 0;
+        const cams = o.anchors && { home: camera.clone(), guest: camera.clone() };
+        const men = {}; let cur = null, pair = null, spin = 0, spinTo = 0, last = 0, stop = false, turnNo = 0;
         function man(side) {
             if (men[side]) return men[side];
             const s = o.makePlayer(side); if (!s) return null;
@@ -126,8 +128,12 @@
         }
         function resize() {
             const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-            const r = o.anchor.getBoundingClientRect(), c = cv.getBoundingClientRect(), z = c.width / w || 1;
             const pr = Math.min(window.devicePixelRatio || 1, Q.pixelRatio); renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
+            if (o.anchors) for (const side in o.anchors) aim(cams[side], o.anchors[side], w, h); else aim(camera, o.anchor, w, h);
+        }
+        // inquadra il giocatore nel suo riquadro della pagina
+        function aim(camera, anchor, w, h) {
+            const r = anchor.getBoundingClientRect(), c = cv.getBoundingClientRect(), z = c.width / w || 1;
             const top = (r.top - c.top) / z, bottom = (r.bottom - c.top) / z, mid = ((r.left + r.right) / 2 - c.left) / z;
             const seen = TALL * h / Math.max(40, bottom - top), y = (bottom / h - 0.5) * seen;
             camera.fov = 2 * Math.atan(seen / 2 / FAR) * 180 / Math.PI; camera.aspect = w / h;
@@ -140,11 +146,23 @@
             step(dt);
         }
         function step(dt) {
+            if (pair) { stepPair(dt); return; }
             if (!cur) return;
             spin += (spinTo - spin) * (1 - Math.exp(-9 * dt));
             pose(cur, dt); cur.s.mesh.rotation.y = FACING + spin;
             renderer.render(scene, camera);
         }
+        // uno per volta nello stesso disegno, ognuno con le luci della sua squadra
+        function stepPair(dt) {
+            renderer.autoClear = false; renderer.clear();
+            pair.forEach(p => {
+                p.spin += (p.spinTo - p.spin) * (1 - Math.exp(-9 * dt)); pose(p.m, dt);
+                pair.forEach(k => { k.m.s.mesh.visible = k === p; });
+                p.m.s.mesh.rotation.y = Math.PI + (p.side === 'home' ? 0.26 : -0.26) + p.spin;      // di tre quarti, uno verso l'altro
+                tint(p.P); renderer.clearDepth(); renderer.render(scene, cams[p.side]);
+            });
+        }
+        const tint = P => { rimL.color.set(P.light).lerp(new THREE.Color(1, 1, 1), 0.35); rimR.color.set(P.light2).lerp(new THREE.Color(1, 1, 1), 0.35); };
         // immagini della divisa e del volto arrivate? prima il giocatore sarebbe nero
         function loaded(root) {
             let ok = true;
@@ -157,26 +175,36 @@
         async function show(side, P) {
             const my = ++turnNo, m = man(side); cur = null; if (!m) return false;
             for (const k in men) men[k].s.mesh.visible = men[k] === m;
-            rimL.color.set(P.light).lerp(new THREE.Color(1, 1, 1), 0.35); rimR.color.set(P.light2).lerp(new THREE.Color(1, 1, 1), 0.35);
-            resize(); pose(m, 0);
-            const t = performance.now(), late = () => stop || my !== turnNo;
+            tint(P); resize(); pose(m, 0);
+            if (!await ready([m], () => stop || my !== turnNo)) return false;
+            cur = m; spinTo = 0; spin = 0.9;                         // entra girandosi verso chi guarda
+            step(0.016); return true;
+        }
+        // P: { home, guest }, le tavolozze delle due squadre; stesse risposte di show()
+        async function showPair(P) {
+            const my = ++turnNo, list = ['home', 'guest'].map(side => ({ side, m: man(side), P: P[side], spin: side === 'home' ? -0.7 : 0.7, spinTo: 0 }));
+            if (list.some(p => !p.m)) return false;
+            resize(); list.forEach(p => { p.m.s.mesh.visible = true; pose(p.m, 0); });
+            if (!await ready(list.map(p => p.m), () => stop || my !== turnNo)) return false;
+            pair = list; step(0.016); return true;
+        }
+        async function ready(list, late) {
+            const t = performance.now();
             try { await Promise.race([renderer.compileAsync(scene, camera), wait(8000)]); } catch (e) { /* si compila al primo disegno */ }
-            while (!late() && !loaded(m.s.mesh) && performance.now() - t < 8000) await wait(40);
+            while (!late() && !list.every(m => loaded(m.s.mesh)) && performance.now() - t < 8000) await wait(40);
             // le immagini grandi si decodificano da parte e si caricano una per fotogramma, invece che tutte al primo disegno
-            const maps = new Set(); m.s.mesh.traverse(n => [].concat(n.material || []).forEach(k => { if (k.map) maps.add(k.map); }));
+            const maps = new Set(); list.forEach(m => m.s.mesh.traverse(n => [].concat(n.material || []).forEach(k => { if (k.map) maps.add(k.map); })));
             for (const x of maps) {
                 if (late()) return false;
                 try { if (x.image && x.image.decode) await x.image.decode(); if (!late()) renderer.initTexture(x); } catch (e) { /* si carica al primo disegno */ }
                 await wait(0);
             }
-            if (late()) return false;
-            cur = m; spinTo = 0; spin = 0.9;                         // entra girandosi verso chi guarda
-            step(0.016); return true;
+            return !late();
         }
         requestAnimationFrame(frame);
-        return { show, resize, step, turn: px => { spinTo += px * 0.011; }, get man() { return cur; }, renderer, scene, camera,
+        return { show, showPair, turnSide: (side, px) => { const p = pair && pair.find(k => k.side === side); if (p) p.spinTo += px * 0.011; }, resize, step, turn: px => { spinTo += px * 0.011; }, get man() { return cur; }, renderer, scene, camera,
             dispose() {
-                stop = true; cur = null;
+                stop = true; cur = pair = null;
                 // geometrie, materiali e immagini sono in comune con la partita: si libera solo ciò che è di questa scena
                 for (const k in men) men[k].s.mesh.traverse(m => { if (m.skeleton) m.skeleton.dispose(); });
                 if (env) env.dispose(); if (key.shadow.map) key.shadow.map.dispose();

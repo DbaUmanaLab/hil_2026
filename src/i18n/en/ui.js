@@ -43,7 +43,7 @@ I18N.add('en', {
     'Attuale': 'Current',
     'Squadra mostrata': 'Team shown',
     'Formazione': 'Lineup',
-    'Linee e allenatore': 'Lines and coach',
+    'Linee e allenatori': 'Lines and coaches',
     'Torna ai valori': 'Back to ratings',
     'Scendi in pista': 'Hit the rink',
     'Scegli il palazzetto': 'Choose the arena',

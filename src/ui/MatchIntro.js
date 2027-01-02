@@ -4,8 +4,9 @@
 // (matchConfig, CLUB_ROSTERS, CLUB_RATINGS, ARENA_CATALOG, ROSTER_THEMES, TEAM_DATA, DIFFICULTY_LEVELS,
 //  DIFFICULTY_IDS, normDifficulty, getClubLogoSVG, getUserTeam) e _t() di src/i18n/i18n.js.
 //
-//  - MatchIntro.open({ kind, label, onBack, onPlay(levelId) }): schermata con i fari nei colori della squadra
-//    mostrata (casa o ospiti), il suo giocatore 3D (src/ui/PlayerStage.js), valori, schemi e formazione; in basso "Scendi in pista" (con il livello proposto, l'ultimo usato in qualsiasi
+//  - MatchIntro.open({ kind, label, onBack, onPlay(levelId) }): schermata con i fari nei colori delle due squadre
+//    e un giocatore 3D per parte (src/ui/PlayerStage.js), così si vede se le maglie si somigliano; al centro il confronto fra valori
+//    e schemi, oppure le due formazioni; in basso "Scendi in pista" (con il livello proposto, l'ultimo usato in qualsiasi
 //    partita) e il pulsante che apre la scelta del livello. kind: 'friendly' | 'quick' | 'rematch' |
 //    'competition' (modalità torneo e Hockey Manager, con label = competizione e turno).
 //  - window.pickDifficulty({ title, sub, current, currentTag, onPick(id), onCancel() }): la stessa scelta del
@@ -105,37 +106,39 @@
 
     const clubOf = side => CLUB_ROSTERS[side === 'home' ? matchConfig.homeClub : matchConfig.guestClub];
     const logoOf = id => getClubLogoSVG(id, 'mx-crest');
+    const SIDES = ['home', 'guest'];
     const colorsOf = side => {
         const th = (typeof ROSTER_THEMES !== 'undefined' && ROSTER_THEMES[clubOf(side).id]) || { primary: '#1e293b', secondary: '#0b1020' };
         return window.HIL_PLAYER_STAGE.palette(th.primary, th.secondary);
     };
     const starOf = side => { const c = clubOf(side); return c.lines && c.lines[0] && c.lines[0][0] || c.goalie; };      // il centro della prima linea
 
-    function ratingsHtml(id) {
-        const r = (typeof CLUB_RATINGS !== 'undefined' && CLUB_RATINGS[id]) || { off: 70, def: 70, goa: 70 };
+    // valori a specchio: la casa verso sinistra, gli ospiti verso destra
+    function ratingsHtml() {
+        const R = id => (typeof CLUB_RATINGS !== 'undefined' && CLUB_RATINGS[id]) || { off: 70, def: 70, goa: 70 }, h = R(clubOf('home').id), g = R(clubOf('guest').id);
         // le valutazioni vanno più o meno da 60 a 90: barra piena a 90
-        const pct = v => Math.max(6, Math.min(100, (v - 55) / 35 * 100)).toFixed(0);
-        return [['Attacco', r.off], ['Difesa', r.def], ['Portiere', r.goa]].map(([l, v]) =>
-            `<div class="mx-kpi"><b>${v}</b><span>${esc(tr(l))}</span><i><u style="width:${pct(v)}%"></u></i></div>`).join('');
+        const bar = v => `<i><u style="width:${Math.max(6, Math.min(100, (v - 55) / 35 * 100)).toFixed(0)}%"></u></i>`;
+        return [['Attacco', 'off'], ['Difesa', 'def'], ['Portiere', 'goa']].map(([l, k]) => `<div><b>${h[k]}</b>${bar(h[k])}<span>${esc(tr(l))}</span>${bar(g[k])}<b>${g[k]}</b></div>`).join('');
     }
-    // schemi in uso (src/game/Tactics.js), uno per situazione: aprono la scelta sulla scheda giusta
-    function tacticsHtml(side) {
+    // schemi in uso (src/game/Tactics.js), uno per situazione: ogni metà riga apre la scelta della sua squadra, sulla scheda giusta
+    function tacticsHtml() {
         const T = window.HIL_TACTICS; if (!T) return '';
-        const cur = T.get(side);
-        return Object.keys(CAT).map(k => { const t = T.byId[cur[k]]; return `<button type="button" class="mx-tac" data-mx-tac="${k}" title="${esc(tr('Cambia gli schemi di gioco'))}">
-            ${T.svgDiagram(t)}<span><small>${esc(tr(CAT[k]))}</small><b>${esc(tr(t.short))}</b></span></button>`; }).join('');
+        const cur = { home: T.get('home'), guest: T.get('guest') };
+        const half = (side, k) => { const t = T.byId[cur[side][k]]; return `<button type="button" class="dx-tac" data-mx-tac="${side}|${k}" title="${esc(tr('Cambia gli schemi di gioco'))}" aria-label="${esc(`${nameOf(side)}, ${tr(CAT[k])}: ${tr(t.short)}`)}">${T.svgDiagram(t)}<b>${esc(tr(t.short))}</b></button>`; };
+        return `<h3>${esc(tr('Schemi di gioco'))}</h3><div class="dx-tacs">${Object.keys(CAT).map(k => `<div>${half('home', k)}<small>${esc(tr(CAT[k]))}</small>${half('guest', k)}</div>`).join('')}</div>`;
     }
     function playerRow(p, role) {
         if (!p) return '';
         const first = p.first ? esc(p.first.charAt(0)) + '. ' : '';
         return `<li><b>${esc(p.num || '–')}</b><small>${esc(tr(role))}</small><span translate="no">${first}${esc(p.name || '')}</span></li>`;
     }
-    function rosterHtml(club) {
-        const coach = (window.TEAM_DATA && TEAM_DATA.coaches[club.id]) || null;
-        return `${(club.lines || []).slice(0, 3).map((ln, i) => `<div><h4>${esc(tr('Linea {0}', i + 1))}</h4><ul>${ln.map(p => playerRow(p, POS[p.role] || p.role)).join('')}</ul></div>`).join('')}
-            <div><h4>${esc(tr('Portiere'))}</h4><ul>${playerRow(club.goalie, 'P')}</ul>
+    function rosterHtml(side) {
+        const club = clubOf(side), coach = (window.TEAM_DATA && TEAM_DATA.coaches[club.id]) || null;
+        return `<div class="dx-${side}">${(club.lines || []).slice(0, 3).map((ln, i) => `<h4>${esc(tr('Linea {0}', i + 1))}</h4><ul>${ln.map(p => playerRow(p, POS[p.role] || p.role)).join('')}</ul>`).join('')}
+            <h4>${esc(tr('Portiere'))}</h4><ul>${playerRow(club.goalie, 'P')}</ul>
             ${coach ? `<h4>${esc(tr(TEAM_DATA.coachLabel(club.id)))}</h4><p translate="no">${esc(coach.first || '')} ${esc(coach.last || '')}</p>` : ''}</div>`;
     }
+    const nameOf = side => { const c = clubOf(side); return c.shortName || c.name; };
     const whoOf = side => `${tr(side === 'home' ? 'Casa' : 'Ospiti')} • ${getUserTeam() === side ? tr('Tu') : 'CPU'}`;
 
     // lo stesso giocatore della partita, con la divisa scelta
@@ -145,63 +148,43 @@
     const tile = (cls, attr, ic, label, value) => `<button type="button" class="mx-tile ${cls}" ${attr}><b>${esc(label)}</b><span>${value || ''}</span>${icon(ic)}</button>`;
     const diffValue = () => `<i class="mx-dot is-${current.level}"></i>${esc(tr(DIFFICULTY_LEVELS[current.level].label))}`;
 
-    // parti che cambiano con la squadra mostrata
-    function panelHtml(side) {
-        const club = clubOf(side), league = window.TEAM_DATA ? TEAM_DATA.leagueOf(club.league) : { name: club.league };
-        return `<div class="mx-mark" aria-hidden="true">${logoOf(club.id)}</div>
-            <div class="mx-title"><h2 translate="no">${esc(club.name)}</h2><p>${esc(league.name || club.league)}</p></div>
-            ${current.view === 'team' ? `<div class="mx-roster">${rosterHtml(club)}</div>`
-                : `<div class="mx-kpis">${ratingsHtml(club.id)}</div><div class="mx-tacs"><h3>${esc(tr('Schemi di gioco'))}</h3>${tacticsHtml(side)}</div>`}`;
-    }
     function starHtml(side) {
         const p = starOf(side); if (!p) return '';
         return `<b>${esc(p.num || '')}</b><span translate="no"><small>${esc(p.first || '')}</small>${esc(p.name || '')}</span><em>${esc(tr(ROLE[p.role] || ''))}</em>`;
     }
+    // riquadro al centro: confronto fra valori e schemi, oppure le due formazioni
     function fillPanel() {
-        const { el, side } = current;
-        el.querySelector('.mx-panel').innerHTML = panelHtml(side);
-        el.querySelectorAll('[data-mx-tac]').forEach(b => { b.onclick = () => openTactics(b.dataset.mxTac, `[data-mx-tac="${b.dataset.mxTac}"]`); });
+        const { el, view } = current, team = view === 'team', box = el.querySelector('.dx-body');
+        box.classList.toggle('is-team', team);
+        box.innerHTML = team ? SIDES.map(rosterHtml).join('') : `<div class="dx-cmp">${ratingsHtml()}</div>${tacticsHtml()}`;
+        box.querySelectorAll('[data-mx-tac]').forEach(b => { b.onclick = () => openTactics(...b.dataset.mxTac.split('|'), `[data-mx-tac="${b.dataset.mxTac}"]`); });
         const t = el.querySelector('[data-mx-team]');
-        t.classList.toggle('is-on', current.view === 'team');
-        t.querySelector('span').textContent = tr(current.view === 'team' ? 'Torna ai valori' : 'Linee e allenatore');
+        t.classList.toggle('is-on', team);
+        t.querySelector('span').textContent = tr(team ? 'Torna ai valori' : 'Linee e allenatori');
     }
-    function openTactics(cat, back) {
-        window.HIL_TACTICS.openPicker({ side: current.side, cat,
+    function openTactics(side, cat, back) {
+        window.HIL_TACTICS.openPicker({ side, cat,
             onClose: () => { if (!current) return; fillPanel(); const f = current.el.querySelector(back); if (f && window.UIKit) window.UIKit.focus(f); } });
     }
-    // il giocatore compare appena è pronto: la schermata non lo aspetta
-    function showPlayer() {
-        const { el, stage, side } = current; if (!stage) return;
-        el.classList.add('is-wait');
-        stage.show(side, colorsOf(side)).then(ok => { if (ok) el.classList.remove('is-wait'); }).catch(e => console.warn('giocatore 3D non disponibile:', e));
-    }
-    // squadra mostrata: pannello, giocatore e sfondo
-    function showSide(side, first) {
-        const { el } = current; if (!first && current.side === side) return;
-        current.side = side;
-        const P = colorsOf(side), bg = el.querySelectorAll('.mx-bg'), next = bg[current.bg = 1 - (current.bg || 0)];
-        window.HIL_PLAYER_STAGE.paint(next, P); bg.forEach(b => b.classList.toggle('is-on', b === next));
-        el.style.setProperty('--mx-ink', P.ink); el.style.setProperty('--mx-base', P.base);
-        el.querySelectorAll('[data-mx-side]').forEach(b => { const on = b.dataset.mxSide === side; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
-        const swap = () => { if (!current) return; fillPanel(); el.querySelector('.mx-star').innerHTML = starHtml(side); showPlayer(); el.classList.remove('is-swap'); };
-        if (first) swap(); else { el.classList.add('is-swap'); setTimeout(swap, 170); }
+    // i giocatori compaiono appena sono pronti: la schermata non li aspetta
+    function showPlayers() {
+        const { el, stage } = current;
+        stage.showPair({ home: colorsOf('home'), guest: colorsOf('guest') }).then(ok => { if (ok) el.classList.remove('is-wait'); }).catch(e => console.warn('giocatori 3D non disponibili:', e));
     }
     function render() {
         if (!current) return;
         const { el, opts } = current, arena = (typeof ARENA_CATALOG !== 'undefined' && ARENA_CATALOG[matchConfig.arena]) || {}, day = matchConfig.timeOfDay === 'day';
-        const tab = side => { const c = clubOf(side); return `<button type="button" class="mx-tab" data-mx-side="${side}">${logoOf(c.id)}<span><b translate="no">${esc(c.shortName || c.name)}</b><small>${esc(whoOf(side))}</small></span></button>`; };
+        const team = side => `<div class="dx-team dx-${side}">${logoOf(clubOf(side).id)}<h2 translate="no">${esc(nameOf(side))}</h2><small>${esc(whoOf(side))}</small></div>`;
         if (current.stage) { current.stage.dispose(); current.stage = null; }
-        el.innerHTML = `<canvas class="mx-bg"></canvas><canvas class="mx-bg"></canvas><div class="mx-grain"></div>
+        el.innerHTML = `<canvas class="mx-bg is-on"></canvas><canvas class="mx-bg is-on"></canvas><div class="mx-grain"></div>
             <header class="mx-top">
                 <p>${esc(opts.label || tr(KIND[opts.kind] || KIND.friendly))}</p>
                 <h1 translate="no">${esc(arena.shortTitle || arena.name || '')}</h1>
                 <span>${esc(arena.location || '')} • ${esc(tr(day ? 'Di giorno' : 'In notturna'))}</span>
             </header>
-            <nav class="mx-tabs" aria-label="${esc(tr('Squadra mostrata'))}">${tab('home')}${tab('guest')}</nav>
-            <section class="mx-panel"></section>
-            <div class="mx-stand"></div>
+            <section class="dx-panel"><div class="dx-head">${team('home')}<i aria-hidden="true">VS</i>${team('guest')}</div><div class="dx-body"></div></section>
+            ${SIDES.map(side => `<div class="dx-stand dx-${side}"></div><div class="mx-star dx-${side}">${starHtml(side)}</div>`).join('')}
             <canvas class="mx-3d"></canvas>
-            <div class="mx-star"></div>
             <footer class="mx-tiles">
                 ${tile('is-back', 'data-mx-back data-keyback', 'back', tr('Indietro'))}
                 ${tile('', 'data-mx-diff', 'diff', tr('Difficoltà'), diffValue())}
@@ -209,25 +192,27 @@
                 ${tile('', 'data-mx-team', 'team', tr('Formazione'), ' ')}
                 ${tile('is-go', 'data-mx-play data-focus', 'go', tr('Scendi in pista'))}
             </footer>`;
-        const $ = s => el.querySelector(s), stand = $('.mx-stand');
-        const me = current;
+        const $ = s => el.querySelector(s), me = current, stands = {};
+        // ogni giocatore si gira trascinandolo
+        SIDES.forEach((side, i) => {
+            const P = colorsOf(side), st = stands[side] = $('.dx-stand.dx-' + side); let x0 = null;
+            window.HIL_PLAYER_STAGE.paint(el.querySelectorAll('.mx-bg')[i], P); el.style.setProperty(`--${side}-ink`, P.ink);
+            st.onpointerdown = e => { x0 = e.clientX; st.setPointerCapture(e.pointerId); };
+            st.onpointermove = e => { if (x0 == null || !current || !current.stage) return; current.stage.turnSide(side, e.clientX - x0); x0 = e.clientX; };
+            st.onpointerup = st.onpointercancel = () => { x0 = null; };
+        });
+        el.classList.add('is-wait');
         if (me.makePlayer) setTimeout(() => {
-            if (current !== me || me.stage || !el.contains(stand)) return;
+            if (current !== me || me.stage || !el.contains(stands.home)) return;
             try {
-                me.stage = window.HIL_PLAYER_STAGE.create(Object.assign({ canvas: $('.mx-3d'), anchor: stand, preset: typeof getActiveQualityPreset === 'function' ? getActiveQualityPreset() : null, makePlayer: side => me.makePlayer(side, clubOf(side), starOf(side)) }, window.HIL_STAGE_OPTS));
-                showPlayer();
-            } catch (e) { console.warn('giocatore 3D non disponibile:', e); }
+                me.stage = window.HIL_PLAYER_STAGE.create(Object.assign({ canvas: $('.mx-3d'), anchors: stands, preset: typeof getActiveQualityPreset === 'function' ? getActiveQualityPreset() : null, makePlayer: side => me.makePlayer(side, clubOf(side), starOf(side)) }, window.HIL_STAGE_OPTS));
+                showPlayers();
+            } catch (e) { console.warn('giocatori 3D non disponibili:', e); }
         }, 80);
-        // si gira il giocatore trascinandolo
-        const st = stand; let x0 = null;
-        st.onpointerdown = e => { x0 = e.clientX; st.setPointerCapture(e.pointerId); };
-        st.onpointermove = e => { if (x0 == null || !current || !current.stage) return; current.stage.turn(e.clientX - x0); x0 = e.clientX; };
-        st.onpointerup = st.onpointercancel = () => { x0 = null; };
-        el.querySelectorAll('[data-mx-side]').forEach(b => { b.onclick = () => showSide(b.dataset.mxSide); });
         $('[data-mx-back]').onclick = () => close(true);
         // si gioca subito con il livello proposto (l'ultimo usato); cambiarlo è facoltativo
         $('[data-mx-play]').onclick = () => { const o = current && current.opts, lv = current && current.level; close(false); if (o && o.onPlay) o.onPlay(lv); };
-        if ($('[data-mx-tactics]')) $('[data-mx-tactics]').onclick = () => openTactics('off', '[data-mx-tactics]');
+        if ($('[data-mx-tactics]')) $('[data-mx-tactics]').onclick = () => openTactics(getUserTeam(), 'off', '[data-mx-tactics]');
         $('[data-mx-team]').onclick = () => { current.view = current.view === 'team' ? 'main' : 'team'; fillPanel(); };
         $('[data-mx-diff]').onclick = () => openLevels({
             title: tr('Scegli la difficoltà'), sub: tr('Livello della squadra avversaria'), current: current.level, currentTag: tr('Attuale'),
@@ -235,7 +220,7 @@
             onPick: id => { if (!current) return; current.level = normDifficulty(id); $('[data-mx-diff] span').innerHTML = diffValue(); focusFirst(el); },
             onCancel: () => { if (window.UIKit) window.UIKit.focus($('[data-mx-diff]')); }
         }, true);
-        showSide(current.side, true);
+        fillPanel();
         focusFirst(el);
     }
     const onResize = () => { if (current && current.stage) current.stage.resize(); };
@@ -253,12 +238,11 @@
     function open(opts) {
         if (current) close(false);
         const el = document.createElement('div');
-        el.className = 'cp-overlay mi-screen mx-screen';
+        el.className = 'cp-overlay mi-screen mx-screen dx-screen';
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-modal', 'true');
         document.body.appendChild(el);
-        // si parte dalla squadra di casa
-        current = { el, opts: opts || {}, level: normDifficulty(matchConfig.difficulty), side: 'home', view: 'main', makePlayer: window.HIL_STAGE_PLAYER || gamePlayer };
+        current = { el, opts: opts || {}, level: normDifficulty(matchConfig.difficulty), view: 'main', makePlayer: window.HIL_STAGE_PLAYER || gamePlayer };
         if (window.HIL_TACTICS) window.HIL_TACTICS.prepare(matchConfig.homeClub, matchConfig.guestClub);
         render();
         window.addEventListener('resize', onResize);
