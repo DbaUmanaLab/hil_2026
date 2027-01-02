@@ -1160,6 +1160,7 @@
     <script src="src/game/Player3DHeads.js"></script>
     <script src="src/game/Goalie3DModel.js"></script>
     <script src="src/game/Referee3DModel.js"></script>
+    <script src="src/game/Referee3DWModel.js"></script>
     <script src="src/game/Kits3D.js"></script>
     <script src="src/game/Sleeves3D.js"></script>
     <script src="src/game/PantsStyles.js"></script>
@@ -8080,7 +8081,7 @@
             if (!B.hasKit({ isRef, isGoalie, kit: kitName })) return null;
             const info = isRef || !window.HIL_PEOPLE ? null : window.HIL_PEOPLE.findPlayerInfo(clubId, jerseyNum, playerName);
             const b = B.skater({
-                isRef, isGoalie, kit: kitName, number: jerseyNum, name: playerName, club: clubId, helmet: window.HIL_PLAYER3D.helmetFor(info), model: window.HIL_PLAYER3D.modelFor(info),
+                isRef, isGoalie, female: isRef && kitId === 'ref_w', kit: kitName, number: jerseyNum, name: playerName, club: clubId, helmet: window.HIL_PLAYER3D.helmetFor(info), model: window.HIL_PLAYER3D.modelFor(info),
                 colors: isRef ? {} : { pants: css(kit.pants), glove: css(kit.glove), helmet: css(kit.helmet), sock: css(kit.socks != null ? kit.socks : kit.primary), accent: css(kit.primary === 0xffffff ? kit.pants : kit.primary), pantsStyle: kit.pantsStyle, pantsColors: kit.pantsColors },
                 head: isRef ? {} : window.HIL_PEOPLE.skaterHead(window.HIL_PEOPLE.traitsOf(clubId, jerseyNum, playerName, isGoalie), isGoalie),
                 logo: isGoalie && getActiveQualityPreset().id !== 'low' ? gearLogoTexture('#111114', null).image : null, lod: 'lo'
@@ -10040,7 +10041,10 @@
             }
             if (variant == null) variant = H.pick(sex, 'adult', u);
             const facial = female ? 'none' : (u * 7) % 1 < 0.3 ? 'stubble' : 'none';
-            if (ref.body3D) ref.body3D.setLook({ head: { face: H.variantInfo(variant).id, facial } });
+            if (ref.body3D) {
+                const hair = !female ? undefined : ASIAN_REFEREE_NATS.includes(pick.nat) || H.variantInfo(variant).eth !== 'cau' ? '#15100d' : ['#2a1d14', '#3b2417', '#1b1310', '#5a3a22', '#8a6238'][Math.floor((u * 13) % 1 * 5)];
+                ref.body3D.setLook({ head: { face: H.variantInfo(variant).id, facial, hair } });
+            }
             else window.HIL_PEOPLE.applyHead(ref.headMesh, { variant, facial });
             ref.refFemale = female;
         }
@@ -10060,12 +10064,20 @@
                 pool = (neutral.length >= referees.length ? neutral : INTERNATIONAL_REFEREES).slice();
             }
             const used = [];
-            referees.forEach(ref => {
+            referees.forEach((ref, i) => {
                 let cands = national ? pool : pool.filter(r => !used.includes(r.nat));
                 if (!cands.length) cands = pool;
                 const pick = cands[Math.floor(Math.random() * cands.length)];
                 pool.splice(pool.indexOf(pick), 1);
                 used.push(pick.nat);
+                // corpo da uomo o da donna: si sa solo ora, quindi se non è quello giusto si rifà
+                const female = FEMALE_REFEREES.has(pick.name);
+                if (ref.body3D && window.HIL_REFEREE3DW && !!ref.femaleBody !== female) {
+                    const old = ref; ref = referees[i] = createSkater('ref', female ? 'ref_w' : 'ref', 'ref', 'REF', 0, false, '', '');
+                    Object.assign(ref, { femaleBody: female, refKit: refereeKit(), side: old.side, rotationY: old.rotationY });
+                    ref.mesh.position.copy(old.mesh.position); ref.mesh.rotation.copy(old.mesh.rotation); ref.mesh.visible = old.mesh.visible;
+                    scene.remove(old.mesh); old.body3D.dispose(); scene.add(ref.mesh);
+                }
                 ref.fullName = pick.name;
                 ref.refNat = pick.nat;
                 ref.refRole = pick.role;

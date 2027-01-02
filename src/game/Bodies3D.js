@@ -3,7 +3,7 @@
 // tutte le animazioni di index.html. Lo usa anche l'editor (editor/preview3d.js), così l'anteprima è quella del gioco.
 //
 //   const b = HIL_BODIES3D.skater({ jersey: 'assets/jerseys/bari.png', colors: { pants, glove, helmet, accent }, number, name,
-//                                   isGoalie, isRef, model: 1 | 2 | 3, helmet: 'visor' | 'cage', head: { face, facial, hair }, club, lod });
+//                                   isGoalie, isRef, female (arbitra), model: 1 | 2 | 3, helmet: 'visor' | 'cage', head: { face, facial, hair }, club, lod });
 //   b.fields: mesh, hipGroup, bodyPivot, ... con gli stessi nomi di createSkater;  b.body: setLook, setLod, setWidth...
 //   b.setStick(gruppo): la stecca da impugnare. null se mancano i dati o la divisa: si usa il corpo di riserva.
 //
@@ -18,7 +18,7 @@
 
     // nome della divisa: quello dell'immagine della maglia
     const kitOf = src => String(src || '').split('?')[0].split('/').pop().replace(/\.png$/i, '');
-    const typeOf = o => (o.isRef ? window.HIL_REFEREE3D : o.isGoalie ? window.HIL_GOALIE3D : +o.model === 3 && window.HIL_PLAYER3DW || +o.model === 2 && window.HIL_PLAYER3D2 || P3);      // model 2: maniche arrotolate (Player3D2.js), 3: giocatrice (Player3DW.js)
+    const typeOf = o => (o.isRef ? o.female && window.HIL_REFEREE3DW || window.HIL_REFEREE3D : o.isGoalie ? window.HIL_GOALIE3D : +o.model === 3 && window.HIL_PLAYER3DW || +o.model === 2 && window.HIL_PLAYER3D2 || P3);      // model 2: maniche arrotolate (Player3D2.js), 3: giocatrice (Player3DW.js)
 
     // ---------------------------------------------------------------- presa della stecca
     const SKATER_UP = P3.rest.elbow, X = V(), Y = V(), Z = V(), n = V(), u = V(), f = V(), pole = V(), e1 = V(), e2 = V(), W = V(), hx = V(), hy = V(), hz = V(), tmp = V(), ref = V();

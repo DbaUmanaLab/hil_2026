@@ -3,19 +3,20 @@
 Sorgenti:
   models/goalie_tripo_textured.glb, models/referee_tripo_textured.glb   generati con Tripo dalle foto
   models/player_2_tripo_textured.glb   secondo giocatore: maniche tirate su, avambracci nudi, calze fasciate col nastro
+  models/referee_w_tripo_textured.glb  arbitra: coda di cavallo, maglia fuori dai pantaloni; visiera, cinturino e coda sono quelli di Tripo
   models/player_w_tripo_textured.glb   giocatrice: griglia, coda di cavallo, pantaloni lunghi fasciati col nastro sugli stinchi
   models/player_tripo_textured.glb     i pattini in linea del giocatore, al posto di quelli da ghiaccio del portiere; la griglia
                                        del casco, ritagliata dalla mesh, per il secondo giocatore
   src/game/Player3DModel.js            la visiera (nelle foto non c'è): la stessa del primo giocatore
   src/game/Player3DHeads.js            le teste (tools/generate_player3d.py)
 Uscite, per ciascuno (NOME = goalie | referee; per player_2: src/game/Player3D2Model.js, assets/player3d2/; per player_w:
-src/game/Player3DWModel.js, assets/player3dw/; divise di assets/player3d/kits):
+src/game/Player3DWModel.js, assets/player3dw/; per referee_w: src/game/Referee3DWModel.js, assets/referee3dw/; divise di assets/player3d/kits):
   src/game/Goalie3DModel.js, src/game/Referee3DModel.js    geometrie, due livelli di dettaglio, pelle sui perni
   assets/NOME3d/gear.jpg, gear_mask.png, kits/*.jpg        attrezzatura e divise
   models/NOME.glb                      modello completo, posa a T
   models/NOME.blend                    file Blender con le immagini dentro
 Uso (dalla cartella del progetto):
-  python tools/generate_characters3d.py . [--only goalie|referee|player_2|player_w] [--blender PERCORSO] [--no-blend]
+  python tools/generate_characters3d.py . [--only goalie|referee|referee_w|player_2|player_w] [--blender PERCORSO] [--no-blend]
 Richiede numpy, Pillow e Blender 5. Prima va lanciato tools/generate_player3d.py (teste e pelli).
 """
 import sys, os, json, math, base64
@@ -45,6 +46,12 @@ CFG = {
         rest=dict(hip=.88, body=.98, head=1.66, leg=(.128, .85), knee=.55, skate=.2175), cut=(.1335, .21), arm=(.085, .165, .138),
         geo=dict(half=.36, bottom=1.065, collar=1.725, top=1.84, arm0=.125, arm1=.366, wide=1.15), jersey=(1, 6, 10), label=None,
         kits=('referee_italia', 'referee_spain', 'referee_france', 'referee_international'), nose=(.0745, .3775)),
+    'referee_w': dict(
+        turn=0, mid=0, xc=.003, KZ=(-.500, -.405, -.215, -.055, .270, .5), KY=(.004, .2175, .55, .85, 1.56, 2.0315),
+        sh=(-.004, .116, .270), el=(.027, .240, .258), hn=(.078, .356, .268), hip=(.0605, -.055), knee=(.074, -.215), ankle=(.083, -.405),
+        rest=dict(hip=.88, body=.98, head=1.66, leg=(.128, .85), knee=.55, skate=.2175), cut=(.122, .195), arm=(.076, .156, .130),
+        geo=dict(half=.36, bottom=.905, collar=1.725, top=1.84, arm0=.116, arm1=.352, wide=1.15), jersey=(0, 4, 5), label=None,
+        kits=('referee_italia', 'referee_spain', 'referee_france', 'referee_international'), nose=(.0766, .3914)),
     'player_2': dict(
         turn=0, mid=0, xc=-.018, KZ=(-.490, -.395, -.205, -.065, .270, .5), KY=(.004, .2175, .50, .85, 1.56, 2.0315),
         sh=(-.024, .12, .268), el=(-.008, .241, .243), hn=(.058, .365, .230), hip=(.0605, -.065), knee=(.066, -.205), ankle=(.065, -.395),
@@ -58,8 +65,8 @@ CFG = {
         geo=dict(half=.40, bottom=.865, collar=1.72, top=1.85, arm0=.110, arm1=.330, wide=1.0), jersey=(0, 3, 4), label=None,
         kits=('cittadella_1',), nose=None),
 }
-JSNAME = {'goalie': 'Goalie3D', 'referee': 'Referee3D', 'player_2': 'Player3D2', 'player_w': 'Player3DW'}
-ASSETS = {'goalie': 'goalie3d', 'referee': 'referee3d', 'player_2': 'player3d2', 'player_w': 'player3dw'}
+JSNAME = {'goalie': 'Goalie3D', 'referee': 'Referee3D', 'player_2': 'Player3D2', 'player_w': 'Player3DW', 'referee_w': 'Referee3DW'}
+ASSETS = {'goalie': 'goalie3d', 'referee': 'referee3d', 'player_2': 'player3d2', 'player_w': 'player3dw', 'referee_w': 'referee3dw'}
 # arte del portiere: riquadri (x, y, larghezza, altezza) in un'immagine 2048x1024 disegnata dal gioco (src/game/Goalie3D.js)
 ART = dict(size=(2048, 1024), mask=(0, 0, 1024, 512), cuff=(0, 512, 298, 512), blocker=(298, 512, 298, 512), padL=(1024, 0, 400, 1000), padR=(1424, 0, 400, 1000),
            pants=(1856, 0, 128, 128), white=(1856, 128, 128, 128), chrome=(1856, 256, 128, 128), glove=(1856, 384, 128, 128), dark=(1856, 512, 128, 128), trim=(1856, 640, 128, 128))
@@ -116,7 +123,7 @@ def inside(root, who, blend):
     import numpy as np
     from mathutils import Matrix
     from mathutils.kdtree import KDTree
-    C = CFG[who]; cache = os.path.join(root, CACHE_REL); XC = C['xc']; GEO = C['geo']; GOALIE = who == 'goalie'; WOMAN = who == 'player_w'; SKATER = who == 'player_2' or WOMAN
+    C = CFG[who]; cache = os.path.join(root, CACHE_REL); XC = C['xc']; GEO = C['geo']; GOALIE = who == 'goalie'; WOMAN = who == 'player_w'; SKATER = who == 'player_2' or WOMAN; REFW = who == 'referee_w'
     ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 
@@ -137,6 +144,7 @@ def inside(root, who, blend):
         P = np.asarray(P, float).reshape(-1, 3)
         x = P[:, 1] * np.interp(P[:, 2], (.33, .36), (2.12, 2.05))
         if SKATER: x = x + np.sign(P[:, 1]) * np.interp(np.abs(P[:, 1]), (.12, .297), (0, .054)) * (P[:, 2] > .1)     # braccia lunghe come quelle del primo giocatore
+        if REFW: x = x + np.sign(P[:, 1]) * np.interp(np.abs(P[:, 1]), (.116, .240), (0, .048)) * (P[:, 2] > .15)     # braccia lunghe come quelle dell'arbitro
         return np.c_[-x, np.interp(P[:, 2], KZ, KY), -(P[:, 0] - XC) * 2.05]
     def ungame(G):
         G = np.asarray(G, float); z = np.interp(G[:, 1], KY, KZ)
@@ -183,6 +191,9 @@ def inside(root, who, blend):
     elif SKATER:
         AH, SLOT = 1536, {0: (0, 0, 1024), 2: (1024, 0, 512), 3: (1536, 0, 512), 4: (1024, 512, 512), 9: (1536, 512, 512), 6: (0, 1024, 512), 5: (512, 1024, 512), 8: (1024, 1024, 512), 10: (1536, 1024, 256), 11: (1792, 1024, 256)}
         FREE = (1800, 1420)
+    elif REFW:
+        AH, SLOT = 1536, {1: (0, 0, 1024), 2: (1024, 0, 1024), 3: (0, 1024, 512), 6: (512, 1024, 512), 7: (1024, 1024, 512), 9: (1536, 1024, 256), 10: (1792, 1024, 256), 8: (1536, 1280, 256)}
+        FREE = (1900, 1420)
     else:
         AH, SLOT = 1536, {0: (0, 0, 1024), 2: (1024, 0, 1024), 3: (0, 1024, 512), 5: (512, 1024, 512), 4: (1024, 1024, 512), 8: (1536, 1024, 256), 9: (1792, 1024, 256)}
         FREE = (1800, 1420)
@@ -272,11 +283,11 @@ def inside(root, who, blend):
 
     # ------------------------------------------------------------------ maglia (come nel giocatore)
     CY, CZ = C['cut']
-    HEM = .040 if not GOALIE else -1                              # arbitro: sotto c'è la cintura dei pantaloni
+    HEM = .040 if not GOALIE and not REFW else -1                              # arbitro: sotto c'è la cintura dei pantaloni
     HCUT = [((0, 0, HEM), (0, 0, 1), lambda c: abs(c.z - HEM) < .01)]
     jd = bmesh.new()
     fabric = lambda P, c, N: (c @ np.array([.2126, .7152, .0722]) > .42) & (c.max(-1) - c.min(-1) < .16)      # secondo giocatore: la stoffa bianca della manica, non il paragomito
-    if WOMAN:
+    if WOMAN or REFW:
         for k in C['jersey']: jd.from_mesh(to_mesh(crumbs(weld(k), 400), 'j'))
         # sotto la coda di cavallo la maglia di Tripo e' aperta: un telo teso fra i bordi, appena sotto la stoffa intorno
         back = weld(0, lambda P, c, N: (P[:, 0] < -.02) & (N[:, 0] < -.2)); Q = np.array([v.co[:] for v in back.verts]); back.free()
@@ -287,6 +298,7 @@ def inside(root, who, blend):
                 if m.any(): T[i, j] = np.median(Q[m, 0])
         hole = np.isnan(T); T[hole] = np.nanmedian(T)
         for _ in range(3000): E = np.pad(T, 1, mode='edge'); T = np.where(hole, (E[:-2, 1:-1] + E[2:, 1:-1] + E[1:-1, :-2] + E[1:-1, 2:]) / 4, T)
+        if REFW: hole = hole & (np.abs(ys) < .046) & (zs[:, None] < .332)      # oltre il colletto non c'e' maglia
         patch = Builder(); Y, Z = np.meshgrid(ys, zs); patch.grid(np.stack([T + .0022, Y, Z], -1)[:, ::-1]); pm = patch.mesh('patch')
         bm = bmesh.new(); bm.from_mesh(pm); bm.normal_update()
         if np.mean([f.normal.x for f in bm.faces]) > 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
@@ -296,7 +308,13 @@ def inside(root, who, blend):
         for k in C['jersey']: jd.from_mesh(to_mesh(crumbs(weld(k, fabric if k != 1 else None), 1500), 'j'))
     else:
      for k in C['jersey']: jd.from_mesh(to_mesh(weld(k, (lambda P, c, N: P[:, 2] > HEM) if k == 1 and who == 'referee' else None, HCUT if k == 1 and who == 'referee' else ()), 'j'))
-    bmesh.ops.remove_doubles(jd, verts=jd.verts, dist=2e-5); jersey_hi = to_mesh(jd, 'jersey_hi')
+    bmesh.ops.remove_doubles(jd, verts=jd.verts, dist=2e-5); 
+    if REFW:                                                      # il bordo del collo e' frastagliato dal taglio di Tripo: si liscia lungo l'orlo
+        near = lambda v: v.is_boundary and v.co.z > .27 and abs(v.co.y) < .075
+        for _ in range(40):
+            new = {v: v.co.lerp(sum((e.other_vert(v).co for e in es), es[0].verts[0].co * 0) / 2, .5) for v in jd.verts if near(v) for es in [[e for e in v.link_edges if e.is_boundary]] if len(es) == 2}
+            for v, q in new.items(): v.co = q
+    jersey_hi = to_mesh(jd, 'jersey_hi')
     for _ in range(3): jersey_hi.materials.append(None)
     def jersey_mesh(tris):
         bm = bmesh.new(); bm.from_mesh(reduce(jersey_hi, tris))
@@ -547,6 +565,49 @@ def inside(root, who, blend):
         cg = crumbs(weld(102, bars, even=4), 1200)
         for v in cg.verts: v.co.x += DX; v.co.z += DZ
         PARTS.append(('Cage', 'steel', 'head', to_mesh(cg, 'cage'), None, 7000, 2200, None))
+    elif REFW:
+        for s, k in (('L', 1), ('R', 2)): put(k, np.minimum(image(k), .30 + .3 * image(k))); PARTS.append(('Pants_' + s, 'gear', 'pants', to_mesh(weld(k), 'p'), k, 5600, 1300, None))
+        for s, k in (('L', 6), ('R', 7)): put(k, image(k)); PARTS.append(('Skate_' + s, 'gear', 'skate', to_mesh(weld(k), 'skate'), k, 5000, 1100, None))
+        for s, k in (('L', 9), ('R', 10)): im = image(k); one = np.ones(im.shape[:2], np.float32); put(k, neutral(im, one), one); PARTS.append(('Hand_' + s, 'gear', 'hand', to_mesh(weld(k), 'h'), k, 2600, 600, None))
+        # casco, visiera, cinturino e coda sono un pezzo solo: si dividono con piani netti
+        VX, VZ, TX, TZ = .0462, .4362, -.045, .3905
+        glass = lambda P: (P[:, 0] > VX) & (P[:, 2] < VZ) & (P[:, 2] > .3865)
+        tail = lambda P: (P[:, 0] < TX) & (P[:, 2] < TZ)
+        chin = lambda P: ~glass(P) & ~tail(P) & (P[:, 2] < np.where(P[:, 0] > -.02, .3935, .3885))
+        cuts = [((VX, 0, 0), (1, 0, 0), lambda c: c.z < .445), ((0, 0, VZ), (0, 0, 1), lambda c: c.x > .04), ((TX, 0, 0), (1, 0, 0), lambda c: c.z < .40), ((0, 0, TZ), (0, 0, 1), lambda c: c.x < -.04), ((0, 0, .3935), (0, 0, 1), lambda c: c.x > -.05)]
+        out_ = lambda P, N: (N[:, 0] * (P[:, 0] - .03) + N[:, 1] * P[:, 1]) > 0
+        pink = lambda c: (c[:, 0] - c[:, 2] > .07) & (lum(c) > .22)
+        def texels(bm, h, w):                                     # quali punti dell'immagine usano queste facce
+            M = np.zeros((h, w), bool); bm = bm.copy(); bmesh.ops.triangulate(bm, faces=bm.faces); uvl = bm.loops.layers.uv.active
+            for f in bm.faces:
+                q = np.array([[l[uvl].uv.x * w, (1 - l[uvl].uv.y) * h] for l in f.loops]); lo, hi = np.floor(q.min(0) - 1).astype(int).clip(0), np.ceil(q.max(0) + 1).astype(int); X, Y = np.meshgrid(np.arange(lo[0], min(w, hi[0])) + .5, np.arange(lo[1], min(h, hi[1])) + .5)
+                a, b, c = q; d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+                if abs(d) < 1e-9: continue
+                u = ((X - a[0]) * (c[1] - a[1]) - (Y - a[1]) * (c[0] - a[0])) / d; v = ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])) / d; e = .6 / math.sqrt(abs(d)); on = (u > -e) & (v > -e) & (u + v < 1 + e)
+                M[lo[1]:lo[1] + on.shape[0], lo[0]:lo[0] + on.shape[1]] |= on
+            bm.free(); return M
+        im = image(3).copy(); h, w = im.shape[:2]; tb = weld(3, lambda P, c, N: tail(P), cuts); hb = weld(3, lambda P, c, N: ~tail(P), cuts); mine = texels(hb, h, w); hb.free(); br = (texels(tb, h, w) & ~mine).astype(np.float32)
+        m = br > .5; l = lum(im); pale = m & (l > .42); im[pale] = im[m & ~pale].mean(0)
+        for _ in range(4):                                        # margine attorno alle isole: niente righe chiare sulle giunture
+            p = np.pad(im * m[..., None], ((1, 1), (1, 1), (0, 0))); q = np.pad(m.astype(float), 1); n = q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]; new = ~m & ~mine & (n > 0)
+            im[new] = ((p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / np.maximum(n, 1)[..., None])[new]; m = m | new
+        br = m.astype(np.float32); im[~m] = (im * .25 + lum(im)[..., None] * .75)[~m]
+        put(3, neutral(im, br, .8), br)
+        PARTS.append(('Helmet', 'gear', 'head', to_mesh(crumbs(weld(3, lambda P, c, N: ~glass(P) & ~((P[:, 0] < TX) & (P[:, 2] < TZ + .0035)) & ~chin(P), cuts), 200), 'helmet'), 3, 10500, 2000, None))
+        for v in tb.verts: k = float(ss(.366, .390, v.co.z)); v.co.z += .007 * k; v.co.x += .003 * k      # l'attaccatura sale sotto il bordo del casco
+        PARTS.append(('Ponytail', 'hair', 'tail', to_mesh(crumbs(tb, 300), 'tail'), 3, 5600, 1300, None))
+        # capelli raccolti sulla nuca, sotto il casco: la pelle del gioco non li ha
+        im = image(8); one = np.ones(im.shape[:2], np.float32); nb = crumbs(weld(8, lambda P, c, N: (P[:, 0] < .004) & (P[:, 2] > .366) & (lum(c) < .36), even=6), 60); nb.normal_update()
+        for v in nb.verts: v.co += v.normal * .0022
+        print('C3D nuca', len(nb.faces), 'facce'); put(8, neutral(np.minimum(im, .5), one, .5), one)
+        if len(nb.faces): PARTS.append(('Nape', 'hair', 'head', to_mesh(nb, 'nape'), 8, 700, 180, None))
+        st = bmesh.new(); st.from_mesh(to_mesh(crumbs(weld(3, lambda P, c, N: chin(P), cuts), 120), 'st')); st.from_mesh(to_mesh(weld(11), 'st'))
+        PARTS.append(('Strap', 'pad', 'head', to_mesh(st, 'strap'), None, 1700, 420, None))
+        vb = crumbs(weld(3, lambda P, c, N: glass(P) & out_(P, N) & (np.abs(N[:, 2]) < .75), cuts), 200); Q = np.array([v.co[:] for v in vb.verts]); an = np.arctan2(Q[:, 1], Q[:, 0] - .03); rim = []
+        PARTS.append(('Visor', 'visor', 'head', to_mesh(vb, 'visor'), None, 900, 220, None))
+        for t in np.linspace(np.percentile(an, .5), np.percentile(an, 99.5), 46):      # bordo inferiore: un filo lungo l'orlo della visiera di Tripo
+            k = np.abs(an - t) < .05; q = Q[k]; rim.append(q[q[:, 2] <= np.percentile(q[:, 2], 6)].mean(0))
+        rim = np.array(rim); rim[1:-1] = (rim[:-2] + rim[1:-1] * 2 + rim[2:]) / 4; e = Builder(); e.tube(rim, .0005, 4); PARTS.append(('Visor_Edge', 'steel', 'head', e.mesh('edge'), None, 400, 140, None))
     else:
         BRIM = lambda x: .4225 + (np.asarray(x) - .097) * .11
         front = lambda P: (P[:, 0] > .046) & (P[:, 2] < BRIM(P[:, 0]))
@@ -623,7 +684,8 @@ def inside(root, who, blend):
     dense = {n: dense_normals(n, me, 14 if n in ('Helmet',) else 4) for n, _, _, me, *_ in PARTS}; dj = dense_normals('Jersey', jersey_hi, 3 if not GOALIE else 4)
     # testa: la punta del naso va dove l'ha messa Tripo
     hd = json.loads(open(os.path.join(root, 'src', 'game', 'Player3DHeads.js'), encoding='utf-8').read().split('window.HIL_PLAYER3D_HEADS = ', 1)[1].rstrip().rstrip(';')); raw = lambda s, t: np.frombuffer(base64.b64decode(s), t)
-    H = raw(hd['variants'][0]['pos'], np.int16).reshape(-1, 3) / 32767 * hd['posRange']; H = np.c_[H[:, 0], -H[:, 2], H[:, 1]]; tip = H[(H[:, 2] > -.9) & (np.abs(H[:, 1]) < .1)]; tip = tip[tip[:, 0].argmax()]
+    V0 = hd['variants'][next(i for i, v in enumerate(hd['variants']) if v['id'][0] == 'f') if REFW else 0]
+    H = raw(V0['pos'], np.int16).reshape(-1, 3) / 32767 * hd['posRange']; H = np.c_[H[:, 0], -H[:, 2], H[:, 1]]; tip = H[(H[:, 2] > -.9) & (np.abs(H[:, 1]) < .1)]; tip = tip[tip[:, 0].argmax()]
     HS = .0575; HO = np.array([C['nose'][0] - tip[0] * HS, 0, C['nose'][1] - tip[2] * HS]) if not SKATER else np.array([.0275 + DX, 0, .4085 + DZ]); print('C3D naso', tip.round(3), 'origine della testa', HO.round(4))
     NECK = dict(fwd=.10, k=.92, skull=.75) if GOALIE else dict(fwd=.34, k=.84, skull=1)   # il collo resta dentro il colletto: avanti e più stretto, in unità della testa
     t = ss(-1.15, -1.75, H[:, 2]); H[:, 0] += t * NECK['fwd']; H[:, :2] *= (1 - t * (1 - NECK['k']))[:, None]
@@ -677,7 +739,8 @@ def inside(root, who, blend):
     elif WOMAN: [zone(k, (.03, .04, .09)) for k in (1, 2, 14, 15, 7, 8)]; zone(9, (.10, .055, .035))
     elif SKATER: zone(4, (.03, .04, .09)); zone(9, (.03, .04, .09)); [zone(k, (.62, .42, .33)) for k in (10, 11)]
     else:
-        t = out['tones'][hd['variants'][0]['id']]; c = np.array([int(t[i:i + 2], 16) / 255 for i in (1, 3, 5)]); zone(8, c); zone(9, c)
+        t = out['tones'][V0['id']]; c = np.array([int(t[i:i + 2], 16) / 255 for i in (1, 3, 5)]); [zone(k, c) for k in ((9, 10) if REFW else (8, 9))]
+        if REFW: zone(8, (.10, .055, .035)); zone(3, (.10, .055, .035))
     view = view * (1 - m) + srgb(np.clip(lin(atlas) * 1.6 * lin(tint), 0, 1)) * m; gimg = save(view.astype(np.float32), who + '_gear_view', 'sRGB')
     pic = lambda f: bpy.data.images.load(f)
     def material(name, col, rough=.6, metal=0., img=None, alpha=1.):
@@ -685,13 +748,14 @@ def inside(root, who, blend):
         if img: t = q.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; q.node_tree.links.new(t.outputs[0], b.inputs['Base Color'])
         if alpha < 1: b.inputs['Alpha'].default_value = alpha; q.surface_render_method = 'BLENDED'
         return q
-    kd = os.path.join(root, 'assets', who + '3d', 'kits') if not SKATER else os.path.join(cache, who, 'kits'); kits = {k: [material(f'Maglia {k} - {t}', (1, 1, 1), .75, 0, pic(os.path.join(kd, f'{k}_{f}.jpg'))) for t, f in (('busto', 'body'), ('maniche', 'sleeve'))] for k in C['kits']}
+    kd = os.path.join(root, 'assets', ASSETS[who], 'kits') if not SKATER else os.path.join(cache, who, 'kits'); kits = {k: [material(f'Maglia {k} - {t}', (1, 1, 1), .75, 0, pic(os.path.join(kd, f'{k}_{f}.jpg'))) for t, f in (('busto', 'body'), ('maniche', 'sleeve'))] for k in C['kits']}
     for v in kits.values():
         for q in v: q.use_fake_user = True
     first = kits[C['kits'][0]]
-    M = {'body': first[0], 'sleeve': first[1], 'gear': material('Attrezzatura', (1, 1, 1), .55, 0, gimg), 'steel': material('Acciaio', (.03, .03, .035), .35, .6), 'pad': material('Cinturino', (.012,) * 3, .8), 'visor': material('Visiera', (.9, .95, 1), .04, 0, None, .16)}
+    M = {'hair': None, 'body': first[0], 'sleeve': first[1], 'gear': material('Attrezzatura', (1, 1, 1), .55, 0, gimg), 'steel': material('Acciaio', (.03, .03, .035), .35, .6), 'pad': material('Cinturino', (.012,) * 3, .8), 'visor': material('Visiera', (.9, .95, 1), .04, 0, None, .16)}
+    M['hair'] = M['gear']
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-    sc = bpy.context.scene; sc.name = {'goalie': 'Portiere', 'referee': 'Arbitro'}.get(who, 'Giocatrice' if WOMAN else 'Giocatore 2'); col = bpy.data.collections.new(sc.name + ' finito'); sc.collection.children.link(col)
+    sc = bpy.context.scene; sc.name = {'goalie': 'Portiere', 'referee': 'Arbitro', 'referee_w': 'Arbitra'}.get(who, 'Giocatrice' if WOMAN else 'Giocatore 2'); col = bpy.data.collections.new(sc.name + ' finito'); sc.collection.children.link(col)
     def obj(name, P, uv, T, mat):
         me = bpy.data.meshes.new(name); me.from_pydata(P.tolist(), [], T.tolist()); u = me.uv_layers.new(name='UVMap').data
         for l in me.loops: u[l.index].uv = uv[l.vertex_index]
@@ -703,7 +767,7 @@ def inside(root, who, blend):
         for n in () if WOMAN else ('Visor', 'Visor_Edge'):
             e = P1['lods']['hi'][n]; q = LO + (raw(e['pos'], np.int16).reshape(-1, 3) + 32768.) / 65535 * (HI - LO); show[n] = (e['mat'], ungame(q), raw(e['uv'], np.uint16).reshape(-1, 2) / 65535, None, raw(e['index'], np.uint16).reshape(-1, 3))
     for name, (mat, P, uv, A, T) in show.items(): obj(name, P, uv, T, M[mat])
-    skin = material('Pelle', (1, 1, 1), .6, 0, pic(os.path.join(root, 'tools', '.cache', 'player3d', 'heads', hd['variants'][0]['id'] + '.jpg')))
+    skin = material('Pelle', (1, 1, 1), .6, 0, pic(os.path.join(root, 'tools', '.cache', 'player3d', 'heads', V0['id'] + '.jpg')))
     obj('Head', H * HS + HO, raw(hd['uv'], np.uint16).reshape(-1, 2) / 65535, raw(hd['index'], np.uint16).reshape(-1, 3), skin)
     for o in col.objects: o.select_set(True)
     bpy.context.view_layer.objects.active = col.objects['Head']
